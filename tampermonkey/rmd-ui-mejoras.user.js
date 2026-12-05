@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.183.0
+// @version      1.184.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.183.0';                                                       // mantener igual a @version
+  const VERSION = '1.184.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -75,6 +75,7 @@
     ['recetas', 'Recetas frente a SAP', 'Avisa si la lista de materiales de una receta asociada cambió en SAP.'],
     ['recetasvarias', 'Eliminar o sacar y meter varias recetas', 'Marca varias recetas y elimínalas de una vez, o sácalas y vuelve a meterlas para traer lo vigente en SAP.'],
     ['puestoreceta', 'Mismo puesto de trabajo', 'No deja asociar recetas de otro puesto de trabajo.'],
+    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
     ['rutareceta', 'Hoja de ruta al asociar recetas', 'En «Asociar Recetas al RM» cada receta muestra su hoja de ruta y su contador.'],
@@ -725,6 +726,8 @@
   .rmd-sel-cab .rmd-sel-repetir { flex: 0 0 auto; margin-left: auto; font-size: 12px; font-weight: 600; }
   .rmd-sel-orden { -moz-appearance: textfield; } .rmd-sel-orden::-webkit-inner-spin-button, .rmd-sel-orden::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .rmd-sel-orden, .rmd-sel-cant input { width: 44px; height: 22px; text-align: center; border: 1px solid var(--rmd-borde); border-radius: 4px; background: transparent; color: inherit; font: 600 13px var(--rmd-fuente); }
+  .rmd-notif-grupo { margin: 6px 0 10px; font: 13px/1.45 var(--rmd-fuente); color: var(--rmd-texto); }
+  .rmd-notif-sug { display: block; margin: 3px 0 3px 12px; font: 13px/1.45 var(--rmd-fuente); color: var(--rmd-texto); }
   .rmd-ep-autorizado { margin: 8px 16px 0; padding: 7px 10px; border-left: 3px solid var(--rmd-rojo, #d9363e); border-radius: 3px; background: rgba(217,54,62,.10); color: var(--rmd-texto); font: 13px/1.45 var(--rmd-fuente); }
   textarea.rmd-bloq-aut, input.rmd-bloq-aut { cursor: not-allowed; opacity: .75; }
   .rmd-ep-aviso { margin: 8px 16px 0; padding: 7px 10px; border-left: 3px solid var(--rmd-acento); border-radius: 3px; background: rgba(27,141,236,.10); color: var(--rmd-texto); font: 13px/1.45 var(--rmd-fuente); }
@@ -3311,7 +3314,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       try { f(); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
@@ -12569,6 +12572,185 @@
     w.__rmdGrabar = orig; reg.fFunction = w;
   }
   window.__rmdStats.usoDelPaso = (pasoId, mdId) => usoDelPaso(controladorPrincipal().getView().getModel('mainModelv2'), pasoId, mdId);
+  // ---- v1.184.0 (pedido de Carlos, 05/12, máster 2202609292 SOLUDEX AC03): pasos de Notificación completos ----
+  // Registro no deja habilitar el lote si en el PROCEDIMIENTO un puesto con pasos de Notificación (tipo 447) no tiene sus 3 Claves Modelo
+  // (SETPRE, PROCESO, SETPOST), cada una con un paso de condición INICIO y uno FIN (la condición es del paso del catálogo); «Asociar fórmulas»
+  // tampoco deja autorizar así. El Guardar y el Eliminar de la tabla de pasos del PROCEDIMIENTO no dejan grabar la Notificación incompleta y
+  // sugieren qué pasos («FECHA / HORA FINAL»…) pasar a Notificación. Lógica pura entre ==NOTIF-INICIO== y ==NOTIF-FIN== (pruebas/qa_notificaciones.mjs).
+  // ==NOTIF-INICIO==
+  const NOTIF_CLAVES = ['SETPRE', 'PROCESO', 'SETPOST'];
+  const notifSinAcentos = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const notifCorto = (t) => { const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
+  const RX_NOTIF_FH = /\b(FECHA\s*\/?\s*(Y\s*)?HORA|HORA)\b/;
+  const RX_NOTIF_COND = { INICIO: /\bINICIO\b/, FIN: /\b(FINAL|FIN|TERMINO|TERMINA)\b/ };
+  // ¿el texto parece el paso INICIO o FIN de una notificación? («FECHA / HORA INICIO», «FECHA / HORA FINAL»…)
+  const notifTextoEs = (cond, t) => { const s = notifSinAcentos(t); return RX_NOTIF_FH.test(s) && RX_NOTIF_COND[cond].test(s) && !RX_NOTIF_COND[cond === 'INICIO' ? 'FIN' : 'INICIO'].test(s); };
+  // filas: [{ id, orden, pos, texto, tipo, clv, puesto, cond }] con cond = 'INICIO' | 'FIN' | null (ya traducida); notif = id del tipo de dato Notificación.
+  // orden = número del paso dentro de su lista (lo que ve el usuario); pos = lugar en todo el PROCEDIMIENTO (lista y orden), para buscar el paso más cercano.
+  // Regla: la de autorizar de Configuración RMD y la de habilitar de Registro, la más estricta: por puesto con algún paso de Notificación, las 3
+  // claves, y en cada clave exactamente un paso INICIO y uno FIN. Sin pasos de Notificación no hay nada que revisar (Registro deja habilitar).
+  function revisarNotificaciones(filas, notif) {
+    const lugar = (f) => (f.pos != null ? +f.pos : +f.orden || 0);
+    const fs = (filas || []).filter(Boolean).slice().sort((a, b) => lugar(a) - lugar(b));
+    const es = (f) => f.tipo != null && f.tipo !== '' && +f.tipo === +notif, nn = fs.filter(es);
+    const r = { problemas: [], sugerencias: [], hayNotif: nn.length > 0 };
+    if (!nn.length) return r;
+    const usados = new Set(), lista = (xs) => xs.map((f) => f.orden).join(', ');
+    // pasos que no son Notificación y parecen el que falta: los que están entre el INICIO y el siguiente paso de Notificación (para el FIN) o
+    // entre el anterior y el FIN (para el INICIO); se propone el más cercano y los demás quedan como alternativas. Si no hay ninguno en ese
+    // tramo, el más cercano después del INICIO (o antes del FIN).
+    const sugerir = (puesto, clave, cond, ref) => {
+      const despues = cond === 'FIN', lr = lugar(ref);
+      const vale = (f) => !es(f) && !usados.has(f.id) && (f.cond === cond || notifTextoEs(cond, f.texto)) && (despues ? lugar(f) > lr : lugar(f) < lr);
+      const lim = despues ? Math.min(Infinity, ...nn.map(lugar).filter((x) => x > lr)) : Math.max(-Infinity, ...nn.map(lugar).filter((x) => x < lr));
+      let cand = fs.filter((f) => vale(f) && (despues ? lugar(f) < lim : lugar(f) > lim));
+      if (!cand.length) cand = fs.filter(vale);
+      if (!cand.length) return;
+      cand.sort((a, b) => Math.abs(lugar(a) - lr) - Math.abs(lugar(b) - lr));
+      const una = (f) => ({ id: f.id, orden: f.orden, lista: f.lista || '', texto: f.texto, condOk: f.cond === cond, tipoAntes: f.tipo });
+      const f = cand[0]; usados.add(f.id);
+      r.sugerencias.push({ ...una(f), puesto, clave, cond, alternativas: cand.slice(1, 6).sort((a, b) => lugar(a) - lugar(b)).map(una) });
+    };
+    [...new Set(nn.map((f) => f.puesto || ''))].forEach((p) => {
+      const delP = nn.filter((f) => (f.puesto || '') === p), nomP = p || '(sin puesto)';
+      if (!p) r.problemas.push({ puesto: '', clave: null, texto: `Paso(s) ${lista(delP)} de Notificación sin Puesto de trabajo.` });
+      delP.filter((f) => !NOTIF_CLAVES.includes(f.clv)).forEach((f) => r.problemas.push({ puesto: p, clave: f.clv || null,
+        texto: `Puesto ${nomP}: el paso ${f.orden} «${notifCorto(f.texto)}» tiene Clave Modelo ${f.clv || 'vacía'} (debe ser SETPRE, PROCESO o SETPOST).` }));
+      NOTIF_CLAVES.forEach((k) => {
+        const g = delP.filter((f) => f.clv === k), ini = g.filter((f) => f.cond === 'INICIO'), fin = g.filter((f) => f.cond === 'FIN');
+        if (!g.length) { r.problemas.push({ puesto: p, clave: k, falta: ['INICIO', 'FIN'], texto: `Puesto ${nomP}: falta la clave ${k} (un paso INICIO y uno FIN).` }); return; }
+        g.filter((f) => f.cond !== 'INICIO' && f.cond !== 'FIN').forEach((f) => r.problemas.push({ puesto: p, clave: k,
+          texto: `Puesto ${nomP}, ${k}: el paso ${f.orden} «${notifCorto(f.texto)}» no tiene condición INICIO ni FIN en el catálogo (Editar Paso › Tipo de condición).` }));
+        if (ini.length > 1) r.problemas.push({ puesto: p, clave: k, texto: `Puesto ${nomP}, ${k}: hay ${ini.length} pasos INICIO (${lista(ini)}); debe haber uno.` });
+        if (fin.length > 1) r.problemas.push({ puesto: p, clave: k, texto: `Puesto ${nomP}, ${k}: hay ${fin.length} pasos FIN (${lista(fin)}); debe haber uno.` });
+        [['INICIO', ini, fin], ['FIN', fin, ini]].forEach(([c, mios, otros]) => {
+          if (mios.length) return;
+          const o = otros[0];
+          r.problemas.push({ puesto: p, clave: k, falta: [c], texto: `Puesto ${nomP}, ${k}: falta el paso ${c}` + (o ? ` (tiene el ${c === 'FIN' ? 'INICIO' : 'FIN'}: paso ${o.orden} «${notifCorto(o.texto)}»).` : '.') });
+          if (o) sugerir(p, k, c, o);
+        });
+      });
+    });
+    return r;
+  }
+  // ¿el cambio toca la Notificación? (antes/despues: filas como las de revisarNotificaciones, con el mismo id)
+  function notifCambioToca(antes, despues, notif) {
+    const es = (f) => !!f && f.tipo != null && f.tipo !== '' && +f.tipo === +notif, porId = new Map((antes || []).map((f) => [f.id, f])), ids = new Set((despues || []).map((f) => f.id));
+    if ((antes || []).some((f) => es(f) && !ids.has(f.id))) return true;                       // se quitó un paso de Notificación
+    return (despues || []).some((n) => { const a = porId.get(n.id); if (!a) return es(n); return es(a) !== es(n) || (es(n) && (a.clv !== n.clv || (a.puesto || '') !== (n.puesto || ''))); });
+  }
+  // ==NOTIF-FIN==
+  window.__rmdStats.revisarNotificaciones = revisarNotificaciones;   // pruebas
+  function notifConstantes(b) {
+    const cte = (c, def) => { const x = ((b && b.aConstantes) || []).find((y) => y.codigoSap === c); return x ? parseInt(x.contenido, 10) : def; };
+    return { NOTIF: cte('IDTIPODATONOTIFICACION', 447), INICIO: cte('IDTIPOCONDICIONINICIO', null), FIN: cte('IDTIPOCONDICIONFIN', null), PROC: cte('IDTIPOESTPROCESO', 487) };
+  }
+  // fila de MD_ES_PASO (del modelo de la tabla o del servidor, con pasoId expandido) -> fila de revisarNotificaciones; listas = Map(mdEsEtiquetaId -> { orden, nombre })
+  function notifFila(x, K, listas) {
+    const p = (x && typeof x.pasoId === 'object' && x.pasoId) || {}, c = +p.tipoCondicionId_iMaestraId, t = x.tipoDatoId_iMaestraId;
+    const l = listas && listas.get(x.mdEsEtiquetaId_mdEsEtiquetaId), pos = l && l.orden != null ? (+l.orden) * 10000 + (+x.orden || 0) : null;
+    return { id: x.mdEstructuraPasoId, orden: x.orden, pos, lista: (l && l.nombre) || '', texto: p.descripcion || x.descripcion || '', tipo: t === '' || t == null ? null : +t,
+      clv: x.clvModelo || null, puesto: x.puestoTrabajo || null, cond: c && c === K.INICIO ? 'INICIO' : c && c === K.FIN ? 'FIN' : null };
+  }
+  window.__rmdStats.notif = { bloqueos: [] };   // pruebas: lo que se frenó
+  // Antes del Guardar o del Eliminar de la tabla de pasos de una lista del PROCEDIMIENTO: true = sigue el portal; false = se frena y se muestra qué
+  // falta. La tabla tiene solo los pasos de una lista (etiqueta): el resultado se arma con todo el PROCEDIMIENTO leído del servidor y, encima, las
+  // filas de la tabla tal como se van a grabar (o sin las marcadas, al eliminar).
+  async function notifRevisarAntes(modo, tabla) {
+    const b = controladorPrincipal(); if (!b) return true;
+    const K = notifConstantes(b); if (K.INICIO == null || K.FIN == null) return true;            // sin las constantes del portal no se adivina
+    const v = b.getView(), hdr = v.getModel('headerAddEstructura'), h = hdr && hdr.getData(); if (!h || !h.mdEstructuraId) return true;
+    const te = h.tipoEstructuraId != null ? h.tipoEstructuraId : h.estructuraId && typeof h.estructuraId === 'object' ? h.estructuraId.tipoEstructuraId_iMaestraId : null;
+    if (te != null && +te !== K.PROC) return true;                                                // solo el PROCEDIMIENTO
+    const mt = v.getModel('aListPasoAssignResponsive'), enTabla = ((mt && mt.getData()) || []).filter((x) => x && x.mdEstructuraPasoId);
+    const quitar = new Set();
+    if (modo === 'eliminar') {
+      const sel = (tabla && tabla._aSelectedPaths) || []; if (!sel.length) return true;
+      sel.forEach((p) => { const x = ((mt && mt.getData()) || [])[parseInt(String(p).split('/')[1], 10)]; if (x) quitar.add(x.mdEstructuraPasoId); });
+    }
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    const modelo = v.getModel('mainModelv2'), porEstr = [new F('mdEstructuraId_mdEstructuraId', 'EQ', h.mdEstructuraId), new F('activo', 'EQ', true)];
+    const [srv, etq] = await Promise.all([leerTodoDe(modelo, 'MD_ES_PASO', porEstr, { $expand: 'pasoId' }), leerTodoDe(modelo, 'MD_ES_ETIQUETA', porEstr, { $expand: 'etiquetaId' }).catch(() => [])]);
+    const listas = new Map(etq.map((e) => [e.mdEsEtiquetaId, { orden: e.orden, nombre: norm((e.etiquetaId && e.etiquetaId.descripcion) || '') }]));
+    const tablaPorId = new Map(enTabla.map((x) => [x.mdEstructuraPasoId, x]));
+    const fa = srv.map((x) => notifFila(x, K, listas));
+    const fd = srv.filter((x) => !quitar.has(x.mdEstructuraPasoId)).map((x) => { const t = tablaPorId.get(x.mdEstructuraPasoId);
+      return notifFila(t ? { ...t, pasoId: typeof t.pasoId === 'object' && t.pasoId ? t.pasoId : x.pasoId } : x, K, listas); });
+    const A = revisarNotificaciones(fa, K.NOTIF), D = revisarNotificaciones(fd, K.NOTIF);
+    if (!D.problemas.length) return true;
+    const toca = notifCambioToca(fa, fd, K.NOTIF), empeora = D.problemas.length > A.problemas.length;
+    if (!toca && !empeora) {                                                                       // ya venía incompleta y este cambio no la toca
+      toast(`Ojo: los pasos de Notificación de este PROCEDIMIENTO ya estaban incompletos (${D.problemas.length} problema${D.problemas.length === 1 ? '' : 's'}); Registro no dejará habilitar el lote. Se guarda lo demás.`, true);
+      return true;
+    }
+    window.__rmdStats.notif.bloqueos.push({ modo, problemas: D.problemas.map((x) => x.texto), sugerencias: D.sugerencias.map((x) => ({ orden: x.orden, lista: x.lista, clave: x.clave, cond: x.cond })) });
+    notifVentana(modo, D, K, mt);
+    return false;
+  }
+  function notifVentana(modo, D, K, mt) {
+    const w = ventana(modo === 'eliminar' ? 'No se eliminó: la Notificación quedaría incompleta' : 'No se guardó: la Notificación quedaría incompleta', { cancelar: () => w.cerrar() });
+    const p = document.createElement('p');
+    p.textContent = 'Registro no deja habilitar el lote (ni «Asociar fórmulas» deja autorizar) si un puesto con pasos de Notificación no tiene SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN.';
+    const ul = document.createElement('ul'); D.problemas.forEach((x) => { const li = document.createElement('li'); li.textContent = x.texto; ul.append(li); });
+    w.cuerpo.append(p, ul);
+    const sug = modo === 'eliminar' ? [] : D.sugerencias, marcas = [];
+    if (sug.length) {
+      const t = document.createElement('p'); t.innerHTML = '<b>Sugerencia:</b> cambiar el tipo de dato a <b>Notificación</b> en estos pasos:'; w.cuerpo.append(t);
+      sug.forEach((s, i) => {
+        const g = document.createElement('div'); g.className = 'rmd-notif-grupo';
+        const tit = document.createElement('div'); tit.textContent = `${s.clave} ${s.cond} del puesto ${s.puesto || '(vacío)'}: elige el paso que pasa a Notificación (Clave ${s.clave}).`; g.append(tit);
+        [s, ...(s.alternativas || []), null].forEach((op, j) => {
+          const l = document.createElement('label'); l.className = 'rmd-notif-sug'; const c = document.createElement('input'); c.type = 'radio'; c.name = 'rmd-notif-' + i; c.checked = j === 0;
+          if (op) marcas.push([c, { ...s, ...op }]);
+          l.append(c, document.createTextNode(op ? ` Paso ${op.orden}${op.lista ? ' de ' + op.lista : ''} «${notifCorto(op.texto)}»` + (op.condOk ? '' : ` (en «Editar Paso» su Tipo de condición debe ser ${s.cond}: hoy no lo es)`) : ' Ninguno: lo corrijo yo'));
+          g.append(l);
+        });
+        w.cuerpo.append(g);
+      });
+    } else if (modo === 'eliminar') {
+      const t = document.createElement('p'); t.className = 'rmd-aviso-ayuda'; t.textContent = 'Si quieres quitar la Notificación de este puesto, quita (o cambia de tipo de dato) todos sus pasos de Notificación a la vez, o corrige primero el que falta.'; w.cuerpo.append(t);
+    }
+    if (sug.length) w.pie.append(botonModal('Aplicar en la tabla', 'primario', () => {
+      const filas = (mt && mt.getData()) || [], ref = filas.find((x) => x && +x.tipoDatoId_iMaestraId === K.NOTIF), tipo = ref && typeof ref.tipoDatoId_iMaestraId === 'string' ? String(K.NOTIF) : K.NOTIF;
+      let n = 0;
+      marcas.filter(([c]) => c.checked).forEach(([, s]) => {
+        const x = filas.find((y) => y && y.mdEstructuraPasoId === s.id); if (!x) return;
+        Object.assign(x, { tipoDatoId_iMaestraId: tipo, clvModelo: s.clave, puestoTrabajo: s.puesto || null, isEnabledCell: true,
+          enabledValorInicial: false, enabledValorFinal: false, enabledMargen: false, enabledDecimales: false, formulaButton: false }); n++;
+      });
+      if (mt) mt.refresh(true);
+      w.cerrar(); if (n) toast(`Listo: ${n} paso${n === 1 ? '' : 's'} pasado${n === 1 ? '' : 's'} a Notificación en la tabla. Revisa y pulsa Guardar (nada se grabó todavía).`);
+    }));
+    w.pie.append(botonModal('Volver', sug.length ? '' : 'primario', () => w.cerrar()));
+  }
+  // Guardar (onSavePasosResponsive, también con parámetro: «procesoCuadro») y Eliminar (onDeletePasosResponsive) de la ventana de pasos de una lista
+  // (tabla enlazada al modelo aListPasoAssignResponsive; la de procesos menores usa otro modelo y no lleva Notificación): se envuelve su manejador
+  function gestionarNotifPasos() {
+    if (!on('notifcompletas') || typeof sap === 'undefined') return;
+    dialogos().forEach((d) => {
+      const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
+      const tabla = dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Table') && (x.getBindingInfo('items') || {}).model === 'aListPasoAssignResponsive')[0]; if (!tabla) return;
+      dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Button')).forEach((bt) => {
+        const reg = bt.mEventRegistry && (bt.mEventRegistry.press || [])[0], M = reg && reg.oListener, ic = bt.getIcon ? bt.getIcon() : '';
+        if (!M || !reg.fFunction || reg.fFunction.__rmdNotif) return;
+        const modo = ic === 'sap-icon://save' && typeof M.onSavePasosResponsive === 'function' ? 'guardar'
+          : ic === 'sap-icon://delete' && typeof M.onDeletePasosResponsive === 'function' && reg.fFunction === M.onDeletePasosResponsive ? 'eliminar' : '';
+        if (!modo) return;
+        const orig = reg.fFunction;
+        const w = function (e) {
+          // UI5 recicla el evento tras el manejador: se guarda el botón y se pasa un evento equivalente
+          const yo = this, fuente = e && e.getSource && e.getSource(), evento = { getSource: () => fuente, getParameter: () => undefined, getParameters: () => ({}), mParameters: {} };
+          const portal = () => orig.call(yo, evento);
+          if (!on('notifcompletas')) return portal();
+          notifRevisarAntes(modo, tabla).then((seguir) => { if (seguir) portal(); })
+            .catch((err) => { toast('No se pudo revisar los pasos de Notificación: ' + ((err && err.message) || err) + '. Se sigue con el portal.', true); portal(); });
+          return undefined;
+        };
+        w.__rmdNotif = orig; reg.fFunction = w;
+      });
+    });
+  }
+
   // ---- Productividad: saludo, «Ir a…» (Ctrl+K), recientes y título de pestaña ----
   // Nombre desde sap.ushell.Container.getUser; usuario desde usuarioRegistro de MD. Recientes en localStorage (solo códigos).
   const CLAVE_RECIENTES = 'rmdUiRecientes', CLAVE_SALUDO = 'rmdUiSaludo';
@@ -23286,7 +23468,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
-    ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto']],
+    ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas']],
     ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
   ];
   const ICONOS_PANEL = {
