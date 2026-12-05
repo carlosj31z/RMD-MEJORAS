@@ -664,10 +664,16 @@ cuenta). Escribir y responder siempre en **español**.
   cada uno con un INICIO (481) y un FIN (482) de `pasoId.tipoCondicionId` (constantes `IDTIPOCONDICIONINICIO/FIN`, `IDTIPOESTPROCESO` 487 de `aConstantes`).
   Registro (`MainView.onHabilitar…`) solo exige eso en los puestos con Notificación y, por un defecto suyo, las 3 claves solo del último puesto; Configuración
   al autorizar exige además exactamente 2 pasos por clave y todos los puestos de la receta. Sugerencias por posición (orden de la lista × 10000 + orden),
-  dentro del tramo hasta el siguiente paso de Notificación, con alternativas. Prueba `qa_notificaciones.mjs` (23). En el portal (navegador de la app,
+  dentro del tramo hasta el siguiente paso de Notificación, con alternativas. En el portal (navegador de la app,
   DESKTOP-KJ339H3, 1.184.0 de la rama inyectada, cortafuegos, 0 escrituras) con 2202609292 v4: la regla con los datos reales da 0 problemas hoy y, con el
   FIN del SETPRE quitado, «SETPRE: falta el paso FIN» con las 3 opciones de FIN del tramo; los envoltorios quedan puestos en Guardar y Eliminar de la
-  lista DOCUMENTACION. **Falta pulsar Guardar en una prueba** (el control de permisos lo frenó: pedir OK a Carlos). **La siguiente versión debe ser > 1.184.0.**
+  lista DOCUMENTACION. **Falta pulsar Guardar en una prueba** (el control de permisos lo frenó: pedir OK a Carlos).
+  Unida con el parche de otro hilo (rama `claude/notificacion-pares-parche`): **una sola regla** `revisarNotificaciones` dentro de `ppNucleo` (bloque
+  `==NOTIF==`, autocontenido porque el editor se serializa) con `cond` undefined = comodín (el editor saca INICIO/FIN del texto) y dos pares parejos =
+  aviso; `notifIncompletas`/`avisosNotif` (Edición rápida, borrador, importación: avisos k «notif» que frenan aunque vengan de SAP, `erroresIniciales` y
+  `ppErroresDeCambios`) y botón «Pasar a Notificación» (`pasarANotificacion`). La ventana de pasos frena si quedan errores y el cambio no los reduce.
+  Pruebas: `qa_notificaciones.mjs` (26) y `qa_notificacion.mjs` (16). `qa_homologacion.mjs` ya fallaba antes («mayúsculas»), no es de esta versión.
+  **La siguiente versión debe ser > 1.184.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.

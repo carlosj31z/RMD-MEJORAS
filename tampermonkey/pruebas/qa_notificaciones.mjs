@@ -86,5 +86,13 @@ ok('N22 Caso real: un problema (SETPRE sin FIN), se propone el FIN de DOCUMENTAC
   rr.problemas.length === 1 && s0.lista === 'DOCUMENTACION' && (s0.alternativas || []).map((x) => x.lista).join('|') === 'PREPARACION DE LAS MAQUINAS O EQUIPOS|PREPARACION DE LOS MATERIALES DE ACONDICIONADO|ACONDICIONADO', JSON.stringify(rr.sugerencias));
 ok('N23 Las alternativas no incluyen pasos después del siguiente paso de Notificación', !(s0.alternativas || []).some((x) => /SET UP|DEL ACONDICIONADO/.test(x.texto)));
 
+// v1.184.0 (unido con el hilo de la Edición rápida): en el editor no hay condición del catálogo (cond undefined = comodín, el lado sale del texto)
+const com = completo('P1', 1).map((f) => ({ ...f, cond: undefined }));
+ok('N24 Sin condición conocida (editor), un par por clave cuadra', revisar(com, N).problemas.length === 0);
+ok('N25 «FECHA / HORA INICIAL DEL SET UP» se lee como INICIO', textoEs('INICIO', 'FECHA / HORA INICIAL DEL SET UP:'));
+const cuatroP = completo('P1', 1); cuatroP.push(paso(30, 'FECHA / HORA INICIO', N, 'PROCESO', 'P1', 'INICIO'), paso(31, 'FECHA / HORA FINAL', N, 'PROCESO', 'P1', 'FIN'));
+const r4 = revisar(cuatroP, N);
+ok('N26 Dos pares parejos en una clave: un solo aviso (no error); Registro los acepta', r4.problemas.length === 1 && r4.problemas[0].nivel === 'aviso' && r4.problemas[0].tipo === 'dup');
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodas pasan');
 process.exit(fallas ? 1 : 0);

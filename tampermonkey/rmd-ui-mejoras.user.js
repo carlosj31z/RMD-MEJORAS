@@ -12572,74 +12572,11 @@
     w.__rmdGrabar = orig; reg.fFunction = w;
   }
   window.__rmdStats.usoDelPaso = (pasoId, mdId) => usoDelPaso(controladorPrincipal().getView().getModel('mainModelv2'), pasoId, mdId);
-  // ---- v1.184.0 (pedido de Carlos, 05/12, máster 2202609292 SOLUDEX AC03): pasos de Notificación completos ----
-  // Registro no deja habilitar el lote si en el PROCEDIMIENTO un puesto con pasos de Notificación (tipo 447) no tiene sus 3 Claves Modelo
-  // (SETPRE, PROCESO, SETPOST), cada una con un paso de condición INICIO y uno FIN (la condición es del paso del catálogo); «Asociar fórmulas»
-  // tampoco deja autorizar así. El Guardar y el Eliminar de la tabla de pasos del PROCEDIMIENTO no dejan grabar la Notificación incompleta y
-  // sugieren qué pasos («FECHA / HORA FINAL»…) pasar a Notificación. Lógica pura entre ==NOTIF-INICIO== y ==NOTIF-FIN== (pruebas/qa_notificaciones.mjs).
-  // ==NOTIF-INICIO==
-  const NOTIF_CLAVES = ['SETPRE', 'PROCESO', 'SETPOST'];
-  const notifSinAcentos = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-  const notifCorto = (t) => { const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
-  const RX_NOTIF_FH = /\b(FECHA\s*\/?\s*(Y\s*)?HORA|HORA)\b/;
-  const RX_NOTIF_COND = { INICIO: /\bINICIO\b/, FIN: /\b(FINAL|FIN|TERMINO|TERMINA)\b/ };
-  // ¿el texto parece el paso INICIO o FIN de una notificación? («FECHA / HORA INICIO», «FECHA / HORA FINAL»…)
-  const notifTextoEs = (cond, t) => { const s = notifSinAcentos(t); return RX_NOTIF_FH.test(s) && RX_NOTIF_COND[cond].test(s) && !RX_NOTIF_COND[cond === 'INICIO' ? 'FIN' : 'INICIO'].test(s); };
-  // filas: [{ id, orden, pos, texto, tipo, clv, puesto, cond }] con cond = 'INICIO' | 'FIN' | null (ya traducida); notif = id del tipo de dato Notificación.
-  // orden = número del paso dentro de su lista (lo que ve el usuario); pos = lugar en todo el PROCEDIMIENTO (lista y orden), para buscar el paso más cercano.
-  // Regla: la de autorizar de Configuración RMD y la de habilitar de Registro, la más estricta: por puesto con algún paso de Notificación, las 3
-  // claves, y en cada clave exactamente un paso INICIO y uno FIN. Sin pasos de Notificación no hay nada que revisar (Registro deja habilitar).
-  function revisarNotificaciones(filas, notif) {
-    const lugar = (f) => (f.pos != null ? +f.pos : +f.orden || 0);
-    const fs = (filas || []).filter(Boolean).slice().sort((a, b) => lugar(a) - lugar(b));
-    const es = (f) => f.tipo != null && f.tipo !== '' && +f.tipo === +notif, nn = fs.filter(es);
-    const r = { problemas: [], sugerencias: [], hayNotif: nn.length > 0 };
-    if (!nn.length) return r;
-    const usados = new Set(), lista = (xs) => xs.map((f) => f.orden).join(', ');
-    // pasos que no son Notificación y parecen el que falta: los que están entre el INICIO y el siguiente paso de Notificación (para el FIN) o
-    // entre el anterior y el FIN (para el INICIO); se propone el más cercano y los demás quedan como alternativas. Si no hay ninguno en ese
-    // tramo, el más cercano después del INICIO (o antes del FIN).
-    const sugerir = (puesto, clave, cond, ref) => {
-      const despues = cond === 'FIN', lr = lugar(ref);
-      const vale = (f) => !es(f) && !usados.has(f.id) && (f.cond === cond || notifTextoEs(cond, f.texto)) && (despues ? lugar(f) > lr : lugar(f) < lr);
-      const lim = despues ? Math.min(Infinity, ...nn.map(lugar).filter((x) => x > lr)) : Math.max(-Infinity, ...nn.map(lugar).filter((x) => x < lr));
-      let cand = fs.filter((f) => vale(f) && (despues ? lugar(f) < lim : lugar(f) > lim));
-      if (!cand.length) cand = fs.filter(vale);
-      if (!cand.length) return;
-      cand.sort((a, b) => Math.abs(lugar(a) - lr) - Math.abs(lugar(b) - lr));
-      const una = (f) => ({ id: f.id, orden: f.orden, lista: f.lista || '', texto: f.texto, condOk: f.cond === cond, tipoAntes: f.tipo });
-      const f = cand[0]; usados.add(f.id);
-      r.sugerencias.push({ ...una(f), puesto, clave, cond, alternativas: cand.slice(1, 6).sort((a, b) => lugar(a) - lugar(b)).map(una) });
-    };
-    [...new Set(nn.map((f) => f.puesto || ''))].forEach((p) => {
-      const delP = nn.filter((f) => (f.puesto || '') === p), nomP = p || '(sin puesto)';
-      if (!p) r.problemas.push({ puesto: '', clave: null, texto: `Paso(s) ${lista(delP)} de Notificación sin Puesto de trabajo.` });
-      delP.filter((f) => !NOTIF_CLAVES.includes(f.clv)).forEach((f) => r.problemas.push({ puesto: p, clave: f.clv || null,
-        texto: `Puesto ${nomP}: el paso ${f.orden} «${notifCorto(f.texto)}» tiene Clave Modelo ${f.clv || 'vacía'} (debe ser SETPRE, PROCESO o SETPOST).` }));
-      NOTIF_CLAVES.forEach((k) => {
-        const g = delP.filter((f) => f.clv === k), ini = g.filter((f) => f.cond === 'INICIO'), fin = g.filter((f) => f.cond === 'FIN');
-        if (!g.length) { r.problemas.push({ puesto: p, clave: k, falta: ['INICIO', 'FIN'], texto: `Puesto ${nomP}: falta la clave ${k} (un paso INICIO y uno FIN).` }); return; }
-        g.filter((f) => f.cond !== 'INICIO' && f.cond !== 'FIN').forEach((f) => r.problemas.push({ puesto: p, clave: k,
-          texto: `Puesto ${nomP}, ${k}: el paso ${f.orden} «${notifCorto(f.texto)}» no tiene condición INICIO ni FIN en el catálogo (Editar Paso › Tipo de condición).` }));
-        if (ini.length > 1) r.problemas.push({ puesto: p, clave: k, texto: `Puesto ${nomP}, ${k}: hay ${ini.length} pasos INICIO (${lista(ini)}); debe haber uno.` });
-        if (fin.length > 1) r.problemas.push({ puesto: p, clave: k, texto: `Puesto ${nomP}, ${k}: hay ${fin.length} pasos FIN (${lista(fin)}); debe haber uno.` });
-        [['INICIO', ini, fin], ['FIN', fin, ini]].forEach(([c, mios, otros]) => {
-          if (mios.length) return;
-          const o = otros[0];
-          r.problemas.push({ puesto: p, clave: k, falta: [c], texto: `Puesto ${nomP}, ${k}: falta el paso ${c}` + (o ? ` (tiene el ${c === 'FIN' ? 'INICIO' : 'FIN'}: paso ${o.orden} «${notifCorto(o.texto)}»).` : '.') });
-          if (o) sugerir(p, k, c, o);
-        });
-      });
-    });
-    return r;
-  }
-  // ¿el cambio toca la Notificación? (antes/despues: filas como las de revisarNotificaciones, con el mismo id)
-  function notifCambioToca(antes, despues, notif) {
-    const es = (f) => !!f && f.tipo != null && f.tipo !== '' && +f.tipo === +notif, porId = new Map((antes || []).map((f) => [f.id, f])), ids = new Set((despues || []).map((f) => f.id));
-    if ((antes || []).some((f) => es(f) && !ids.has(f.id))) return true;                       // se quitó un paso de Notificación
-    return (despues || []).some((n) => { const a = porId.get(n.id); if (!a) return es(n); return es(a) !== es(n) || (es(n) && (a.clv !== n.clv || (a.puesto || '') !== (n.puesto || ''))); });
-  }
-  // ==NOTIF-FIN==
+  // ---- v1.184.0 (pedido de Carlos, 05/12, máster 2202609292 SOLUDEX AC03): pasos de Notificación completos en la ventana de pasos ----
+  // Guardar y Eliminar de la ventana de pasos de una lista del PROCEDIMIENTO no dejan grabar la Notificación incompleta y sugieren qué pasos pasar a
+  // Notificación. La regla es una sola, PPN.revisarNotificaciones (bloque ==NOTIF== de ppNucleo), la misma de la Edición rápida y de la importación.
+  const revisarNotificaciones = (filas, notif) => PPN.revisarNotificaciones(filas, notif), notifCambioToca = (a, d, n) => PPN.notifCambioToca(a, d, n);
+  const notifCorto = (t) => { const x = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return x.length > 60 ? x.slice(0, 57) + '…' : x; };
   window.__rmdStats.revisarNotificaciones = revisarNotificaciones;   // pruebas
   function notifConstantes(b) {
     const cte = (c, def) => { const x = ((b && b.aConstantes) || []).find((y) => y.codigoSap === c); return x ? parseInt(x.contenido, 10) : def; };
@@ -12676,13 +12613,11 @@
     const fa = srv.map((x) => notifFila(x, K, listas));
     const fd = srv.filter((x) => !quitar.has(x.mdEstructuraPasoId)).map((x) => { const t = tablaPorId.get(x.mdEstructuraPasoId);
       return notifFila(t ? { ...t, pasoId: typeof t.pasoId === 'object' && t.pasoId ? t.pasoId : x.pasoId } : x, K, listas); });
-    const A = revisarNotificaciones(fa, K.NOTIF), D = revisarNotificaciones(fd, K.NOTIF);
-    if (!D.problemas.length) return true;
-    const toca = notifCambioToca(fa, fd, K.NOTIF), empeora = D.problemas.length > A.problemas.length;
-    if (!toca && !empeora) {                                                                       // ya venía incompleta y este cambio no la toca
-      toast(`Ojo: los pasos de Notificación de este PROCEDIMIENTO ya estaban incompletos (${D.problemas.length} problema${D.problemas.length === 1 ? '' : 's'}); Registro no dejará habilitar el lote. Se guarda lo demás.`, true);
-      return true;
-    }
+    const A = revisarNotificaciones(fa, K.NOTIF), D = revisarNotificaciones(fd, K.NOTIF), err = (R) => R.problemas.filter((x) => x.nivel === 'error').length;
+    if (!err(D)) return true;
+    // también si ya venía así de SAP (como la Edición rápida); solo pasa un cambio que la mejora (menos errores), para poder corregir lista por lista
+    if (err(D) < err(A)) { toast(`La Notificación de este PROCEDIMIENTO sigue incompleta (${err(D)} problema${err(D) === 1 ? '' : 's'}), pero este cambio la mejora: se guarda. Termina de corregirla para que Registro deje habilitar el lote.`, true); return true; }
+    D.problemas = D.problemas.filter((x) => x.nivel === 'error');
     window.__rmdStats.notif.bloqueos.push({ modo, problemas: D.problemas.map((x) => x.texto), sugerencias: D.sugerencias.map((x) => ({ orden: x.orden, lista: x.lista, clave: x.clave, cond: x.cond })) });
     notifVentana(modo, D, K, mt);
     return false;
@@ -18754,6 +18689,7 @@
         ['equipos', 'utensilios'].forEach((k) => { const vistos = new Set(); vivos(e[k]).forEach((x) => { const c = x.equipoId || x.utensilioId || x.agrupadorId; if (c && vistos.has(c)) add(x.id, 'aviso', 'Está repetido en esta lista.', 'dup'); vistos.add(c); }); });
       });
       if (ctx.dt) avisosDt(trabajo, add, numeros, ctx);
+      if (!prod) avisosNotif(trabajo, add, numeros);                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
       // v1.134.0 (pedido de Carlos): a Producción solo le llega lo que le sirve (errores, pasos que ya existen, repetidos, Calidad en Operaciones,
       // documentos vencidos, qué se anota en un paso nuevo, cantidades); Documentación Técnica ve el detalle completo al importar
       if (prod) out.forEach((l, id) => { const f = l.filter((a) => a.nivel === 'error' || (a.nivel === 'aviso' && AVISOS_PRODUCCION.has(a.k))); if (f.length) out.set(id, f); else out.delete(id); });
@@ -18807,6 +18743,131 @@
       const listas = [e.pasos || [], ...[...(e.etiquetas || [])].sort((a, b) => (+a.orden || 0) - (+b.orden || 0)).map((t) => t.pasos || [])];
       for (const l of listas) { const x = l.find((y) => !y.quitado && /^CONDICIONES AMBIENTALES\b/.test(planoNom(y.texto))); if (x) return x; }
       return null;
+    }
+    // ---- v1.184.0 (pedido de Carlos, 05/12, máster 2202609292 SOLUDEX AC03): pasos de «Notificación» completos ----
+    // Al habilitar un lote, la app Registro exige que cada puesto de trabajo con pasos de «Notificación» (tipo 447) del PROCEDIMIENTO tenga sus 3 Claves
+    // Modelo (Setup Pre Proceso, Proceso y Setup Post Proceso), cada una con un paso INICIO y uno FIN; si no, dice «No se puede habilitar el RMD debido a
+    // que los pasos de Notificación están incorrectos». «Asociar fórmulas» tampoco deja autorizar así (y pide exactamente dos pasos por clave). Caso: el
+    // SETPRE tenía «FECHA / HORA INICIO» como Notificación y el «FECHA / HORA FINAL» con otro tipo de dato. UNA sola regla (revisarNotificaciones) para
+    // la ventana de pasos del portal (Guardar / Eliminar), la Edición rápida y la importación de borradores (notifIncompletas / avisosNotif).
+    // Lógica pura y autocontenida entre ==NOTIF-INICIO== y ==NOTIF-FIN== (pruebas/qa_notificaciones.mjs); qa_notificacion.mjs prueba el editor.
+    // ==NOTIF-INICIO==
+    const NOTIF_CLAVES = ['SETPRE', 'PROCESO', 'SETPOST'];
+    const NOTIF_NOMBRE = { SETPRE: 'Setup Pre Proceso', PROCESO: 'Proceso', SETPOST: 'Setup Post Proceso' };
+    const notifSinAcentos = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    const notifCorto = (t) => { const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
+    const RX_NOTIF_FH = /\b(FECHA|HORA)\b/;
+    const RX_NOTIF_COND = { INICIO: /\b(INICIO|INICIAL|INICIA)\b/, FIN: /\b(FINAL|FIN|TERMINO|TERMINA|FINALIZA|FINALIZACION)\b/ };
+    // lado por el texto: 'INICIO' | 'FIN' | '' («FECHA / HORA INICIAL DEL SET UP» = INICIO; un texto con los dos no cuenta)
+    const ladoNotif = (t) => { const s = notifSinAcentos(t), i = RX_NOTIF_COND.INICIO.test(s), f = RX_NOTIF_COND.FIN.test(s); return f && !i ? 'FIN' : i && !f ? 'INICIO' : ''; };
+    // ¿el texto parece el paso INICIO o FIN de una notificación? («FECHA / HORA INICIO», «FECHA / HORA FINAL»…)
+    const notifTextoEs = (cond, t) => RX_NOTIF_FH.test(notifSinAcentos(t)) && ladoNotif(t) === cond;
+    // Clave Modelo del texto o del código: «Setup Pre Proceso» / SETPRE -> 'SETPRE'; '' si no es ninguna de las 3
+    const claveNotif = (v) => { const k = notifSinAcentos(v).replace(/[^A-Z]/g, ''); if (/^(SETPRE|SETUPPRE)/.test(k)) return 'SETPRE'; if (/^(SETPOST|SETUPPOST)/.test(k)) return 'SETPOST'; if (/^PROCESO/.test(k)) return 'PROCESO'; return ''; };
+    // filas: [{ id, orden, pos, lista, texto, tipo, clv, puesto, cond }]; notif = id del tipo de dato Notificación.
+    //   orden = número del paso en su lista (para los textos); pos = lugar en todo el PROCEDIMIENTO (para buscar el paso más cercano).
+    //   cond = 'INICIO' | 'FIN' (condición del paso del catálogo), null (el catálogo dice que no tiene) o undefined (no se sabe: el editor, que lo saca del
+    //   texto y deja undefined si el texto no lo dice; esa fila cuenta como INICIO o FIN según falte).
+    // -> { problemas: [{ nivel, tipo, puesto, clave, n, ids, falta, cond, texto, sugerencia }], sugerencias: [...], hayNotif }
+    //   tipo: 'sin-puesto' | 'clave-invalida' | 'falta-clave' | 'sin-cond' | 'dup' | 'falta'. Nivel 'aviso' solo para dos pares parejos (Registro los acepta).
+    function revisarNotificaciones(filas, notif) {
+      const lugar = (f) => (f.pos != null ? +f.pos : +f.orden || 0);
+      const fs = (filas || []).filter(Boolean).slice().sort((a, b) => lugar(a) - lugar(b));
+      const es = (f) => f.tipo != null && f.tipo !== '' && +f.tipo === +notif, nn = fs.filter(es);
+      const r = { problemas: [], sugerencias: [], hayNotif: nn.length > 0 };
+      if (!nn.length) return r;
+      const usados = new Set(), lista = (xs) => xs.map((f) => f.orden).join(', '), push = (o) => { r.problemas.push(o); return o; };
+      // pasos que no son Notificación y parecen el que falta: los que están entre el INICIO y el siguiente paso de Notificación (para el FIN) o entre el
+      // anterior y el FIN (para el INICIO); se propone el más cercano y los demás quedan como alternativas. Si no hay en ese tramo, el más cercano.
+      const sugerir = (puesto, clave, cond, ref) => {
+        const despues = cond === 'FIN', lr = lugar(ref);
+        const vale = (f) => !es(f) && !usados.has(f.id) && (f.cond === cond || notifTextoEs(cond, f.texto)) && (despues ? lugar(f) > lr : lugar(f) < lr);
+        const lim = despues ? Math.min(Infinity, ...nn.map(lugar).filter((x) => x > lr)) : Math.max(-Infinity, ...nn.map(lugar).filter((x) => x < lr));
+        let cand = fs.filter((f) => vale(f) && (despues ? lugar(f) < lim : lugar(f) > lim));
+        if (!cand.length) cand = fs.filter(vale);
+        if (!cand.length) return null;
+        cand.sort((a, b) => Math.abs(lugar(a) - lr) - Math.abs(lugar(b) - lr));
+        const una = (f) => ({ id: f.id, orden: f.orden, lista: f.lista || '', texto: f.texto, condOk: f.cond === cond, tipoAntes: f.tipo });
+        const f = cand[0]; usados.add(f.id);
+        const s = { ...una(f), puesto, clave, cond, alternativas: cand.slice(1, 6).sort((a, b) => lugar(a) - lugar(b)).map(una) };
+        r.sugerencias.push(s); return s;
+      };
+      [...new Set(nn.map((f) => f.puesto || ''))].forEach((p) => {
+        const delP = nn.filter((f) => (f.puesto || '') === p), nomP = p || '(sin puesto)';
+        if (!p) push({ nivel: 'error', tipo: 'sin-puesto', puesto: '', clave: null, n: delP.length, ids: delP.map((f) => f.id), falta: [], texto: `Paso(s) ${lista(delP)} de Notificación sin Puesto de trabajo.` });
+        delP.filter((f) => !NOTIF_CLAVES.includes(f.clv)).forEach((f) => push({ nivel: 'error', tipo: 'clave-invalida', puesto: p, clave: f.clv || null, n: 1, ids: [f.id], falta: [],
+          texto: `Puesto ${nomP}: el paso ${f.orden} «${notifCorto(f.texto)}» tiene Clave Modelo ${f.clv || 'vacía'} (debe ser SETPRE, PROCESO o SETPOST).` }));
+        NOTIF_CLAVES.forEach((k) => {
+          const g = delP.filter((f) => f.clv === k), n = g.length, ids = g.map((f) => f.id);
+          if (!n) { push({ nivel: 'error', tipo: 'falta-clave', puesto: p, clave: k, n: 0, ids: [delP[0].id], falta: ['INICIO', 'FIN'], texto: `Puesto ${nomP}: falta la clave ${k} (un paso INICIO y uno FIN).` }); return; }
+          const sinC = g.filter((f) => f.cond === null), ini = g.filter((f) => f.cond === 'INICIO'), fin = g.filter((f) => f.cond === 'FIN'), com = g.filter((f) => f.cond === undefined);
+          sinC.forEach((f) => push({ nivel: 'error', tipo: 'sin-cond', puesto: p, clave: k, n, ids: [f.id], falta: [],
+            texto: `Puesto ${nomP}, ${k}: el paso ${f.orden} «${notifCorto(f.texto)}» no tiene condición INICIO ni FIN en el catálogo (Editar Paso › Tipo de condición).` }));
+          let w = com.length; const falta = [];
+          if (!ini.length) { if (w) w--; else falta.push('INICIO'); }
+          if (!fin.length) { if (w) w--; else falta.push('FIN'); }
+          const extra = Math.max(0, ini.length - 1) + Math.max(0, fin.length - 1) + w;
+          if (extra) {
+            const parejo = n % 2 === 0 && !falta.length && !sinC.length && (com.length > 0 || ini.length === fin.length);
+            push({ nivel: parejo ? 'aviso' : 'error', tipo: 'dup', puesto: p, clave: k, n, ids, falta: [],
+              texto: parejo ? `Puesto ${nomP}, ${k}: hay ${n} pasos (${lista(g)}); Registro acepta pares INICIO/FIN, pero «Asociar fórmulas» pide exactamente uno de cada uno para autorizar.`
+                : ini.length > 1 ? `Puesto ${nomP}, ${k}: hay ${ini.length} pasos INICIO (${lista(ini)}); debe haber uno.`
+                  : fin.length > 1 ? `Puesto ${nomP}, ${k}: hay ${fin.length} pasos FIN (${lista(fin)}); debe haber uno.`
+                    : `Puesto ${nomP}, ${k}: hay ${n} pasos (${lista(g)}); deben ir de a dos, un INICIO y un FIN.` });
+          }
+          falta.forEach((c) => {
+            const o = (c === 'FIN' ? ini[0] : fin[0]) || com[0];
+            const pr = push({ nivel: 'error', tipo: 'falta', puesto: p, clave: k, n, ids: o ? [o.id] : ids, falta: [c], cond: c, ref: o ? o.id : null,
+              texto: `Puesto ${nomP}, ${k}: falta el paso ${c}` + (o ? ` (tiene el ${c === 'FIN' ? 'INICIO' : 'FIN'}: paso ${o.orden} «${notifCorto(o.texto)}»).` : '.') });
+            if (o) pr.sugerencia = sugerir(p, k, c, o);
+          });
+        });
+      });
+      return r;
+    }
+    // ¿el cambio toca la Notificación? (antes/despues: filas como las de revisarNotificaciones, con el mismo id)
+    function notifCambioToca(antes, despues, notif) {
+      const es = (f) => !!f && f.tipo != null && f.tipo !== '' && +f.tipo === +notif, porId = new Map((antes || []).map((f) => [f.id, f])), ids = new Set((despues || []).map((f) => f.id));
+      if ((antes || []).some((f) => es(f) && !ids.has(f.id))) return true;                       // se quitó un paso de Notificación
+      return (despues || []).some((n) => { const a = porId.get(n.id); if (!a) return es(n); return es(a) !== es(n) || (es(n) && (a.clv !== n.clv || (a.puesto || '') !== (n.puesto || ''))); });
+    }
+    // ==NOTIF-FIN==
+    // Editor (Edición rápida, borrador, importación): pasos del trabajo -> filas de revisarNotificaciones (el lado sale del texto: sin catálogo).
+    // Sin configuración (dt) o sin Clave Modelo válida el paso no cuenta como Notificación (como si no trajera su configuración).
+    // -> [{ nivel, puesto, clave, n, ids, falta, sugerido: { id, texto, lado }, modelo }] (vacío si todo cuadra)
+    const tipoDePaso = (p) => +((p.dt && p.dt.tipo != null) ? p.dt.tipo : p.tipo) || 0;
+    function notifIncompletas(estructuras) {
+      const pasos = [];
+      [...(estructuras || [])].sort(porOrden).forEach((e) => [e.pasos || [], ...[...(e.etiquetas || [])].sort(porOrden).map((t) => t.pasos || [])]
+        .forEach((l) => l.forEach((p) => { if (!p.quitado && !p.insumo) pasos.push(p); })));
+      const porId = new Map(pasos.map((p) => [p.id, p]));
+      const filas = pasos.map((p, i) => {
+        const dt = p.dt || {}, es = tipoDePaso(p) === DT_NOTIF && !!p.dt && !!claveNotif(dt.clv), lado = ladoNotif(p.texto);
+        return { id: p.id, orden: i + 1, pos: i, texto: p.texto, tipo: es ? DT_NOTIF : (tipoDePaso(p) === DT_NOTIF ? null : tipoDePaso(p) || null),
+          clv: es ? claveNotif(dt.clv) : null, puesto: es ? (String(dt.puesto || '').trim().toUpperCase() || null) : null, cond: es ? (lado || undefined) : undefined };
+      });
+      return revisarNotificaciones(filas, DT_NOTIF).problemas.filter((x) => ['falta-clave', 'falta', 'dup'].includes(x.tipo)).map((x) => ({
+        nivel: x.nivel, puesto: x.puesto, clave: x.clave, n: x.n, ids: x.ids, falta: x.falta,
+        ...(x.tipo === 'falta' && x.ref ? { modelo: porId.get(x.ref) } : {}),
+        ...(x.sugerencia ? { sugerido: { id: x.sugerencia.id, texto: x.sugerencia.texto, lado: x.sugerencia.cond } } : {}),
+      }));
+    }
+    // avisos k «notif» de notifIncompletas: bloquean el ingreso (también si el RMD ya venía así de SAP) y el paso sugerido trae «Pasar a Notificación»
+    function avisosNotif(trabajo, add, numeros) {
+      notifIncompletas(trabajo.estructuras).forEach((pr) => {
+        const nom = NOTIF_NOMBRE[pr.clave] || pr.clave, pst = pr.puesto ? `el puesto ${pr.puesto}` : 'los pasos sin puesto de trabajo', reg = 'La app Registro no deja habilitar el lote («los pasos de Notificación están incorrectos»).';
+        const numS = pr.sugerido ? (numeros.get(pr.sugerido.id) || '') : '';
+        let txt;
+        if (pr.nivel === 'aviso') txt = `Notificación: ${pst} tiene ${pr.n} pasos en ${nom} (${pr.clave}); lo normal es uno de INICIO y uno de FIN («Asociar fórmulas» no deja autorizar con más). Revisa que sean pares.`;
+        else if (pr.n === 0) txt = `Notificación incompleta: ${pst} no tiene pasos de INICIO ni de FIN en ${nom} (${pr.clave}). ${reg}`;
+        else if (!pr.falta.length) txt = `Notificación incompleta: ${pst} tiene ${pr.n} pasos en ${nom} (${pr.clave}): deben ir de a dos, INICIO y FIN. ${reg}`;
+        else txt = `Notificación incompleta: ${pst} tiene ${pr.falta[0] === 'FIN' ? 'el INICIO pero no el FIN' : 'el FIN pero no el INICIO'} en ${nom} (${pr.clave}). ${reg}` +
+          (pr.sugerido ? ` Pasa a «Notificación» el paso ${numS ? numS + ' ' : ''}«${String(pr.sugerido.texto || '').slice(0, 60)}».` : ` Agrega el paso «FECHA / HORA ${pr.falta[0] === 'FIN' ? 'FINAL' : 'INICIO'}» como «Notificación» (${pr.clave}).`);
+        pr.ids.forEach((id) => add(id, pr.nivel, txt, 'notif'));
+        if (pr.sugerido && pr.modelo) { const d = pr.modelo.dt || {};
+          add(pr.sugerido.id, 'error', `Este paso es el ${pr.sugerido.lado} de ${nom} (${pr.clave}) de ${pst}: debe ser de tipo «Notificación», con Clave Modelo ${pr.clave}${d.puesto ? ` y Puesto de trabajo ${d.puesto}` : ''}. ${reg}`, 'notif', null,
+            { notif: { clv: d.clv || pr.clave, puesto: d.puesto || null, edit: !!d.edit, dec: d.dec == null ? null : d.dec } }); }
+      });
     }
     // reglas de la configuración (vista completa): las mismas que pide el portal al grabar y las de «Cómo se configura un RMD»
     function avisosDt(trabajo, add, numeros, ctx = {}) {
@@ -19052,7 +19113,7 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    return { TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -19346,7 +19407,7 @@
       if (a.exactos) return `<div class="pp-opciones">${fila(orden[0], false, true)}${orden.length > 1 ? `<details class="pp-mas"><summary>Otros ${orden.length - 1} paso${orden.length > 2 ? 's' : ''} con el mismo texto</summary>${orden.slice(1).map((c) => fila(c, false, false)).join('')}</details>` : ''}</div>`;
       return `<div class="pp-opciones"><div class="pp-op-nota">Parecidos, con texto distinto: compáralo antes de usarlo.</div>${orden.map((c) => fila(c, true, false)).join('')}</div>`;
     };
-    const htmlAvisos = (id) => (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}</div>`).join('');
+    const htmlAvisos = (id) => (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join('');
     const htmlComentario = (x) => (x.comentario ? `<div class="pp-coment"><b>Comentario:</b> ${esc(x.comentario)}</div>` : '');
     const htmlAntes = (x, b) => (b && !x.quitado && cambiado(x, b) ? `<div class="pp-antes">Antes: ${esc(b.texto)}${b.codigo ? ` (paso ${esc(b.codigo)})` : ''}</div>` : '');
     function htmlRango(x) {
@@ -20418,8 +20479,9 @@
     // v1.129.0: errores de lo que se cambió en esta edición (los que ya venían de SAP no frenan la Edición rápida)
     // un error cuenta como «heredado» si el RMD ya lo tenía al abrirse (mismo paso y mismo texto); los que nacen de un cambio (p. ej. quitar el predecesor de otro) sí frenan
     let ERR0 = null;
+    // v1.184.0: un aviso «notif» (Notificación incompleta) no cuenta como heredado: frena aunque el RMD ya viniera así de SAP
     function erroresIniciales() { const k = `${DT ? 1 : 0}${W.tildes ? 1 : 0}`; if (!ERR0 || ERR0.k !== k) { const s = new Set();
-      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
+      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
       ERR0 = { k, s }; } return ERR0.s; }
     function erroresPropios() { const ini = erroresIniciales(); return [...AV.entries()].filter(([id, l]) => l.some((a) => a.nivel === 'error' && !ini.has(id + '|' + a.texto))).map(([id, l]) => [id, l.filter((a) => a.nivel !== 'error' || !ini.has(id + '|' + a.texto))]); }
     function pendientes(n, seguir, soloPropios) {
@@ -20443,6 +20505,14 @@
       setTimeout(() => { if (nuevoId) { irA(nuevoId); seleccionar(nuevoId); } }, 30);
     }
     // v1.158.0: «Depende» fijo a otro paso (Calidad en Operaciones -> primer paso de CONDICIONES AMBIENTALES)
+    // v1.184.0 (pedido de Carlos): el paso que completa el par INICIO/FIN pasa a «Notificación» con la Clave Modelo y el Puesto de su pareja
+    function pasarANotificacion(id) {
+      const f = encontrar(id); if (!f || f.clase === 'pm') return;
+      const av = (AV.get(id) || []).find((x) => x.k === 'notif' && x.notif); if (!av) return; const n = av.notif;
+      cambio(() => { const v = encontrar(id).item; v.dt = { ...(v.dt || dtInicial(v, false)), tipo: PPN.DT_NOTIF, clv: n.clv, puesto: n.puesto, edit: n.edit, dec: n.dec };
+        v.tipo = PPN.DT_NOTIF; v.edit = n.edit; v.vi = null; v.vf = null; v.margen = null; });
+      setTimeout(() => { irA(id); seleccionar(id); }, 30);
+    }
     function dependerDe(id, pred) {
       const f = encontrar(id); if (!f || f.clase === 'pm' || !pred || pred === id) return; indexarDt();
       const y = IDXP.get(pred); cambio(() => { const v = encontrar(id).item; v.dt = { ...(v.dt || {}), dep: pred, depFijo: true, depTxt: y ? String(y.p.codigo || '') : '' }; });
@@ -20706,6 +20776,7 @@
       else if (a === 'agregar-nota') agregarNotaSupervisor(id, b.dataset.codigo);
       else if (a === 'nota-al-final') notaAlFinal(id);
       else if (a === 'dep-ca') dependerDe(id, b.dataset.ca);
+      else if (a === 'pasar-notif') pasarANotificacion(id);
       else if (a === 'siguiente-aviso') siguienteAviso(b.dataset.k || '');
       else if (a === 'ayuda-ok') { ayudaAbierta = false; try { localStorage.setItem(CLAVE_AYUDA, '1'); } catch (x) { } pintarTodo(); }
     });
@@ -22291,7 +22362,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   }
   window.__rmdStats.sesion = { viva: sesionPortalViva, vencida: esSesionVencida, pedir: pedirSesionPortal, url: (u) => { SESION_URL_PRUEBA = u; } };   // pruebas
   function ppErroresDeCambios(an) { const ids = new Set(); an.cambios.forEach((c) => { ids.add(c.id); (c.pm || []).forEach((m) => ids.add(m.id)); });
-    return [...an.avisos.entries()].filter(([id]) => ids.has(id)).flatMap(([, l]) => l).filter((a) => a.nivel === 'error'); }
+    return [...an.avisos.entries()].flatMap(([id, l]) => l.filter((a) => a.nivel === 'error' && (ids.has(id) || a.k === 'notif'))); }   // v1.184.0: Notificación incompleta siempre frena
   async function vistaGuardar(datos, prop, intento = 0) {
     const v = ventana('Guardar en SAP'); v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-pp-imp'); v.cuerpo.innerHTML = '<p class="rmd-progreso rmd-espera">Revisando los cambios con el RMD de SAP…</p>';
     const otraVez = () => { v.cerrar(); vistaGuardar(datos, prop, intento + 1).catch((e) => toast('No se pudo revisar: ' + e.message, true)); };
