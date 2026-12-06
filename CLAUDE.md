@@ -674,6 +674,11 @@ cuenta). Escribir y responder siempre en **español**.
   `ppErroresDeCambios`) y botón «Pasar a Notificación» (`pasarANotificacion`). La ventana de pasos frena si quedan errores y el cambio no los reduce.
   Pruebas: `qa_notificaciones.mjs` (26) y `qa_notificacion.mjs` (16). `qa_homologacion.mjs` ya fallaba antes («mayúsculas»), no es de esta versión.
   **La siguiente versión debe ser > 1.184.0.**
+- 2026-12-06, v1.185.0 (encima de la 1.184.0): **regla de CINTIA: si una versión dice «se suspende por <CC>» o «falta / pendiente aplicar <CC>»,
+  el CC NO está aplicado en ella**, aunque otra línea de la misma versión lo nombre como aplicado. `AccionesCC.indiceRmd`: el pendiente pesa más
+  que el aplicado (`peso = { pendiente: 3, aplicado: 2, mencion: 1 }`); así «Seguimiento CC» no da por ejecutado ese RMD. Ese día se cargaron
+  32 CC con bandera y 111 RMD en «Seguimiento CC» (revisión de CC de Planta ATE). Prueba `qa_cc_pendiente_gana.mjs`.
+  **La siguiente versión debe ser > 1.185.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.
