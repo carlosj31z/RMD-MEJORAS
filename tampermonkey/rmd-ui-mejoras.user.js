@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.184.0
+// @version      1.185.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.184.0';                                                       // mantener igual a @version
+  const VERSION = '1.185.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -17447,7 +17447,9 @@
     function indiceRmd(mds, analizar, ccsDe) {
       const ind = new Map(), poner = (cc, md, tipo, linea) => {
         let l = ind.get(cc); if (!l) ind.set(cc, (l = new Map()));
-        const previo = l.get(md.mdId), peso = { aplicado: 3, pendiente: 2, mencion: 1 };
+        // regla de CINTIA (06/12/2026): si la misma versión dice «se suspende por <CC>» o «falta / pendiente aplicar <CC>», el CC NO está aplicado
+        // en esa versión aunque otra línea lo nombre como aplicado: el pendiente pesa más (antes ganaba «aplicado»)
+        const previo = l.get(md.mdId), peso = { pendiente: 3, aplicado: 2, mencion: 1 };
         if (!previo || peso[tipo] > peso[previo.tipo]) l.set(md.mdId, { ...md, tipo, linea });
       };
       mds.forEach((md) => {
