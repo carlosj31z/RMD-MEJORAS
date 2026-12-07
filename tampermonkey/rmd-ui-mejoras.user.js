@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.185.0
+// @version      1.186.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.185.0';                                                       // mantener igual a @version
+  const VERSION = '1.186.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -69,6 +69,7 @@
     ['pasominusculas', 'Pasar a minúsculas', 'Botón «En minúsculas» en pasos y «Aa» al escribir una descripción.'],
     ['formulas', 'Fórmulas claras', 'Subir y bajar los términos (Alt+↑ / Alt+↓), los pasos de cada fórmula enlazados con su signo hasta el paso que la usa, y un aviso discreto si no coinciden con lo citado en la descripción o usan un paso sin número.'],
     ['espec', 'Especificaciones editables', 'Reordenar filas y editar sus textos.'],
+    ['especvigentes', 'Especificaciones vigentes', 'Botón «Vigentes» en la ventana de Especificaciones: busca el producto en las Tablas de muestreo y especificaciones vigentes de Garantía de la Calidad (carpeta VIGENTE/EDITABLE, leídas en el momento), compara cada especificación del RMD con la vigente y permite copiarlas; en un Ingresado, «Usar la vigente» la pone en la fila para grabarla con Guardar. Necesita el cargador 1.5.0.'],
     ['asociar', 'Revisión de Asociar fórmulas', 'Avisa códigos distintos a la versión anterior y valida la 1.ª línea de Observaciones.'],
     ['pendientes', 'Observaciones inteligentes', 'En «Asociar fórmulas» clasifica cada línea de Observaciones (CC, pendiente, motivo de suspensión, baja o descontinuado…), avisa lo que una versión anterior dejó pendiente y agrega líneas con formato.'],
     ['obsalto', 'Observaciones más alto', 'En «Asociar fórmulas» el cuadro de Observaciones crece con el texto.'],
@@ -972,6 +973,15 @@
   .rmd-espec-lapiz { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--rmd-acento-texto); cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
   .rmd-espec-lapiz:hover { background: rgba(27,141,236,.16); border-color: var(--rmd-acento); } .rmd-espec-lapiz:active { transform: scale(.92); } .rmd-espec-lapiz svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   td.rmd-ed-desc > .rmd-espec-lapiz { position: absolute; top: 3px; right: 4px; width: 26px; height: 26px; }
+  /* v1.186.0: especificaciones vigentes */
+  .rmd-espvig-btn { margin: 0 6px; }
+  .rmd-modal.rmd-espvig { width: min(1100px, 96vw); max-height: 92vh; } .rmd-espvig .rmd-modal-cuerpo { overflow: auto; }
+  .rmd-espvig-elegir { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; } .rmd-espvig-elegir label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; } .rmd-espvig-elegir select { max-width: 640px; } .rmd-espvig-elegir input { width: 260px; }
+  .rmd-espvig-estado { font-size: 13px; color: var(--rmd-texto-2, inherit); } .rmd-espvig-estado.rmd-espvig-error { color: var(--rmd-rojo, #bb0000); }
+  .rmd-espvig h4 { margin: 14px 0 6px; font-size: 14px; } .rmd-espvig-fuente { margin: 6px 0; font-size: 13px; }
+  .rmd-espvig-tabla { width: 100%; border-collapse: collapse; font-size: 13px; } .rmd-espvig-tabla th, .rmd-espvig-tabla td { border-bottom: 1px solid var(--rmd-borde-campo); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .rmd-espvig-txt { white-space: pre-wrap; } .rmd-espvig-tabla select { max-width: 260px; margin-bottom: 4px; } .rmd-espvig-acc { white-space: nowrap; } .rmd-espvig-acc .rmd-btn { margin: 2px 0 2px 6px; }
+  .rmd-espvig-ok { color: var(--rmd-verde, #107e3e); font-weight: 600; } .rmd-espvig-dif { color: var(--rmd-rojo, #bb0000); font-weight: 600; } .rmd-espvig-sin { color: var(--rmd-texto-2, #6a6d70); }
   tr.rmd-recien-movida > td { animation: rmd-movida 1.4s ease-out; } @keyframes rmd-movida { 0% { background: rgba(27,141,236,.38); } 100% { background: transparent; } }
   .rmd-modal.rmd-espec-form { width: min(720px, 94vw); padding: 0; border-top: 3px solid var(--rmd-acento); animation: rmd-pop .16s ease-out; } .rmd-espec-form h3 { margin: 0; padding: 16px 24px; font-size: 18px; border-bottom: 1px solid var(--rmd-borde-campo); }
   .rmd-espec-form .rmd-modal-cuerpo { padding: 14px 24px 4px; display: grid; gap: 12px; } .rmd-espec-form .rmd-modal-pie { padding: 12px 24px 16px; }
@@ -2248,6 +2258,7 @@
     else if (esEquipos) { const bar = d.querySelector('#rmd-filtro-bar'); if (bar) bar.remove(); }
     actualizarBarra(d, tabla);
     if (esEspec) sincronizarEspec(d, tabla);
+    if (esEspec) instalarVigentes(d);
     // alturas: filtro, título y cabecera siempre visibles
     const usar = esPasos || esPM, bar = usar ? d.querySelector('#rmd-filtro-bar') : null, hdr = usar ? d.querySelector('.sapMListHdr') : null;
     vigilarAlturas(d, bar, hdr);
@@ -3222,6 +3233,103 @@
         lap.addEventListener('click', (x) => { x.stopPropagation(); abrirModificarEspec(d, tr); }); tdL.appendChild(lap);
       }
     });
+  }
+
+  // ---- 6d. Especificaciones vigentes (v1.186.0, pedido de Carlos) ----
+  // Botón «Vigentes» en la ventana de Especificaciones: busca el producto del RMD en las tablas vigentes de Garantía de la Calidad (leídas en el momento),
+  // compara cada especificación del RMD con su columna y permite copiar las vigentes. En un Ingresado, «Usar la vigente» la pone en la fila; se graba con el
+  // Guardar del portal, como cualquier texto editado (nada se escribe solo).
+  function instalarVigentes(d) {
+    const hdr = d.querySelector('.sapMListHdr'); let b = hdr && hdr.querySelector('.rmd-espvig-btn');
+    if (!on('especvigentes')) { if (b) b.remove(); return; }
+    if (!hdr || b) return;
+    b = document.createElement('button'); b.type = 'button'; b.className = 'rmd-btn rmd-espvig-btn'; b.textContent = 'Vigentes';
+    b.title = 'Especificaciones vigentes del producto (Tablas de muestreo y especificaciones de Garantía de la Calidad), para comparar y copiar';
+    ['mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick'].forEach((ev) => b.addEventListener(ev, (x) => x.stopPropagation()));
+    b.addEventListener('click', (x) => { x.stopPropagation(); abrirVigentes(d); });
+    const ref = hdr.querySelector('.rmd-orden-grupo') || hdr.querySelector('.sapMTBSeparator') || hdr.querySelector('button'); if (ref) hdr.insertBefore(b, ref); else hdr.appendChild(b);
+  }
+  const VIG_COL = new WeakMap();                                       // fila del RMD -> columna elegida a mano
+  async function abrirVigentes(d) {
+    if (document.querySelector('.rmd-espvig')) return;
+    const e = estadoEspec(d); if (!e) { toast('No se encontró la tabla de especificaciones.', true); return; }
+    const w = ventana('Especificaciones vigentes', { cancelar: () => w.cerrar() }); w.fondo.querySelector('.rmd-modal').classList.add('rmd-espvig');
+    const editable = on('espec') && /ingres/i.test(estadoDelRmd()) && !!d.__rmdEng, lim = limitesEspec(e);
+    const filasRmd = () => (estadoEspec(d) || e).datos.filter((r) => r.activo !== false);
+    const mdId = (e.datos.find((r) => r.mdId_mdId) || {}).mdId_mdId;
+    let md = null;
+    try {
+      const m = controladorDe(e.ctl).mainModelv2;
+      if (m && mdId) md = await new Promise((ok, ko) => m.read(`/MD('${mdId}')`, { urlParameters: { $select: 'codigo,version,descripcion,nivelTxt' }, success: ok, error: ko }));
+    } catch (x) { md = null; }
+    const desc = (md && md.descripcion) || valorDeCampo(d, 'Descripción') || '';
+    w.cuerpo.innerHTML = `<p class="rmd-nota rmd-espvig-rmd"></p><div class="rmd-espvig-estado"></div><div class="rmd-espvig-elegir" hidden></div><div class="rmd-espvig-cont"></div>`;
+    w.cuerpo.querySelector('.rmd-espvig-rmd').textContent = md ? `RMD ${md.codigo} v${md.version} · ${md.descripcion}${md.nivelTxt ? ' · ' + md.nivelTxt : ''}` : desc;
+    const estado = w.cuerpo.querySelector('.rmd-espvig-estado'), elegir = w.cuerpo.querySelector('.rmd-espvig-elegir'), cont = w.cuerpo.querySelector('.rmd-espvig-cont');
+    let actual = null, indice = null;
+    const copiar = async (t, que) => { if (await copiarAlPortapapeles(t)) toast(`${que} copiad${/s$/.test(que) ? 'as' : 'a'}.`); else toast('No se pudo copiar al portapapeles.', true); };
+    const bCopiarTodo = botonModal('Copiar todo', 'primario', () => {
+      if (!actual) return;
+      const t = actual.hoja.columnas.filter((k) => actual.producto.valores[k.c]).map((k) => `${k.titulo}\t${actual.producto.valores[k.c].replace(/\n/g, ' ')}`).join('\n');
+      copiar(`${actual.producto.nombre}\n${t}`, 'Especificaciones vigentes');
+    });
+    const bAbrir = botonModal('Abrir el Excel', '', () => { if (actual && actual.libro.url) window.open(actual.libro.url, '_blank', 'noopener'); });
+    const bLeer = botonModal('Volver a leer', '', () => cargar(true));
+    w.pie.append(bCopiarTodo, bAbrir, bLeer, botonModal('Cerrar', '', () => w.cerrar()));
+    bCopiarTodo.disabled = bAbrir.disabled = true;
+
+    function pintar() {
+      bCopiarTodo.disabled = bAbrir.disabled = !actual;
+      if (!actual) { cont.innerHTML = '<p class="rmd-nota">Elige el producto en la lista o búscalo por su nombre.</p>'; return; }
+      const { libro, hoja, producto } = actual, cols = hoja.columnas, val = (k) => (k && producto.valores[k.c]) || '', unaLinea = (t) => t.replace(/\s*\n\s*/g, ' ');   // en el RMD la especificación va en una línea
+      const opciones = (sel) => `<option value="">(sin columna)</option>` + cols.filter((k) => val(k)).map((k) => `<option value="${k.c}" ${sel && sel.c === k.c ? 'selected' : ''}>${esc(k.titulo)}</option>`).join('');
+      const filas = filasRmd();
+      cont.innerHTML = `<p class="rmd-espvig-fuente"><b>${esc(producto.nombre)}</b> · ${esc(libro.tabla || libro.archivo)} · hoja «${esc(hoja.nombre)}» · fila ${producto.fila}${libro.modificado ? ` · Excel modificado el ${esc(new Date(libro.modificado).toLocaleDateString('es-PE'))}` : ''}</p>
+        <h4>Frente al RMD</h4>
+        ${filas.length ? `<table class="rmd-espvig-tabla"><thead><tr><th>Ensayo del RMD</th><th>En el RMD</th><th>Vigente</th><th></th></tr></thead><tbody>${filas.map((r, i) => {
+          const k = VIG_COL.has(r) ? cols.find((x) => x.c === VIG_COL.get(r)) : EspVig.emparejar(r.ensayoHijo || r.ensayoPadreSAP, cols), v = val(k);
+          const est = !k || !v ? '<span class="rmd-espvig-sin">Sin columna</span>' : EspVig.igual(r.especificacion, v) ? '<span class="rmd-espvig-ok">Igual</span>' : '<span class="rmd-espvig-dif">Distinta</span>';
+          return `<tr data-i="${i}"><td>${esc(r.ensayoHijo || r.ensayoPadreSAP || '')}</td><td class="rmd-espvig-txt">${esc(r.especificacion || '')}</td>
+            <td><select class="rmd-espvig-col">${opciones(k)}</select><div class="rmd-espvig-txt">${esc(v)}</div></td>
+            <td class="rmd-espvig-acc">${est}${v ? '<button type="button" class="rmd-btn" data-a="copiar">Copiar</button>' : ''}${v && editable && !EspVig.igual(r.especificacion, v) ? '<button type="button" class="rmd-btn" data-a="usar">Usar la vigente</button>' : ''}</td></tr>`;
+        }).join('')}</tbody></table>` : '<p class="rmd-nota">Esta estructura no tiene especificaciones en el RMD.</p>'}
+        ${editable ? '<p class="rmd-nota">«Usar la vigente» pone el texto en la fila; se graba con el Guardar del portal.</p>' : ''}
+        ${[['Tabla vigente: ensayos', cols.filter((k) => !k.muestreo)], ['Tabla vigente: muestreo', cols.filter((k) => k.muestreo)]].filter(([, l]) => l.some(val)).map(([t, l]) => `<h4>${t}</h4>
+          <table class="rmd-espvig-tabla"><tbody>${l.filter(val).map((k) => `<tr data-c="${k.c}"><td>${esc(k.titulo)}</td><td class="rmd-espvig-txt">${esc(val(k))}</td><td class="rmd-espvig-acc"><button type="button" class="rmd-btn" data-a="copiarcol">Copiar</button></td></tr>`).join('')}</tbody></table>`).join('')}`;
+      cont.querySelectorAll('select.rmd-espvig-col').forEach((s) => s.addEventListener('change', () => { const r = filas[+s.closest('tr').dataset.i]; VIG_COL.set(r, s.value === '' ? null : +s.value); pintar(); }));
+      cont.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => {
+        const tr = b.closest('tr');
+        if (b.dataset.a === 'copiarcol') { const k = cols.find((x) => x.c === +tr.dataset.c); copiar(unaLinea(val(k)), k.titulo); return; }
+        const r = filas[+tr.dataset.i], s = tr.querySelector('select.rmd-espvig-col'), k = cols.find((x) => String(x.c) === s.value), v = unaLinea(val(k));
+        if (b.dataset.a === 'copiar') { copiar(v, 'Especificación vigente'); return; }
+        if (v.length > lim.especificacion) { toast(`La vigente tiene ${v.length} caracteres y el portal admite ${lim.especificacion}: cópiala y acórtala a mano.`, true); return; }
+        const fila = (estadoEspec(d) || e).items.map((it) => contextoDe(it)).find((c) => c && c.getObject() === r);
+        if (!fila) { toast('No se encontró la fila en la ventana de Especificaciones.', true); return; }
+        fila.getModel().setProperty(fila.getPath() + '/especificacion', v); setTimeout(ajustarTodo, 50); toast('Listo: pulsa Guardar en la ventana de Especificaciones para grabarlo.'); pintar();
+      }));
+    }
+    function pintarElegir(cands, consulta) {
+      elegir.hidden = false;
+      elegir.innerHTML = `<label>Producto en las tablas vigentes <select class="rmd-espvig-prod">${cands.length ? cands.map((x, i) => `<option value="${i}">${esc(x.producto.nombre)} · ${esc(x.libro.tabla || x.libro.archivo)} · ${esc(x.hoja.nombre)}${x.hoja.activa ? '' : ' (otra hoja)'}</option>`).join('') : '<option value="">No se encontró: búscalo abajo</option>'}</select></label>
+        <label>Buscar otro <input class="rmd-espvig-buscar" type="search" placeholder="Nombre del producto" value="${esc(consulta || '')}"></label>`;
+      const s = elegir.querySelector('select'), q = elegir.querySelector('input');
+      s.addEventListener('change', () => { actual = cands[+s.value] || null; pintar(); });
+      let tm = 0; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { const v = q.value.trim(); if (v.length < 3) return; const c = EspVig.buscar(indice, v, 15); pintarElegir(c, v); actual = c[0] || null; pintar(); const q2 = elegir.querySelector('input'); q2.focus(); q2.setSelectionRange(v.length, v.length); }, 300); });
+      ['keydown', 'keyup', 'keypress'].forEach((ev) => q.addEventListener(ev, (x) => { if (x.key !== 'Escape') x.stopPropagation(); }));
+    }
+    async function cargar(forzar) {
+      estado.textContent = 'Leyendo las tablas vigentes de SharePoint…'; bLeer.disabled = true;
+      try {
+        indice = await espVigLeer(forzar, (n, t) => { estado.textContent = `Leyendo las tablas vigentes de SharePoint… ${n} de ${t}`; });
+        const nProd = indice.reduce((s, l) => s + l.hojas.reduce((a, h) => a + h.productos.length, 0), 0);
+        estado.textContent = `${indice.length} tablas vigentes, ${nProd} productos${ESPVIG.errores.length ? ` · no se pudieron leer: ${ESPVIG.errores.map((x) => x.split(':')[0]).join(', ')}` : ''}.`;
+        const cands = EspVig.buscar(indice, desc, 12);
+        if (!actual || forzar) actual = cands[0] || null;
+        pintarElegir(cands, ''); pintar();
+      } catch (x) { estado.textContent = 'No se pudieron leer las tablas vigentes: ' + x.message; estado.classList.add('rmd-espvig-error'); }
+      finally { bLeer.disabled = false; }
+    }
+    cargar(false);
   }
 
   let pendiente = false;
@@ -5254,11 +5362,18 @@
       const wb = await z.leer('xl/workbook.xml'), rels = await z.leer('xl/_rels/workbook.xml.rels');
       if (!wb || !rels) throw new Error('el archivo no es un libro de Excel');
       const destino = {}; for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) { const id = /\bId="([^"]+)"/.exec(m[0]), t = /\bTarget="([^"]+)"/.exec(m[0]); if (id && t) destino[id[1]] = t[1]; }
-      const hojas = []; for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) { const nom = /\bname="([^"]*)"/.exec(m[0]), rid = /\br:id="([^"]+)"/.exec(m[0]); if (nom && rid) hojas.push({ nombre: desX(nom[1]), ruta: 'xl/' + destino[rid[1]].replace(/^\/?xl\//, '').replace(/^\//, '') }); }
+      const hojas = []; for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) { const nom = /\bname="([^"]*)"/.exec(m[0]), rid = /\br:id="([^"]+)"/.exec(m[0]); if (nom && rid) hojas.push({ nombre: desX(nom[1]), ruta: 'xl/' + destino[rid[1]].replace(/^\/?xl\//, '').replace(/^\//, ''), oculta: /\bstate="(hidden|veryHidden)"/.test(m[0]) }); }
       const ss = await z.leer('xl/sharedStrings.xml'), compartidas = [];
       if (ss) for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) compartidas.push([...m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g)].map((t) => desX(t[1] || '')).join(''));
+      const activa = hojas[+((/\bactiveTab="(\d+)"/.exec(wb) || [])[1] || 0)];
       return {
         hojas: hojas.map((h) => h.nombre),
+        // v1.186.0: hojas ocultas, hoja activa y celdas combinadas (las tablas de especificaciones vigentes tienen cabeceras combinadas)
+        info: { ocultas: hojas.filter((h) => h.oculta).map((h) => h.nombre), activa: activa ? activa.nombre : null },
+        async combinadas(nombre) {
+          const h = hojas.find((x) => x.nombre === nombre), xml = h && await z.leer(h.ruta); if (!xml) return [];
+          return [...xml.matchAll(/<mergeCell\b[^>]*\bref="([A-Z]+\d+):([A-Z]+\d+)"/g)].map((m) => { const a = deRef(m[1]), b = deRef(m[2]); return { r0: a.r, c0: a.c, r1: b.r, c1: b.c }; });
+        },
         async filas(nombre) {
           const h = hojas.find((x) => x.nombre === nombre); if (!h) return null;
           const xml = await z.leer(h.ruta); if (!xml) return null;
@@ -5368,6 +5483,114 @@
     return { crearLibro, leerLibro, leerXls, zip, leerZip, ref, deRef, letra, error, esError, ERRORES, serialDeFecha, isoFecha, S };
   })();
   // ==XLSX-FIN==
+
+  // ==ESPVIG-INICIO==
+  // v1.186.0 (pedido de Carlos): especificaciones VIGENTES de las «Tablas de muestreo y especificaciones» de Garantía de la Calidad (SharePoint
+  // CORPORATIVO-GARANTIADELACALIDAD › 07. DOCUMENTACION SGC › TABLAS DE MUESTREO Q&O › VIGENTE › EDITABLE). Solo cálculo: leer la carpeta lo hace quien llama.
+  // Cada hoja: fila de cabecera con «PRODUCTO» (y «N°» a su izquierda), una fila por producto con su número y filas de continuación sin número; los ensayos
+  // van entre PRODUCTO y la primera columna de muestreo (BULK, SEMITERMINADO, TERMINADO, CEP, CFQ, CMB…). «Leyenda» y las firmas cierran cada página.
+  const EspVig = (() => {
+    const plano = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const texto = (v) => (v == null || typeof v === 'object' ? '' : String(v)).replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+    const MUESTREO = /^(BULK|GRANEL|SEMITERMINADO|TERMINADO|CEP|CFQ|CMB|MUESTRAS?|ACONDICIONADO)\b/;
+    const FIN_BLOQUE = /^(LEYENDA|ELABORADO POR|REVISADO POR|APROBADO POR)\b/;
+    const HOJA_IGNORADA = /^(HIST|HOJA\s*\d*$|CUADRO|FIRMAS)/;
+    function parsearHoja(filas, combinadas) {
+      filas = filas || []; const comb = combinadas || [];
+      let hr = -1, cp = -1;
+      for (let r = 0; r < Math.min(filas.length, 40) && hr < 0; r++) { const f = filas[r] || []; for (let c = 0; c < f.length; c++) if (/^PRODUCTOS?$/.test(plano(f[c]))) { hr = r; cp = c; break; } }
+      if (hr < 0) return null;
+      const fh = filas[hr] || [];
+      let cn = -1; for (let c = cp - 1; c >= 0; c--) if (/^(N|NO|NRO|NUM|NUMERO)$/.test(plano(fh[c]).replace(/[°º.\s]/g, ''))) { cn = c; break; }
+      const numero = (f) => (cn < 0 ? '' : texto(f[cn]));
+      const esProd = (f) => !!f && !!texto(f[cp]) && (cn < 0 || /^\d+$/.test(numero(f))) && !/^PRODUCTOS?$/.test(plano(f[cp]));
+      let r1 = hr + 1; while (r1 < filas.length && r1 < hr + 8 && !esProd(filas[r1])) r1++;
+      const celdaCab = (r, c) => {
+        const v = texto((filas[r] || [])[c]); if (v) return v;
+        const m = comb.find((k) => r >= k.r0 && r <= k.r1 && c >= k.c0 && c <= k.c1);
+        return m && (m.r0 !== r || m.c0 !== c) ? texto((filas[m.r0] || [])[m.c0]) : '';
+      };
+      let maxC = 0; for (let r = hr; r < filas.length; r++) maxC = Math.max(maxC, (filas[r] || []).length);
+      const columnas = []; let enMuestreo = false;
+      for (let c = cp + 1; c < maxC; c++) {
+        const partes = []; for (let r = hr; r < r1; r++) { const v = celdaCab(r, c).replace(/\n/g, ' '); if (v && partes[partes.length - 1] !== v) partes.push(v); }
+        if (!partes.length) continue;
+        if (MUESTREO.test(plano(partes[0]))) enMuestreo = true;
+        columnas.push({ c, titulo: partes.join(' · '), grupo: partes[0], muestreo: enMuestreo });
+      }
+      if (!columnas.length) return null;
+      const productos = []; let cur = null;
+      for (let r = r1; r < filas.length; r++) {
+        const f = filas[r]; if (!f) continue;
+        const celdas = Array.from(f, (v) => texto(v));
+        if (celdas.some((v) => FIN_BLOQUE.test(plano(v))) || celdas.some((v) => /^PRODUCTOS?$/.test(plano(v)))) { cur = null; continue; }
+        if (esProd(f)) { cur = { n: numero(f), nombre: celdas[cp].replace(/\n/g, ' '), fila: r + 1, valores: {} }; productos.push(cur); }
+        else if (!cur) continue;
+        else if (celdas[cp] && cn >= 0 && !numero(f)) cur.nombre = (cur.nombre + ' ' + celdas[cp].replace(/\n/g, ' ')).trim();
+        columnas.forEach((k) => { const v = celdas[k.c]; if (!v) return; const p = cur.valores[k.c]; if (!p) cur.valores[k.c] = v; else if (!p.split('\n').includes(v)) cur.valores[k.c] = p + '\n' + v; });
+      }
+      return productos.length ? { columnas, productos } : null;
+    }
+    // libro = { hojas, filas(n), info?, combinadas?(n) } de Xlsx.leerLibro / Xlsx.leerXls; archivo = { nombre, url, modificado }
+    async function indexarLibro(libro, archivo) {
+      const info = libro.info || {}, ocultas = new Set(info.ocultas || []), hojas = [];
+      for (const n of libro.hojas) {
+        if (ocultas.has(n) || HOJA_IGNORADA.test(plano(n))) continue;
+        const filas = await libro.filas(n), comb = libro.combinadas ? await libro.combinadas(n) : [];
+        const h = parsearHoja(filas, comb); if (h) hojas.push({ nombre: n, activa: n === info.activa, columnas: h.columnas, productos: h.productos });
+      }
+      const tabla = (/^\s*([A-Z]{3,5}-\d{3}-\d{2})/.exec(archivo.nombre) || [])[1] || '';
+      return { archivo: archivo.nombre, tabla, url: archivo.url || '', modificado: archivo.modificado || '', hojas };
+    }
+    // ---- búsqueda del producto por la descripción del RMD ----
+    const ABREV = { CAP: 'CAPSULA', CAPS: 'CAPSULA', CAPSULAS: 'CAPSULA', TAB: 'TABLETA', TABS: 'TABLETA', TABLETAS: 'TABLETA', COMP: 'TABLETA', COMPRIMIDO: 'TABLETA',
+      SUSP: 'SUSPENSION', SOL: 'SOLUCION', INY: 'INYECTABLE', INYECT: 'INYECTABLE', JBE: 'JARABE', CRM: 'CREMA', UNG: 'UNGUENTO', GTS: 'GOTAS', OFT: 'OFTALMICA',
+      OFTALMICO: 'OFTALMICA', OFTALMICAS: 'OFTALMICA', REC: 'RECUBIERTA', RECUB: 'RECUBIERTA', SUP: 'SUPOSITORIO', SUPOSITORIOS: 'SUPOSITORIO', OVU: 'OVULO',
+      OVULOS: 'OVULO', POM: 'POMADA', PVO: 'POLVO', POLV: 'POLVO', AMP: 'AMPOLLA', AMPOLLAS: 'AMPOLLA', EMUL: 'EMULSION', MCG: 'MCG', UG: 'MCG',
+      SOF: ['SOLUCION', 'OFTALMICA'], GTAS: 'GOTAS', GRN: 'GRANULADO', ENJ: 'ENJUAGUE', PMD: 'POMADA', SUS: 'SUSPENSION', NUC: 'NUCLEO', LP: 'LIBERACION', LR: 'LIBERACION' };
+    const VACIAS = new Set(['DE', 'LA', 'EL', 'LOS', 'LAS', 'DEL', 'Y', 'X', 'CON', 'PARA', 'EN', 'POR', 'A']);
+    const tokens = (t) => plano(t).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)([A-Z])/g, '$1 $2').replace(/([A-Z])(\d)/g, '$1 $2')
+      .split(/[^A-Z0-9.]+/).map((x) => x.replace(/^\.+|\.+$/g, '').replace(/^(\d+)\.0+$/, '$1')).filter(Boolean).flatMap((x) => ABREV[x] || x).filter((x) => !VACIAS.has(x));
+    const casa = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && (a.startsWith(b) || b.startsWith(a)));
+    function puntaje(consulta, nombre) {
+      const R = tokens(consulta), T = [...new Set(tokens(nombre))]; if (!R.length || !T.length) return 0;
+      const peso = (x, i) => (i === 0 ? 3 : /^\d/.test(x) ? 2 : 1);
+      const cubre = (A, B) => { let tot = 0, ok = 0; A.forEach((x, i) => { const w = peso(x, i); tot += w; if (B.some((y) => casa(x, y))) ok += w; }); return ok / tot; };
+      let p = 0.6 * cubre(T, R) + 0.4 * cubre([...new Set(R)], T);           // cuánto del producto está en la descripción y al revés
+      const nT = T.filter((x) => /^\d/.test(x)), nR = R.filter((x) => /^\d/.test(x));
+      if (nT.length && nR.length && !nT.some((x) => nR.includes(x))) p *= 0.5;      // otra concentración
+      if (!R.some((y) => casa(T[0], y))) p *= 0.6;                                   // no empieza por el mismo nombre
+      return Math.round(p * 1000) / 1000;
+    }
+    // indice = [libro indexado]; devuelve [{ puntos, libro, hoja, producto }] de mayor a menor
+    function buscar(indice, consulta, max) {
+      const out = [];
+      (indice || []).forEach((l) => l.hojas.forEach((h) => h.productos.forEach((p) => { const pts = puntaje(consulta, p.nombre); if (pts >= 0.34) out.push({ puntos: pts, libro: l, hoja: h, producto: p }); })));
+      out.sort((a, b) => b.puntos - a.puntos || (b.hoja.activa - a.hoja.activa) || a.producto.nombre.length - b.producto.nombre.length);
+      return out.slice(0, max || 12);
+    }
+    // ---- ensayo del RMD ↔ columna de la tabla ----
+    const palabrasEnsayo = (t) => plano(t).split(/[^A-Z]+/).filter((x) => x.length > 1 && !VACIAS.has(x));
+    // «PESO PROMEDIO» del RMD de cápsulas es el «PESO DEL CONTENIDO» de la tabla: se prueba también con ese sinónimo
+    const SINONIMOS = [[/\bPESO PROMEDIO\b/, 'PESO CONTENIDO']];
+    function emparejar(ensayo, columnas) {
+      const base = plano(ensayo), variantes = [base, ...SINONIMOS.filter(([re]) => re.test(base)).map(([re, s]) => base.replace(re, s))];
+      let mejor = null, mp = 0;
+      variantes.forEach((t, iv) => {
+        const A = new Set(palabrasEnsayo(t)); if (!A.size) return;
+        (columnas || []).filter((k) => !k.muestreo).forEach((k) => {
+          const B = new Set(palabrasEnsayo(k.titulo)); if (!B.size) return;
+          const comun = [...A].filter((x) => [...B].some((y) => casa(x, y))).length, p = ((2 * comun) / (A.size + B.size)) * (iv ? 0.9 : 1);
+          if (p > mp) { mp = p; mejor = k; }
+        });
+      });
+      return mp >= 0.5 ? mejor : null;
+    }
+    const comparable = (t) => plano(t).replace(/\s*([:;,.()/±\-–])\s*/g, '$1').replace(/[.:;,\s]+$/, '');
+    const igual = (a, b) => comparable(a) === comparable(b);
+    return { parsearHoja, indexarLibro, buscar, puntaje, tokens, emparejar, igual, plano };
+  })();
+  // ==ESPVIG-FIN==
 
   // ==INDICADORES-INICIO==
   // Indicadores mensuales: «BD RMD <MES> <AÑO> - P1-P2.xlsx» (datos + 12 columnas calculadas, PEND PL1, PEND PL2, RESUMEN con 7 tablas dinámicas y Hoja1).
@@ -7029,6 +7252,50 @@
     if (!r.bytes || !r.bytes.byteLength) throw new Error(SIN_CARGADOR_12);
     return { nombre: f.Name, modificado: f.TimeLastModified || null, bytes: r.bytes };
   }
+  // v1.186.0: tablas de especificaciones VIGENTES (Garantía de la Calidad, VIGENTE/EDITABLE), leídas en el momento con el cargador 1.5.0 (solo lectura de esa
+  // carpeta). Cada archivo se vuelve a bajar solo si cambió (nombre|fecha|tamaño); lo leído queda en IndexedDB (Almacen, clave «espvig»).
+  const ESPVIG_SITIO = 'https://medifarmape.sharepoint.com/sites/CORPORATIVO-GARANTIADELACALIDAD';
+  const ESPVIG_CARPETA = '/sites/CORPORATIVO-GARANTIADELACALIDAD/Shared Documents/GARANTIA DE LA CALIDAD/07. DOCUMENTACION SGC/TABLAS DE MUESTREO Q&O/VIGENTE/EDITABLE';
+  const SIN_CARGADOR_15 = 'actualiza el cargador de Tampermonkey a la versión 1.5.0 (carpeta MEJORAS DE INTERFAZ) para leer las especificaciones vigentes';
+  const ESPVIG = { indice: null, revisado: 0, promesa: null, errores: [] };
+  async function espVigLeer(forzar, avance) {
+    if (ESPVIG.promesa) return ESPVIG.promesa;
+    if (!forzar && ESPVIG.indice && Date.now() - ESPVIG.revisado < 60000) return ESPVIG.indice;   // la carpeta se vuelve a mirar cada minuto como mucho
+    ESPVIG.promesa = (async () => {
+      const r0 = await spPedir('GET', `${ESPVIG_SITIO}/_api/web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${spQ(ESPVIG_CARPETA)}'&$select=Name,ServerRelativeUrl,TimeLastModified,Length`,
+        { cabeceras: { Accept: 'application/json;odata=nometadata' } });
+      if (r0.estado === 400 && /no permitido/.test(r0.texto || '')) throw new Error(SIN_CARGADOR_15);
+      if (r0.estado === 401 || r0.estado === 403) throw new Error('sin permiso o sin sesión de SharePoint en este navegador (inicia sesión en SharePoint y vuelve a intentarlo)');
+      if (r0.estado < 200 || r0.estado >= 300) throw new Error(`SharePoint respondió ${r0.estado}`);
+      let j = null; try { j = JSON.parse(r0.texto); } catch (e) { /* sin lista */ }
+      const archivos = ((j && (j.value || (j.d && j.d.results))) || []).filter((f) => /\.xlsx?$/i.test(f.Name) && !/^~\$/.test(f.Name))
+        .map((f) => ({ nombre: f.Name, ruta: f.ServerRelativeUrl, modificado: f.TimeLastModified || '', clave: [f.Name, f.TimeLastModified, f.Length].join('|') }));
+      let guardado = {}; try { guardado = (await Almacen.leer('espvig')) || {}; } catch (e) { /* sin IndexedDB: se lee todo */ }
+      const previos = new Map((ESPVIG.indice || []).map((l) => [l.clave, l])), nuevo = [], errores = []; let hechos = 0;
+      const uno = async (f) => {
+        let l = previos.get(f.clave) || guardado[f.clave];
+        if (!l) {
+          try {
+            const r = await spPedir('GET', `${ESPVIG_SITIO}/_api/web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='${spQ(f.ruta)}'`, { binario: true, espera: 120000 });
+            if (r.estado < 200 || r.estado >= 300) throw new Error(`SharePoint respondió ${r.estado}`);
+            if (!r.bytes || !r.bytes.byteLength) throw new Error(SIN_CARGADOR_15);
+            const u8 = new Uint8Array(r.bytes), libro = /\.xls$/i.test(f.nombre) ? Xlsx.leerXls(u8) : await Xlsx.leerLibro(u8);
+            l = Object.assign(await EspVig.indexarLibro(libro, { nombre: f.nombre, url: 'https://medifarmape.sharepoint.com' + encodeURI(f.ruta).replace(/&/g, '%26').replace(/#/g, '%23') + '?web=1', modificado: f.modificado }), { clave: f.clave });
+          } catch (e) { errores.push(`${f.nombre}: ${e.message}`); l = null; }
+        }
+        if (l) nuevo.push(l);
+        hechos++; if (avance) avance(hechos, archivos.length);
+      };
+      for (let i = 0; i < archivos.length; i += 4) await Promise.all(archivos.slice(i, i + 4).map(uno));
+      nuevo.sort((a, b) => a.archivo.localeCompare(b.archivo));
+      if (!nuevo.length && errores.length) throw new Error(errores[0]);
+      ESPVIG.indice = nuevo; ESPVIG.revisado = Date.now(); ESPVIG.errores = errores;
+      try { await Almacen.guardar('espvig', Object.fromEntries(nuevo.map((l) => [l.clave, l]))); } catch (e) { /* sin IndexedDB */ }
+      return nuevo;
+    })();
+    try { return await ESPVIG.promesa; } finally { ESPVIG.promesa = null; }
+  }
+  window.__rmdStats.espVig = { EspVig, leer: espVigLeer, estado: ESPVIG };   // pruebas
   // Botón «Traer Excel de caracterización» de Status RMD: la pestaña que abrió «Enviar a Status RMD» lo pide aquí.
   if (!window.__rmdEscuchaCaract) {
     window.__rmdEscuchaCaract = true;

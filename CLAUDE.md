@@ -80,6 +80,9 @@ cuenta). Escribir y responder siempre en **español**.
 - **Cargador 1.4.1 (2026-12-02)**: si la versión más alta ofrecida no se pudo bajar (llegó cortada o GitHub entregó otra versión que la de su
   cabecera), se queda la guardada; antes pasaba a la siguiente de SharePoint aunque fuera menor (la 1.175.0 de GitHub falló y bajó a la 1.166.0).
   Se publica sobrescribiendo `rmd-ui-mejoras-cargador.user.js` en MEJORAS DE INTERFAZ (su @updateURL es fijo).
+- **Cargador 1.5.0 (2026-12-07)**: permite solo LEER (GET) la carpeta de tablas de especificaciones vigentes de Garantía de la Calidad
+  (CORPORATIVO-GARANTIADELACALIDAD › Shared Documents › GARANTIA DE LA CALIDAD › 07. DOCUMENTACION SGC › TABLAS DE MUESTREO Q&O › VIGENTE ›
+  EDITABLE): su lista de archivos y el contenido de cada archivo de esa carpeta, sin subcarpetas. Lo necesita el botón «Vigentes» de la 1.186.0.
 - Al publicar: el archivo se llama `<versión>.js` (p. ej. `1.106.0.js`).
   **Nunca sobrescribir ni borrar** archivos existentes; siempre una versión nueva.
   `rmd-automation interfaz publicar` sin `--subir` solo simula; con `--subir` sube.
@@ -679,6 +682,13 @@ cuenta). Escribir y responder siempre en **español**.
   que el aplicado (`peso = { pendiente: 3, aplicado: 2, mencion: 1 }`); así «Seguimiento CC» no da por ejecutado ese RMD. Ese día se cargaron
   32 CC con bandera y 111 RMD en «Seguimiento CC» (revisión de CC de Planta ATE). Prueba `qa_cc_pendiente_gana.mjs`.
   **La siguiente versión debe ser > 1.185.0.**
+- 2026-12-07, v1.186.0 (encima de la 1.185.0, pedido de Carlos): **botón «Vigentes» en la ventana de Especificaciones**. Lee en el momento
+  los Excel de VIGENTE/EDITABLE (Garantía de la Calidad) con el cargador 1.5.0, busca el producto por la descripción del RMD (`EspVig.buscar`,
+  con abreviaturas CAP/TAB/SOF…; si no lo encuentra se busca a mano), compara cada especificación del RMD con su columna (Igual / Distinta /
+  Sin columna; «PESO PROMEDIO» = «PESO DEL CONTENIDO») y permite copiar cada una o todas. En un Ingresado, «Usar la vigente» pone el texto en
+  la fila y se graba con el Guardar del portal. Lo leído se guarda en IndexedDB (clave «espvig») y solo se vuelve a bajar lo que cambió.
+  Opción «Especificaciones vigentes» (`especvigentes`). Prueba en el portal: 2202504954 CEFALEXINA (solo lectura).
+  **La siguiente versión debe ser > 1.186.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.

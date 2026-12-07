@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.4.1
+// @version      1.5.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -30,9 +30,11 @@
 // v1.4.1: si la versión más alta ofrecida no se pudo bajar (llegó incompleta, o GitHub entregó otra versión que la de su cabecera), se sigue
 // con la guardada: ya no se pasa a una versión MENOR que la guardada (2026-12-02: la 1.175.0 de GitHub falló y bajó a la 1.166.0 de SharePoint).
 // Volver atrás a propósito (borrar la última de SharePoint o mover «publicado») sigue funcionando: solo cuando la versión más alta se baja bien.
+// v1.5.0: lectura (GET) de la carpeta de tablas de especificaciones VIGENTES de Garantía de la Calidad (sitio CORPORATIVO-GARANTIADELACALIDAD, 07. DOCUMENTACION
+// SGC/TABLAS DE MUESTREO Q&O/VIGENTE/EDITABLE): su lista de archivos y el contenido de cada uno, para el botón «Vigentes» de la ventana de Especificaciones.
 (function () {
   'use strict';
-  const CARGADOR = '1.4.1';
+  const CARGADOR = '1.5.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/AUTOMATIZACION-DE-RMD/publicado/tampermonkey/rmd-ui-mejoras.user.js';
@@ -147,7 +149,17 @@
   const API = SITIO + '/_api/';
   const CONTINGENCIA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/04.-RMD/3.-CONTINGENCIA/';
   const CARACTERIZACION = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/04.-RMD/10.- RMD DE CARACTERIZACION/';
+  const API_GC = 'https://medifarmape.sharepoint.com/sites/CORPORATIVO-GARANTIADELACALIDAD/_api/';
+  const ESPEC_VIGENTES = '/sites/CORPORATIVO-GARANTIADELACALIDAD/Shared Documents/GARANTIA DE LA CALIDAD/07. DOCUMENTACION SGC/TABLAS DE MUESTREO Q&O/VIGENTE/EDITABLE/';
+  const rutaCitada = (resto) => { try { return decodeURIComponent(/@a='([^']*)'/.exec(resto)[1]).replace(/''/g, "'"); } catch (e) { return ''; } };
   function permitido(metodo, url) {
+    // v1.5.0: solo lectura de las tablas de especificaciones vigentes (lista de archivos o contenido de un archivo de esa carpeta, sin subcarpetas)
+    if (metodo === 'GET' && typeof url === 'string' && url.startsWith(API_GC)) {
+      const resto = url.slice(API_GC.length);
+      if (!/^web\/(GetFolderByServerRelativePath\(DecodedUrl=@a\)\/Files|GetFileByServerRelativePath\(DecodedUrl=@a\)\/\$value)\?@a='[^']*'(&\$select=[A-Za-z,]+)?$/.test(resto)) return false;
+      const r = rutaCitada(resto), dentro = (r + '/').toLowerCase().startsWith(ESPEC_VIGENTES.toLowerCase()) && !r.includes('/..');
+      return dentro && (resto.includes('/Files?') ? (r + '/').toLowerCase() === ESPEC_VIGENTES.toLowerCase() : !r.slice(ESPEC_VIGENTES.length).includes('/'));
+    }
     if (typeof url !== 'string' || !url.startsWith(API)) return false;
     const resto = url.slice(API.length);
     if (metodo === 'GET') {
