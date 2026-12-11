@@ -99,5 +99,12 @@ const lista = (tr, n) => tr.estructuras[0].etiquetas[n].pasos;
   if (crea && fx) { escritas.length = 0; await mod.ppEjecutarIngreso(modelo, plan, {});
     ok('al ingresar, el término queda con el código nuevo', escritas.some((w) => w.ruta === "/MD_ES_FORMULA_PASO('FX1')" && w.datos.valor === '777001'), JSON.stringify(escritas.filter((w) => /FORMULA/.test(w.ruta)))); }
 }
+// v1.193.0 (pedido de Carlos): en la plantilla, un paso que ya está en el RMD «Sin tipo de dato» pasa a «Rango» con mínimo, máximo y 1 decimal:
+// el ingreso escribe «Configuración» (tipo de dato y decimales; Edit si cambia) y «Rango» en esa misma fila, sin crear pasos
+{ const tr = arbol(), p = lista(tr, 0)[0]; Object.assign(p, { tipo: 443, edit: true, registro: 'rango', vi: '20', vf: '40', decN: '1' }); p.dt = { ...p.dt, tipo: 443, edit: true, dec: '1' };
+  const plan = await mod.ppPlanEscritura(datos, { trabajo: tr }, an(tr), modelo, 'PRUEBA');
+  const cfg = plan.ops.find((o) => o.accion === 'Configuración' && o.ruta === "/MD_ES_PASO('f1')"), rg = plan.ops.find((o) => o.accion === 'Rango' && o.ruta === "/MD_ES_PASO('f1')");
+  ok('paso sin tipo de dato del RMD → Rango: «Configuración» en su fila', cfg && cfg.datos.tipoDatoId_iMaestraId === 443 && +cfg.datos.decimales === 1 && !plan.ops.some((o) => o.accion === 'Crear' || o.accion === 'Cambiar'), JSON.stringify(plan.ops.map((o) => [o.accion, o.ruta, o.datos])) + ' ' + plan.bloqueos.join(' | '));
+  ok('… y su rango 20 a 40', rg && rg.datos.valorInicial === 20 && rg.datos.valorFinal === 40, JSON.stringify(rg && rg.datos)); }
 console.log(fallas ? `\n${fallas} prueba(s) fallaron` : '\nTodas las pruebas pasaron');
 process.exit(fallas ? 1 : 0);
