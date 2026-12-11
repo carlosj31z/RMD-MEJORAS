@@ -208,6 +208,10 @@ arbitrarios en SAP.
 - **El listado `1.-CC-NC-DES` se toma SIEMPRE del Excel de SharePoint** «1.-CC-NC-DES Para actualizar RMD.xlsx»
   (DOCUMENTACIONMEDIFARMA, id `74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc`), sin descargarlo ni cargarlo a mano (pedido de Carlos
   2026-12-11, v1.188.0 + cargador 1.6.0). Cargarlo a mano queda solo como respaldo.
+- En «+ CC» la lista va **de lo más reciente a lo más antiguo** (fecha del listado), y APLICA = NO no le resta: se ve igual que los demás
+  («no aplica» no significa que no se deba considerar, Carlos 2026-12-11); lo ya anotado va al final. Una FECHA imposible del Excel
+  («2026-30-10») se da vuelta si así es válida. El Excel se revisa cada 3 min y la lista abierta se repinta si trae filas nuevas (v1.192.0,
+  2026-12-11: los CC nuevos de Lima, casi todos APLICA = NO, quedaban debajo de los 63 SI antiguos).
 - Suspensión por CC (ejemplo 2026-11-27): obs. `<AAAAMMDD><iniciales> Se suspende por <CC> <descripción>`.
 - Sin versión nueva, los usuarios pueden escribir en Observaciones de la vigente «PENDIENTE BORRADOR
   CARACTERIZACION» o «PENDIENTE MASIVO» (status-rmd los cuenta).

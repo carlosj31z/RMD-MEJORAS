@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.191.0
+// @version      1.192.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.191.0';                                                       // mantener igual a @version
+  const VERSION = '1.192.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -1148,7 +1148,7 @@
   .rmd-cc-elegir .rmd-cc-lista li b { font-weight: 600; white-space: nowrap; } .rmd-cc-elegir .rmd-cc-lista li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rmd-cc-elegir .rmd-cc-lista li small { grid-column: 2; color: var(--rmd-apagado); font-size: 12.5px; }
   .rmd-cc-elegir .rmd-cc-lista li.activa, .rmd-cc-elegir .rmd-cc-lista li[data-i]:hover { background: color-mix(in srgb, var(--rmd-acento) 14%, transparent); }
-  .rmd-cc-elegir .rmd-cc-lista li.anotado, .rmd-cc-elegir .rmd-cc-lista li.no-aplica { opacity: .62; } .rmd-cc-elegir .rmd-cc-vacio { padding: 8px 6px; color: var(--rmd-apagado); }
+  .rmd-cc-elegir .rmd-cc-lista li.anotado { opacity: .62; } .rmd-cc-elegir .rmd-cc-vacio { padding: 8px 6px; color: var(--rmd-apagado); }
   .rmd-cc-elegir .rmd-cc-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .rmd-cc-elegir .rmd-cc-pie span { color: var(--rmd-apagado); font-size: 12.5px; }
   .rmd-cc-elegir .rmd-cc-pie button { padding: 3px 10px; border: 1px solid var(--rmd-borde); border-radius: 12px; background: var(--rmd-superficie); color: var(--rmd-texto); font: inherit; cursor: pointer; } .rmd-cc-elegir .rmd-cc-pie button:hover { border-color: var(--rmd-acento-texto); }
   .rmd-obs-celda { display: flex !important; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .rmd-obs-celda > .sapMLabel { width: auto !important; }
@@ -2849,7 +2849,7 @@
   function cerrarElegirCC() { document.querySelectorAll('.rmd-cc-elegir').forEach((m) => (m.__cerrar ? m.__cerrar() : m.remove())); }
   function elegirCCListado(c, bt) {
     if (document.querySelector('.rmd-cc-elegir')) { cerrarElegirCC(); return; }
-    ccSpSincronizar(false);                                             // v1.188.0: mira si el Excel de SharePoint cambió (como mucho cada 10 min)
+    const verAntes = RR.cambiosVer;
     const lugar = /\bATE\b/i.test(asocPlanta) ? 'Ate' : /\bLIMA\b/i.test(asocPlanta) ? 'Lima' : '';
     const m = document.createElement('div'); m.className = 'rmd-cc-elegir'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Elegir control de cambio del listado');
     m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">${RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
@@ -2862,8 +2862,8 @@
     const pintar = () => {
       const todas = Pendientes.opcionesListado(RR.cambios.cambios, { planta: asocPlanta, texto: c.getValue(), q: inp.value });
       ops = todas.slice(0, 80); act = 0;
-      ul.innerHTML = ops.length ? ops.map((o, i) => `<li role="option" data-i="${i}" class="${o.anotado ? 'anotado' : ''}${o.aplica ? '' : ' no-aplica'}" title="${esc([o.nomenclatura, o.area.length && 'Área: ' + o.area.join(', '), o.etapa.length && 'Etapa: ' + o.etapa.join(', ')].filter(Boolean).join('\n'))}">`
-        + `<b>${esc(o.codigo)}</b><span>${esc(o.descripcion || o.nomenclatura)}</span><small>${[o.fecha, o.estatus, !o.aplica && 'no aplica', o.anotado && 'ya anotado'].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('')
+      ul.innerHTML = ops.length ? ops.map((o, i) => `<li role="option" data-i="${i}" class="${o.anotado ? 'anotado' : ''}" title="${esc([o.nomenclatura, o.area.length && 'Área: ' + o.area.join(', '), o.etapa.length && 'Etapa: ' + o.etapa.join(', ')].filter(Boolean).join('\n'))}">`
+        + `<b>${esc(o.codigo)}</b><span>${esc(o.descripcion || o.nomenclatura)}</span><small>${[o.fecha, o.estatus, o.anotado && 'ya anotado'].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('')
         : `<li class="rmd-cc-vacio">${inp.value ? 'Ningún CC del listado coincide.' : `El listado no tiene CC${lugar ? ` de ${lugar}` : ''}.`} Usa «Escribir otro».</li>`;
       pie.textContent = todas.length > ops.length ? `${ops.length} de ${todas.length}: escribe para filtrar` : `${todas.length} CC`;
       marcar();
@@ -2882,6 +2882,8 @@
     m.__cerrar = () => { document.removeEventListener('mousedown', fuera, true); m.remove(); };
     document.addEventListener('mousedown', fuera, true);
     document.body.appendChild(m); pintar();
+    // v1.192.0: mira si el Excel de SharePoint cambió y, si trajo filas nuevas, vuelve a pintar la lista abierta
+    ccSpSincronizar(false).then(() => { if (m.isConnected && RR.cambios && RR.cambiosVer !== verAntes) { const q = inp.value; pintar(); inp.value = q; m.querySelector('.rmd-cc-cab small').textContent = RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${fechaHoraCorta(RR.cambios.modificado)}` : `listado cargado el ${fechaHoraCorta(RR.cambios.cargado)}`; } });
     // debajo del botón (o encima si no cabe), sin salirse de la ventana
     const r = bt.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
@@ -6793,7 +6795,10 @@
       if (v == null || v === '') return '';
       if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + v * 864e5); return d.toISOString().slice(0, 10); }
       const t = String(v).trim(), a = /^(\d{4})-(\d{2})-(\d{2})/.exec(t), b = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/.exec(t);
-      return a ? `${a[1]}-${a[2]}-${a[3]}` : b ? `${b[3]}-${b[2].padStart(2, '0')}-${b[1].padStart(2, '0')}` : '';
+      // v1.192.0: fecha imposible («2026-30-10», mes 30): si al revés es válida se da vuelta (día y mes), si no, se deja vacía
+      const ok = (y, m, d) => { const f = new Date(Date.UTC(+y, +m - 1, +d)); return f.getUTCFullYear() === +y && f.getUTCMonth() === +m - 1 && f.getUTCDate() === +d; };
+      const iso = (y, m, d) => (ok(y, m, d) ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : ok(y, d, m) ? `${y}-${String(d).padStart(2, '0')}-${String(m).padStart(2, '0')}` : '');
+      return a ? iso(a[1], a[2], a[3]) : b ? iso(b[3], b[2], b[1]) : '';
     }
     const partirLista = (t) => plano(t).split(/[-/,;+\s]+/).map((x) => x.trim()).filter(Boolean);
     // hojas = [{ hoja, filas: [[celdas]] }] -> [{ planta, hoja, area: [], etapa: [], aplica, borrador, descripcion, fecha, nomenclatura, estatus, motivo, codigos: [] }]
@@ -6877,7 +6882,7 @@
         const prev = porCodigo.get(codigo); if (!prev || (o.fecha || '') > (prev.fecha || '')) porCodigo.set(codigo, o);
       }));
       return [...porCodigo.values()].filter((o) => { const t = plano(`${o.codigo} ${o.descripcion} ${o.nomenclatura} ${o.area.join(' ')} ${o.etapa.join(' ')} ${o.estatus}`); return qs.every((x) => t.includes(x)); })
-        .sort((a, b) => a.anotado - b.anotado || b.aplica - a.aplica || (b.fecha || '').localeCompare(a.fecha || '') || a.codigo.localeCompare(b.codigo));
+        .sort((a, b) => a.anotado - b.anotado || (b.fecha || '').localeCompare(a.fecha || '') || a.codigo.localeCompare(b.codigo));   // v1.192.0: lo más reciente primero; APLICA = NO no resta (Carlos: «no significa que no se deba considerar»)
     }
     // Línea de Observaciones de un CC del listado, armada desde su NOMENCLATURA PARA OBSERVACIONES: «26-379-CC/L.Fernandez/2026-10-22;descripción;proceso;moderado».
     // Acepta la forma de Planta 1 («26-280/D.Ayala /2026-08-17/descripción/Proceso/Mayor.») y el nivel tras una coma. Lo que falta se completa
@@ -14859,14 +14864,14 @@
   }
   // v1.188.0 (pedido de Carlos): el listado de CC / NC / DES se lee SOLO del Excel de SharePoint «1.-CC-NC-DES Para actualizar RMD.xlsx»
   // (DOCUMENTACIONMEDIFARMA, por su id: sigue valiendo aunque lo muevan o le cambien el nombre), sin descargarlo ni cargarlo a mano. Se mira si cambió
-  // (fecha y tamaño) al abrir el portal, cada 10 min y al usar el listado; solo se baja cuando cambió. Necesita el cargador 1.6.0 (lectura general).
+  // (fecha y tamaño) al abrir el portal, cada 3 min y al usar el listado; solo se baja cuando cambió. Necesita el cargador 1.6.0 (lectura general).
   const CC_SP = { sitio: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA', id: '74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc',
     url: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/_layouts/15/Doc.aspx?sourcedoc=%7B74FF6F66-8A36-4ACD-8CFB-38E8FDDB9FFC%7D&action=default' };
-  const CC_SP_SELLO = 'rmdCcSpRevisado', CC_SP_CADA = 10 * 60 * 1000;
+  const CC_SP_SELLO = 'rmdCcSpRevisado', CC_SP_CADA = 3 * 60 * 1000;   // v1.192.0: cada 3 min (antes 10); solo baja el Excel si cambió
   const CCSP = { promesa: null, error: '', revisado: 0 };
   function ccSpSincronizar(forzar) {
     if (CCSP.promesa) return CCSP.promesa;
-    let ultimo = 0; try { ultimo = +localStorage.getItem(CC_SP_SELLO) || 0; } catch (e) { }   // compartido entre pestañas: una sola revisión cada 10 min
+    let ultimo = 0; try { ultimo = +localStorage.getItem(CC_SP_SELLO) || 0; } catch (e) { }   // compartido entre pestañas: una sola revisión cada 3 min
     if (!forzar && Date.now() - ultimo < CC_SP_CADA) return Promise.resolve(RR.cambios);
     try { localStorage.setItem(CC_SP_SELLO, String(Date.now())); } catch (e) { }
     CCSP.promesa = (async () => {
@@ -16350,7 +16355,7 @@
       const sp = C && C.fuente === 'sharepoint';
       if (!CCSP.promesa && Date.now() - CCSP.revisado > CC_SP_CADA) ccSpSincronizar(false);
       v.cuerpo.innerHTML = `${C ? `<p class="rmd-rg-vig-ok">✓ <b>${C.cambios.length.toLocaleString('es-PE')} cambios</b> (${porPlanta}) · «${esc(C.archivo)}» · ${sp ? `leído de SharePoint (Excel modificado el ${esc(fechaHoraCorta(C.modificado))})` : `cargado a mano el ${esc(fechaHoraCorta(C.cargado))}`}</p>` : '<p class="rmd-rg-falta">Aún no hay un listado cargado.</p>'}
-        <p class="rmd-nota"><b>Se lee solo de SharePoint:</b> el Excel <a href="${esc(CC_SP.url)}" target="_blank" rel="noopener">1.-CC-NC-DES Para actualizar RMD.xlsx</a> se revisa al abrir el portal y cada 10 minutos, y se vuelve a leer cuando cambia; ya no hace falta descargarlo ni cargarlo.${CCSP.promesa ? ' <i>Revisando…</i>' : CCSP.revisado ? ` Última revisión: ${esc(new Date(CCSP.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))}.` : ''}${CCSP.error ? ` <b class="rmd-vig-no">No se pudo leer: ${esc(CCSP.error)}.</b>` : ''}
+        <p class="rmd-nota"><b>Se lee solo de SharePoint:</b> el Excel <a href="${esc(CC_SP.url)}" target="_blank" rel="noopener">1.-CC-NC-DES Para actualizar RMD.xlsx</a> se revisa al abrir el portal y cada 3 minutos, y se vuelve a leer cuando cambia; ya no hace falta descargarlo ni cargarlo.${CCSP.promesa ? ' <i>Revisando…</i>' : CCSP.revisado ? ` Última revisión: ${esc(new Date(CCSP.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))}.` : ''}${CCSP.error ? ` <b class="rmd-vig-no">No se pudo leer: ${esc(CCSP.error)}.</b>` : ''}
           <button type="button" class="rmd-btn" data-a="sp-cam" ${CCSP.promesa ? 'disabled' : ''}>Leer ahora de SharePoint</button></p>
         <p class="rmd-nota"><b>Qué es:</b> el Excel de controles de cambio, no conformidades y desviaciones para actualizar RMD (hojas «PLANTA 1» = Ate y «PLANTA 2» = Lima, con AREA, ETAPA, APLICA, DESCRIPCION DEL CAMBIO, FECHA, NOMENCLATURA PARA OBSERVACIONES y ESTATUS).</p>
         <p class="rmd-nota"><b>Dónde se usa:</b> en «Asociar fórmulas», la tarjeta de Observaciones comprueba los CC / NC anotados en la versión: si no están en el listado o son de la otra planta, lo avisa; al pasar el ratón por un CC se ve su descripción y estatus del listado (✓ = está en el listado). No sugiere ni agrega cambios.</p>
@@ -20707,7 +20712,7 @@
         <ul class="pp-obs-lista" role="listbox"></ul><div class="pp-pie"><button type="button" data-x="libre" title="La plantilla 26-###-CC/… para un CC que no está en el listado">Escribir otro</button><button type="button" data-x="cancelar">Cancelar</button></div>`, (m, cerrar) => {
         const q = m.querySelector('.pp-obs-q'), ul = m.querySelector('.pp-obs-lista'); let ops = [];
         const pintar = () => { ops = OBS.opcionesCC(q.value, obsTexto()) || [];
-          ul.innerHTML = ops.length ? ops.map((o, i) => `<li role="option" data-i="${i}" class="${o.anotado ? 'anotado' : ''}${o.aplica ? '' : ' no-aplica'}"><b>${esc(o.codigo)}</b> ${esc(o.descripcion)}<small>${[o.fecha, o.estatus, !o.aplica && 'no aplica', o.anotado && 'ya anotado'].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('') : '<li class="vacio">Ningún CC del listado coincide: usa «Escribir otro».</li>'; };
+          ul.innerHTML = ops.length ? ops.map((o, i) => `<li role="option" data-i="${i}" class="${o.anotado ? 'anotado' : ''}"><b>${esc(o.codigo)}</b> ${esc(o.descripcion)}<small>${[o.fecha, o.estatus, o.anotado && 'ya anotado'].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('') : '<li class="vacio">Ningún CC del listado coincide: usa «Escribir otro».</li>'; };
         ul.addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (!li) return; cerrar(); obsAgregar(ops[+li.dataset.i].linea); });
         m.addEventListener('click', (e) => { const b = e.target.closest('button[data-x]'); if (!b) return; cerrar(); if (b.dataset.x === 'libre') obsAgregar(OBS.plantilla('cc')); });
         q.addEventListener('input', pintar); q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ops[0]) { e.preventDefault(); cerrar(); obsAgregar(ops[0].linea); } });
@@ -21710,7 +21715,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-obs-modal .pp-obs { margin: 0; border-left-width: 1px; } .pp-obs-modal .pp-obs-plegar { display: none; } .pp-obs-modal #pp-obs-ta { min-height: 9em; }
 .pp-agr-q { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 5px 8px; font: inherit; } .pp-agr-lista { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow: auto; } .pp-agr-lista button { text-align: left; padding: 6px 10px; font: inherit; border: 1px solid var(--bd2); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; } .pp-agr-lista button:hover { background: rgba(10, 110, 209, .08); } .pp-agr-lista button[hidden] { display: none; }
 .pp-obs-lista { list-style: none; margin: 8px 0; padding: 0; max-height: 50vh; overflow: auto; border: 1px solid var(--bd2); border-radius: 4px; } .pp-obs-lista li { padding: 5px 8px; border-bottom: 1px solid var(--bd2); cursor: pointer; } .pp-obs-lista li:hover { background: #f0f4fa; }
-.pp-obs-lista li small { display: block; color: var(--ap); } .pp-obs-lista li.anotado { opacity: .55; } .pp-obs-lista li.no-aplica b { text-decoration: line-through; } .pp-obs-lista li.vacio { cursor: default; color: var(--ap); } .pp-obs-q { width: 100%; box-sizing: border-box; }
+.pp-obs-lista li small { display: block; color: var(--ap); } .pp-obs-lista li.anotado { opacity: .55; } .pp-obs-lista li.vacio { cursor: default; color: var(--ap); } .pp-obs-q { width: 100%; box-sizing: border-box; }
 @media print { .pp-obs { display: none; } }
 @media print { .pp-dt { display: none; } }
 @media (pointer: coarse) { .pp-acc { width: 168px; } .pp-acc button { height: 34px; font-size: 13px; } .pp-flujo li > button { min-height: 40px; } }
