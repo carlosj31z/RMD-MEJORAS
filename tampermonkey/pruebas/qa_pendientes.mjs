@@ -137,6 +137,7 @@ ok('Elegir CC: solo la planta del RMD (Lima), lo más reciente arriba aunque no 
     ['ACO', 'TODAS', 'NO', '26-471-CC INICIO DE FABRICACION DE GEROMUCOVIT', 46357, '']] }]);
   const l = Pendientes.opcionesListado(muchos, { planta: 'PLANTA LIMA' });
   ok('Elegir CC: el CC de hoy con APLICA = NO sale primero aunque haya 70 SI antiguos', l[0].codigo === '26-494-CC' && l[1].codigo === '26-471-CC' && !l[0].aplica, J(l.slice(0, 3).map((o) => [o.codigo, o.fecha, o.aplica])));
+  ok('Fecha imposible «2026-30-10» se da vuelta a 2026-10-30; «2026-13-40» queda vacía', Pendientes.fechaCambio('2026-30-10') === '2026-10-30' && Pendientes.fechaCambio('2026-13-40') === '' && Pendientes.fechaCambio('30/10/2026') === '2026-10-30', [Pendientes.fechaCambio('2026-30-10'), Pendientes.fechaCambio('2026-13-40')].join(' '));
 }
 op = Pendientes.opcionesListado(cam, { planta: 'PLANTA ATE' });
 ok('Elegir CC: Ate solo trae los de PLANTA 1 con código', J(op.map((o) => o.codigo)) === '["26-280-CC"]', J(op.map((o) => o.codigo)));
