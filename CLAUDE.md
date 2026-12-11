@@ -708,6 +708,14 @@ cuenta). Escribir y responder siempre en **español**.
   `espvig:aprendido`), **listado de CC desde SharePoint** (`ccSpSincronizar`, `CC_SP`: Excel «1.-CC-NC-DES Para actualizar RMD.xlsx» por id,
   cada 10 min, solo baja si cambió) y **aviso de cargador nuevo** (`URL_CARGADOR` ahora en GitHub). Pruebas `qa_espvig_inteligente.mjs`,
   `qa_cargador.mjs`. **La siguiente versión debe ser > 1.188.0.**
+- 2026-12-11, v1.189.0 (encima de la 1.188.0 del PR #175 e incluyéndola): **pedido de Carlos: sugerencias de homologación según los últimos autorizados, como
+  reglas automáticas de cumplimiento** (lectura del 10/12 en solo lectura: 77 autorizados desde el 28/11, ATE 50 / LIMA 27, 396 de base y los 60 últimos de
+  KMORENOM; resumen en la carpeta del proyecto `homologacion-autorizados-2026-12/`). `PPN.predAutorizados(estructuras, { planta, etapa })` (reglas `titulo`,
+  `trastitulo`, `medio`, `notas`, `despeje`) se aplica sola en los Ingresados dentro de `notasDependerPrep` (al abrir «Configurar el RMD» y al terminar un ingreso;
+  opción `predauto`), la regla de NOTAS de la 1.187.0 manda; en la Edición rápida y el borrador son avisos «(regla automática)» y `depSugerido` las usa.
+  Despeje (LIMA, ACONDICIONADO) → «REVISAR TODOS LOS MATERIALES A…» de NOTAS (133111 / 98667 / 185751 / 70133 o por texto). Tabla de homologación LIMA:
+  180934 → 186340, 180942 → 186339, 180900 → 182861 (y las filas que llevaban a esos), 147180 / 112834 → 184495 (bloque HOMOLOG regenerado). En ATE la
+  homologación de términos sigue informativa (decisión del 28/11). Prueba `qa_pred_autorizados.mjs`. **La siguiente versión debe ser > 1.189.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.
