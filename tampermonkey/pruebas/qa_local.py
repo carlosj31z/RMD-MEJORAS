@@ -1243,7 +1243,7 @@ with sync_playwright() as p:
         rm = e.evaluate("""() => { const s = window.__pp.estado(), it = s.W.estructuras[2].etiquetas[0].pasos.find((y) => y.id === 'P11').pm[0]; return { tipo: it.dt && it.dt.tipo, dec: it.dt && it.dt.dec, cmb: s.CMB.filter((c) => c.id === 'M1').map((c) => (c.campos || []).map((x) => x.campo + ':' + x.antes + '>' + x.despues).join(';')) }; }""")
         # volver a «Nada» deshace la configuración
         e.evaluate("() => document.querySelector('tr[data-id=\"P11\"] [data-a=editar]').click()"); e.wait_for_selector("#m-texto"); e.wait_for_timeout(300)
-        act2 = e.evaluate("() => (document.querySelector('.pp-reg-op.activo') || {}).dataset?.reg || ''")
+        act2 = e.evaluate("() => (document.querySelector('.pp-reg-op.activo') || {}).dataset?.reg || ''"); nota2 = e.inner_text("#m-reg-nota")
         e.click(".pp-reg-op[data-reg=leer]"); e.wait_for_timeout(100); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
         r2 = e.evaluate("""() => { const s = window.__pp.estado(), it = s.W.estructuras[2].etiquetas[0].pasos.find((y) => y.id === 'P11'); return { tipo: it.dt.tipo, registro: it.registro || '', cmb: s.CMB.filter((c) => c.id === 'P11').length }; }""")
         e.close()
@@ -1251,8 +1251,8 @@ with sync_playwright() as p:
               and r["it"]["codigo"] == "2002" and not r["it"]["nuevo"] and r["it"]["registro"] == "rango" and r["it"]["dt"]["tipo"] == 443 and r["it"]["dt"]["edit"] is True and str(r["it"]["dt"]["dec"]) == "1"
               and r["it"]["vi"] == "20" and r["it"]["vf"] == "40" and any(c[0] == "config" and "Tipo de dato" in c[1] for c in r["cmb"]) and r["errores"] == 0
               and pm_vis and pm_act == "texto" and rm["tipo"] == 438 and str(rm["dec"]) == "2" and rm["cmb"] and "Tipo de dato" in rm["cmb"][0]
-              and act2 == "rango" and r2 == {"tipo": 446, "registro": "", "cmb": 0})
-        return ok, json.dumps({"alto": alto, "ayuda": [ayuda0, ayuda1], "visible": visible, "nota": nota, "act": act, "rango": rango_vis, "sigue": sigue, "r": r, "pm": [pm_vis, pm_act, rm], "act2": act2, "r2": r2, "errores": errs[:3]}, ensure_ascii=False)[:2500]
+              and act2 == "rango" and "hoy: nada" in nota2 and "en este borrador: un valor que debe estar en un rango" in nota2 and r2 == {"tipo": 446, "registro": "", "cmb": 0})
+        return ok, json.dumps({"alto": alto, "ayuda": [ayuda0, ayuda1], "visible": visible, "nota": nota, "act": act, "rango": rango_vis, "sigue": sigue, "r": r, "pm": [pm_vis, pm_act, rm], "act2": act2, "nota2": nota2, "r2": r2, "errores": errs[:3]}, ensure_ascii=False)[:2500]
     @prueba("LN59 Importar borrador · por partes (v1.134.0): con más de 4 cambios la revisión del portal muestra los filtros (Todos, Pasos nuevos, Con avisos, Comentarios…) que dejan ver solo esas filas, y en el paso nuevo lo que Producción indicó que se anota («Producción anota: … → tipo · rango»)")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")

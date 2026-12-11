@@ -20832,9 +20832,10 @@
           // otro tipo de dato (rango, número…), al abrir «Editar» y mientras se edita el texto
           const existeEnRmd = !!(PROD && t && b && clase !== 'insumo' && !b.insumo && (elegido || igualBase));
           $('#m-reg-l', m).hidden = !(t && !elegido && !(igualBase && b && b.codigo)) && !existeAgregado && !existeEnRmd;
-          if (PROD) { const sel = $('#m-reg', m), hoy = regActual(elegido), hoyR = PPN.registroDe(hoy);
+          if (PROD) { const sel = $('#m-reg', m), hoy = regActual(elegido), enRmd = existeEnRmd ? regBase() : hoy, hoyR = PPN.registroDe(enRmd), borR = existeEnRmd && hoy !== enRmd ? PPN.registroDe(hoy) : null;
             if (!regTocado) { if (existeAgregado || existeEnRmd) sel.value = hoy || ''; else if (!b) sel.value = ''; }
-            const nota = $('#m-reg-nota', m); if (nota) nota.textContent = existeAgregado || existeEnRmd ? `${existeEnRmd ? 'ya está en el RMD' : 'ya existe en SAP'}${hoyR ? ' (hoy: ' + hoyR[1].toLowerCase() + ')' : ' y no tiene tipo de dato'}: cámbialo solo si debe anotar otra cosa` : 'obligatorio en un paso nuevo'; }
+            // la nota dice lo que tiene el RMD; si en este borrador ya se cambió, también lo elegido
+            const nota = $('#m-reg-nota', m); if (nota) nota.textContent = existeAgregado || existeEnRmd ? `${existeEnRmd ? 'ya está en el RMD' : 'ya existe en SAP'}${hoyR ? ' (hoy: ' + hoyR[1].toLowerCase() + (borR ? '; en este borrador: ' + borR[1].toLowerCase() : '') + ')' : ' y no tiene tipo de dato'}: cámbialo solo si debe anotar otra cosa` : 'obligatorio en un paso nuevo'; }
           if (PROD) pintarRegistro(t, elegido, igualBase);
           rango.hidden = !(conRango() || (PROD && !$('#m-reg-l', m).hidden && $('#m-reg', m).value === 'rango')) || !!(EMB && DT);   // v1.129.0: en la vista completa el rango está en ⚙ Configuración
           PPN.tildes(tPrev);
