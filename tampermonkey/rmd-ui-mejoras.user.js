@@ -3297,17 +3297,18 @@
       if (!actual) { cont.innerHTML = '<p class="rmd-nota">Elige el producto en la lista o búscalo por su nombre.</p>'; return; }
       const { libro, hoja, producto } = actual, cols = hoja.columnas, val = (k) => (k && producto.valores[k.c]) || '', unaLinea = (t) => t.replace(/\s*\n\s*/g, ' ');   // en el RMD la especificación va en una línea
       const opciones = (sel) => `<option value="">(sin columna)</option>` + cols.filter((k) => val(k) && !k.muestreo).map((k) => `<option value="${k.c}" ${sel && sel.c === k.c ? 'selected' : ''}>${esc(k.titulo)}</option>`).join('');
-      const filas = filasRmd();
+      const filas = filasRmd(), ctxCmp = { nucleo: EspVig.tokensConsulta(desc).includes('NUCLEO') };
+      const parteDe = (r, k) => { const vc = val(k); if (!vc) return ''; const cm = EspVig.compararMejor(r.especificacion, vc, ctxCmp); return cm.entera ? vc : cm.parte; };
       const asig = EspVig.emparejarTodo(filas.map((r) => ({ ensayo: r.ensayoHijo || r.ensayoPadreSAP || '', texto: r.especificacion || '' })), cols, producto.valores, aprCol(), filas.map((r) => (VIG_COL.has(r) ? VIG_COL.get(r) : undefined)));
       const cuenta = { igual: 0, equivalente: 0, distinta: 0, sin: 0 };
       const html = filas.map((r, i) => {
-        const a = asig[i], k = a.k, v = val(k), cmp = k && v ? EspVig.comparar(r.especificacion, v) : 'sin'; cuenta[cmp]++;
+        const a = asig[i], k = a.k, vc = val(k), cm = k && vc ? EspVig.compararMejor(r.especificacion, vc, ctxCmp) : null, cmp = cm ? cm.estado : 'sin', v = cm && !cm.entera ? cm.parte : vc; cuenta[cmp]++;
         const est = cmp === 'sin' ? '<span class="rmd-espvig-sin">Sin columna</span>' : cmp === 'igual' ? '<span class="rmd-espvig-ok">Igual</span>'
           : cmp === 'equivalente' ? '<span class="rmd-espvig-eq" title="Dice lo mismo con otra escritura (±, NMT, coma decimal, espacios o punto final)">Equivalente</span>' : '<span class="rmd-espvig-dif">Distinta</span>';
         const dif = cmp === 'distinta' ? EspVig.diferencias(r.especificacion || '', unaLinea(v)) : null;
         return `<tr data-i="${i}"><td>${esc(r.ensayoHijo || r.ensayoPadreSAP || '')}</td><td class="rmd-espvig-txt">${dif ? marcar(dif.a) : esc(r.especificacion || '')}</td>
           <td><select class="rmd-espvig-col" title="${esc(k ? 'Columna ' + (POR[a.por] || '') : 'Elige la columna de la tabla vigente')}">${opciones(k)}</select><div class="rmd-espvig-txt">${dif ? marcar(dif.b) : esc(v)}</div></td>
-          <td class="rmd-espvig-acc">${est}${v ? '<button type="button" class="rmd-btn" data-a="copiar">Copiar</button>' : ''}${v && editable && cmp !== 'igual' ? '<button type="button" class="rmd-btn" data-a="usar">Usar la vigente</button>' : ''}</td></tr>`;
+          <td class="rmd-espvig-acc">${est}${cm && !cm.entera ? '<small class="rmd-espvig-sin" title="La celda de la tabla trae varias partes: se compara con la que corresponde">(parte de la celda)</small>' : ''}${v ? '<button type="button" class="rmd-btn" data-a="copiar">Copiar</button>' : ''}${v && editable && cmp !== 'igual' ? '<button type="button" class="rmd-btn" data-a="usar">Usar la vigente</button>' : ''}</td></tr>`;
       }).join('');
       const enEtapa = (k) => EspVig.muestreoDeEtapa(etapa, k), muestreo = cols.filter((k) => k.muestreo).sort((x, y) => enEtapa(y) - enEtapa(x));
       cont.innerHTML = `<p class="rmd-espvig-fuente"><b>${esc(producto.nombre)}</b> · ${esc(libro.tabla || libro.archivo)} · hoja «${esc(hoja.nombre)}» · fila ${producto.fila}${libro.modificado ? ` · Excel modificado el ${esc(new Date(libro.modificado).toLocaleDateString('es-PE'))}` : ''}${actual.recordado ? ` · <span class="rmd-espvig-rec" title="${esc(actual.recPor ? `Elegido por ${actual.recPor}` : '')}">elegido antes por el equipo</span>` : ''}</p>
@@ -3324,7 +3325,7 @@
         pintar();
       }));
       const usar = (i, silencio) => {
-        const r = filas[i], a = asig[i], k = VIG_COL.has(r) ? cols.find((x) => x.c === VIG_COL.get(r)) : a.k, v = unaLinea(val(k));
+        const r = filas[i], a = asig[i], k = VIG_COL.has(r) ? cols.find((x) => x.c === VIG_COL.get(r)) : a.k, v = unaLinea(parteDe(r, k));
         if (!v) return false;
         if (v.length > lim.especificacion) { toast(`«${r.ensayoHijo || r.ensayoPadreSAP}»: la vigente tiene ${v.length} caracteres y el portal admite ${lim.especificacion}: cópiala y acórtala a mano.`, true); return false; }
         const fila = (estadoEspec(d) || e).items.map((it) => contextoDe(it)).find((c) => c && c.getObject() === r);
@@ -3334,12 +3335,12 @@
       cont.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => {
         const tr = b.closest('tr');
         if (b.dataset.a === 'usartodas') {
-          let n = 0; filas.forEach((r, i) => { const k = asig[i].k, v = val(k); if (k && v && EspVig.comparar(r.especificacion, v) !== 'igual' && usar(i, true)) n++; });
+          let n = 0; filas.forEach((r, i) => { const k = asig[i].k, v = val(k); if (k && v && EspVig.compararMejor(r.especificacion, v, ctxCmp).estado !== 'igual' && usar(i, true)) n++; });
           setTimeout(ajustarTodo, 50); toast(n ? `${n} especificación(es) puestas: pulsa Guardar en la ventana de Especificaciones para grabarlas.` : 'No se cambió nada.'); pintar(); return;
         }
         if (b.dataset.a === 'copiarcol') { const k = cols.find((x) => x.c === +tr.dataset.c); copiar(unaLinea(val(k)), k.titulo); return; }
         const i = +tr.dataset.i, k = asig[i].k;
-        if (b.dataset.a === 'copiar') { copiar(unaLinea(val(k)), 'Especificación vigente'); return; }
+        if (b.dataset.a === 'copiar') { copiar(unaLinea(parteDe(filas[i], k)), 'Especificación vigente'); return; }
         if (usar(i)) { setTimeout(ajustarTodo, 50); toast('Listo: pulsa Guardar en la ventana de Especificaciones para grabarlo.'); pintar(); }
       }));
     }
@@ -5721,7 +5722,29 @@
     // v1.188.0: «equivalente» = dice lo mismo con otra escritura (± o +/-, NMT / NO MAS DE, coma o punto decimal, espacios, punto final)
     const equivalente = (t) => comparable(t).replace(/\+\/-|\+-/g, '±').replace(/\b(NO MAS DE|NMT|MAXIMO|MAX\.?)(?=\s|\d|$)/g, '≤').replace(/\b(NO MENOS DE|NLT|MINIMO|MIN\.?)(?=\s|\d|$)/g, '≥')
       .replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\.0+(?!\d)/g, '$1').replace(/[\s.]+/g, '');
-    const comparar = (a, b) => (igual(a, b) ? 'igual' : equivalente(a) === equivalente(b) ? 'equivalente' : 'distinta');
+    // unidades y formas escritas de otra manera (mg/cap = mg/Cápsula, min = minutos)
+    const UNIDADES = [[/\bCAPSULAS?\b|\bCAPS?\b/g, 'CAP'], [/\bTABLETAS?\b|\bTABS?\b|\bCOMPRIMIDOS?\b/g, 'TAB'], [/\bMINUTOS?\b|\bMIN\b/g, 'MIN'], [/\bSEGUNDOS?\b|\bSEG\b/g, 'S'],
+      [/\bKILOPONDIOS?\b|\bKP\b/g, 'KP'], [/\bGRAMOS?\b|\bGR\b/g, 'G'], [/\bMILIGRAMOS?\b/g, 'MG']];
+    const equivalente2 = (t) => { let x = plano(t); UNIDADES.forEach(([re, r]) => { x = x.replace(re, r); }); return equivalente(x); };
+    const comparar = (a, b) => (igual(a, b) ? 'igual' : equivalente2(a) === equivalente2(b) ? 'equivalente' : 'distinta');
+    // v1.188.0: la celda de la tabla puede traer varias partes (NÚCLEO / TABLETA RECUBIERTA / Rango de seguridad…): se compara también con cada
+    // línea (sin su rótulo «Núcleo:») y con la sección de la etapa; en un RMD de núcleo manda la sección NÚCLEO para mostrar y usar
+    const ROTULO = /^[^:\n]{2,40}:\s*/;
+    function seccionNucleo(v) {
+      const L = String(v || '').split('\n'); const i = L.findIndex((l) => /\bNUCLEOS?\b/.test(plano(l))); if (i < 0) return '';
+      const out = [L[i]]; for (let j = i + 1; j < L.length; j++) { const p = plano(L[j]); if (/\b(RECUBIERT|RANGO DE SEGURIDAD|TABLETA|PRODUCTO TERMINADO|GRANEL)/.test(p) || (ROTULO.test(L[j]) && !/NUCLEO/.test(p))) break; out.push(L[j]); }
+      return out.join('\n');
+    }
+    function compararMejor(a, v, ctx) {
+      const valor = String(v || ''), nuc = ctx && ctx.nucleo ? seccionNucleo(valor) : '';
+      const cands = [valor]; if (nuc) cands.unshift(nuc, nuc.replace(ROTULO, ''));
+      valor.split('\n').forEach((l) => { if (l && l !== valor) { cands.push(l); if (ROTULO.test(l)) cands.push(l.replace(ROTULO, '')); } });
+      let eq = null;
+      for (const p of cands) { const r = comparar(a, p); if (r === 'igual') return { estado: 'igual', parte: p, entera: p === valor }; if (r === 'equivalente' && !eq) eq = p; }
+      if (eq != null) return { estado: 'equivalente', parte: eq, entera: eq === valor };
+      const parte = nuc ? nuc.replace(ROTULO, '') : valor;
+      return { estado: 'distinta', parte, entera: parte === valor };
+    }
     // palabras que cambian entre dos textos (LCS por palabra): [{ t, dif }] para cada lado
     function diferencias(a, b) {
       const A = String(a || '').split(/(\s+)/).filter((x) => x !== ''), B = String(b || '').split(/(\s+)/).filter((x) => x !== '');
@@ -5737,7 +5760,7 @@
     // v1.188.0: columnas de muestreo de la etapa del RMD (Fabricación = BULK / granel, Envase = semiterminado, Acondicionado = terminado)
     const muestreoDeEtapa = (etapa, k) => { const e = plano(etapa), g = plano(k.grupo || k.titulo);
       return /^FAB/.test(e) ? /^(BULK|GRANEL)/.test(g) : /^ENV/.test(e) ? /^SEMITERMINADO/.test(g) : /^(ACO|ACOND)/.test(e) ? /^(TERMINADO|ACONDICIONADO)/.test(g) : false; };
-    return { parsearHoja, indexarLibro, buscar, puntaje, tokens, tokensConsulta, consultaLimpia, emparejar, emparejarTodo, puntosColumna, concepto, parecido, igual, comparar,
+    return { parsearHoja, indexarLibro, buscar, puntaje, tokens, tokensConsulta, consultaLimpia, emparejar, emparejarTodo, puntosColumna, concepto, parecido, igual, comparar, compararMejor, seccionNucleo,
       diferencias, recordado, tablaSinRev, muestreoDeEtapa, plano };
   })();
   // ==ESPVIG-FIN==

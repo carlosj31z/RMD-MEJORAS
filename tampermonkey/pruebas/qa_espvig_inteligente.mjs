@@ -73,6 +73,15 @@ ok('5d. distinta', E.comparar('8 a 14 kp', '8 - 14 kp') === 'distinta');
 const d = E.diferencias('NMT 15 minutos', 'NMT 30 minutos');
 ok('5e. resalta solo lo que cambia', d.a.filter((x) => x.dif).map((x) => x.t).join() === '15' && d.b.filter((x) => x.dif).map((x) => x.t).join() === '30', JSON.stringify(d));
 
+// 5f-5i. (prueba en el portal) unidades escritas de otra forma y celdas con varias partes
+ok('5f. mg/cap = mg/Cápsula y espacio antes de «)»', E.comparar('630.00 ± 5.0 % (598.50 - 661.50 ) mg/ cap.', '630.00 ± 5.0 % (598.50 - 661.50) mg/Cápsula') === 'equivalente', E.comparar('630.00 ± 5.0 % (598.50 - 661.50 ) mg/ cap.', '630.00 ± 5.0 % (598.50 - 661.50) mg/Cápsula'));
+ok('5g. Máximo 30 minutos = No más de 30 min', E.comparar('Máximo 30 minutos', 'No más de 30 min') === 'equivalente');
+const celda = 'Núcleo: 10.0 - 20.0 kp\nTableta recubierta: 12.0 - 24.0 kp\nRango de seguridad: 11 - 19 kp';
+const m1 = E.compararMejor('10.0 - 20.0 kp', celda, { nucleo: true });
+ok('5h. núcleo: igual a su parte de la celda', m1.estado === 'igual' && !m1.entera, JSON.stringify(m1));
+const m2 = E.compararMejor('9 - 18 kp', celda, { nucleo: true });
+ok('5i. núcleo distinta: muestra y usa solo la parte NÚCLEO', m2.estado === 'distinta' && m2.parte === '10.0 - 20.0 kp', JSON.stringify(m2));
+
 // 6. muestreo de la etapa
 ok('6. etapa', E.muestreoDeEtapa('FABRICACION', cols[6]) && E.muestreoDeEtapa('ACONDICIONADO', cols[7]) && !E.muestreoDeEtapa('ENVASE', cols[7]));
 
