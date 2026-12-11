@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.5.0
+// @version      1.6.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -10,8 +10,8 @@
 // @grant        GM_setValue
 // @connect      medifarmape.sharepoint.com
 // @connect      raw.githubusercontent.com
-// @updateURL    https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/PLANTA%20LIMA/DIRECCION%20TECNICA/DOCUMENTACION%20TECNICA/10.-REPORTES%202024-2026/PROYECTOS/MEJORAS%20DE%20INTERFAZ/rmd-ui-mejoras-cargador.user.js
-// @downloadURL  https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/PLANTA%20LIMA/DIRECCION%20TECNICA/DOCUMENTACION%20TECNICA/10.-REPORTES%202024-2026/PROYECTOS/MEJORAS%20DE%20INTERFAZ/rmd-ui-mejoras-cargador.user.js
+// @updateURL    https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js
+// @downloadURL  https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js
 // ==/UserScript==
 
 // Lista la carpeta con la API REST de SharePoint (sesión del navegador), toma el .js de versión más alta (por el nombre; si el nombre no la trae, por su
@@ -32,12 +32,17 @@
 // Volver atrás a propósito (borrar la última de SharePoint o mover «publicado») sigue funcionando: solo cuando la versión más alta se baja bien.
 // v1.5.0: lectura (GET) de la carpeta de tablas de especificaciones VIGENTES de Garantía de la Calidad (sitio CORPORATIVO-GARANTIADELACALIDAD, 07. DOCUMENTACION
 // SGC/TABLAS DE MUESTREO Q&O/VIGENTE/EDITABLE): su lista de archivos y el contenido de cada uno, para el botón «Vigentes» de la ventana de Especificaciones.
+// v1.6.0: (1) se actualiza solo desde GitHub (@updateURL/@downloadURL en la rama «publicado», pública: Tampermonkey la revisa sin sesión de SharePoint)
+// y avisa a la página si hay un cargador más nuevo (estado.cargadorNuevo + cargadorUrl: un clic lo instala). (2) LECTURA (GET) de cualquier carpeta o
+// archivo de los sitios de medifarmape.sharepoint.com (lista de archivos/subcarpetas, datos de un archivo o su contenido, por ruta o por id, y la
+// búsqueda): las mejoras nuevas que solo leen SharePoint ya no necesitan otro cargador. Escribir sigue permitido solo dentro de 3.-CONTINGENCIA.
 (function () {
   'use strict';
-  const CARGADOR = '1.5.0';
+  const CARGADOR = '1.6.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
-  const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/AUTOMATIZACION-DE-RMD/publicado/tampermonkey/rmd-ui-mejoras.user.js';
+  const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras.user.js';
+  const GITHUB_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // = @downloadURL
   const CADA = 10 * 60 * 1000;                                       // como máximo una revisión cada 10 min (valor compartido entre pestañas)
   const raiz = document.documentElement;
   const enApp = /ui5appruntime/.test(location.pathname);              // solo el marco de la app revisa la carpeta
@@ -80,12 +85,22 @@
     return { nombre: 'GitHub (publicado)', clave: `github|${v}`, version: v, fecha: 0, github: true };
   }
 
+  // v1.6.0: versión del cargador publicada en GitHub (solo la cabecera); si es mayor, la página ofrece instalarla con un clic (Tampermonkey además
+  // la instala solo en su revisión diaria por @updateURL)
+  const versionCargadorGitHub = () => new Promise((ok) => GM_xmlhttpRequest({
+    method: 'GET', url: `${GITHUB_CARGADOR}?t=${Date.now()}`, timeout: 30000, overrideMimeType: 'text/plain; charset=utf-8', headers: { Range: 'bytes=0-2047' },
+    onload: (r) => { const t = r.status >= 200 && r.status < 300 ? r.responseText || '' : '', n = (/^\/\/ @name\s+(.+)$/m.exec(t) || [])[1] || '';
+      ok(/cargador/i.test(n) ? (/^\/\/ @version\s+(\d+\.\d+\.\d+)\s*$/m.exec(t) || [])[1] || null : null); },
+    onerror: () => ok(null), ontimeout: () => ok(null),
+  }));
+
   // paquete = { version, archivo, clave, guardado, codigo }; meta = lo mismo sin el código (lecturas baratas)
   let inyectada = null;
   function publicar() {
     const m = GM_getValue('meta', null);
+    const cn = GM_getValue('cargadorNuevo', null), nuevo = cn && comparar(cn, CARGADOR) > 0 ? cn : null;
     raiz.setAttribute('data-rmd-cargador-estado', JSON.stringify({ cargador: CARGADOR, actual: inyectada, ultima: m && m.version, archivo: m && m.archivo,
-      revisado: GM_getValue('revisado', 0), error: GM_getValue('error', '') }));
+      revisado: GM_getValue('revisado', 0), error: GM_getValue('error', ''), cargadorNuevo: nuevo, cargadorUrl: GITHUB_CARGADOR }));
     document.dispatchEvent(new Event('rmd-cargador-estado'));
   }
   function inyectar(p) {
@@ -106,7 +121,8 @@
     enCurso = (async () => {
       try {
         const vistos = GM_getValue('vistos', {}), meta = GM_getValue('meta', null), textos = new Map();
-        const [sp, gh] = await Promise.allSettled([listar(), versionGitHub()]);
+        const [sp, gh, gc] = await Promise.allSettled([listar(), versionGitHub(), versionCargadorGitHub()]);
+        if (gc.status === 'fulfilled' && gc.value) GM_setValue('cargadorNuevo', gc.value);
         if (sp.status === 'rejected' && gh.status === 'rejected') throw new Error(`${sp.reason.message}; ${gh.reason.message}`);
         const archivos = sp.status === 'fulfilled' ? sp.value : [], deGitHub = gh.status === 'fulfilled' && gh.value ? [gh.value] : [];
         // la guardada no se puede comparar si su fuente no respondió: entonces solo se acepta una versión mayor (nunca se baja por una sesión vencida)
@@ -152,7 +168,16 @@
   const API_GC = 'https://medifarmape.sharepoint.com/sites/CORPORATIVO-GARANTIADELACALIDAD/_api/';
   const ESPEC_VIGENTES = '/sites/CORPORATIVO-GARANTIADELACALIDAD/Shared Documents/GARANTIA DE LA CALIDAD/07. DOCUMENTACION SGC/TABLAS DE MUESTREO Q&O/VIGENTE/EDITABLE/';
   const rutaCitada = (resto) => { try { return decodeURIComponent(/@a='([^']*)'/.exec(resto)[1]).replace(/''/g, "'"); } catch (e) { return ''; } };
+  // v1.6.0: lectura en cualquier sitio del inquilino: https://medifarmape.sharepoint.com/sites/<sitio>/_api/ + una de estas formas, solo GET
+  const API_SITIO = /^https:\/\/medifarmape\.sharepoint\.com\/sites\/[A-Za-z0-9_.-]+\/_api\//;
+  const LECTURA = [
+    /^search\/query\?/,
+    /^web\/(GetFolderByServerRelativePath\(DecodedUrl=@a\)\/(Files|Folders)|GetFileByServerRelativePath\(DecodedUrl=@a\)(\/\$value)?)\?@a='[^']*'(&\$(select|top|orderby)=[A-Za-z0-9,%\s]+)*$/,
+    /^web\/GetFileById\('[0-9a-fA-F-]{36}'\)(\/\$value)?(\?\$select=[A-Za-z,]+)?$/,
+  ];
+  const lecturaGeneral = (url) => { const m = API_SITIO.exec(url); if (!m) return false; const resto = url.slice(m[0].length); return !/['"]?\.\.\//.test(rutaCitada(resto) + '/') && LECTURA.some((re) => re.test(resto)); };
   function permitido(metodo, url) {
+    if (metodo === 'GET' && typeof url === 'string' && lecturaGeneral(url)) return true;
     // v1.5.0: solo lectura de las tablas de especificaciones vigentes (lista de archivos o contenido de un archivo de esa carpeta, sin subcarpetas)
     if (metodo === 'GET' && typeof url === 'string' && url.startsWith(API_GC)) {
       const resto = url.slice(API_GC.length);

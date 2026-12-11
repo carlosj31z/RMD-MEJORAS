@@ -11,7 +11,8 @@ const ok = (cond, msg) => { console.log((cond ? 'PASA  ' : 'FALLA ') + msg); if 
 // carpeta simulada: nombre -> { texto, fecha }
 const carpeta = new Map();
 const subir = (nombre, texto, fecha = new Date().toISOString()) => carpeta.set(nombre, { texto, fecha });
-let modo = 'ok', pedidos = [], ghPedidos = [], github = null, ghCaido = false, spCaido = false;
+let modo = 'ok', pedidos = [], ghPedidos = [], github = null, ghCaido = false, spCaido = false, ghCargador = null;
+const VC = (/^\/\/ @version\s+(\S+)/m.exec(CARGADOR) || [])[1];
 const almacen = new Map();
 function cargar({ pathname = '/cp.portal/ui5appruntime.html', conBody = true } = {}) {
   const attrs = {}, oyentes = {}, inyectados = [];
@@ -28,7 +29,10 @@ function cargar({ pathname = '/cp.portal/ui5appruntime.html', conBody = true } =
       if (modo === 'sin-sesion') return o.onload({ status: 403, responseText: '' });
       if (modo === 'login') return o.onload({ status: 200, responseText: '<html>Iniciar sesión</html>' });
       if (modo === 'red') return o.onerror({});
-      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/AUTOMATIZACION-DE-RMD\/publicado\/tampermonkey\/rmd-ui-mejoras\.user\.js\?t=\d+$/.test(o.url)) {
+      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js\?t=\d+$/.test(o.url)) {
+        return o.onload(ghCargador ? { status: 206, responseText: CARGADOR.replace(/^(\/\/ @version\s+)\S+/m, `$1${ghCargador}`).slice(0, 2048) } : { status: 404, responseText: '' });
+      }
+      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\/tampermonkey\/rmd-ui-mejoras\.user\.js\?t=\d+$/.test(o.url)) {
         ghPedidos.push(o.headers && o.headers.Range ? 'cabecera' : 'completo');
         if (ghCaido) return o.onerror({});
         return o.onload(github ? { status: 200, responseText: github } : { status: 404, responseText: '' });
@@ -58,6 +62,7 @@ function cargar({ pathname = '/cp.portal/ui5appruntime.html', conBody = true } =
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const bajadas = () => pedidos.filter((u) => /\$value$/.test(u)).map((u) => decodeURIComponent(/decodedurl='([^']+)'/.exec(u)[1]).split('/').pop());
 const listados = () => pedidos.filter((u) => /\/Files\?/.test(u)).length;
+const gh = (u) => /githubusercontent/.test(u);
 
 ok(!!V, `versión del script: ${V}`);
 subir('1.39.1.js', conVersion(SCRIPT, '1.39.1'), '2026-10-02T18:31:50Z');
@@ -71,11 +76,11 @@ subir('rmd-ui-mejoras-cargador.user.js', CARGADOR, '2026-10-10T10:00:00Z');
 let c = cargar(); await c.listo(); await pausa(20);
 ok(listados() === 1 && JSON.stringify(bajadas()) === JSON.stringify([`${V}.js`]), `1. primera carga: 1 listado y solo baja ${V}.js (${bajadas()})`);
 ok(c.inyectados.length === 1 && c.inyectados[0].startsWith(`window.__rmdDesdeCargador = "${V}";`) && c.inyectados[0].includes(`const VERSION = '${V}';`), '1. inyecta el script con la marca __rmdDesdeCargador');
-ok(c.attrs['data-rmd-cargador'] === '1.4.1' && c.estado().actual === V && c.estado().ultima === V && !c.estado().error, `1. estado publicado ${JSON.stringify(c.estado())}`);
+ok(c.attrs['data-rmd-cargador'] === VC && c.estado().actual === V && c.estado().ultima === V && !c.estado().error, `1. estado publicado ${JSON.stringify(c.estado())}`);
 
 // 2. otra página antes de 10 min: inyecta de la caché sin pedir nada
 pedidos = []; c = cargar(); await pausa(20);
-ok(pedidos.length === 0 && c.inyectados.length === 1 && c.estado().actual === V, '2. recarga antes de 10 min: inyecta la caché sin ir a SharePoint');
+ok(pedidos.filter((u) => !gh(u)).length === 0 && c.inyectados.length === 1 && c.estado().actual === V, '2. recarga antes de 10 min: inyecta la caché sin ir a SharePoint');
 
 // 3. revisión manual sin cambios: lista, no baja
 c.revisar(); await c.listo(); await pausa(5);
@@ -119,7 +124,7 @@ ok(!c.estado().error, '8. al volver la sesión el error desaparece');
 
 // 9. marco del portal (fuera de la app): inyecta la caché pero no revisa la carpeta
 pedidos = []; c = cargar({ pathname: '/site/portalprd' }); c.revisar(); await pausa(20);
-ok(pedidos.length === 0 && c.inyectados.length === 1, '9. marco del portal: inyecta y no consulta SharePoint');
+ok(pedidos.filter((u) => !gh(u)).length === 0 && c.inyectados.length === 1, '9. marco del portal: inyecta y no consulta SharePoint');
 
 // 10. document-start sin <body>: espera a DOMContentLoaded
 c = cargar({ conBody: false }); await pausa(5);
@@ -141,15 +146,21 @@ ok(antes === 0 && c.inyectados.length === 1, '10. sin <body> todavía: inyecta e
     ['mover fuera de contingencia', 'POST', API + `web/GetFileByServerRelativePath(DecodedUrl=@a)/MoveToUsingPath(DecodedUrl=@b,moveOperations=1)?@a='${CONT}%2Fa.pdf'&@b='${OTRA}%2Fa.pdf'`, 400],
     ['borrar', 'POST', API + `web/GetFileByServerRelativePath(DecodedUrl=@a)/recycle()?@a='${CONT}%2Fa.pdf'`, 400],
     ['otro sitio', 'GET', "https://otro.sharepoint.com/_api/search/query?querytext='x'", 400],
-    ['GET de archivos', 'GET', API + "web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='x'", 400],
+    ['GET de archivos (1.6.0: lectura general; el simulado responde 404)', 'GET', API + "web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='x'", 404],
     ['lista de caracterización', 'GET', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${CAR}'&$select=Name,ServerRelativeUrl,TimeLastModified`, 200],
     ['Excel de caracterización', 'GET', API + `web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='${CAR}%2FCARACTERIZACI%C3%93N%20LISTADO.xlsx'`, 200],
     ['salir de caracterización', 'GET', API + `web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='${CAR}%2F..%2F..%2Fx.xlsx'`, 400],
     ['lista de una carpeta de contingencia (1.4.0, el simulado responde 404 a lo que deja pasar)', 'GET', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${CONT}'&$select=Name`, 404],
     ['subcarpetas de contingencia (1.4.0)', 'GET', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Folders?@a='${CONT}'&$select=Name`, 404],
-    ['lista fuera de contingencia', 'GET', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${OTRA}'&$select=Name`, 400],
+    ['lista fuera de contingencia (1.6.0: lectura general)', 'GET', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${OTRA}'&$select=Name`, 404],
     ['salir de contingencia con ..', 'GET', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${CONT}%2F..%2F..%2F..'&$select=Name`, 400],
-    ['bajar un PDF de contingencia', 'GET', API + `web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='${CONT}%2Fa.pdf'`, 400],
+    ['bajar un PDF de contingencia (1.6.0: lectura general)', 'GET', API + `web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='${CONT}%2Fa.pdf'`, 404],
+    ['1.6.0 Excel de CC por id', 'GET', API + "web/GetFileById('74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc')/$value", 404],
+    ['1.6.0 datos del Excel de CC por id', 'GET', API + "web/GetFileById('74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc')?$select=Name,TimeLastModified,Length", 404],
+    ['1.6.0 lectura en otro sitio del inquilino', 'GET', "https://medifarmape.sharepoint.com/sites/CORPORATIVO-GARANTIADELACALIDAD/_api/web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='%2Fsites%2FX'&$select=Name", 404],
+    ['1.6.0 otro inquilino', 'GET', "https://otra.sharepoint.com/sites/X/_api/web/GetFileById('74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc')/$value", 400],
+    ['1.6.0 escribir en otro sitio', 'POST', "https://medifarmape.sharepoint.com/sites/CORPORATIVO-GARANTIADELACALIDAD/_api/web/GetFileById('74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc')/recycle()", 400],
+    ['1.6.0 GET a otra API (lista de usuarios)', 'GET', API + 'web/siteusers', 400],
     ['escribir en caracterización', 'POST', API + `web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files/AddUsingPath(DecodedUrl=@n,Overwrite=false)?@a='${CAR}'&@n='a.pdf'`, 400],
   ];
   c = cargar();
@@ -201,6 +212,17 @@ ok(antes === 0 && c.inyectados.length === 1, '10. sin <body> todavía: inyecta e
   ok(c.estado().ultima === '9.7.0', `13. al reintentar llega completa: pasa a la 9.7.0 (${c.estado().ultima})`);
   github = null; c.revisar(); await c.listo(); await pausa(5);
   ok(c.estado().ultima === V, `13. volver atrás a propósito (se retira de GitHub) sigue funcionando: ${V} (${c.estado().ultima})`);
+}
+
+// 14. (v1.6.0) cargador más nuevo en GitHub: se avisa a la página con el enlace de instalación
+{
+  ghCargador = null; const c = cargar(); c.revisar(); await c.listo(); await pausa(5);
+  ok(c.estado().cargadorNuevo === null && /RMD-MEJORAS\/publicado\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js$/.test(c.estado().cargadorUrl), `14. sin cargador nuevo: cargadorNuevo null, url ${c.estado().cargadorUrl}`);
+  ghCargador = '9.9.0'; c.revisar(); await c.listo(); await pausa(5);
+  ok(c.estado().cargadorNuevo === '9.9.0', `14. GitHub con el cargador 9.9.0: se avisa (${c.estado().cargadorNuevo})`);
+  ghCargador = VC; c.revisar(); await c.listo(); await pausa(5);
+  ok(c.estado().cargadorNuevo === null, '14. misma versión: sin aviso');
+  ok(/@updateURL\s+https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\//.test(CARGADOR) && /@downloadURL\s+https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\//.test(CARGADOR), '14. @updateURL y @downloadURL en GitHub (se actualiza solo sin sesión de SharePoint)');
 }
 
 console.log(fallos.length ? `\n${fallos.length} falla(s)` : '\nTodo pasa.');

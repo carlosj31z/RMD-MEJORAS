@@ -23,7 +23,9 @@
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
-  const URL_CARGADOR = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/PLANTA%20LIMA/DIRECCION%20TECNICA/DOCUMENTACION%20TECNICA/10.-REPORTES%202024-2026/PROYECTOS/MEJORAS%20DE%20INTERFAZ/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
+  // v1.187.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
+  const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
+  const CARGADOR_MIN = '1.6.0';                                   // el que necesitan las mejoras de esta versión (lectura de SharePoint en general)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
   const guardar = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
   const OPC = [
@@ -982,7 +984,7 @@
   .rmd-espvig h4 { margin: 14px 0 6px; font-size: 14px; } .rmd-espvig-fuente { margin: 6px 0; font-size: 13px; }
   .rmd-espvig-tabla { width: 100%; border-collapse: collapse; font-size: 13px; } .rmd-espvig-tabla th, .rmd-espvig-tabla td { border-bottom: 1px solid var(--rmd-borde-campo); padding: 6px 8px; text-align: left; vertical-align: top; }
   .rmd-espvig-txt { white-space: pre-wrap; } .rmd-espvig-tabla select { max-width: 260px; margin-bottom: 4px; } .rmd-espvig-acc { white-space: nowrap; } .rmd-espvig-acc .rmd-btn { margin: 2px 0 2px 6px; }
-  .rmd-espvig-ok { color: var(--rmd-verde, #107e3e); font-weight: 600; } .rmd-espvig-dif { color: var(--rmd-rojo, #bb0000); font-weight: 600; } .rmd-espvig-sin { color: var(--rmd-texto-2, #6a6d70); }
+  .rmd-espvig-ok { color: var(--rmd-verde, #107e3e); font-weight: 600; } .rmd-espvig-eq { color: var(--rmd-verde, #107e3e); font-style: italic; } .rmd-espvig-mark { background: rgba(233, 115, 12, .28); color: inherit; border-radius: 2px; padding: 0 1px; } .rmd-espvig-rec { font-style: italic; } .rmd-espvig-etapa td { font-weight: 600; } .rmd-espvig-resumen { margin: 0 0 6px; } .rmd-espvig-dif { color: var(--rmd-rojo, #bb0000); font-weight: 600; } .rmd-espvig-sin { color: var(--rmd-texto-2, #6a6d70); }
   tr.rmd-recien-movida > td { animation: rmd-movida 1.4s ease-out; } @keyframes rmd-movida { 0% { background: rgba(27,141,236,.38); } 100% { background: transparent; } }
   .rmd-modal.rmd-espec-form { width: min(720px, 94vw); padding: 0; border-top: 3px solid var(--rmd-acento); animation: rmd-pop .16s ease-out; } .rmd-espec-form h3 { margin: 0; padding: 16px 24px; font-size: 18px; border-bottom: 1px solid var(--rmd-borde-campo); }
   .rmd-espec-form .rmd-modal-cuerpo { padding: 14px 24px 4px; display: grid; gap: 12px; } .rmd-espec-form .rmd-modal-pie { padding: 12px 24px 16px; }
@@ -2841,9 +2843,10 @@
   function cerrarElegirCC() { document.querySelectorAll('.rmd-cc-elegir').forEach((m) => (m.__cerrar ? m.__cerrar() : m.remove())); }
   function elegirCCListado(c, bt) {
     if (document.querySelector('.rmd-cc-elegir')) { cerrarElegirCC(); return; }
+    ccSpSincronizar(false);                                             // v1.187.0: mira si el Excel de SharePoint cambió (como mucho cada 10 min)
     const lugar = /\bATE\b/i.test(asocPlanta) ? 'Ate' : /\bLIMA\b/i.test(asocPlanta) ? 'Lima' : '';
     const m = document.createElement('div'); m.className = 'rmd-cc-elegir'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Elegir control de cambio del listado');
-    m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}</small></div>
+    m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">${RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
       <input type="search" class="rmd-cc-q" placeholder="Buscar por código, producto o descripción" aria-label="Buscar en el listado de controles de cambio">
       <ul class="rmd-cc-lista" role="listbox" aria-label="Controles de cambio"></ul>
       <div class="rmd-cc-pie"><span></span><button type="button" data-a="libre" title="Agrega la plantilla 26-###-CC/… para escribir un CC que no está en el listado">Escribir otro</button></div>`;
@@ -3268,11 +3271,13 @@
       const m = controladorDe(e.ctl).mainModelv2;
       if (m && mdId) md = await new Promise((ok, ko) => m.read(`/MD('${mdId}')`, { urlParameters: { $select: 'codigo,version,descripcion,nivelTxt' }, success: ok, error: ko }));
     } catch (x) { md = null; }
-    const desc = (md && md.descripcion) || valorDeCampo(d, 'Descripción') || '';
+    const desc = (md && md.descripcion) || valorDeCampo(d, 'Descripción') || '', etapa = (md && md.nivelTxt) || '';
+    // v1.187.0: claves con las que se recuerda el producto elegido (el código del RMD vale para todas sus versiones; la descripción limpia, para otros RMD del mismo producto)
+    const clavesProd = [md && md.codigo ? 'c:' + md.codigo : '', EspVig.consultaLimpia(desc) ? 'd:' + EspVig.consultaLimpia(desc) : ''].filter(Boolean);
     w.cuerpo.innerHTML = `<p class="rmd-nota rmd-espvig-rmd"></p><div class="rmd-espvig-estado"></div><div class="rmd-espvig-elegir" hidden></div><div class="rmd-espvig-cont"></div>`;
     w.cuerpo.querySelector('.rmd-espvig-rmd').textContent = md ? `RMD ${md.codigo} v${md.version} · ${md.descripcion}${md.nivelTxt ? ' · ' + md.nivelTxt : ''}` : desc;
     const estado = w.cuerpo.querySelector('.rmd-espvig-estado'), elegir = w.cuerpo.querySelector('.rmd-espvig-elegir'), cont = w.cuerpo.querySelector('.rmd-espvig-cont');
-    let actual = null, indice = null;
+    let actual = null, indice = null, apr = espVigAprLocal(), cands = [], consulta = '';
     const copiar = async (t, que) => { if (await copiarAlPortapapeles(t)) toast(`${que} copiad${/s$/.test(que) ? 'as' : 'a'}.`); else toast('No se pudo copiar al portapapeles.', true); };
     const bCopiarTodo = botonModal('Copiar todo', 'primario', () => {
       if (!actual) return;
@@ -3283,56 +3288,100 @@
     const bLeer = botonModal('Volver a leer', '', () => cargar(true));
     w.pie.append(bCopiarTodo, bAbrir, bLeer, botonModal('Cerrar', '', () => w.cerrar()));
     bCopiarTodo.disabled = bAbrir.disabled = true;
+    const aprCol = () => Object.fromEntries(Object.entries(apr.col || {}).filter(([, v]) => espVigAprVivo(v)));
+    const marcar = (partes) => partes.map((x) => (x.dif ? `<mark class="rmd-espvig-mark">${esc(x.t)}</mark>` : esc(x.t))).join('');
+    const POR = { aprendido: 'elegida antes por el equipo', 'mismo ensayo': 'mismo ensayo con otro nombre', 'mismo texto': 'la especificación del RMD se parece a esta columna', nombre: 'nombre parecido', 'a mano': 'elegida a mano' };
 
     function pintar() {
       bCopiarTodo.disabled = bAbrir.disabled = !actual;
       if (!actual) { cont.innerHTML = '<p class="rmd-nota">Elige el producto en la lista o búscalo por su nombre.</p>'; return; }
       const { libro, hoja, producto } = actual, cols = hoja.columnas, val = (k) => (k && producto.valores[k.c]) || '', unaLinea = (t) => t.replace(/\s*\n\s*/g, ' ');   // en el RMD la especificación va en una línea
-      const opciones = (sel) => `<option value="">(sin columna)</option>` + cols.filter((k) => val(k)).map((k) => `<option value="${k.c}" ${sel && sel.c === k.c ? 'selected' : ''}>${esc(k.titulo)}</option>`).join('');
+      const opciones = (sel) => `<option value="">(sin columna)</option>` + cols.filter((k) => val(k) && !k.muestreo).map((k) => `<option value="${k.c}" ${sel && sel.c === k.c ? 'selected' : ''}>${esc(k.titulo)}</option>`).join('');
       const filas = filasRmd();
-      cont.innerHTML = `<p class="rmd-espvig-fuente"><b>${esc(producto.nombre)}</b> · ${esc(libro.tabla || libro.archivo)} · hoja «${esc(hoja.nombre)}» · fila ${producto.fila}${libro.modificado ? ` · Excel modificado el ${esc(new Date(libro.modificado).toLocaleDateString('es-PE'))}` : ''}</p>
+      const asig = EspVig.emparejarTodo(filas.map((r) => ({ ensayo: r.ensayoHijo || r.ensayoPadreSAP || '', texto: r.especificacion || '' })), cols, producto.valores, aprCol(), filas.map((r) => (VIG_COL.has(r) ? VIG_COL.get(r) : undefined)));
+      const cuenta = { igual: 0, equivalente: 0, distinta: 0, sin: 0 };
+      const html = filas.map((r, i) => {
+        const a = asig[i], k = a.k, v = val(k), cmp = k && v ? EspVig.comparar(r.especificacion, v) : 'sin'; cuenta[cmp]++;
+        const est = cmp === 'sin' ? '<span class="rmd-espvig-sin">Sin columna</span>' : cmp === 'igual' ? '<span class="rmd-espvig-ok">Igual</span>'
+          : cmp === 'equivalente' ? '<span class="rmd-espvig-eq" title="Dice lo mismo con otra escritura (±, NMT, coma decimal, espacios o punto final)">Equivalente</span>' : '<span class="rmd-espvig-dif">Distinta</span>';
+        const dif = cmp === 'distinta' ? EspVig.diferencias(r.especificacion || '', unaLinea(v)) : null;
+        return `<tr data-i="${i}"><td>${esc(r.ensayoHijo || r.ensayoPadreSAP || '')}</td><td class="rmd-espvig-txt">${dif ? marcar(dif.a) : esc(r.especificacion || '')}</td>
+          <td><select class="rmd-espvig-col" title="${esc(k ? 'Columna ' + (POR[a.por] || '') : 'Elige la columna de la tabla vigente')}">${opciones(k)}</select><div class="rmd-espvig-txt">${dif ? marcar(dif.b) : esc(v)}</div></td>
+          <td class="rmd-espvig-acc">${est}${v ? '<button type="button" class="rmd-btn" data-a="copiar">Copiar</button>' : ''}${v && editable && cmp !== 'igual' ? '<button type="button" class="rmd-btn" data-a="usar">Usar la vigente</button>' : ''}</td></tr>`;
+      }).join('');
+      const enEtapa = (k) => EspVig.muestreoDeEtapa(etapa, k), muestreo = cols.filter((k) => k.muestreo).sort((x, y) => enEtapa(y) - enEtapa(x));
+      cont.innerHTML = `<p class="rmd-espvig-fuente"><b>${esc(producto.nombre)}</b> · ${esc(libro.tabla || libro.archivo)} · hoja «${esc(hoja.nombre)}» · fila ${producto.fila}${libro.modificado ? ` · Excel modificado el ${esc(new Date(libro.modificado).toLocaleDateString('es-PE'))}` : ''}${actual.recordado ? ` · <span class="rmd-espvig-rec" title="${esc(actual.recPor ? `Elegido por ${actual.recPor}` : '')}">elegido antes por el equipo</span>` : ''}</p>
         <h4>Frente al RMD</h4>
-        ${filas.length ? `<table class="rmd-espvig-tabla"><thead><tr><th>Ensayo del RMD</th><th>En el RMD</th><th>Vigente</th><th></th></tr></thead><tbody>${filas.map((r, i) => {
-          const k = VIG_COL.has(r) ? cols.find((x) => x.c === VIG_COL.get(r)) : EspVig.emparejar(r.ensayoHijo || r.ensayoPadreSAP, cols), v = val(k);
-          const est = !k || !v ? '<span class="rmd-espvig-sin">Sin columna</span>' : EspVig.igual(r.especificacion, v) ? '<span class="rmd-espvig-ok">Igual</span>' : '<span class="rmd-espvig-dif">Distinta</span>';
-          return `<tr data-i="${i}"><td>${esc(r.ensayoHijo || r.ensayoPadreSAP || '')}</td><td class="rmd-espvig-txt">${esc(r.especificacion || '')}</td>
-            <td><select class="rmd-espvig-col">${opciones(k)}</select><div class="rmd-espvig-txt">${esc(v)}</div></td>
-            <td class="rmd-espvig-acc">${est}${v ? '<button type="button" class="rmd-btn" data-a="copiar">Copiar</button>' : ''}${v && editable && !EspVig.igual(r.especificacion, v) ? '<button type="button" class="rmd-btn" data-a="usar">Usar la vigente</button>' : ''}</td></tr>`;
-        }).join('')}</tbody></table>` : '<p class="rmd-nota">Esta estructura no tiene especificaciones en el RMD.</p>'}
-        ${editable ? '<p class="rmd-nota">«Usar la vigente» pone el texto en la fila; se graba con el Guardar del portal.</p>' : ''}
-        ${[['Tabla vigente: ensayos', cols.filter((k) => !k.muestreo)], ['Tabla vigente: muestreo', cols.filter((k) => k.muestreo)]].filter(([, l]) => l.some(val)).map(([t, l]) => `<h4>${t}</h4>
-          <table class="rmd-espvig-tabla"><tbody>${l.filter(val).map((k) => `<tr data-c="${k.c}"><td>${esc(k.titulo)}</td><td class="rmd-espvig-txt">${esc(val(k))}</td><td class="rmd-espvig-acc"><button type="button" class="rmd-btn" data-a="copiarcol">Copiar</button></td></tr>`).join('')}</tbody></table>`).join('')}`;
-      cont.querySelectorAll('select.rmd-espvig-col').forEach((s) => s.addEventListener('change', () => { const r = filas[+s.closest('tr').dataset.i]; VIG_COL.set(r, s.value === '' ? null : +s.value); pintar(); }));
+        ${filas.length ? `<p class="rmd-nota rmd-espvig-resumen">${cuenta.igual} igual${cuenta.igual === 1 ? '' : 'es'} · ${cuenta.equivalente} equivalente${cuenta.equivalente === 1 ? '' : 's'} · <b>${cuenta.distinta} distinta${cuenta.distinta === 1 ? '' : 's'}</b> · ${cuenta.sin} sin columna${cuenta.distinta ? ' · lo que cambia va resaltado' : ''}</p>
+          <table class="rmd-espvig-tabla"><thead><tr><th>Ensayo del RMD</th><th>En el RMD</th><th>Vigente</th><th></th></tr></thead><tbody>${html}</tbody></table>` : '<p class="rmd-nota">Esta estructura no tiene especificaciones en el RMD.</p>'}
+        ${editable ? `<p class="rmd-nota">«Usar la vigente» pone el texto en la fila; se graba con el Guardar del portal.${cuenta.distinta + cuenta.equivalente > 1 ? ' <button type="button" class="rmd-btn" data-a="usartodas">Usar todas las vigentes</button>' : ''}</p>` : ''}
+        ${[['Tabla vigente: ensayos', cols.filter((k) => !k.muestreo)], ['Tabla vigente: muestreo', muestreo]].filter(([, l]) => l.some(val)).map(([t, l]) => `<h4>${t}</h4>
+          <table class="rmd-espvig-tabla"><tbody>${l.filter(val).map((k) => `<tr data-c="${k.c}"${k.muestreo && enEtapa(k) ? ' class="rmd-espvig-etapa"' : ''}><td>${esc(k.titulo)}${k.muestreo && enEtapa(k) ? ' <small>· esta etapa</small>' : ''}</td><td class="rmd-espvig-txt">${esc(val(k))}</td><td class="rmd-espvig-acc"><button type="button" class="rmd-btn" data-a="copiarcol">Copiar</button></td></tr>`).join('')}</tbody></table>`).join('')}`;
+      cont.querySelectorAll('select.rmd-espvig-col').forEach((s) => s.addEventListener('change', () => {
+        const r = filas[+s.closest('tr').dataset.i], c = s.value === '' ? null : +s.value; VIG_COL.set(r, c);
+        const k = cols.find((x) => x.c === c), ens = EspVig.plano(r.ensayoHijo || r.ensayoPadreSAP || '');
+        if (ens && k) { apr = espVigAprUnir(apr, { col: { [ens]: { titulo: EspVig.plano(k.titulo), en: new Date().toISOString() } } }); espVigAprGuardar([['col', ens, { titulo: EspVig.plano(k.titulo) }]]); }
+        pintar();
+      }));
+      const usar = (i, silencio) => {
+        const r = filas[i], a = asig[i], k = VIG_COL.has(r) ? cols.find((x) => x.c === VIG_COL.get(r)) : a.k, v = unaLinea(val(k));
+        if (!v) return false;
+        if (v.length > lim.especificacion) { toast(`«${r.ensayoHijo || r.ensayoPadreSAP}»: la vigente tiene ${v.length} caracteres y el portal admite ${lim.especificacion}: cópiala y acórtala a mano.`, true); return false; }
+        const fila = (estadoEspec(d) || e).items.map((it) => contextoDe(it)).find((c) => c && c.getObject() === r);
+        if (!fila) { if (!silencio) toast('No se encontró la fila en la ventana de Especificaciones.', true); return false; }
+        fila.getModel().setProperty(fila.getPath() + '/especificacion', v); return true;
+      };
       cont.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => {
         const tr = b.closest('tr');
+        if (b.dataset.a === 'usartodas') {
+          let n = 0; filas.forEach((r, i) => { const k = asig[i].k, v = val(k); if (k && v && EspVig.comparar(r.especificacion, v) !== 'igual' && usar(i, true)) n++; });
+          setTimeout(ajustarTodo, 50); toast(n ? `${n} especificación(es) puestas: pulsa Guardar en la ventana de Especificaciones para grabarlas.` : 'No se cambió nada.'); pintar(); return;
+        }
         if (b.dataset.a === 'copiarcol') { const k = cols.find((x) => x.c === +tr.dataset.c); copiar(unaLinea(val(k)), k.titulo); return; }
-        const r = filas[+tr.dataset.i], s = tr.querySelector('select.rmd-espvig-col'), k = cols.find((x) => String(x.c) === s.value), v = unaLinea(val(k));
-        if (b.dataset.a === 'copiar') { copiar(v, 'Especificación vigente'); return; }
-        if (v.length > lim.especificacion) { toast(`La vigente tiene ${v.length} caracteres y el portal admite ${lim.especificacion}: cópiala y acórtala a mano.`, true); return; }
-        const fila = (estadoEspec(d) || e).items.map((it) => contextoDe(it)).find((c) => c && c.getObject() === r);
-        if (!fila) { toast('No se encontró la fila en la ventana de Especificaciones.', true); return; }
-        fila.getModel().setProperty(fila.getPath() + '/especificacion', v); setTimeout(ajustarTodo, 50); toast('Listo: pulsa Guardar en la ventana de Especificaciones para grabarlo.'); pintar();
+        const i = +tr.dataset.i, k = asig[i].k;
+        if (b.dataset.a === 'copiar') { copiar(unaLinea(val(k)), 'Especificación vigente'); return; }
+        if (usar(i)) { setTimeout(ajustarTodo, 50); toast('Listo: pulsa Guardar en la ventana de Especificaciones para grabarlo.'); pintar(); }
       }));
     }
-    function pintarElegir(cands, consulta) {
+    function pintarElegir() {
       elegir.hidden = false;
-      elegir.innerHTML = `<label>Producto en las tablas vigentes <select class="rmd-espvig-prod">${cands.length ? cands.map((x, i) => `<option value="${i}">${esc(x.producto.nombre)} · ${esc(x.libro.tabla || x.libro.archivo)} · ${esc(x.hoja.nombre)}${x.hoja.activa ? '' : ' (otra hoja)'}</option>`).join('') : '<option value="">No se encontró: búscalo abajo</option>'}</select></label>
-        <label>Buscar otro <input class="rmd-espvig-buscar" type="search" placeholder="Nombre del producto" value="${esc(consulta || '')}"></label>`;
+      elegir.innerHTML = `<label>Producto en las tablas vigentes <select class="rmd-espvig-prod">${cands.length ? cands.map((x, i) => `<option value="${i}" ${x === actual ? 'selected' : ''}>${esc(x.producto.nombre)} · ${esc(x.libro.tabla || x.libro.archivo)} · ${esc(x.hoja.nombre)}${x.hoja.activa ? '' : ' (otra hoja)'}${x.recordado ? ' · elegido antes' : ''}</option>`).join('') : '<option value="">No se encontró: búscalo abajo</option>'}</select></label>
+        <label>Buscar otro <input class="rmd-espvig-buscar" type="search" placeholder="Nombre del producto" value="${esc(consulta)}"></label>`;
       const s = elegir.querySelector('select'), q = elegir.querySelector('input');
-      s.addEventListener('change', () => { actual = cands[+s.value] || null; pintar(); });
-      let tm = 0; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { const v = q.value.trim(); if (v.length < 3) return; const c = EspVig.buscar(indice, v, 15); pintarElegir(c, v); actual = c[0] || null; pintar(); const q2 = elegir.querySelector('input'); q2.focus(); q2.setSelectionRange(v.length, v.length); }, 300); });
+      s.addEventListener('change', () => {
+        actual = cands[+s.value] || null; pintar();
+        if (actual && clavesProd.length) {                                // elegido a mano: se recuerda para este RMD y para la misma descripción
+          const v = { archivo: actual.libro.archivo, hoja: actual.hoja.nombre, nombre: actual.producto.nombre };
+          clavesProd.forEach((c) => { apr.prod = { ...apr.prod, [c]: { ...v, en: new Date().toISOString() } }; });
+          espVigAprGuardar(clavesProd.map((c) => ['prod', c, v]));
+        }
+      });
+      // v1.187.0: buscar sin perder el foco ni los espacios: solo se repinta la lista de productos, no el cuadro de búsqueda
+      let tm = 0; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => {
+        consulta = q.value; const v = consulta.trim(); if (v.length < 3) return;
+        cands = EspVig.buscar(indice, v, 15); actual = cands[0] || null;
+        s.innerHTML = cands.length ? cands.map((x, i) => `<option value="${i}">${esc(x.producto.nombre)} · ${esc(x.libro.tabla || x.libro.archivo)} · ${esc(x.hoja.nombre)}${x.hoja.activa ? '' : ' (otra hoja)'}</option>`).join('') : '<option value="">No se encontró</option>';
+        pintar();
+      }, 300); });
       ['keydown', 'keyup', 'keypress'].forEach((ev) => q.addEventListener(ev, (x) => { if (x.key !== 'Escape') x.stopPropagation(); }));
     }
     async function cargar(forzar) {
-      estado.textContent = 'Leyendo las tablas vigentes de SharePoint…'; bLeer.disabled = true;
+      estado.textContent = 'Leyendo las tablas vigentes de SharePoint…'; estado.classList.remove('rmd-espvig-error'); bLeer.disabled = true;
       try {
-        indice = await espVigLeer(forzar, (n, t) => { estado.textContent = `Leyendo las tablas vigentes de SharePoint… ${n} de ${t}`; });
-        const nProd = indice.reduce((s, l) => s + l.hojas.reduce((a, h) => a + h.productos.length, 0), 0);
+        const [ind, a] = await Promise.all([espVigLeer(forzar, (n, t) => { estado.textContent = `Leyendo las tablas vigentes de SharePoint… ${n} de ${t}`; }), espVigAprLeer().catch(() => apr)]);
+        indice = ind; apr = a || apr;
+        const nProd = indice.reduce((s, l) => s + l.hojas.reduce((x, h) => x + h.productos.length, 0), 0);
         estado.textContent = `${indice.length} tablas vigentes, ${nProd} productos${ESPVIG.errores.length ? ` · no se pudieron leer: ${ESPVIG.errores.map((x) => x.split(':')[0]).join(', ')}` : ''}.`;
-        const cands = EspVig.buscar(indice, desc, 12);
+        cands = EspVig.buscar(indice, desc, 12);
+        const rec = clavesProd.map((c) => espVigAprVivo(apr.prod && apr.prod[c])).find(Boolean), r = rec && EspVig.recordado(indice, rec);
+        if (r) { r.recPor = rec.por || ''; cands = [r, ...cands.filter((x) => !(x.producto === r.producto && x.hoja === r.hoja))]; }
         if (!actual || forzar) actual = cands[0] || null;
-        pintarElegir(cands, ''); pintar();
-      } catch (x) { estado.textContent = 'No se pudieron leer las tablas vigentes: ' + x.message; estado.classList.add('rmd-espvig-error'); }
+        else actual = cands.find((x) => x.producto.nombre === actual.producto.nombre && x.libro.archivo === actual.libro.archivo) || cands[0] || null;
+        pintarElegir(); pintar();
+      } catch (x) {
+        estado.textContent = 'No se pudieron leer las tablas vigentes: ' + x.message; estado.classList.add('rmd-espvig-error');
+        if (x.message === SIN_CARGADOR_15) { const b = document.createElement('button'); b.type = 'button'; b.className = 'rmd-btn primario'; b.textContent = 'Actualizar el cargador'; b.style.marginLeft = '8px'; b.addEventListener('click', () => window.open(URL_CARGADOR, '_blank', 'noopener')); estado.appendChild(b); }
+      }
       finally { bLeer.disabled = false; }
     }
     cargar(false);
@@ -5555,17 +5604,37 @@
       OVULOS: 'OVULO', POM: 'POMADA', PVO: 'POLVO', POLV: 'POLVO', AMP: 'AMPOLLA', AMPOLLAS: 'AMPOLLA', EMUL: 'EMULSION', MCG: 'MCG', UG: 'MCG',
       SOF: ['SOLUCION', 'OFTALMICA'], GTAS: 'GOTAS', GRN: 'GRANULADO', ENJ: 'ENJUAGUE', PMD: 'POMADA', SUS: 'SUSPENSION', NUC: 'NUCLEO', LP: 'LIBERACION', LR: 'LIBERACION' };
     const VACIAS = new Set(['DE', 'LA', 'EL', 'LOS', 'LAS', 'DEL', 'Y', 'X', 'CON', 'PARA', 'EN', 'POR', 'A']);
-    const tokens = (t) => plano(t).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)([A-Z])/g, '$1 $2').replace(/([A-Z])(\d)/g, '$1 $2')
-      .split(/[^A-Z0-9.]+/).map((x) => x.replace(/^\.+|\.+$/g, '').replace(/^(\d+)\.0+$/, '$1')).filter(Boolean).flatMap((x) => ABREV[x] || x).filter((x) => !VACIAS.has(x));
+    const crudos = (t) => plano(t).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)([A-Z])/g, '$1 $2').replace(/([A-Z])(\d)/g, '$1 $2')
+      .split(/[^A-Z0-9.]+/).map((x) => x.replace(/^\.+|\.+$/g, '').replace(/^(\d+)\.0+$/, '$1')).filter(Boolean);
+    const finos = (a) => a.flatMap((x) => ABREV[x] || x).filter((x) => !VACIAS.has(x));
+    const tokens = (t) => finos(crudos(t));
+    // v1.187.0: en la descripción del RMD la etapa del inicio («ENVASE IBUMEJORAL…») y la presentación del final (envase, «CJA x50», «MM»…) no son el
+    // producto: se quitan antes de buscar (la presentación, desde la primera palabra de envase después de las dos primeras)
+    const ETAPA_INICIAL = /^(ENVASE|FABRICACION|ACONDICIONADO|REACONDICIONADO|ACO|FAB|ENV|REA|REACOND)$/;
+    const ENVASE = new Set(['PEBD', 'PEAD', 'PET', 'PVC', 'PVDC', 'ALU', 'TUB', 'TUBO', 'FCO', 'FRASCO', 'FRS', 'BLT', 'BLISTER', 'CJA', 'CAJA', 'SACHET', 'SOBRE',
+      'SOBRES', 'BOLSA', 'POTE', 'DISPLAY', 'ESTUCHE', 'GOTERO', 'BLS', 'STRIP', 'X']);
+    function tokensConsulta(t) {
+      let a = crudos(t); while (a.length > 2 && ETAPA_INICIAL.test(a[0])) a = a.slice(1);
+      const i = a.findIndex((x, k) => k >= 2 && ENVASE.has(x)); if (i > 0) a = a.slice(0, i);
+      return finos(a);
+    }
+    const consultaLimpia = (t) => tokensConsulta(t).join(' ');
+    // formas farmacéuticas y unidades: no distinguen un producto de otro del mismo nombre
+    const FORMAS = new Set(Object.values(ABREV).flat().concat(['TABLETA', 'CAPSULA', 'NUCLEO', 'GRAGEA', 'GEL', 'LOCION', 'ORAL', 'TOPICA', 'TOPICO', 'VAGINAL', 'OTICA',
+      'NASAL', 'LIOFILIZADO', 'EFERVESCENTE', 'MASTICABLE', 'DISPERSABLE', 'BLANDA', 'DURA', 'BLANDAS', 'DURAS', 'GELATINA', 'PROLONGADA', 'RECONSTITUIR', 'USO', 'MG',
+      'ML', 'G', 'GR', 'UI', 'MEQ', 'MMOL', 'L', 'KG', 'VIA', 'PARENTERAL', 'INTRAMUSCULAR', 'INTRAVENOSA', 'IM', 'IV', 'SUBLINGUAL', 'CUTANEA', 'SOLIDO', 'LIQUIDO']));
     const casa = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && (a.startsWith(b) || b.startsWith(a)));
     function puntaje(consulta, nombre) {
-      const R = tokens(consulta), T = [...new Set(tokens(nombre))]; if (!R.length || !T.length) return 0;
+      const R = tokensConsulta(consulta), T = [...new Set(tokens(nombre))]; if (!R.length || !T.length) return 0;
       const peso = (x, i) => (i === 0 ? 3 : /^\d/.test(x) ? 2 : 1);
       const cubre = (A, B) => { let tot = 0, ok = 0; A.forEach((x, i) => { const w = peso(x, i); tot += w; if (B.some((y) => casa(x, y))) ok += w; }); return ok / tot; };
       let p = 0.6 * cubre(T, R) + 0.4 * cubre([...new Set(R)], T);           // cuánto del producto está en la descripción y al revés
       const nT = T.filter((x) => /^\d/.test(x)), nR = R.filter((x) => /^\d/.test(x));
       if (nT.length && nR.length && !nT.some((x) => nR.includes(x))) p *= 0.5;      // otra concentración
       if (!R.some((y) => casa(T[0], y))) p *= 0.6;                                   // no empieza por el mismo nombre
+      // v1.187.0: palabras del nombre que distinguen otro producto (FORTE, NF, PEDIATRICO, MUJER…) y que la descripción no tiene, y al revés
+      const distinta = (A, B) => A.filter((x) => /^[A-Z]{2,}$/.test(x) && !FORMAS.has(x) && !B.some((y) => casa(x, y))).length;
+      p *= 0.85 ** Math.min(3, distinta(T, R)) * 0.92 ** Math.min(3, distinta([...new Set(R)], T));
       return Math.round(p * 1000) / 1000;
     }
     // indice = [libro indexado]; devuelve [{ puntos, libro, hoja, producto }] de mayor a menor
@@ -5575,8 +5644,63 @@
       out.sort((a, b) => b.puntos - a.puntos || (b.hoja.activa - a.hoja.activa) || a.producto.nombre.length - b.producto.nombre.length);
       return out.slice(0, max || 12);
     }
+    // v1.187.0: producto recordado (elegido antes por alguien del equipo): { archivo, hoja, nombre }; la tabla puede haber cambiado de revisión
+    // (PCC-001-05 → PCC-001-06) o de nombre de archivo: vale el mismo código de tabla sin la revisión, o el mismo archivo, con la misma hoja y producto
+    const tablaSinRev = (n) => ((/^\s*([A-Z]{3,5}-\d{3})/.exec(plano(n)) || [])[1] || plano(n));
+    function recordado(indice, r) {
+      if (!r || !r.nombre) return null;
+      for (const l of indice || []) {
+        if (l.archivo !== r.archivo && tablaSinRev(l.archivo) !== tablaSinRev(r.archivo)) continue;
+        for (const h of l.hojas) { if (r.hoja && plano(h.nombre) !== plano(r.hoja)) continue; const p = h.productos.find((x) => plano(x.nombre) === plano(r.nombre)); if (p) return { puntos: 1, libro: l, hoja: h, producto: p, recordado: true }; }
+      }
+      return null;
+    }
     // ---- ensayo del RMD ↔ columna de la tabla ----
     const palabrasEnsayo = (t) => plano(t).split(/[^A-Z]+/).filter((x) => x.length > 1 && !VACIAS.has(x));
+    // v1.187.0: el mismo ensayo con otro nombre (orden: lo más específico primero)
+    const CONCEPTOS = [
+      ['UNIFORMIDAD', /\b(UNIFORMIDAD|VARIACION DE PESO)\b/], ['DENSIDAD', /\b(DENSIDAD|GRAVEDAD ESPECIFICA|PESO ESPECIFICO)\b/],
+      ['HUMEDAD', /\b(HUMEDAD|PERDIDA POR SECADO|CONTENIDO DE AGUA|KARL FISCHER)\b/], ['DESINTEGRACION', /\bDESINTEGRA/], ['DISOLUCION', /\bDISOLUCION\b/],
+      ['DUREZA', /\b(DUREZA|RESISTENCIA A LA RUPTURA|FUERZA DE RUPTURA)\b/], ['FRIABILIDAD', /\bFRIABILIDAD\b/], ['ESPESOR', /\b(ESPESOR|GROSOR)\b/],
+      ['DIAMETRO', /\bDIAMETRO\b/], ['LONGITUD', /\bLONGITUD\b/], ['PH', /\bPH\b/], ['VISCOSIDAD', /\bVISCOSIDAD\b/],
+      ['IDENTIFICACION', /\bIDENTIFICACION\b/], ['VALORACION', /\b(VALORACION|POTENCIA|CONTENIDO DE PRINCIPIO|ENSAYO DE CONTENIDO|CONCENTRACION)\b/],
+      ['HERMETICIDAD', /\b(HERMETICIDAD|FUGAS?|ESTANQUEIDAD)\b/], ['PARTICULAS', /\bPARTICULAS?\b/], ['ESTERILIDAD', /\bESTERILIDAD\b/],
+      ['ENDOTOXINAS', /\bENDOTOXINA/], ['MICROBIOLOGIA', /\b(MICROBIO|RECUENTO|AEROBIOS|HONGOS|LEVADURAS|PATOGENOS)/], ['IMPUREZAS', /\b(IMPUREZAS|SUSTANCIAS RELACIONADAS|DEGRADACION)\b/],
+      ['PESO', /\bPESO\b/], ['VOLUMEN', /\b(VOLUMEN|CONTENIDO MINIMO)\b/],
+      ['ASPECTO', /\b(ASPECTO|DESCRIPCION|APARIENCIA|ORGANOLEPTIC\w*)\b/], ['COLOR', /\bCOLOR\b/], ['OLOR', /\bOLOR\b/], ['SABOR', /\bSABOR\b/],
+    ];
+    const concepto = (t) => { const b = plano(t); const c = CONCEPTOS.find(([, re]) => re.test(b)); return c ? c[0] : null; };
+    // parecido de dos textos de especificación (palabras y números en común, 0 a 1)
+    const palabrasTexto = (t) => plano(t).replace(/(\d),(\d)/g, '$1.$2').split(/[^A-Z0-9.%±]+/).map((x) => x.replace(/^\.+|\.+$/g, '')).filter((x) => x && !VACIAS.has(x));
+    function parecido(a, b) {
+      const A = palabrasTexto(a), B = palabrasTexto(b); if (!A.length || !B.length) return 0;
+      const mB = new Map(); B.forEach((x) => mB.set(x, (mB.get(x) || 0) + 1)); let com = 0;
+      A.forEach((x) => { const n = mB.get(x); if (n) { com++; mB.set(x, n - 1); } });
+      return (2 * com) / (A.length + B.length);
+    }
+    // puntos de una fila del RMD { ensayo, texto } con una columna: nombre parecido, mismo ensayo con otro nombre o el mismo texto de especificación
+    function puntosColumna(fila, k, valor, aprendido) {
+      const e = plano(fila.ensayo), titulo = plano(k.titulo);
+      if (aprendido && aprendido[e] && aprendido[e].titulo === titulo) return { p: 2, por: 'aprendido' };
+      const A = new Set(palabrasEnsayo(e)), B = new Set(palabrasEnsayo(titulo));
+      let p = A.size && B.size ? (2 * [...A].filter((x) => [...B].some((y) => casa(x, y))).length) / (A.size + B.size) : 0, por = 'nombre';
+      const ca = concepto(e), cb = concepto(titulo);
+      if (ca && cb && ca !== cb) p *= 0.5;
+      else if (ca && ca === cb && p < 0.9) { p = 0.9; por = 'mismo ensayo'; }
+      const t = String(fila.texto || '');
+      if (valor && t.replace(/\s+/g, '').length >= 8) { const q = parecido(t, valor); if (q >= 0.6 && 0.5 + 0.5 * q > p) { p = 0.5 + 0.5 * q; por = 'mismo texto'; } else if (q > 0.3 && p >= 0.5) p += 0.05; }
+      if (!valor) p *= 0.7;                                                       // columna vacía para este producto
+      return { p, por };
+    }
+    // todas las filas a la vez: cada columna se usa una sola vez, de la pareja con más puntos a la de menos (fijas = columna elegida a mano por fila)
+    function emparejarTodo(filas, columnas, valores, aprendido, fijas) {
+      const cols = (columnas || []).filter((k) => !k.muestreo), out = filas.map(() => null), usadas = new Set(), pares = [];
+      (fijas || []).forEach((c, i) => { if (c === undefined) return; out[i] = c == null ? { k: null, por: 'a mano' } : { k: (columnas || []).find((x) => x.c === c) || null, por: 'a mano' }; if (c != null) usadas.add(c); });
+      filas.forEach((f, i) => { if (out[i]) return; cols.forEach((k) => { const r = puntosColumna(f, k, valores && valores[k.c], aprendido); if (r.p >= 0.5) pares.push({ i, k, ...r }); }); });
+      pares.sort((a, b) => b.p - a.p);
+      pares.forEach((x) => { if (out[x.i] || usadas.has(x.k.c)) return; out[x.i] = { k: x.k, por: x.por, p: x.p }; usadas.add(x.k.c); });
+      return out.map((x) => x || { k: null, por: '' });
+    }
     // «PESO PROMEDIO» del RMD de cápsulas es el «PESO DEL CONTENIDO» de la tabla: se prueba también con ese sinónimo
     const SINONIMOS = [[/\bPESO PROMEDIO\b/, 'PESO CONTENIDO']];
     function emparejar(ensayo, columnas) {
@@ -5594,7 +5718,27 @@
     }
     const comparable = (t) => plano(t).replace(/\s*([:;,.()/±\-–])\s*/g, '$1').replace(/[.:;,\s]+$/, '');
     const igual = (a, b) => comparable(a) === comparable(b);
-    return { parsearHoja, indexarLibro, buscar, puntaje, tokens, emparejar, igual, plano };
+    // v1.187.0: «equivalente» = dice lo mismo con otra escritura (± o +/-, NMT / NO MAS DE, coma o punto decimal, espacios, punto final)
+    const equivalente = (t) => comparable(t).replace(/\+\/-|\+-/g, '±').replace(/\b(NO MAS DE|NMT|MAXIMO|MAX\.?)(?=\s|\d|$)/g, '≤').replace(/\b(NO MENOS DE|NLT|MINIMO|MIN\.?)(?=\s|\d|$)/g, '≥')
+      .replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\.0+(?!\d)/g, '$1').replace(/[\s.]+/g, '');
+    const comparar = (a, b) => (igual(a, b) ? 'igual' : equivalente(a) === equivalente(b) ? 'equivalente' : 'distinta');
+    // palabras que cambian entre dos textos (LCS por palabra): [{ t, dif }] para cada lado
+    function diferencias(a, b) {
+      const A = String(a || '').split(/(\s+)/).filter((x) => x !== ''), B = String(b || '').split(/(\s+)/).filter((x) => x !== '');
+      const pa = A.map((x) => comparable(x)), pb = B.map((x) => comparable(x)), n = A.length, m = B.length;
+      if (n * m > 250000) return { a: [{ t: String(a || ''), dif: true }], b: [{ t: String(b || ''), dif: true }] };
+      const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = pa[i] === pb[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+      const ra = [], rb = []; let i = 0, j = 0;
+      while (i < n && j < m) { if (pa[i] === pb[j]) { ra.push({ t: A[i++], dif: false }); rb.push({ t: B[j++], dif: false }); } else if (L[i + 1][j] >= L[i][j + 1]) ra.push({ t: A[i], dif: !/^\s+$/.test(A[i++]) }); else rb.push({ t: B[j], dif: !/^\s+$/.test(B[j++]) }); }
+      while (i < n) ra.push({ t: A[i], dif: !/^\s+$/.test(A[i++]) }); while (j < m) rb.push({ t: B[j], dif: !/^\s+$/.test(B[j++]) });
+      return { a: ra, b: rb };
+    }
+    // v1.187.0: columnas de muestreo de la etapa del RMD (Fabricación = BULK / granel, Envase = semiterminado, Acondicionado = terminado)
+    const muestreoDeEtapa = (etapa, k) => { const e = plano(etapa), g = plano(k.grupo || k.titulo);
+      return /^FAB/.test(e) ? /^(BULK|GRANEL)/.test(g) : /^ENV/.test(e) ? /^SEMITERMINADO/.test(g) : /^(ACO|ACOND)/.test(e) ? /^(TERMINADO|ACONDICIONADO)/.test(g) : false; };
+    return { parsearHoja, indexarLibro, buscar, puntaje, tokens, tokensConsulta, consultaLimpia, emparejar, emparejarTodo, puntosColumna, concepto, parecido, igual, comparar,
+      diferencias, recordado, tablaSinRev, muestreoDeEtapa, plano };
   })();
   // ==ESPVIG-FIN==
 
@@ -7262,7 +7406,7 @@
   // carpeta). Cada archivo se vuelve a bajar solo si cambió (nombre|fecha|tamaño); lo leído queda en IndexedDB (Almacen, clave «espvig»).
   const ESPVIG_SITIO = 'https://medifarmape.sharepoint.com/sites/CORPORATIVO-GARANTIADELACALIDAD';
   const ESPVIG_CARPETA = '/sites/CORPORATIVO-GARANTIADELACALIDAD/Shared Documents/GARANTIA DE LA CALIDAD/07. DOCUMENTACION SGC/TABLAS DE MUESTREO Q&O/VIGENTE/EDITABLE';
-  const SIN_CARGADOR_15 = 'actualiza el cargador de Tampermonkey a la versión 1.5.0 (carpeta MEJORAS DE INTERFAZ) para leer las especificaciones vigentes';
+  const SIN_CARGADOR_15 = 'el cargador de Tampermonkey de esta PC es antiguo: pulsa «Actualizar el cargador» (se instala con un clic en Tampermonkey) y vuelve a leer';
   const ESPVIG = { indice: null, revisado: 0, promesa: null, errores: [] };
   async function espVigLeer(forzar, avance) {
     if (ESPVIG.promesa) return ESPVIG.promesa;
@@ -7301,7 +7445,44 @@
     })();
     try { return await ESPVIG.promesa; } finally { ESPVIG.promesa = null; }
   }
-  window.__rmdStats.espVig = { EspVig, leer: espVigLeer, estado: ESPVIG };   // pruebas
+  // v1.187.0: lo que el equipo elige a mano en «Vigentes» (producto de cada RMD y columna de cada ensayo) se recuerda para todos: copia en este
+  // navegador y fila «espvig:aprendido» de Supabase de status-rmd (se relee antes de guardar para no pisar lo de otro). Sin conexión, solo la copia.
+  const ESPVIG_APR_CLAVE = 'espvig:aprendido', ESPVIG_APR_LS = 'rmdEspVigAprendido';
+  const ESPVIG_APR = { dato: null, leidoEn: 0, leyendo: null };
+  const espVigAprVacio = () => ({ prod: {}, col: {} });
+  const espVigAprUnir = (a, b) => { const o = espVigAprVacio(); ['prod', 'col'].forEach((t) => { [a, b].forEach((x) => Object.entries((x && x[t]) || {}).forEach(([k, v]) => { if (!o[t][k] || String(v && v.en) > String(o[t][k].en)) o[t][k] = v; })); }); return o; };
+  function espVigAprLocal() { try { return JSON.parse(localStorage.getItem(ESPVIG_APR_LS) || 'null') || espVigAprVacio(); } catch (e) { return espVigAprVacio(); } }
+  async function espVigAprLeer() {
+    if (!ESPVIG_APR.dato) ESPVIG_APR.dato = espVigAprLocal();
+    if (Date.now() - ESPVIG_APR.leidoEn < 120000) return ESPVIG_APR.dato;
+    if (ESPVIG_APR.leyendo) return ESPVIG_APR.leyendo;
+    ESPVIG_APR.leyendo = (async () => {
+      try {
+        const r = await fetch(`${ACU_SUPABASE}?key=eq.${encodeURIComponent(ESPVIG_APR_CLAVE)}&select=value`, { headers: acuCabeceras() });
+        if (r.ok) { ESPVIG_APR.dato = espVigAprUnir(ESPVIG_APR.dato, ((await r.json())[0] || {}).value); try { localStorage.setItem(ESPVIG_APR_LS, JSON.stringify(ESPVIG_APR.dato)); } catch (e) { } }
+      } catch (e) { /* sin conexión: la copia local */ }
+      ESPVIG_APR.leidoEn = Date.now(); return ESPVIG_APR.dato;
+    })();
+    try { return await ESPVIG_APR.leyendo; } finally { ESPVIG_APR.leyendo = null; }
+  }
+  // tipo 'prod' (clave = c:<código RMD> o d:<descripción limpia>) o 'col' (clave = ensayo en plano); valor null = olvidar
+  async function espVigAprGuardar(cambios) {
+    const quien = (() => { try { return acuQuien(); } catch (e) { return ''; } })(), en = new Date().toISOString();
+    const aplicar = (d) => { const o = espVigAprUnir(d, null); cambios.forEach(([t, k, v]) => { if (v == null) o[t][k] = { borrado: true, por: quien, en }; else o[t][k] = { ...v, por: quien, en }; }); return o; };
+    ESPVIG_APR.dato = aplicar(ESPVIG_APR.dato || espVigAprLocal());
+    try { localStorage.setItem(ESPVIG_APR_LS, JSON.stringify(ESPVIG_APR.dato)); } catch (e) { }
+    try {
+      const r0 = await fetch(`${ACU_SUPABASE}?key=eq.${encodeURIComponent(ESPVIG_APR_CLAVE)}&select=value`, { headers: acuCabeceras() });
+      if (!r0.ok) throw new Error('HTTP ' + r0.status);
+      const nuevo = aplicar(espVigAprUnir(((await r0.json())[0] || {}).value, ESPVIG_APR.dato));
+      const r = await fetch(`${ACU_SUPABASE}?on_conflict=key`, { method: 'POST', headers: acuCabeceras({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ key: ESPVIG_APR_CLAVE, value: nuevo, updated_at: en }]) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      ESPVIG_APR.dato = nuevo; ESPVIG_APR.leidoEn = Date.now(); try { localStorage.setItem(ESPVIG_APR_LS, JSON.stringify(nuevo)); } catch (e) { }
+    } catch (e) { console.warn('[RMD] Vigentes: no se pudo compartir lo aprendido con status-rmd', e); }
+  }
+  const espVigAprVivo = (x) => (x && !x.borrado ? x : null);
+  window.__rmdStats.espVig = { EspVig, leer: espVigLeer, estado: ESPVIG, aprendido: { leer: espVigAprLeer, guardar: espVigAprGuardar, estado: ESPVIG_APR } };   // pruebas
   // Botón «Traer Excel de caracterización» de Status RMD: la pestaña que abrió «Enviar a Status RMD» lo pide aquí.
   if (!window.__rmdEscuchaCaract) {
     window.__rmdEscuchaCaract = true;
@@ -14630,6 +14811,43 @@
     if (!cambios.length) throw new Error('no se encontró una hoja con «DESCRIPCION DEL CAMBIO» y «NOMENCLATURA PARA OBSERVACIONES»');
     return { archivo, n: cambios.length, hojas: [...new Set(cambios.map((c) => c.hoja))], cambios };
   }
+  // v1.187.0 (pedido de Carlos): el listado de CC / NC / DES se lee SOLO del Excel de SharePoint «1.-CC-NC-DES Para actualizar RMD.xlsx»
+  // (DOCUMENTACIONMEDIFARMA, por su id: sigue valiendo aunque lo muevan o le cambien el nombre), sin descargarlo ni cargarlo a mano. Se mira si cambió
+  // (fecha y tamaño) al abrir el portal, cada 10 min y al usar el listado; solo se baja cuando cambió. Necesita el cargador 1.6.0 (lectura general).
+  const CC_SP = { sitio: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA', id: '74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc',
+    url: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/_layouts/15/Doc.aspx?sourcedoc=%7B74FF6F66-8A36-4ACD-8CFB-38E8FDDB9FFC%7D&action=default' };
+  const CC_SP_SELLO = 'rmdCcSpRevisado', CC_SP_CADA = 10 * 60 * 1000;
+  const CCSP = { promesa: null, error: '', revisado: 0 };
+  function ccSpSincronizar(forzar) {
+    if (CCSP.promesa) return CCSP.promesa;
+    let ultimo = 0; try { ultimo = +localStorage.getItem(CC_SP_SELLO) || 0; } catch (e) { }   // compartido entre pestañas: una sola revisión cada 10 min
+    if (!forzar && Date.now() - ultimo < CC_SP_CADA) return Promise.resolve(RR.cambios);
+    try { localStorage.setItem(CC_SP_SELLO, String(Date.now())); } catch (e) { }
+    CCSP.promesa = (async () => {
+      try {
+        const base = `${CC_SP.sitio}/_api/web/GetFileById('${CC_SP.id}')`;
+        const r0 = await spPedir('GET', `${base}?$select=Name,TimeLastModified,Length`, { cabeceras: { Accept: 'application/json;odata=nometadata' }, espera: 60000 });
+        if (r0.estado === 400 && /no permitido/.test(r0.texto || '')) throw new Error('el cargador de Tampermonkey de esta PC es antiguo: actualízalo (Mejoras de interfaz › Versión › actualizar el cargador)');
+        if (r0.estado === 401 || r0.estado === 403) throw new Error('sin permiso o sin sesión de SharePoint en este navegador');
+        if (r0.estado === 404) throw new Error('no se encontró el Excel en SharePoint (¿lo borraron?)');
+        if (r0.estado < 200 || r0.estado >= 300) throw new Error(`SharePoint respondió ${r0.estado}`);
+        let f = null; try { f = JSON.parse(r0.texto); } catch (e) { throw new Error('SharePoint no devolvió los datos del Excel (¿sesión iniciada en SharePoint?)'); }
+        const clave = [f.Name, f.TimeLastModified, f.Length].join('|');
+        if (!forzar && RR.cambios && RR.cambios.spClave === clave) { CCSP.error = ''; return RR.cambios; }
+        const r = await spPedir('GET', `${base}/$value`, { binario: true, espera: 120000 });
+        if (r.estado < 200 || r.estado >= 300) throw new Error(`SharePoint respondió ${r.estado} al bajar el Excel`);
+        if (!r.bytes || !r.bytes.byteLength) throw new Error('el cargador no devolvió el archivo: actualízalo');
+        const v = await leerListaCambios(new Uint8Array(r.bytes), f.Name);
+        const antes = RR.cambios ? RR.cambios.cambios.length : null;
+        await guardarCambios({ archivo: f.Name, cargado: new Date().toISOString(), n: v.n, hojas: v.hojas, cambios: v.cambios, fuente: 'sharepoint', spClave: clave, modificado: f.TimeLastModified });
+        if (antes != null && antes !== v.n) toast(`Listado de controles de cambio actualizado desde SharePoint: ${v.n} cambios (antes ${antes}).`);
+        CCSP.error = ''; return RR.cambios;
+      } catch (e) { CCSP.error = (e && e.message) || String(e); return RR.cambios; }
+      finally { CCSP.revisado = Date.now(); CCSP.promesa = null; refrescarVentanaReglas(); }
+    })();
+    return CCSP.promesa;
+  }
+  window.__rmdStats.ccSp = { sincronizar: ccSpSincronizar, estado: CCSP, CC_SP };   // pruebas
   // Arranque: sincroniza reglas entre localStorage e IndexedDB, carga listas y agrega predeterminadas nuevas.
   RR.listo = (async () => {
     try {
@@ -14644,6 +14862,7 @@
     await leerVigentesGuardados();
     await leerCalificadosGuardados();
     await leerCambiosGuardados();
+    setTimeout(() => { ccSpSincronizar(false); setInterval(() => { if (!document.hidden) ccSpSincronizar(false); }, CC_SP_CADA); }, 8000);
   })();
   // cambios desde otra pestaña
   window.addEventListener('storage', (e) => {
@@ -15896,6 +16115,7 @@
       else if (a === 'ir-vigentes') ir('vigentes');
       else if (a === 'ir-calificados') ir('calificados');
       else if (a === 'cargar' || a === 'cargar-calif' || a === 'cargar-cam') elegirArchivo('.xls,.xlsx,.csv,.txt', abrirArchivo);
+      else if (a === 'sp-cam') { ccSpSincronizar(true).then(() => { toast(CCSP.error ? 'No se pudo leer el listado de SharePoint: ' + CCSP.error : `Listado leído de SharePoint: ${RR.cambios ? RR.cambios.cambios.length : 0} cambios.`, !!CCSP.error); }); refrescarVentanaReglas(); }
       else if (a === 'restablecer-cam') {
         if (!RR.cambios) return;
         if (await confirmar('¿Quitar el listado de controles de cambio?', `Se quita de este navegador «${RR.cambios.archivo}» (${RR.cambios.cambios.length} cambios).`, 'Sin listado, «Asociar fórmulas» no puede comprobar los CC anotados con el listado. Puedes volver a cargarlo cuando quieras.', { si: 'Quitar', no: 'Cancelar', peligro: true })) { await guardarCambios(null); toast('Listado de controles de cambio quitado.'); }
@@ -16081,7 +16301,11 @@
     const filaCam = (c) => `<tr><td>${esc(c.planta)}</td><td>${esc(c.codigos.join(', ') || '—')}</td><td>${esc(c.area.join(' / '))}</td><td>${esc(c.etapa.map((e) => e.slice(0, 3)).join(' / '))}</td><td>${c.aplica ? (c.borrador ? 'Sí (borrador)' : 'Sí') : 'No'}</td><td>${esc(c.fecha)}</td><td title="${esc(c.nomenclatura)}">${esc(c.descripcion)}</td><td>${esc(c.estatus)}</td></tr>`;
     function pintarCambios() {
       const C = RR.cambios, porPlanta = C ? [...C.cambios.reduce((m, c) => m.set(c.planta || '(sin planta)', (m.get(c.planta || '(sin planta)') || 0) + 1), new Map())].map(([p, n]) => `${esc(p)}: ${n}`).join(' · ') : '';
-      v.cuerpo.innerHTML = `${C ? `<p class="rmd-rg-vig-ok">✓ <b>${C.cambios.length.toLocaleString('es-PE')} cambios</b> (${porPlanta}) · «${esc(C.archivo)}» · cargado el ${esc(fechaHoraCorta(C.cargado))}</p>` : '<p class="rmd-rg-falta">Aún no hay un listado cargado.</p>'}
+      const sp = C && C.fuente === 'sharepoint';
+      if (!CCSP.promesa && Date.now() - CCSP.revisado > CC_SP_CADA) ccSpSincronizar(false);
+      v.cuerpo.innerHTML = `${C ? `<p class="rmd-rg-vig-ok">✓ <b>${C.cambios.length.toLocaleString('es-PE')} cambios</b> (${porPlanta}) · «${esc(C.archivo)}» · ${sp ? `leído de SharePoint (Excel modificado el ${esc(fechaHoraCorta(C.modificado))})` : `cargado a mano el ${esc(fechaHoraCorta(C.cargado))}`}</p>` : '<p class="rmd-rg-falta">Aún no hay un listado cargado.</p>'}
+        <p class="rmd-nota"><b>Se lee solo de SharePoint:</b> el Excel <a href="${esc(CC_SP.url)}" target="_blank" rel="noopener">1.-CC-NC-DES Para actualizar RMD.xlsx</a> se revisa al abrir el portal y cada 10 minutos, y se vuelve a leer cuando cambia; ya no hace falta descargarlo ni cargarlo.${CCSP.promesa ? ' <i>Revisando…</i>' : CCSP.revisado ? ` Última revisión: ${esc(new Date(CCSP.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))}.` : ''}${CCSP.error ? ` <b class="rmd-vig-no">No se pudo leer: ${esc(CCSP.error)}.</b>` : ''}
+          <button type="button" class="rmd-btn" data-a="sp-cam" ${CCSP.promesa ? 'disabled' : ''}>Leer ahora de SharePoint</button></p>
         <p class="rmd-nota"><b>Qué es:</b> el Excel de controles de cambio, no conformidades y desviaciones para actualizar RMD (hojas «PLANTA 1» = Ate y «PLANTA 2» = Lima, con AREA, ETAPA, APLICA, DESCRIPCION DEL CAMBIO, FECHA, NOMENCLATURA PARA OBSERVACIONES y ESTATUS).</p>
         <p class="rmd-nota"><b>Dónde se usa:</b> en «Asociar fórmulas», la tarjeta de Observaciones comprueba los CC / NC anotados en la versión: si no están en el listado o son de la otra planta, lo avisa; al pasar el ratón por un CC se ve su descripción y estatus del listado (✓ = está en el listado). No sugiere ni agrega cambios.</p>
         <div class="rmd-rg-barra"><button type="button" class="rmd-btn primario" data-a="cargar-cam">${C ? 'Cargar otro listado' : 'Cargar el listado'} (.xlsx, .xls o .csv)</button><span class="rmd-nota">o suelta el archivo en esta ventana</span><span class="rmd-rg-esp"></span>
@@ -23909,7 +24133,22 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     html.appendChild(a);
     setTimeout(() => { a.classList.add('sale'); setTimeout(() => a.remove(), 400); }, 9000);
   }
-  window.__rmdStats.cargador = { estado: estadoCargador, versionNueva, aviso: avisoVersionNueva, desde: window.__rmdDesdeCargador || null };   // pruebas
+  // v1.187.0: cargador por actualizar (el instalado es menor que el que piden las mejoras o hay uno más nuevo en GitHub): versión a instalar o null
+  const cargadorPorActualizar = (e) => { const inst = html.getAttribute('data-rmd-cargador'); if (!inst) return null;
+    const nuevo = e && e.cargadorNuevo && cmpVersion(e.cargadorNuevo, inst) > 0 ? e.cargadorNuevo : null;
+    return nuevo || (cmpVersion(inst, CARGADOR_MIN) < 0 ? CARGADOR_MIN : null); };
+  // aviso junto al botón una vez al día por versión: un clic abre la instalación en Tampermonkey (Tampermonkey además lo actualiza solo cada día)
+  function avisoCargadorNuevo() {
+    const v = cargadorPorActualizar(estadoCargador()), hoy = new Date().toISOString().slice(0, 10);
+    if (!v || opc.cargadorAvisado === `${v}|${hoy}` || document.querySelector('.rmd-pn-aviso')) return;
+    opc.cargadorAvisado = `${v}|${hoy}`; guardar(opc);
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'rmd-pn-aviso'; a.title = 'Abre la instalación del cargador en Tampermonkey: pulsa «Actualizar» allí y recarga el portal';
+    a.innerHTML = `<span class="rmd-pn-punto"></span>Cargador ${esc(v)} disponible · <b>Actualizar</b>`;
+    a.addEventListener('click', () => { window.open(URL_CARGADOR, '_blank', 'noopener'); a.remove(); });
+    html.appendChild(a);
+    setTimeout(() => { a.classList.add('sale'); setTimeout(() => a.remove(), 400); }, 15000);
+  }
+  window.__rmdStats.cargador = { estado: estadoCargador, versionNueva, aviso: avisoVersionNueva, avisoCargador: avisoCargadorNuevo, porActualizar: cargadorPorActualizar, desde: window.__rmdDesdeCargador || null };   // pruebas
   const iconoPanel = (n) => `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONOS_PANEL[n] || ''}</svg>`;
   const clavePanel = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function panel() {
@@ -23986,6 +24225,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (!con) tip = 'Instalar el cargador: usa siempre la versión más reciente de la carpeta MEJORAS DE INTERFAZ de SharePoint, con cualquier nombre de archivo';
       else if (buscando) { est = ' · buscando…'; tip = 'Revisando la carpeta MEJORAS DE INTERFAZ'; }
       else if (nueva) { est = ` · ${nueva} lista, recargar`; tip = `La versión ${nueva} ya está descargada: clic para recargar la página y usarla`; }
+      else if (cargadorPorActualizar(e)) { est = ` · actualizar el cargador (${cargadorPorActualizar(e)})`; tip = 'Hay un cargador más nuevo: clic para instalarlo en Tampermonkey (un clic en «Actualizar») y luego recarga el portal'; }
       else if (e && e.error) { est = ' · sin revisar'; tip = `No se pudo revisar SharePoint (${e.error}). Clic para reintentar; si sigue, abre SharePoint en este navegador e inicia sesión.`; }
       else { est = e && e.revisado ? ' · al día' : ''; tip = 'Buscar una versión más reciente en la carpeta MEJORAS DE INTERFAZ' + (e && e.revisado ? ` (última revisión ${new Date(e.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })})` : ''); }
       if (verEst.textContent !== est) verEst.textContent = est;
@@ -23994,16 +24234,17 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ver.addEventListener('click', () => {
       if (!html.hasAttribute('data-rmd-cargador')) { window.open(URL_CARGADOR, '_blank', 'noopener'); return; }
       if (versionNueva(estadoCargador())) { recargarPortal(); return; }
+      if (cargadorPorActualizar(estadoCargador())) { window.open(URL_CARGADOR, '_blank', 'noopener'); return; }
       if (buscando) return;
       const e = estadoCargador(); if (e && /sesión/.test(e.error || '')) window.open(URL_CARPETA, '_blank', 'noopener');
       buscando = setTimeout(() => { buscando = 0; pintarVersion(); }, 90000); pintarVersion();
       document.dispatchEvent(new Event('rmd-cargador-revisar'));
     });
-    document.addEventListener('rmd-cargador-estado', () => { if (buscando) { clearTimeout(buscando); buscando = 0; } pintarVersion(); avisoVersionNueva(); });
+    document.addEventListener('rmd-cargador-estado', () => { if (buscando) { clearTimeout(buscando); buscando = 0; } pintarVersion(); avisoVersionNueva(); avisoCargadorNuevo(); });
     p.querySelector('.rmd-restablecer').addEventListener('click', () => { OPC.forEach(([k]) => { opc[k] = !APAGADAS_POR_DEFECTO.includes(k); }); delete opc.vistaMovil; gestionarVistaMovil(); aplicar(); });
     setTimeout(() => p.classList.remove('rmd-pn-visible'), 4000);     // al cargar se ve completo unos segundos; luego queda latente
     window.__rmdStats.panel = { abrir: (todo) => { p.open = true; if (todo) grupos.forEach((sec) => sec.classList.add('abierto')); }, cerrar, grupos: GRUPOS_PANEL };
-    pintar(); pintarVersion(); panelEl = p; montarPanel(); avisoVersionNueva();
+    pintar(); pintarVersion(); panelEl = p; montarPanel(); avisoVersionNueva(); setTimeout(avisoCargadorNuevo, 12000);
   }
   // El botón cuelga de <html>: UI5 mueve a su zona de preservados los nodos con id del <body>. Se vigila y se reinserta si se retira.
   let panelEl = null;
