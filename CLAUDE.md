@@ -80,6 +80,11 @@ cuenta). Escribir y responder siempre en **español**.
 - **Cargador 1.4.1 (2026-12-02)**: si la versión más alta ofrecida no se pudo bajar (llegó cortada o GitHub entregó otra versión que la de su
   cabecera), se queda la guardada; antes pasaba a la siguiente de SharePoint aunque fuera menor (la 1.175.0 de GitHub falló y bajó a la 1.166.0).
   Se publica sobrescribiendo `rmd-ui-mejoras-cargador.user.js` en MEJORAS DE INTERFAZ (su @updateURL es fijo).
+- **Cargador 1.6.0 (2026-12-11)**: `@updateURL`/`@downloadURL` en GitHub (`publicado`, `tampermonkey/rmd-ui-mejoras-cargador.user.js`): **publicar
+  el cargador = fusionar y avanzar `publicado`** (y sobrescribir también el de SharePoint para las PCs que siguen con el @updateURL viejo). Permite
+  LEER (GET) cualquier carpeta/archivo de los sitios de medifarmape.sharepoint.com (por ruta o `GetFileById`): las mejoras que solo leen SharePoint
+  ya no necesitan otro cargador. Escribir sigue solo en 3.-CONTINGENCIA. Publica `cargadorNuevo`/`cargadorUrl` en su estado; el userscript
+  (`CARGADOR_MIN`, `cargadorPorActualizar`) avisa con un clic para instalarlo.
 - **Cargador 1.5.0 (2026-12-07)**: permite solo LEER (GET) la carpeta de tablas de especificaciones vigentes de Garantía de la Calidad
   (CORPORATIVO-GARANTIADELACALIDAD › Shared Documents › GARANTIA DE LA CALIDAD › 07. DOCUMENTACION SGC › TABLAS DE MUESTREO Q&O › VIGENTE ›
   EDITABLE): su lista de archivos y el contenido de cada archivo de esa carpeta, sin subcarpetas. Lo necesita el botón «Vigentes» de la 1.186.0.
@@ -689,6 +694,12 @@ cuenta). Escribir y responder siempre en **español**.
   la fila y se graba con el Guardar del portal. Lo leído se guarda en IndexedDB (clave «espvig») y solo se vuelve a bajar lo que cambió.
   Opción «Especificaciones vigentes» (`especvigentes`). Prueba en el portal: 2202504954 CEFALEXINA (solo lectura).
   **La siguiente versión debe ser > 1.186.0.**
+- 2026-12-11, v1.187.0 (encima de la 1.186.0) + **cargador 1.6.0**, pedidos de Carlos: **«Vigentes» más inteligente** (bloque `==ESPVIG==`:
+  `tokensConsulta` sin etapa ni presentación, `FORMAS` y castigo de palabras distintivas, `CONCEPTOS`/`emparejarTodo` con columnas únicas,
+  `comparar` Igual/Equivalente/Distinta, `diferencias`, `recordado`, `muestreoDeEtapa`; lo elegido a mano se comparte en Supabase
+  `espvig:aprendido`), **listado de CC desde SharePoint** (`ccSpSincronizar`, `CC_SP`: Excel «1.-CC-NC-DES Para actualizar RMD.xlsx» por id,
+  cada 10 min, solo baja si cambió) y **aviso de cargador nuevo** (`URL_CARGADOR` ahora en GitHub). Pruebas `qa_espvig_inteligente.mjs`,
+  `qa_cargador.mjs`. **La siguiente versión debe ser > 1.187.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.
