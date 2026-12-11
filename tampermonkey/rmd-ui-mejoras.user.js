@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.190.0
+// @version      1.191.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.190.0';                                                       // mantener igual a @version
+  const VERSION = '1.191.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -45,8 +45,8 @@
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
-    ['predauto', 'Predecesores de los últimos autorizados', 'Reglas automáticas (1.189.0, pedido de Carlos): en un RMD Ingresado se ponen solos al abrir «Configurar el RMD» y al terminar un ingreso: títulos sin predecesor; el paso que dependía de un título pasa al paso anterior al título; un paso sin predecesor en medio de una lista depende del anterior; el primer paso de NOTAS IMPORTANTES depende del último de PRECAUCIONES; en ACONDICIONADO de LIMA el despeje de línea depende de «REVISAR TODOS LOS MATERIALES…» de NOTAS.'],
-    ['notasprep', 'Predecesor desde NOTAS IMPORTANTES', 'Regla de Carlos (1.187.0): en un RMD Ingresado, el primer paso de DOCUMENTACION, de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL pasa solo a depender del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (al abrir «Configurar el RMD» y al terminar un ingreso).'],
+    ['predauto', 'Predecesores de los últimos autorizados', 'Reglas automáticas (1.189.0): en un RMD Ingresado se ponen solos al abrir «Configurar el RMD» y al terminar un ingreso: títulos sin predecesor; el paso que dependía de un título pasa al paso anterior al título; un paso sin predecesor en medio de una lista depende del anterior; el primer paso de NOTAS IMPORTANTES depende del último de PRECAUCIONES; en ACONDICIONADO de LIMA el despeje de línea depende de «REVISAR TODOS LOS MATERIALES…» de NOTAS.'],
+    ['notasprep', 'Predecesor desde NOTAS IMPORTANTES', 'Desde la 1.187.0, en un RMD Ingresado, el primer paso de DOCUMENTACION, de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL pasa solo a depender del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (al abrir «Configurar el RMD» y al terminar un ingreso).'],
     ['clavesmodelo', 'Clave Modelo sin nombres de personas', 'La lista de Clave Modelo de los pasos (y de la Edición rápida) solo ofrece Setup Pre Proceso, Proceso y Setup Post Proceso, sin los nombres de personas y empresas que trae SAP.'],
     ['copiarcodigo', 'Copiar el código con un clic', 'En la lista principal, un clic en el código del RMD lo copia al portapapeles.'],
     ['estadocolor', 'Estado en color', 'En la lista principal, la columna Estado como etiqueta de color (Ingresado, Autorizado, Suspendido…).'],
@@ -54,7 +54,7 @@
     ['columnas', 'Columnas ordenadas', 'Anchos ajustados en las ventanas del RMD y un orden más claro en la lista principal.'],
     ['ocultar', 'Ocultar columnas poco usadas', 'Estado Mov., Imagen, Formato (salvo en procesos menores), PM OP y Gen PP.'],
     ['estado', 'Estado del RMD en la cabecera', 'Muestra si el RMD está Ingresado, Autorizado, Suspendido…'],
-    ['inactivovista', 'INACTIVO (solo a la vista)', 'Desde la 1.178.0 solo se ve INACTIVO lo que en SAP está realmente en estado Inactivo (996); un Suspendido se ve Suspendido aunque haya estado en la lista del equipo. No escribe nada en SAP.'],
+    ['inactivovista', 'INACTIVO (solo a la vista)', 'Desde la 1.178.0 solo se ve INACTIVO lo que en SAP está realmente en estado Inactivo (996); un Suspendido se ve Suspendido aunque haya estado en la lista de inactivos. No escribe nada en SAP.'],
     ['pmtitulo', 'Título completo del proceso menor', 'Muestra la descripción completa del paso mayor.'],
     ['pdfventana', 'Imprimir sin descargar', 'La impresora de «Configurar el RMD» abre el master en otra pestaña, como «Ver master».'],
     ['grupos', 'Ayuda en los títulos de columna', 'Al pasar el ratón sobre un título se explica qué contiene la columna.'],
@@ -1645,7 +1645,7 @@
       ['«CALCULO DE RENDIMIENTO (%)» (Fórmula) va sin Edit.', '111 de 139 autorizados'],
       ['«Realizado por y Visto bueno» con R. Por y V.B.: el último proceso menor es una NOTA del jefe o supervisor de la sección, la genérica o una específica (p. ej. «NOTA: EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR EL RETIRO…»).', '1 459 de 1 521'],
       ['El primer paso de una lista, «FECHA / HORA INICIO», va sin predecesor.', '342 de 417'],
-      ['Homologación de términos (POE → PROCEDIMIENTO, VIGENTE) y nota de V°B° 186337: solo informativo (en gris), no cuenta como incoherencia (decisión de Carlos, 28/11). Los códigos de documento que cambiaron (PDSG-202 → PDOC-207, PBEB-200 → PPRO-243) y CONTRAMUESTRA siguen como aviso.', 'desde el 19/11: POE en 457 filas, nota 182341 en 20 RMD'],
+      ['Homologación de términos (POE → PROCEDIMIENTO, VIGENTE) y nota de V°B° 186337: solo informativo (en gris), no cuenta como incoherencia. Los códigos de documento que cambiaron (PDSG-202 → PDOC-207, PBEB-200 → PPRO-243) y CONTRAMUESTRA siguen como aviso.', 'desde el 19/11: POE en 457 filas, nota 182341 en 20 RMD'],
     ],
     LIMA: [
       ['«CALCULO DE RENDIMIENTO (%)» (Fórmula) va con Edit.', '124 de 124'],
@@ -1661,8 +1661,8 @@
       ['Pasos de Calidad en Operaciones: R. Por + Estado CC; sus procesos menores con tipo de dato: Edit + Estado CC (salvo los del jefe o supervisor).', 'ATE 252/252 y 759/761; LIMA 158/158 y 387/411'],
       ['En RENDIMIENTO va «CANTIDAD MUESTREADA (unidad):», nunca «MUESTRA PARA CONTROL DE CALIDAD» ni «CONTRAMUESTRA».', '252 filas con CANTIDAD MUESTREADA; 6 con el texto viejo, 0 con CONTRAMUESTRA'],
       ['RENDIMIENTO y CONDICIONES AMBIENTALES sin predecesor.', ''],
-      ['El paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS QUE LLEVARAN A CABO EL PROCESO.» (109204) no va: si está, se quita (regla de Carlos, 02/12/2026).', ''],
-      ['El primer paso con tipo de dato de DOCUMENTACION (preparación de documentos), de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO; en los Ingresados se pone solo (regla de Carlos, 11/12/2026, ejemplo 2202609648). Manda sobre «FECHA / HORA INICIO sin predecesor» de ATE.', ''],
+      ['El paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS QUE LLEVARAN A CABO EL PROCESO.» (109204) no va: si está, se quita.', ''],
+      ['El primer paso con tipo de dato de DOCUMENTACION (preparación de documentos), de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO; en los Ingresados se pone solo. Manda sobre «FECHA / HORA INICIO sin predecesor» de ATE.', ''],
       ['Automático (1.189.0): un título («Sin tipo de dato») no lleva predecesor; el paso que dependía de un título pasa a depender del paso con tipo de dato anterior al título.', 'títulos: LIMA 292/292, ATE 414/431; tras título: LIMA 107/132, ATE 215/265'],
       ['Automático (1.189.0): un paso con tipo de dato sin predecesor en medio de una lista depende del paso anterior con tipo de dato (salvo condicionales, en paralelo y Calidad en Operaciones).', 'LIMA 0 casos, ATE 35 en los recientes'],
       ['Automático (1.189.0): el primer paso de NOTAS IMPORTANTES depende del último paso de PRECAUCIONES.', 'LIMA 26/27, ATE 24/50'],
@@ -1709,14 +1709,14 @@
   const contenidoPasoIgual = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   // v1.146.0 (regla de Carlos): la nota del supervisor solo va en pasos «Realizado por y Visto bueno» con V.B. marcado
   const RX_NOTA_SUPERVISOR = /\bJEFE O SUPERVISOR DE (LA )?SECCION DEBE VERIFI?CAR PRESENCIALMENTE\b/;
-  const MSG_NOTA_SUPERVISOR = 'Lleva la nota «EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR PRESENCIALMENTE…» pero el paso no es «Realizado por y Visto bueno» con V.B. marcado: quita la nota (regla de Carlos)';
+  const MSG_NOTA_SUPERVISOR = 'Lleva la nota «EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR PRESENCIALMENTE…» pero el paso no es «Realizado por y Visto bueno» con V.B. marcado: quita la nota';
   const notaSupervisorSobra = (tipoPaso, vb) => { const t = SIN_ACENTOS(tipoPaso); return !!t && (t !== 'REALIZADO POR Y VISTO BUENO' || vb === false); };
   // v1.147.1 (regla de Carlos): «Realizado por y Visto bueno» con R. Por y V.B. marcados lleva esa nota como ÚLTIMO proceso menor
   const NOTA_SUPERVISOR_TXT = 'NOTA: EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR PRESENCIALMENTE LA ACTIVIDAD U OPERACION REALIZADA.';
   const notaSupervisorObligatoria = (tipoPaso, rPor, vb) => SIN_ACENTOS(tipoPaso) === 'REALIZADO POR Y VISTO BUENO' && rPor === true && vb === true;
-  const MSG_NOTA_FALTA = `Paso «Realizado por y Visto bueno» con R. Por y V.B.: su último proceso menor debe ser «${NOTA_SUPERVISOR_TXT}» (con o sin punto final) y no lo tiene. Agrégalo al final (regla de Carlos)`;
+  const MSG_NOTA_FALTA = `Paso «Realizado por y Visto bueno» con R. Por y V.B.: su último proceso menor debe ser «${NOTA_SUPERVISOR_TXT}» (con o sin punto final) y no lo tiene. Agrégalo al final`;
   const MSG_NOTA_FALTA_ATE = 'Paso «Realizado por y Visto bueno» con R. Por y V.B.: su último proceso menor debe ser una NOTA del jefe o supervisor de la sección (la genérica «' + NOTA_SUPERVISOR_TXT + '» o una específica) y no la tiene (regla de ATE)';
-  const MSG_NOTA_NO_ULTIMA = 'La nota «EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR PRESENCIALMENTE…» debe ser el último proceso menor del paso: muévela al final (regla de Carlos)';
+  const MSG_NOTA_NO_ULTIMA = 'La nota «EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR PRESENCIALMENTE…» debe ser el último proceso menor del paso: muévela al final';
   // v1.146.0 (regla de Carlos): los procesos menores que llena Calidad en Operaciones y llevan tipo de dato van con Estado CC y Edit;
   // «TOMAR LA MUESTRA DESDE…» (punto de muestreo) es instrucción: Sin tipo de dato
   const RX_PASO_CEO = /^(EL )?PERSONAL DE CALIDAD|^CALIDAD EN OPERACIONES (REGISTRA|REALIZA|INGRESA)/;
@@ -1727,7 +1727,7 @@
   // v1.173.0 (regla de Carlos, 02/12): el paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS QUE LLEVARAN A CABO
   // EL PROCESO.» (109204, al final de DOCUMENTACION) NO va en los RMD: si está, se quita
   const RX_ASIGNA_PERSONAL = /\bASIGNEN?\s+(LOS\s+)?NOMBRES?\s+DE\s+(LAS\s+)?PERSONAS?\b/;
-  const MSG_ASIGNA_PERSONAL = 'El paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS…» no va en los RMD: quítalo (regla de Carlos)';
+  const MSG_ASIGNA_PERSONAL = 'El paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS…» no va en los RMD: quítalo';
   function reglasDeFila(f) {
     const out = [], tipo = f.tipo || '', t = SIN_ACENTOS(tipo), desc = SIN_ACENTOS(f.desc || ''), chk = f.chk || {};
     const regla = reglaCasillas(tipo, f.esPM), pl = plantaDe(f.planta);
@@ -1744,7 +1744,7 @@
     // v1.146.0: proceso menor de un paso que llena Calidad en Operaciones
     const deCeo = f.esPM && f.padre && RX_PASO_CEO.test(SIN_ACENTOS(f.padre)) && !(norm(f.cant) || norm(f.um)) && !RX_RESP_PRODUCCION.test(desc);
     const puntoMuestreo = f.esPM && f.desc != null && !(norm(f.cant) || norm(f.um)) && RX_PUNTO_MUESTREO.test(desc);
-    if (puntoMuestreo && t && t !== 'SIN TIPO DE DATO') out.push({ col: 'TIPO DATO', clase: 'rmd-falta', msg: 'El punto de muestreo es una instrucción: Tipo Dato «Sin tipo de dato» (regla de Carlos)' });
+    if (puntoMuestreo && t && t !== 'SIN TIPO DE DATO') out.push({ col: 'TIPO DATO', clase: 'rmd-falta', msg: 'El punto de muestreo es una instrucción: Tipo Dato «Sin tipo de dato»' });
     else if (deCeo && t && t !== 'SIN TIPO DE DATO') {
       if (regla) { regla['ESTADO CC'] = true; regla.EDIT = true; }
       else ['ESTADO CC', 'EDIT'].forEach((c) => { if (c in chk && !chk[c]) out.push({ col: c, clase: 'rmd-marcar', msg: `MARCAR ${NOMBRE_CASILLA[c]}: lo llena Calidad en Operaciones y tiene tipo de dato (${tipo})` }); });
@@ -2213,7 +2213,7 @@
         else if (!v && t && aplicaPred && k !== kCabeza && k !== kFhAte && !INDEPENDIENTES.test(desc)) {
           // el portal vacía el predecesor al marcar Estado CC
           const cc = iChk['ESTADO CC'] >= 0 && celda(tr, iChk['ESTADO CC']) && marcada(celda(tr, iChk['ESTADO CC']));
-          if (desdeNotas && k === kPrimero) marcarFalta(iDep, 'Falta el predecesor: el primer paso de esta lista depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (regla de Carlos). En un RMD Ingresado se pone solo al abrir «Configurar el RMD».');
+          if (desdeNotas && k === kPrimero) marcarFalta(iDep, 'Falta el predecesor: el primer paso de esta lista depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO. En un RMD Ingresado se pone solo al abrir «Configurar el RMD».');
           else marcarFalta(iDep, 'Falta el predecesor (Depende): todo paso con tipo de dato debe depender de un paso anterior con tipo de dato; solo se omite en pasos condicionales o en paralelo.' +
             (cc ? ' Ojo: el portal vacía este campo al marcar Estado CC; asígnalo después de marcarla.' : ''));
         }
@@ -2421,7 +2421,7 @@
         const nombre = cls === 'inactivo' ? ESTADO_INACTIVO : estado.charAt(0).toUpperCase() + estado.slice(1).toLowerCase(), sub = cls === 'ingresado' ? 'editable' : cls === 'otro' ? '' : 'solo lectura';
         const h = `<span class="rmd-estado-punto" aria-hidden="true"></span><span>${esc(nombre)}</span>${sub ? `<span class="rmd-estado-sub">${sub}</span>` : ''}`;
         if (b.innerHTML !== h) b.innerHTML = h;
-        b.title = cls === 'ingresado' ? 'RMD en estado Ingresado: se puede modificar' : cls === 'inactivo' ? `RMD INACTIVO por decisión del equipo (${INACTIVO_FECHA.split('-').reverse().join('/')}). Solo a la vista: en SAP sigue Suspendido.` : `RMD ${estado}: revisar antes de modificar`;
+        b.title = cls === 'ingresado' ? 'RMD en estado Ingresado: se puede modificar' : cls === 'inactivo' ? `RMD INACTIVO (lista del ${INACTIVO_FECHA.split('-').reverse().join('/')}). Solo a la vista: en SAP sigue Suspendido.` : `RMD ${estado}: revisar antes de modificar`;
       } else if (b) { b.remove(); barra.classList.remove('rmd-con-estado'); }
       if (on('pmtitulo') && /^Procesos Menores para el Paso/i.test(norm(h2.textContent))) {
         tituloPMCompleto(h2);
@@ -5027,7 +5027,7 @@
       const texto = norm(s.textContent), real = (o && o.estadoIdRmd && o.estadoIdRmd.contenido) || (texto === ESTADO_INACTIVO ? s.dataset.rmdReal : texto);
       if (o && esInactivo(o.mdId, real, o.codigo)) {
         if (texto !== ESTADO_INACTIVO) { s.dataset.rmdReal = s.textContent; s.textContent = ESTADO_INACTIVO; }
-        s.title = 'INACTIVO por decisión del equipo: solo a la vista, en SAP sigue Suspendido';
+        s.title = 'INACTIVO: solo a la vista, en SAP sigue Suspendido';
       } else if (s.dataset.rmdReal != null) {   // la fila se reutilizó para otro RMD
         if (texto === ESTADO_INACTIVO) s.textContent = s.dataset.rmdReal;
         delete s.dataset.rmdReal; s.removeAttribute('title');
@@ -8640,7 +8640,7 @@
         <label>Mes<select class="rmd-ind-mes">${meses.map((m) => `<option value="${m.anio}-${m.mes}"${m.mes === def.mes && m.anio === def.anio ? ' selected' : ''}>${Indicadores.MESES[m.mes - 1]} ${m.anio}</option>`).join('')}</select></label>
         <label>Archivo del mes anterior (opcional)<input type="file" class="rmd-ind-previo" accept=".xlsx"></label>
       </div>
-      <p class="rmd-nota">Del archivo anterior se traen las listas PEND PL1 / PEND PL2 y los "No contar" ya marcados. El A/F se asigna con la misma regla del equipo; los "No contar" sugeridos quedan en amarillo claro, con el motivo en "Por revisar". Genéralo al cierre del mes: los estados son los que tiene SAP en este momento.</p>
+      <p class="rmd-nota">Del archivo anterior se traen las listas PEND PL1 / PEND PL2 y los "No contar" ya marcados. El A/F se asigna con el mismo criterio; los "No contar" sugeridos quedan en amarillo claro, con el motivo en "Por revisar". Genéralo al cierre del mes: los estados son los que tiene SAP en este momento.</p>
       <p class="rmd-progreso"></p><div class="rmd-ind-resultado"></div>`;
     const sel = v.cuerpo.querySelector('.rmd-ind-mes'), prog = v.cuerpo.querySelector('.rmd-progreso'), res = v.cuerpo.querySelector('.rmd-ind-resultado');
     const elegido = () => { const [anio, mes] = sel.value.split('-').map(Number); return { mes, anio }; };
@@ -10592,7 +10592,7 @@
     const ctrl = controladorPrincipal(), modelo = modeloListaPrincipal(); if (!modelo || !ctrl) { toast('Abre la lista "Configuración Manufactura Digital" para exportar.', true); return; }
     let trabajando = true; window.__rmdUltimaVersion = true;
     const v = ventana('Última versión de cada master', { reporte: true, cancelar: () => { if (!trabajando) v.cerrar(); } });
-    v.cuerpo.innerHTML = `<p>Excel con la <b>última versión</b> de cada master que está <b>Autorizado, Ingresado o Suspendido</b> (sin Cancelados), con lo que dicen sus <b>Observaciones</b> para saber por qué está pendiente, y un resumen por producto. La fecha de los <b>Suspendidos</b> es la <b>última suspensión</b> que figura en la trazabilidad, la hoja <b>Solicitados</b> trae las solicitudes abiertas (Solicitado o Solicitud Aprobada) y la hoja <b>Solicitados del mes</b> aplica el criterio del equipo para saber tus pendientes del mes. No cambia nada en SAP.</p>
+    v.cuerpo.innerHTML = `<p>Excel con la <b>última versión</b> de cada master que está <b>Autorizado, Ingresado o Suspendido</b> (sin Cancelados), con lo que dicen sus <b>Observaciones</b> para saber por qué está pendiente, y un resumen por producto. La fecha de los <b>Suspendidos</b> es la <b>última suspensión</b> que figura en la trazabilidad, la hoja <b>Solicitados</b> trae las solicitudes abiertas (Solicitado o Solicitud Aprobada) y la hoja <b>Solicitados del mes</b> aplica el criterio de pendientes del mes para saber tus pendientes del mes. No cambia nada en SAP.</p>
       <div class="rmd-uv-filtros" hidden></div><p class="rmd-progreso">Leyendo los master de SAP…</p>`;
     const prog = v.cuerpo.querySelector('.rmd-progreso'), caja = v.cuerpo.querySelector('.rmd-uv-filtros'), avance = (t, error) => { setTxt(prog, t); prog.classList.toggle('error', !!error); };
     const bGen = botonModal('Exportar Excel', 'primario', () => {}); bGen.disabled = true;
@@ -10645,12 +10645,12 @@
       const nInactSap = items.filter((x) => x.inactivoSap).length;
       caja.innerHTML = grupo('Estado de la última versión', 'estado', ['Autorizado', 'Ingresado', 'Suspendido', ...(nInact || nInactSap ? [ESTADO_INACTIVO] : [])].map((e) => [e, items.filter((x) => x.estado === e).length]))
         + (nInactSap ? `<p class="rmd-nota">${nInactSap.toLocaleString('es-PE')} master tienen su última versión <b>Inactiva</b> en SAP (estado 996).</p>` : '')
-        + (nInact ? `<p class="rmd-nota">${nInact.toLocaleString('es-PE')} master salen como <b>INACTIVO</b> (decisión del equipo del ${INACTIVO_FECHA.split('-').reverse().join('/')}): en SAP siguen Suspendidos y no se cambia nada. No van en la hoja Pendientes.</p>` : '')
+        + (nInact ? `<p class="rmd-nota">${nInact.toLocaleString('es-PE')} master salen como <b>INACTIVO</b> (lista del ${INACTIVO_FECHA.split('-').reverse().join('/')}): en SAP siguen Suspendidos y no se cambia nada. No van en la hoja Pendientes.</p>` : '')
         + `<fieldset><legend>Suspendidos</legend><label><input type="checkbox" id="rmd-uv-reemp" checked> Quitar los ${nReemp} que ya tienen otro master Autorizado o Ingresado (mismo material, etapa y planta)</label>
            <label class="rmd-uv-desde">Solo los suspendidos desde <input type="date" id="rmd-uv-desde"> <span class="rmd-nota">(vacío: todos; fecha de la última suspensión en la trazabilidad)</span></label></fieldset>`
         + `<fieldset><legend>Solicitados</legend><label><input type="checkbox" id="rmd-uv-solic" checked> Agregar la hoja «Solicitados» con las ${solicitados.length.toLocaleString('es-PE')} solicitudes abiertas (${solicitados.filter((y) => y.estado === 'Solicitado').length} Solicitado, ${solicitados.filter((y) => y.estado === 'Solicitud Aprobada').length} Solicitud Aprobada)</label></fieldset>`
         + `<fieldset><legend>Solicitados del mes</legend><label><input type="checkbox" id="rmd-uv-sdm" checked> Agregar la hoja «Solicitados del mes» del mes <input type="month" id="rmd-uv-mes" value="${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}"></label>
-           <span class="rmd-nota">Criterio del equipo: todo lo registrado en el mes (fecha de registro), menos lo de masters suspendidos el mes anterior, más los suspendidos en el mes aunque aún no tengan versión nueva.</span>
+           <span class="rmd-nota">Criterio: todo lo registrado en el mes (fecha de registro), menos lo de masters suspendidos el mes anterior, más los suspendidos en el mes aunque aún no tengan versión nueva.</span>
            <span class="rmd-nota rmd-uv-sdm-cuenta"></span></fieldset>`
         + grupo('Etapa', 'etapa', valores(etapaDe)) + grupo('Planta', 'planta', valores(plantaDe)) + grupo('Área (sección)', 'area', valores(areaDe));
       caja.hidden = false; caja.addEventListener('change', contar); contar();
@@ -19107,7 +19107,7 @@
         if (!t) { add(x.id, 'error', 'Falta el texto.'); return; }
         const pr = x.insumo ? [] : palabrasRepetidas(t);
         if (pr.length) add(x.id, 'aviso', `Palabra repetida seguida (${pr.map((w) => w + ' ' + w).join(', ')}): borra una.`, 'dup');
-        if (!x.insumo && RX_ASIGNA_PERSONAL_N.test(normalizar(t))) add(x.id, 'aviso', `Por retirar: el ${esPm ? 'proceso menor' : 'paso'} «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS…» no va en los RMD (regla de Carlos). Quítalo con el botón.`, 'asignapersonal');
+        if (!x.insumo && RX_ASIGNA_PERSONAL_N.test(normalizar(t))) add(x.id, 'aviso', `Por retirar: el ${esPm ? 'proceso menor' : 'paso'} «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS…» no va en los RMD. Quítalo con el botón.`, 'asignapersonal');
         const ct = x.insumo ? [] : palabrasConTilde(t);
         if (ct.length) { const ya = igualQueSap(x) && !TILDES, l = [...new Set(ct)].slice(0, 6).join(', ');
           add(x.id, ya ? 'info' : 'aviso', `${ya ? 'Ya está así en SAP: l' : 'L'}leva tilde (${l}). En los pasos ninguna palabra lleva tilde: usa «Quitar tildes».`); }
@@ -19508,13 +19508,13 @@
         if (!esPm && DT_TIPOS_SIN_EDIT.has(tipo) && d.edit) add(x.id, 'aviso', 'Con este tipo de dato no se marca «Edit».');
         if (!esPm && (tipo === 439 || tipo === 441) && !x.rpor) add(x.id, 'aviso', 'Tipo «Realizado por»: falta marcar «R. Por».');
         if (!esPm && (tipo === 440 || tipo === 441) && !x.vb) add(x.id, 'aviso', 'Tipo «Visto bueno»: falta marcar «V.B.».');
-        if (!esPm && d.pmop) add(x.id, 'aviso', '«PM OP» no se marca en ningún paso (indicación del equipo).');
+        if (!esPm && d.pmop) add(x.id, 'aviso', '«PM OP» no se marca en ningún paso.');
         if (!vacio(d.color) && !/^#?[0-9a-f]{6}$/i.test(String(d.color).trim())) add(x.id, 'error', 'Color: usa el formato #RRGGBB.');
         if (esPm) return;
         const dep = String(d.dep || ''), sinPred = todos.get(x.id).sinPred;
         if (sinPred) { if (dep) add(x.id, 'aviso', `En ${sinPred} los pasos no llevan predecesor: vacía «Depende».`); return; }
         const pn = prepNotas.get(x.id);                                          // v1.187.0: primer paso de una lista de preparación
-        if (pn) { if (!pn.ok) add(x.id, 'aviso', `El primer paso de ${pn.lista} depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (regla de Carlos)${pn.notaCodigo ? ` (${pn.notaCodigo})` : ''}: se pone solo al guardar en SAP, o elígelo en «Depende».`); return; }
+        if (pn) { if (!pn.ok) add(x.id, 'aviso', `El primer paso de ${pn.lista} depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO${pn.notaCodigo ? ` (${pn.notaCodigo})` : ''}: se pone solo al guardar en SAP, o elígelo en «Depende».`); return; }
         const pa = predAuto.get(String(x.id));                                    // v1.189.0: reglas de predecesor de los últimos autorizados
         if (pa) { add(x.id, 'aviso', `${pa.msg} (regla automática): se pone solo al guardar en SAP, o elígelo en «Depende».`); return; }
         if (tipo && tipo !== DT_SIN_TIPO && esPasoCeo(x)) {
@@ -20514,7 +20514,7 @@
           <div class="pp-cfg-notif"><label class="pp-campo">Clave Modelo<input id="c-clv" list="c-clv-l" value="${esc(d0.clv || '')}" autocomplete="off"><datalist id="c-clv-l">${claves.map(([k, n]) => `<option value="${esc(k)}">${esc(n || '')}</option>`).join('')}</datalist></label>
             <label class="pp-campo">Puesto de trabajo<input id="c-puesto" list="c-puesto-l" value="${esc(d0.puesto || '')}" autocomplete="off"><datalist id="c-puesto-l">${puestos.map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist></label>
             <span class="pp-nota">Solo en «Notificación» (con otro tipo de dato el portal los graba vacíos).</span></div>`}
-          <fieldset class="pp-cas"><legend>Casillas</legend>${chk('edit', 'Edit', 'El operario registra un valor')}${chk('cc', 'Estado CC', 'Paso de Calidad en Operaciones')}${chk('mov', 'Estado Mov.')}${pm ? '' : chk('pmop', 'PM OP', 'No se marca en ningún paso (indicación del equipo)')}${chk('genpp', 'Gen PP')}${pm ? chk('tab', 'Tab', 'Sangría del proceso menor') : ''}
+          <fieldset class="pp-cas"><legend>Casillas</legend>${chk('edit', 'Edit', 'El operario registra un valor')}${chk('cc', 'Estado CC', 'Paso de Calidad en Operaciones')}${chk('mov', 'Estado Mov.')}${pm ? '' : chk('pmop', 'PM OP', 'No se marca en ningún paso')}${chk('genpp', 'Gen PP')}${pm ? chk('tab', 'Tab', 'Sangría del proceso menor') : ''}
             ${pm ? '' : `<label><input type="checkbox" id="c-rpor"${x.rpor ? ' checked' : ''}> R. Por</label><label><input type="checkbox" id="c-vb"${x.vb ? ' checked' : ''}> V.B.</label>`}</fieldset>
           <details class="pp-cfg-mas"${d0.color ? ' open' : ''}><summary>Formato (color) y más opciones</summary>
           <fieldset class="pp-cas"><legend>Formato</legend><label><input type="checkbox" id="c-con-color"${d0.color ? ' checked' : ''}> Con color</label><input type="color" id="c-color" value="${esc(d0.color && /^#[0-9a-f]{6}$/i.test(d0.color) ? d0.color : '#000000')}"></fieldset>

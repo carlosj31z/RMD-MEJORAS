@@ -106,6 +106,9 @@ arbitrarios en SAP.
 - «Comparar dos RMD» edita igual que la Edición rápida (no solo homologar).
 - El cuadro de Observaciones no debe pasar el alto de las otras columnas.
 - Karla Vanessa Moreno se muestra como **Vanessa (VM)**, nunca Karla (solo al mostrar; en SAP sigue su usuario).
+- **Los textos que ve el usuario no dicen de quién es una regla** (Carlos, 2026-12-11, v1.191.0): nada de «regla de Carlos»,
+  «pedido de Carlos», «decisión / criterio / indicación / regla del equipo» ni frases similares en avisos, títulos, opciones
+  o notas. El aviso dice solo qué hay que hacer. En los comentarios del código y en los documentos del repo sí se anota el origen.
 
 ---
 
