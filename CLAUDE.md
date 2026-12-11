@@ -714,6 +714,9 @@ cuenta). Escribir y responder siempre en **español**.
 - 2026-12-11, v1.194.0 (encima de la 1.193.0): «+ CC» avisa si la lista es una copia que no se pudo poner al día desde SharePoint (`ccSpAvisoCopia`,
   `CCSP.sinLeer`); Reglas › Controles de cambio cuenta filas y CC distintos por planta (Lima 262 filas = 242 CC en «+ CC») y «Dónde se usa» explica «+ CC».
   **La siguiente versión debe ser > 1.194.0.**
+- 2026-12-11, v1.195.0 (encima de la 1.194.0; pedido de Carlos): **en «Seguimiento RMD» los Ingresados del día tampoco incluyen los que hoy están
+  Solicitados** (la solicitud aún no se ingresa; p. ej. 1202605176/1202605177 de LIMA el 11/12). `segArmarMes` (bloque `==SEGDIA==`), prueba
+  `qa_seguimiento_diario.mjs`. Status RMD no cuenta ingresados por día de registro, así que no cambia. **La siguiente versión debe ser > 1.195.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se

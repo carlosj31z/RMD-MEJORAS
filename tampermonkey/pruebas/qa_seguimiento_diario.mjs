@@ -19,12 +19,14 @@ const mds = [
   md(4, 'LIMA', 'Suspendido', { fechaAutorizacion: new Date('2026-12-01T18:00:00Z') }),                                                    // ya no Autorizado: no cuenta
   md(5, 'LIMA', 'Ingresado', { fechaRegistro: new Date('2026-12-02T03:00:00Z') }),                                                         // 01/12 22:00 en Lima
   md(6, 'LIMA', 'Ingresado', { fechaRegistro: new Date('2026-12-02T06:00:00Z') }),                                                         // 02/12 en Lima
+  md(8, 'LIMA', 'Solicitado', { fechaRegistro: new Date('2026-12-01T15:00:00Z') }),                                                        // v1.195.0: Solicitado aún no es ingresado
 ];
 const d = S.segArmarDiario(mds.concat([mds[1]]), '2026-12-01');
 ok('ingresados ATE (registro del día, sin repetir, sin los ya autorizados)', d.P1.ing.length === 1 && d.P1.ing[0].mdId === 1, d.P1.ing.length);
 ok('el autorizado del mismo día sigue en autorizados', d.P1.aut.some((x) => x.mdId === 2));
 ok('autorizados ATE (estado Autorizado y fecha del día; fecha sin hora es ese día)', d.P1.aut.length === 2, d.P1.aut.length);
 ok('LIMA: suspendido no cuenta como autorizado', d.P2.aut.length === 0);
+ok('LIMA: Solicitado no cuenta como ingresado', !d.P2.ing.some((x) => x.mdId === 8));
 ok('LIMA: registro a las 22:00 de Lima es del día; el de la madrugada siguiente no', d.P2.ing.length === 1, d.P2.ing.length);
 ok('diciembre tiene 31 días y febrero 2028 tiene 29', S.segDiasMes('2026-12').length === 31 && S.segDiasMes('2026-12')[30] === '2026-12-31' && S.segDiasMes('2028-02').length === 29);
 const mes = S.segArmarMes(mds.concat([md(7, 'ATE', 'Ingresado', { fechaRegistro: new Date('2026-11-30T15:00:00Z') })]), '2026-12');
