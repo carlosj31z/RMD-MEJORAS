@@ -1,4 +1,4 @@
-// v1.189.0: un código de RMD repetido en dos masters (2202609647 MUCOVIT v2 Ingresado / BUCOXIDINA v4 Cancelado) no une sus linajes.
+// v1.190.0: un código de RMD repetido en dos masters (2202609647 MUCOVIT v2 Ingresado / BUCOXIDINA v4 Cancelado) no une sus linajes.
 // Uso: node tampermonkey/pruebas/qa_linaje_repetido.mjs
 import fs from 'fs';
 const src = fs.readFileSync(new URL('../rmd-ui-mejoras.user.js', import.meta.url), 'utf8');

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.189.0
+// @version      1.190.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.189.0';                                                       // mantener igual a @version
+  const VERSION = '1.190.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -4739,7 +4739,7 @@
     else ordenarVerOPEnSitio(d, t);
   }
   window.__rmdStats.verOP = { ordenarOP, inicioOP };   // pruebas
-  window.__rmdStats.linaje = { ultimasVersiones: (mds) => ultimasVersiones(mds), codigosRmdRepetidos: (mds) => codigosRmdRepetidos(mds), leerMD: () => leerMDPaginado(modeloListaPrincipal(), []) };   // pruebas (v1.189.0)
+  window.__rmdStats.linaje = { ultimasVersiones: (mds) => ultimasVersiones(mds), codigosRmdRepetidos: (mds) => codigosRmdRepetidos(mds), leerMD: () => leerMDPaginado(modeloListaPrincipal(), []) };   // pruebas (v1.190.0)
   async function exportarVerOP(d, t, boton) {
     boton.disabled = true;
     try {
@@ -8901,7 +8901,7 @@
   function ultimasVersiones(mds) {
     const padre = new Map(), raiz = (k) => { let r = k; while (padre.has(r) && padre.get(r) !== r) r = padre.get(r); let c = k; while (c !== r) { const n = padre.get(c); padre.set(c, r); c = n; } return r; };
     const unir = (a, b) => { if (!padre.has(a)) padre.set(a, a); if (!padre.has(b)) padre.set(b, b); const ra = raiz(a), rb = raiz(b); if (ra !== rb) padre.set(ra < rb ? rb : ra, ra < rb ? ra : rb); };
-    // v1.189.0 (caso 2202609647, pedido de Carlos: «que no pasen casos similares»): SAP repite a veces el mismo código de RMD en MD de
+    // v1.190.0 (caso 2202609647, pedido de Carlos: «que no pasen casos similares»): SAP repite a veces el mismo código de RMD en MD de
     // masters distintos (la v2 MUCOVIT CRM TUB10g CJA x1 MG Ingresada y la v4 BUCOXIDINA 0.05% … FCO300mL Cancelada). Con el nodo por código las
     // dos quedaban en un solo master y el MUCOVIT salía con el linaje de BUCOXIDINA (M:19099) en «Enviar a Status RMD» y en este Excel. Ahora un
     // código repetido no une: cada MD con ese código es su propio nodo (por mdId) y se une por versión anterior (mdIdVersionAnt) y por descripción +
