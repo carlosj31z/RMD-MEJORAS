@@ -716,6 +716,11 @@ cuenta). Escribir y responder siempre en **español**.
   Despeje (LIMA, ACONDICIONADO) → «REVISAR TODOS LOS MATERIALES A…» de NOTAS (133111 / 98667 / 185751 / 70133 o por texto). Tabla de homologación LIMA:
   180934 → 186340, 180942 → 186339, 180900 → 182861 (y las filas que llevaban a esos), 147180 / 112834 → 184495 (bloque HOMOLOG regenerado). En ATE la
   homologación de términos sigue informativa (decisión del 28/11). Prueba `qa_pred_autorizados.mjs`. **La siguiente versión debe ser > 1.189.0.**
+- 2026-12-11, v1.190.0 (encima de la 1.189.0 e incluyéndola; caso 2202609647, pedido de Carlos: «que no pasen casos similares»): **SAP repite a veces el
+  mismo código de RMD en masters distintos** (2202609647 = MUCOVIT v2 Ingresado ACO y BUCOXIDINA v4 Cancelado ENV). `ultimasVersiones` unía por código y
+  MUCOVIT caía en el master de BUCOXIDINA (`M:19099`), así que Status RMD no lo veía pendiente. `codigosRmdRepetidos(mds)` (código con otra versión o
+  descripción): esos usan el `mdId` como nodo y `codigoversionprincipal` no une. Probado en el portal en solo lectura (13 340 MD, 18 códigos repetidos, 0 escrituras).
+  status-rmd PR #193 corrige lo mismo en la página. Prueba `qa_linaje_repetido.mjs`. **La siguiente versión debe ser > 1.190.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.
