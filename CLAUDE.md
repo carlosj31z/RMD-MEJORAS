@@ -689,6 +689,14 @@ cuenta). Escribir y responder siempre en **español**.
   la fila y se graba con el Guardar del portal. Lo leído se guarda en IndexedDB (clave «espvig») y solo se vuelve a bajar lo que cambió.
   Opción «Especificaciones vigentes» (`especvigentes`). Prueba en el portal: 2202504954 CEFALEXINA (solo lectura).
   **La siguiente versión debe ser > 1.186.0.**
+- 2026-12-11, v1.187.0 (encima de la 1.186.0, regla de Carlos con ejemplo 2202609648): **el primer paso con tipo de dato de DOCUMENTACION, de
+  PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO**, y se aplica
+  solo (Carlos: «automática»): en un Ingresado, al abrir «Configurar el RMD» (`menuConfigurarNotas` → `notasDependerPrep`, MERGE `MD_ES_PASO`
+  `depende`/`dependeMdEstructuraPasoId`, una vez por RMD en la sesión) y al terminar un ingreso. Núcleo: `PPN.pasoNotasFinal`, `prepPrimeros`, `prepSinNotas`;
+  aviso en la Edición rápida (`avisosDt`) y en la tabla de Pasos (`LISTAS_DESDE_NOTAS`); manda sobre «1.er FECHA / HORA INICIO sin predecesor» de ATE.
+  Opción `notasprep`. Confirmado en 40 autorizados de KMORENOM (LIMA, 03/11–10/12). Probado en el portal en solo lectura (DESKTOP-KJ339H3, cortafuegos,
+  0 escrituras): `__rmdStats.notasPrep` da 0 cambios en 2202609642 (FAB, ya correcto), 2 en 2202609601 (ENV) y 3 en 2202609600 (ACO).
+  Prueba `qa_notas_predecesor.mjs`. **La siguiente versión debe ser > 1.187.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.

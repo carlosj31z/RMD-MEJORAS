@@ -155,6 +155,12 @@ arbitrarios en SAP.
 - Procesos menores de un paso que llena Calidad en Operaciones con tipo de dato: Estado CC y Edit.
   «TOMAR LA MUESTRA DESDE…» = sin tipo de dato. Patrón: muestreo 182861 → resultados 180901 → V°B° 180902.
 - Pasos de **RENDIMIENTO y CONDICIONES AMBIENTALES no llevan predecesor.**
+- **El primer paso con tipo de dato de DOCUMENTACION (preparación de documentos), de PREPARACION DE LAS MAQUINAS O EQUIPOS y
+  de PREPARACION DEL MATERIAL (también «DEL MATERIAL DE ENVASE») depende del ÚLTIMO paso de «NOTAS IMPORTANTES DURANTE EL
+  PROCESO»** (Carlos, 2026-12-11, v1.187.0; ejemplo: master 2202609648). Vale para las dos plantas y manda sobre «el 1.er FECHA /
+  HORA INICIO sin predecesor» de ATE. **Se aplica sola** (pedido de Carlos): en un RMD Ingresado, al abrir «Configurar el RMD» y
+  al terminar un ingreso de la Edición rápida o del borrador, se escribe el «Depende» de esos pasos (opción «Predecesor desde
+  NOTAS IMPORTANTES», `notasDependerPrep`). En la tabla de Pasos y en la Edición rápida se avisa si falta.
 - **El paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS QUE LLEVARAN A CABO EL PROCESO.»
   NO va en los RMD: si está, se quita** (Carlos, 2026-12-02, v1.173.0). Suele estar al final de DOCUMENTACION, antes de
   «FECHA / HORA FINAL» (código 109204, p. ej. LOROPHYN NF 2202609513-16). Vale para las dos plantas y todas las etapas, también

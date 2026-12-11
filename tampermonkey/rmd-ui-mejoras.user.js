@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.186.0
+// @version      1.187.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.186.0';                                                       // mantener igual a @version
+  const VERSION = '1.187.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -43,6 +43,7 @@
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
+    ['notasprep', 'Predecesor desde NOTAS IMPORTANTES', 'Regla de Carlos (1.187.0): en un RMD Ingresado, el primer paso de DOCUMENTACION, de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL pasa solo a depender del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (al abrir «Configurar el RMD» y al terminar un ingreso).'],
     ['clavesmodelo', 'Clave Modelo sin nombres de personas', 'La lista de Clave Modelo de los pasos (y de la Edición rápida) solo ofrece Setup Pre Proceso, Proceso y Setup Post Proceso, sin los nombres de personas y empresas que trae SAP.'],
     ['copiarcodigo', 'Copiar el código con un clic', 'En la lista principal, un clic en el código del RMD lo copia al portapapeles.'],
     ['estadocolor', 'Estado en color', 'En la lista principal, la columna Estado como etiqueta de color (Ingresado, Autorizado, Suspendido…).'],
@@ -1656,6 +1657,7 @@
       ['En RENDIMIENTO va «CANTIDAD MUESTREADA (unidad):», nunca «MUESTRA PARA CONTROL DE CALIDAD» ni «CONTRAMUESTRA».', '252 filas con CANTIDAD MUESTREADA; 6 con el texto viejo, 0 con CONTRAMUESTRA'],
       ['RENDIMIENTO y CONDICIONES AMBIENTALES sin predecesor.', ''],
       ['El paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS QUE LLEVARAN A CABO EL PROCESO.» (109204) no va: si está, se quita (regla de Carlos, 02/12/2026).', ''],
+      ['El primer paso con tipo de dato de DOCUMENTACION (preparación de documentos), de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO; en los Ingresados se pone solo (regla de Carlos, 11/12/2026, ejemplo 2202609648). Manda sobre «FECHA / HORA INICIO sin predecesor» de ATE.', ''],
     ],
   };                                  // v1.158.0: predecesor automático de Calidad en Operaciones (pedido de Carlos)
   // Textos con «CONTROL DE CALIDAD» que no se alertan:
@@ -1669,6 +1671,8 @@
   // Pasos que pueden ir sin predecesor (condicionales, en paralelo o de cierre)
   const INDEPENDIENTES = /\bEN CASO (QUE|DE)\b|BAJO LA SUPERVISION|PARALELAMENTE|EN PARALELO|ENTREGAR LA DOCUMENTACION ORDENADA Y FIRMADA/;
   const LISTAS_SIN_PREDECESOR = /^(RENDIMIENTO|CONDICIONES AMBIENTALES)/;
+  // v1.187.0 (regla de Carlos): listas cuyo primer paso depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (mismo patrón que RX_LISTA_PREP de ppNucleo)
+  const LISTAS_DESDE_NOTAS = /^(\d+(\.\d+)*\.?-?\s*)?(DOCUMENTACION|PREPARACION DE (LA |LOS |LAS )?DOCUMENT|PREPARACION DE (LA |LAS |LOS )?(MAQUINAS|EQUIPOS)|PREPARACION DE(L| LA| LOS| LAS)? MATERIAL)/;
   // devuelve { casilla: bool } solo para las casillas que fija la regla
   function reglaCasillas(tipo, esPM) {
     const t = SIN_ACENTOS(tipo);
@@ -2146,7 +2150,8 @@
     const aplicaPred = esPasos && iDep >= 0 && !LISTAS_SIN_PREDECESOR.test(lista);
     const kCabeza = aplicaPred && /^PRECAUCIONES/.test(lista) ? filas.findIndex(tipadoFila) : -1;
     // v1.164.0 (por planta): en ATE el primer paso con tipo de dato de la lista, si es «FECHA / HORA INICIO», va sin predecesor
-    const kPrimero = aplicaPred ? filas.findIndex(tipadoFila) : -1, kFhAte = kPrimero >= 0 && plantaDe(filasDelRmd().planta) === 'ATE'
+    const desdeNotas = aplicaPred && on('notasprep') && LISTAS_DESDE_NOTAS.test(lista);   // v1.187.0: su primer paso depende del último de NOTAS IMPORTANTES
+    const kPrimero = aplicaPred ? filas.findIndex(tipadoFila) : -1, kFhAte = kPrimero >= 0 && !desdeNotas && plantaDe(filasDelRmd().planta) === 'ATE'
       && RX_FH_INICIO.test(SIN_ACENTOS(celda(filas[kPrimero], iDes) && celda(filas[kPrimero], iDes).textContent)) ? kPrimero : -1;
     filas.forEach((tr, k) => {
       const tdTipo = iTipo >= 0 ? celda(tr, iTipo) : null;
@@ -2200,7 +2205,8 @@
         else if (!v && t && aplicaPred && k !== kCabeza && k !== kFhAte && !INDEPENDIENTES.test(desc)) {
           // el portal vacía el predecesor al marcar Estado CC
           const cc = iChk['ESTADO CC'] >= 0 && celda(tr, iChk['ESTADO CC']) && marcada(celda(tr, iChk['ESTADO CC']));
-          marcarFalta(iDep, 'Falta el predecesor (Depende): todo paso con tipo de dato debe depender de un paso anterior con tipo de dato; solo se omite en pasos condicionales o en paralelo.' +
+          if (desdeNotas && k === kPrimero) marcarFalta(iDep, 'Falta el predecesor: el primer paso de esta lista depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (regla de Carlos). En un RMD Ingresado se pone solo al abrir «Configurar el RMD».');
+          else marcarFalta(iDep, 'Falta el predecesor (Depende): todo paso con tipo de dato debe depender de un paso anterior con tipo de dato; solo se omite en pasos condicionales o en paralelo.' +
             (cc ? ' Ojo: el portal vacía este campo al marcar Estado CC; asígnalo después de marcarla.' : ''));
         }
       }
@@ -2441,7 +2447,7 @@
   // filas por búsqueda, para comparar con la versión anterior aunque la lista esté filtrada
   function vigilarListaPrincipal() {
     const ctl = tablaPrincipal(); if (!ctl || ctl.__rmdVigila) return;
-    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl));
+    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
   }
   function filaPrincipal(codigo) {
     const ctl = tablaPrincipal(); if (ctl) cachearFilas(ctl);
@@ -19013,6 +19019,35 @@
       for (const l of listas) { const x = l.find((y) => !y.quitado && /^CONDICIONES AMBIENTALES\b/.test(planoNom(y.texto))); if (x) return x; }
       return null;
     }
+    // ---- v1.187.0 (regla de Carlos, 11/12, ejemplo 2202609648): el PRIMER paso de PREPARACION DE DOCUMENTOS (DOCUMENTACION), de PREPARACION DE LAS
+    // MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL depende del ÚLTIMO paso de «NOTAS IMPORTANTES DURANTE EL PROCESO». Se aplica solo (sin preguntar)
+    // en los RMD Ingresados: al abrir «Configurar el RMD» y al terminar un ingreso de la Edición rápida o del borrador (notasDependerPrep en el portal).
+    const RX_LISTA_PREP = /^(DOCUMENTACION|PREPARACION DE (LA |LOS |LAS )?DOCUMENT|PREPARACION DE (LA |LAS |LOS )?(MAQUINAS|EQUIPOS)|PREPARACION DE(L| LA| LOS| LAS)? MATERIAL)/;
+    const RX_ESTR_NOTAS = /^NOTAS IMPORTANTES\b/;
+    const tipoDe = (x) => +((x && x.dt && x.dt.tipo != null) ? x.dt.tipo : x && x.tipo) || 0;
+    const depDe = (x) => String((x && x.dt ? x.dt.dep : x && x.depId) || '');
+    const tipado = (x) => { const t = tipoDe(x); return !!t && t !== DT_SIN_TIPO; };
+    const listasEnOrden = (e) => [e.pasos || [], ...[...(e.etiquetas || [])].sort((a, b) => (+a.orden || 0) - (+b.orden || 0)).map((t) => t.pasos || [])];
+    // el último paso (con tipo de dato) de la estructura «NOTAS IMPORTANTES DURANTE EL PROCESO»
+    function pasoNotasFinal(estructuras) {
+      const e = (estructuras || []).find((y) => RX_ESTR_NOTAS.test(planoNom(y.nombre))); if (!e) return null;
+      const todos = listasEnOrden(e).flat().filter((x) => !x.quitado);
+      return todos.filter(tipado).pop() || null;
+    }
+    const esListaPrep = (t) => !!t && RX_LISTA_PREP.test(planoNom(t.nombre));
+    // primeros pasos (con tipo de dato) de las listas de preparación del PROCEDIMIENTO: [{ id, lista, nota, notaCodigo, ok }]
+    function prepPrimeros(estructuras) {
+      const nota = pasoNotasFinal(estructuras), out = []; if (!nota) return out;
+      (estructuras || []).forEach((e) => {
+        if (!/^PROCEDIMIENTO\b/.test(planoNom(e.nombre))) return;
+        [...(e.etiquetas || [])].sort((a, b) => (+a.orden || 0) - (+b.orden || 0)).forEach((t) => {
+          if (!esListaPrep(t)) return; const x = (t.pasos || []).find((y) => !y.quitado && tipado(y)); if (!x || x.id === nota.id) return;
+          out.push({ id: x.id, lista: planoNom(t.nombre), nota: nota.id, notaCodigo: nota.codigo != null ? String(nota.codigo) : '', ok: depDe(x) === String(nota.id) });
+        });
+      });
+      return out;
+    }
+    const prepSinNotas = (estructuras) => prepPrimeros(estructuras).filter((c) => !c.ok);
     // ---- v1.184.0 (pedido de Carlos, 05/12, máster 2202609292 SOLUDEX AC03): pasos de «Notificación» completos ----
     // Al habilitar un lote, la app Registro exige que cada puesto de trabajo con pasos de «Notificación» (tipo 447) del PROCEDIMIENTO tenga sus 3 Claves
     // Modelo (Setup Pre Proceso, Proceso y Setup Post Proceso), cada una con un paso INICIO y uno FIN; si no, dice «No se puede habilitar el RMD debido a
@@ -19143,6 +19178,7 @@
       const plA = plantaHomolog(ctx.planta);
       const vivos = (l) => (l || []).filter((x) => !x.quitado), todos = new Map(), orden = [];
       trabajo.estructuras.forEach((e) => [[null, e.pasos || []], ...(e.etiquetas || []).map((t) => [t, t.pasos || []])].forEach(([t, l]) => { const sinPred = listaSinPredecesor(e, t); vivos(l).forEach((p) => { todos.set(p.id, { p, l, sinPred, e }); orden.push(p.id); }); }));
+      const prepNotas = new Map((ctx.notasPrep === false ? [] : prepPrimeros(trabajo.estructuras)).map((c) => [c.id, c]));
       const quitados = new Set(); trabajo.estructuras.forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => (l || []).filter((x) => x.quitado).forEach((x) => quitados.add(x.id))));
       const fila = (x, esPm) => {
         const d = x.dt; if (!d || x.insumo) return; const tipo = +d.tipo || 0, vacio = (v) => v == null || String(v).trim() === '';
@@ -19162,6 +19198,8 @@
         if (esPm) return;
         const dep = String(d.dep || ''), sinPred = todos.get(x.id).sinPred;
         if (sinPred) { if (dep) add(x.id, 'aviso', `En ${sinPred} los pasos no llevan predecesor: vacía «Depende».`); return; }
+        const pn = prepNotas.get(x.id);                                          // v1.187.0: primer paso de una lista de preparación
+        if (pn) { if (!pn.ok) add(x.id, 'aviso', `El primer paso de ${pn.lista} depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (regla de Carlos)${pn.notaCodigo ? ` (${pn.notaCodigo})` : ''}: se pone solo al guardar en SAP, o elígelo en «Depende».`); return; }
         if (tipo && tipo !== DT_SIN_TIPO && esPasoCeo(x)) {
           const ca = pasoCondicionesDe(todos.get(x.id).e);
           if (ca && ca.id !== x.id && dep === ca.id) return;                         // depende de CONDICIONES AMBIENTALES: correcto (Carlos: sin aviso; se pone solo con CJESUSZ)
@@ -19382,7 +19420,7 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    return { TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -20135,6 +20173,7 @@
     // el paso anterior (en su lista) con tipo de dato: el predecesor habitual
     function depSugerido(x) {
       const r = IDXP.get(x.id); if (!r || PPN.listaSinPredecesor(r.e, r.t)) return ''; const i = r.lista.indexOf(r.p);   // RENDIMIENTO / CONDICIONES AMBIENTALES: sin predecesor
+      if (PPN.prepPrimeros) { const pn = PPN.prepPrimeros(W.estructuras).find((c) => c.id === r.p.id); if (pn) return pn.nota; }   // v1.187.0: primer paso de preparación → último de NOTAS IMPORTANTES
       if (EMB && ['CJESUSZ'].includes(String(EMB.usuario || '').toUpperCase()) && PPN.esPasoCeo && PPN.esPasoCeo(r.p) && !(PPN.esOftalmico && PPN.esOftalmico(PQ && PQ.rmd && PQ.rmd.area, PQ && PQ.rmd && PQ.rmd.descripcion))) { const ca = PPN.pasoCondicionesDe(r.e); if (ca && ca.id !== r.p.id) return ca.id; }   // v1.158.0: Calidad en Operaciones
       for (let j = i - 1; j >= 0; j--) { const y = r.lista[j]; if (y.quitado) continue; const t = +(y.dt ? y.dt.tipo : y.tipo); if (t && t !== PPN.DT_SIN_TIPO) return y.id; }
       return '';
@@ -22456,6 +22495,41 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     for (const c of cambios) await modeloEscribir(modelo, 'update', `/MD_ES_PASO('${c.id}')`, { depende: c.caCodigo, dependeMdEstructuraPasoId: c.ca, usuarioActualiza: usuario, fechaActualiza: ahora });
     return { n: cambios.length, antes: cambios.map((c) => ({ id: c.id, depende: (filas.get(c.id) || {}).depende || '' })) };
   }
+  // v1.187.0 (regla de Carlos, ejemplo 2202609648): el primer paso de DOCUMENTACION / PREPARACION DE MAQUINAS O EQUIPOS / PREPARACION DEL MATERIAL del
+  // PROCEDIMIENTO depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO. Automático para todos en los RMD Ingresados (Carlos: «debe aplicarse de manera
+  // automática»): al abrir «Configurar el RMD» y al terminar un ingreso. Escribe solo «Depende» (depende + dependeMdEstructuraPasoId), como el ingreso del borrador.
+  async function notasDependerPrep(modelo, mdId, simular) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, f = [new F('mdId_mdId', 'EQ', mdId)], act = (x) => x && x.activo !== false;
+    const md = (await leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', mdId)], { $select: 'mdId,estadoIdRmd_iMaestraId' }))[0];
+    if (!md || +md.estadoIdRmd_iMaestraId !== 467) return { n: 0, noIngresado: true, cambios: [] };
+    const [estr, etqs, pasos] = await Promise.all([leerTodoDe(modelo, 'MD_ESTRUCTURA', f, { $expand: 'estructuraId' }), leerTodoDe(modelo, 'MD_ES_ETIQUETA', f, { $expand: 'etiquetaId' }),
+      leerTodoDe(modelo, 'MD_ES_PASO', f, { $expand: 'pasoId', $select: 'mdEstructuraPasoId,mdEstructuraId_mdEstructuraId,mdEsEtiquetaId_mdEsEtiquetaId,orden,tipoDatoId_iMaestraId,depende,dependeMdEstructuraPasoId,activo,pasoId/codigo,pasoId/descripcion' })]);
+    const E = new Map(estr.filter(act).map((e) => [e.mdEstructuraId, { nombre: ppLimpio(e.estructuraId && e.estructuraId.descripcion), orden: e.orden, pasos: [], etiquetas: [] }])), T = new Map();
+    etqs.filter(act).forEach((t) => { const e = E.get(t.mdEstructuraId_mdEstructuraId); if (!e) return; const x = { nombre: ppLimpio(t.etiquetaId && t.etiquetaId.descripcion), orden: t.orden, pasos: [] }; T.set(t.mdEsEtiquetaId, x); e.etiquetas.push(x); });
+    const filas = new Map();
+    pasos.filter(act).sort((a, b) => (+a.orden || 0) - (+b.orden || 0)).forEach((p) => { const c = p.pasoId || {}, x = { id: p.mdEstructuraPasoId, codigo: c.codigo != null ? String(c.codigo) : null, texto: ppLimpio(c.descripcion), tipo: p.tipoDatoId_iMaestraId, depId: p.dependeMdEstructuraPasoId || '' };
+      filas.set(x.id, p); const t = p.mdEsEtiquetaId_mdEsEtiquetaId && T.get(p.mdEsEtiquetaId_mdEsEtiquetaId), e = E.get(p.mdEstructuraId_mdEstructuraId); if (t) t.pasos.push(x); else if (e) e.pasos.push(x); });
+    const ests = [...E.values()].sort((a, b) => (+a.orden || 0) - (+b.orden || 0)), cambios = PPN.prepSinNotas(ests);
+    const info = (c) => ({ ...c, codigo: ((filas.get(c.id) || {}).pasoId || {}).codigo, depende: (filas.get(c.id) || {}).depende || '' });
+    if (simular) return { n: cambios.length, cambios: cambios.map(info), revisados: PPN.prepPrimeros(ests).map(info) };
+    const usuario = codigoUsuario(controladorPrincipal()), ahora = new Date();
+    for (const c of cambios) await modeloEscribir(modelo, 'update', `/MD_ES_PASO('${c.id}')`, { depende: c.notaCodigo, dependeMdEstructuraPasoId: c.nota, usuarioActualiza: usuario, fechaActualiza: ahora });
+    return { n: cambios.length, cambios: cambios.map(info) };
+  }
+  const notasHechos = new Set();
+  window.__rmdStats.notasPrep = (mdId) => notasDependerPrep(controladorPrincipal().getView().getModel('mainModelv2'), mdId, true);   // pruebas (no escribe)
+  function menuConfigurarNotas(ctl) {
+    if (!on('notasprep') || !ctl || !ctl.getItems) return;
+    ctl.getItems().forEach((fila) => {
+      const mb = (fila.getCells ? fila.getCells() : []).find((c) => c.getMetadata().getName() === 'sap.m.MenuButton'), menu = mb && mb.getMenu && mb.getMenu();
+      const it = menu && menu.getItems().find((x) => x.getText() === ACCIONES_FILA.configurar); if (!it || it.__rmdNotas) return;
+      it.__rmdNotas = true;
+      it.attachPress(() => { const c = mb.getBindingContext('listMD'), o = c && c.getObject(); if (!o || !o.mdId || +o.estadoIdRmd_iMaestraId !== 467 || notasHechos.has(o.mdId)) return;
+        const modelo = controladorPrincipal() && controladorPrincipal().getView().getModel('mainModelv2'); if (!modelo) return; notasHechos.add(o.mdId);
+        notasDependerPrep(modelo, o.mdId).then((r) => { if (r.n) toast(`Predecesor: ${r.n} primer${r.n > 1 ? 'os pasos' : ' paso'} de preparación ahora depende${r.n > 1 ? 'n' : ''} del último paso de NOTAS IMPORTANTES (RMD ${o.codigo}).`); },
+          (e) => { notasHechos.delete(o.mdId); toast('No se pudo poner el predecesor de NOTAS IMPORTANTES: ' + e.message, true); }); });
+    });
+  }
   function menuConfigurarCeo(ctl) {
     if (!ctl || !ctl.getItems || !ceoCaAplica()) return;
     ctl.getItems().forEach((fila) => {
@@ -23706,6 +23780,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         else if (simular || opc.simular) setTxt(prog, `Simulación lista: ${est.diario.length} escrituras que se harían (no se envió nada).`);
         else { setTxt(prog, 'Comprobando el resultado…'); est.dif = await ppVerificarIngreso(modelo, an.destino, prop, plan); await guardar(false, est.diario, est.dif); bi.style.width = '100%';
           if (ceoCaAplica()) { setTxt(prog, 'Calidad en Operaciones: predecesor de CONDICIONES AMBIENTALES…'); try { est.ceo = await ceoDependerCa(modelo, an.destino.mdId); } catch (e) { est.ceo = { error: e.message }; } setTxt(prog, ''); }
+          if (on('notasprep')) { setTxt(prog, 'Predecesor de los primeros pasos de preparación (NOTAS IMPORTANTES)…'); try { est.notas = await notasDependerPrep(modelo, an.destino.mdId); } catch (e) { est.notas = { error: e.message }; } setTxt(prog, ''); }
           if (opc.obs != null) { setTxt(prog, 'Guardando las Observaciones…'); try { const r2 = await ppGuardarObs(an.destino, opc.obs, datos.rmd); est.obs = { ok: true, mensajes: r2.mensajes || [] }; } catch (e) { est.obs = { ok: false, error: e.message }; } setTxt(prog, ''); }
           cuerpo.querySelector('.rmd-ing-pasos').outerHTML = pasos(4); resultado(); }
         bX.disabled = false;
@@ -23805,7 +23880,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   const GRUPOS_PANEL = [
     ['Uso diario', 'inicio', ['saludo', 'fiestas', 'titulo', 'enter', 'singuardar', 'sesion', 'orbes']],
     ['Lista principal', 'lista', ['barrafiltros', 'fase', 'buscarequipo', 'revisor', 'historialcambios', 'listapausa', 'estadocolor', 'copiarcodigo', 'inactivovista']],
-    ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo']],
+    ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
     ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas']],
