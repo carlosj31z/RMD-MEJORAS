@@ -1141,7 +1141,7 @@
   .rmd-obs-barra button { padding: 1px 8px; border: 1px solid var(--rmd-borde); border-radius: 10px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 12px/1.6 var(--rmd-fuente); cursor: pointer; }
   .rmd-obs-barra button:hover { border-color: var(--rmd-acento-texto); }
   .rmd-cc-elegir { position: fixed; z-index: 100002; display: flex; flex-direction: column; width: min(520px, calc(100vw - 16px)); max-height: min(420px, calc(100vh - 16px)); padding: 8px; box-sizing: border-box; border-radius: 8px; background: var(--rmd-superficie); color: var(--rmd-texto); border: 1px solid var(--rmd-borde); box-shadow: 0 10px 30px rgba(0,0,0,.35); font: 13px/1.4 var(--rmd-fuente); }
-  .rmd-cc-elegir .rmd-cc-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; } .rmd-cc-elegir .rmd-cc-cab small { color: var(--rmd-apagado); font-size: 12.5px; } .rmd-cc-elegir .rmd-cc-aviso { margin: 0 2px 6px; padding: 4px 8px; border-left: 3px solid var(--rmd-ambar); color: var(--rmd-texto); font-size: 12.5px; line-height: 1.35; } .rmd-cc-elegir .rmd-cc-aviso[hidden] { display: none; }
+  .rmd-cc-elegir .rmd-cc-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; } .rmd-cc-elegir .rmd-cc-cab small { color: var(--rmd-apagado); font-size: 12.5px; } .rmd-cc-elegir .rmd-cc-aviso { margin: 0 2px 6px; padding: 4px 8px; border-left: 3px solid var(--rmd-ambar); background: color-mix(in srgb, var(--rmd-ambar) 18%, transparent); color: var(--rmd-texto); font-size: 12.5px; line-height: 1.35; } .rmd-cc-elegir .rmd-cc-aviso[hidden] { display: none; }
   .rmd-cc-elegir .rmd-cc-q { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: inherit; }
   .rmd-cc-elegir .rmd-cc-lista { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 6px 0; padding: 0; list-style: none; }
   .rmd-cc-elegir .rmd-cc-lista li[data-i] { display: grid; grid-template-columns: 82px 1fr; column-gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; }
@@ -2885,6 +2885,7 @@
     m.__cerrar = () => { document.removeEventListener('mousedown', fuera, true); m.remove(); };
     document.addEventListener('mousedown', fuera, true);
     document.body.appendChild(m); pintar(); pintarAviso();
+    { const t = setInterval(() => { if (!m.isConnected) clearInterval(t); else pintarAviso(); }, 2000); }   // una revisión de fondo también pone o quita el aviso
     // v1.192.0: mira si el Excel de SharePoint cambió y, si trajo filas nuevas, vuelve a pintar la lista abierta
     ccSpSincronizar(false).then(() => { if (m.isConnected) pintarAviso(); if (m.isConnected && RR.cambios && RR.cambiosVer !== verAntes) { const q = inp.value; pintar(); inp.value = q; m.querySelector('.rmd-cc-cab small').textContent = RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${fechaHoraCorta(RR.cambios.modificado)}` : `listado cargado el ${fechaHoraCorta(RR.cambios.cargado)}`; } });
     // debajo del botón (o encima si no cabe), sin salirse de la ventana
