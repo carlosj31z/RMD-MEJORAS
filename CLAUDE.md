@@ -711,6 +711,11 @@ cuenta). Escribir y responder siempre en **español**.
   considerar»; `fechaCambio` da vuelta fechas imposibles como «2026-30-10»), `CC_SP_CADA` = 3 min y la lista abierta se repinta
   cuando `ccSpSincronizar` trae cambios. Publicar solo por GitHub (Carlos no quiere subir a SharePoint por ahora). Prueba `qa_pendientes.mjs`.
   **La siguiente versión debe ser > 1.192.0.**
+- 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
+  puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
+  `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se
+  oculta al bajar (`ocultarAyudaAlBajar`, `ayudaAuto`) y el encabezado `.pp-barra-prod` es más bajo (~64 px). Pruebas `qa_local.py` LN72/LN31,
+  `qa_formulas_ingreso.mjs`. **La siguiente versión debe ser > 1.193.0.**
 - 2026-12-11, v1.188.0 (encima de la 1.187.0 «primer paso de las preparaciones depende de NOTAS IMPORTANTES», rama claude/notas-predecesor-1187, e incluyéndola) + **cargador 1.6.0**, pedidos de Carlos: **«Vigentes» más inteligente** (bloque `==ESPVIG==`:
   `tokensConsulta` sin etapa ni presentación, `FORMAS` y castigo de palabras distintivas, `CONCEPTOS`/`emparejarTodo` con columnas únicas,
   `comparar` Igual/Equivalente/Distinta, `diferencias`, `recordado`, `muestreoDeEtapa`; lo elegido a mano se comparte en Supabase

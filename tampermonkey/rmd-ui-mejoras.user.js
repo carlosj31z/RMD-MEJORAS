@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.192.0
+// @version      1.193.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.192.0';                                                       // mantener igual a @version
+  const VERSION = '1.193.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -19947,14 +19947,22 @@
       let ver = false; try { ver = localStorage.getItem(CLAVE_AYUDA) === '1'; } catch (e) { ver = false; }
       if (OBS) { partes.push(htmlObs()); ver = true; }                     // en la vista del portal: Observaciones en lugar de «Cómo se usa» (que queda en «Ayuda»)
       if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
-      else if (!EMB && (!ver || ayudaAbierta)) partes.push(`<div class="pp-ayuda"><b>Cómo se usa</b><ol><li><b>Toca una fila</b> para ver sus botones: <b>✎ Editar</b>, <b>＋ Paso debajo</b>, <b>✕ Quitar</b>, <b>Comentar</b> y más (subir, bajar, mover, duplicar, copiar). Doble clic edita el texto. Al final de cada lista está <b>＋ Agregar paso al final</b>.</li><li><b>Al escribir un paso</b> aparecen los que ya existen en SAP: elige uno si dice lo mismo. Si es nuevo (<b>★</b>), <b>indica qué se anota</b>: nada, una firma, un check, fecha y hora, un número… Así sabemos qué casilla lleva en el RMD.</li><li><b>⚠ por revisar</b> te lleva a lo que conviene mirar: pasos homologados de Calidad en Operaciones, documentos vencidos o pasos que ya existen. <b>✕ por corregir</b> es lo que falta completar.</li><li>Para terminar: <b>Solicitud</b> (quién pide el cambio y por qué) y <b>Generar PDF</b>; el PDF se ingresa por solicitud o se envía a <b>Documentación Técnica</b> y lleva todo para importar tus cambios. <b>Guardar borrador</b> es opcional, para seguir otro día.</li><li>Tus cambios se guardan solos en este navegador: si se cierra la página, al abrir el archivo otra vez puedes recuperarlos.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
+      else if (!EMB && ((!ver && !ayudaAuto) || ayudaAbierta)) partes.push(`<div class="pp-ayuda"><b>Cómo se usa</b><ol><li><b>Toca una fila</b> para ver sus botones: <b>✎ Editar</b>, <b>＋ Paso debajo</b>, <b>✕ Quitar</b>, <b>Comentar</b> y más (subir, bajar, mover, duplicar, copiar). Doble clic edita el texto. Al final de cada lista está <b>＋ Agregar paso al final</b>.</li><li><b>Al escribir un paso</b> aparecen los que ya existen en SAP: elige uno si dice lo mismo. Si es nuevo (<b>★</b>), <b>indica qué se anota</b>: nada, una firma, un check, fecha y hora, un número… Así sabemos qué casilla lleva en el RMD.</li><li><b>⚠ por revisar</b> te lleva a lo que conviene mirar: pasos homologados de Calidad en Operaciones, documentos vencidos o pasos que ya existen. <b>✕ por corregir</b> es lo que falta completar.</li><li>Para terminar: <b>Solicitud</b> (quién pide el cambio y por qué) y <b>Generar PDF</b>; el PDF se ingresa por solicitud o se envía a <b>Documentación Técnica</b> y lleva todo para importar tus cambios. <b>Guardar borrador</b> es opcional, para seguir otro día.</li><li>Tus cambios se guardan solos en este navegador: si se cierra la página, al abrir el archivo otra vez puedes recuperarlos.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
       return partes.join('');
     }
-    let ayudaAbierta = false;
+    let ayudaAbierta = false, ayudaAuto = false;                         // v1.193.0: «Cómo se usa» se oculta solo al bajar (hasta pulsar «Ayuda»)
+    function ocultarAyudaAlBajar() {
+      let yAnt = window.scrollY;
+      window.addEventListener('scroll', () => { const y = window.scrollY, bajo = y > yAnt; yAnt = y;
+        if (!bajo || y < 40) return; const el = document.querySelector('.pp-ayuda'); if (!el) return;
+        const ref = document.querySelector('.pp-cuerpo'), antes = ref ? ref.getBoundingClientRect().top : 0;
+        ayudaAuto = true; ayudaAbierta = false; el.remove();
+        const despues = ref ? ref.getBoundingClientRect().top : 0; if (despues !== antes) { window.scrollBy(0, despues - antes); yAnt = window.scrollY; } }, { passive: true });
+    }
     function htmlBarra() {
       const r = PQ.rmd, n = contar();
       if (EMB) return htmlBarraVista(r, n);
-      return `<header class="pp-barra"><div class="pp-titulo"><b>Borrador de Producción · RMD ${esc(r.codigo)} v${esc(r.version)}</b><span>${esc(r.descripcion)} · ${esc(r.etapa)} · ${esc(r.planta)}</span></div>
+      return `<header class="pp-barra pp-barra-prod"><div class="pp-titulo"><b>Borrador de Producción · RMD ${esc(r.codigo)} v${esc(r.version)}</b><span>${esc(r.descripcion)} · ${esc(r.etapa)} · ${esc(r.planta)}</span></div>
         <div class="pp-botones"><span class="pp-sucio" title="Hay una copia automática en este navegador, pero el archivo para enviar aún no se descargó">${sucio ? '● Sin guardar en archivo' : ''}</span>${htmlIrA()}
         <button type="button" data-a="deshacer" ${deshacer.length ? '' : 'disabled'} title="Deshacer el último cambio (Ctrl+Z)">Deshacer</button>
         <button type="button" data-a="ayuda" title="Cómo se usa esta página">Ayuda</button>
@@ -20804,6 +20812,10 @@
         const pintarTilde = () => { const ct = [...new Set(PPN.palabrasConTilde(ta.value))], av = $('#m-tilde', m); av.hidden = !ct.length;
           av.innerHTML = ct.length ? `⚠ Lleva tilde: <b>${ct.slice(0, 8).map(esc).join(', ')}</b>. En los pasos ninguna palabra lleva tilde. <button type="button" id="m-quitar-tildes">Quitar tildes</button>` : ''; };
         $('#m-tilde', m).addEventListener('click', (e) => { if (!e.target.closest('#m-quitar-tildes')) return; ta.value = PPN.quitarTildes(ta.value); quitoTildes = true; elegido = null; pintarEstado(); pintarSug(); ta.focus(); });
+        // v1.193.0: lo que anota hoy la fila: la del RMD (con lo ya configurado en este borrador) o la del paso del catálogo que se agrega
+        const regActual = (eleg) => (b && !b.insumo ? PPN.registroDeTipo(x.dt && x.dt.tipo != null ? +x.dt.tipo : +x.tipo, clase === 'paso' && !!x.rpor, clase === 'paso' && !!x.vb)
+          : eleg ? PPN.registroDeTipo(+eleg.tipo, false, false) : '');
+        const regBase = () => (b && !b.insumo ? PPN.registroDeTipo(b.dt && b.dt.tipo != null ? +b.dt.tipo : +b.tipo, clase === 'paso' && !!b.rpor, clase === 'paso' && !!b.vb) : '');
         const pintarEstado = () => {
           pintarTilde();
           const tPrev = PPN.tildes(); if (quitoTildes) PPN.tildes(true);
@@ -20816,10 +20828,14 @@
           else est.innerHTML = `<span class="crea">★ Paso nuevo: no existe en SAP con este texto. ${EMB ? 'Se crea en el catálogo de SAP al guardar.' : 'Documentación Técnica lo creará; indica abajo qué se anota en él.'}</span>`;
           // v1.135.0 (pedido de Carlos): un paso que ya existe en SAP y se agrega aquí también se puede configurar (a veces se creó sin tipo de dato)
           const existeAgregado = !!(PROD && t && elegido && !b && clase !== 'insumo');
-          $('#m-reg-l', m).hidden = !(t && !elegido && !(igualBase && b && b.codigo)) && !existeAgregado;
-          if (PROD) { const sel = $('#m-reg', m);
-            if (!regTocado) { if (existeAgregado) sel.value = PPN.registroDeTipo(+elegido.tipo, false, false) || ''; else if (!b) sel.value = ''; }
-            const nota = $('#m-reg-nota', m); if (nota) nota.textContent = existeAgregado ? `ya existe en SAP${PPN.registroDe(PPN.registroDeTipo(+elegido.tipo, false, false)) ? ' (hoy: ' + PPN.registroDe(PPN.registroDeTipo(+elegido.tipo, false, false))[1].toLowerCase() + ')' : ' y no tiene tipo de dato'}: cámbialo solo si debe anotar otra cosa` : 'obligatorio en un paso nuevo'; }
+          // v1.193.0 (pedido de Carlos): un paso o proceso menor que YA está en el RMD (p. ej. «Nada: solo es una instrucción») también puede pasar a
+          // otro tipo de dato (rango, número…), al abrir «Editar» y mientras se edita el texto
+          const existeEnRmd = !!(PROD && t && b && clase !== 'insumo' && !b.insumo && (elegido || igualBase));
+          $('#m-reg-l', m).hidden = !(t && !elegido && !(igualBase && b && b.codigo)) && !existeAgregado && !existeEnRmd;
+          if (PROD) { const sel = $('#m-reg', m), hoy = regActual(elegido), enRmd = existeEnRmd ? regBase() : hoy, hoyR = PPN.registroDe(enRmd), borR = existeEnRmd && hoy !== enRmd ? PPN.registroDe(hoy) : null;
+            if (!regTocado) { if (existeAgregado || existeEnRmd) sel.value = hoy || ''; else if (!b) sel.value = ''; }
+            // la nota dice lo que tiene el RMD; si en este borrador ya se cambió, también lo elegido
+            const nota = $('#m-reg-nota', m); if (nota) nota.textContent = existeAgregado || existeEnRmd ? `${existeEnRmd ? 'ya está en el RMD' : 'ya existe en SAP'}${hoyR ? ' (hoy: ' + hoyR[1].toLowerCase() + (borR ? '; en este borrador: ' + borR[1].toLowerCase() : '') + ')' : ' y no tiene tipo de dato'}: cámbialo solo si debe anotar otra cosa` : 'obligatorio en un paso nuevo'; }
           if (PROD) pintarRegistro(t, elegido, igualBase);
           rango.hidden = !(conRango() || (PROD && !$('#m-reg-l', m).hidden && $('#m-reg', m).value === 'rango')) || !!(EMB && DT);   // v1.129.0: en la vista completa el rango está en ⚙ Configuración
           PPN.tildes(tPrev);
@@ -20832,7 +20848,8 @@
           const box = $('#m-reg-l', m), info = $('#m-reg-info', m), sel = $('#m-reg', m), cas = m.querySelector('.pp-fijo .pp-cas');
           m.querySelectorAll('.pp-reg-op').forEach((o) => o.classList.toggle('activo', o.dataset.reg === sel.value));
           const r = PPN.registroDe(sel.value), det = $('#m-reg-det', m);
-          det.innerHTML = r ? `<span class="pp-reg-ayuda">${esc(r[4])}</span><span class="pp-reg-prev">Así se verá: <span id="m-reg-prev">${previaRegistro(r[0], r[0] === 'numero' || r[0] === 'rango' ? String(x.decN != null ? x.decN : r[0] === 'rango' ? 1 : 0) : null, x.vi, x.vf)}</span></span>${r[0] === 'numero' || r[0] === 'rango' ? `<label class="pp-reg-dec">Decimales <select id="m-dec">${['0', '1', '2', '3'].map((d) => `<option${String(x.decN != null ? x.decN : r[0] === 'rango' ? 1 : 0) === d ? ' selected' : ''}>${d}</option>`).join('')}</select></label>` : ''}` : '<span class="pp-reg-ayuda">Elige una opción: con eso Documentación Técnica sabe qué casilla lleva el paso en el RMD.</span>';
+          const decHoy = $('#m-dec', m) ? $('#m-dec', m).value : null, dec0 = String(decHoy != null ? decHoy : x.decN != null ? x.decN : b && x.dt && x.dt.dec != null && x.dt.dec !== '' && +x.dt.dec <= 3 ? +x.dt.dec : r && r[0] === 'rango' ? 1 : 0);   // v1.193.0: los decimales que ya tiene la fila
+          det.innerHTML = r ? `<span class="pp-reg-ayuda">${esc(r[4])}</span><span class="pp-reg-prev">Así se verá: <span id="m-reg-prev">${previaRegistro(r[0], r[0] === 'numero' || r[0] === 'rango' ? dec0 : null, $('#m-vi', m).value, $('#m-vf', m).value)}</span></span>${r[0] === 'numero' || r[0] === 'rango' ? `<label class="pp-reg-dec">Decimales <select id="m-dec">${['0', '1', '2', '3'].map((d) => `<option${dec0 === d ? ' selected' : ''}>${d}</option>`).join('')}</select></label>` : ''}` : '<span class="pp-reg-ayuda">Elige una opción: con eso Documentación Técnica sabe qué casilla lleva el paso en el RMD.</span>';
           const fuente = !box.hidden ? null : eleg ? eleg : igualBase && b ? b : null;
           if (fuente) { const k = PPN.registroDeTipo(fuente.tipo, clase === 'paso' && ($('#m-rpor', m) ? $('#m-rpor', m).checked : x.rpor), clase === 'paso' && ($('#m-vb', m) ? $('#m-vb', m).checked : x.vb)), y = PPN.registroDe(k);
             info.hidden = !y; if (y) info.innerHTML = `En el RMD este ${clase === 'pm' ? 'proceso menor' : 'paso'} lleva: <b>${esc(y[1])}</b> <span class="pp-reg-prev">${previaRegistro(y[0])}</span>`; }
@@ -20888,7 +20905,14 @@
             if (!rango.hidden) { viva.vi = vi === '' ? null : vi; viva.vf = vf === '' ? null : vf; viva.margen = mg === '' ? null : mg; }
             // un paso que ya existe en SAP y se agrega aquí: solo se guarda si Producción lo cambió respecto a como está en SAP
             const catReg = elegido ? PPN.registroDeTipo(+elegido.tipo, false, false) : '', cfgPaso = PROD && !viva.nuevo && !b && elegido && reg && (reg !== catReg || regTocado && PPN.registroDe(reg) && (PPN.registroDe(reg)[0] === 'numero' || PPN.registroDe(reg)[0] === 'rango') && dec != null);
-            if ((viva.nuevo && reg) || cfgPaso) viva.registro = reg; else delete viva.registro;
+            // v1.193.0: fila que ya está en el RMD con otra cosa que anotar: se escribe como «Configuración» de esa fila (tipo de dato, Edit, decimales y firmas)
+            const rb = PROD && b && !b.insumo && !viva.nuevo && reg ? PPN.registroDe(reg) : null, baseR = rb ? regBase() : '', conDecB = !!rb && (rb[0] === 'numero' || rb[0] === 'rango');
+            const decBase = b && b.dt && b.dt.dec != null && b.dt.dec !== '' ? String(+b.dt.dec) : '';
+            // entre «Nada» y las firmas de un paso basta con las casillas «Realizado por» / «Visto bueno» (como antes): el ingreso ajusta su tipo de dato
+            const FIRMAS = ['leer', 'rpor', 'rpvb', 'vb'], soloFirmas = !!rb && clase === 'paso' && FIRMAS.includes(rb[0]) && FIRMAS.includes(baseR);
+            if (soloFirmas) { viva.rpor = !!rb[5]; viva.vb = !!rb[6]; }
+            const cfgRmd = !!rb && !soloFirmas && (reg !== baseR || conDecB && dec != null && String(dec) !== decBase);
+            if ((viva.nuevo && reg) || cfgPaso || cfgRmd) viva.registro = reg; else delete viva.registro;
             if (!cfgPaso) { if (viva.dt && viva.dt.solo) delete viva.dt; }
             // v1.134.0: la opción elegida por Producción define el tipo de dato, las firmas y los decimales del paso nuevo (DOC los confirma al importar)
             const rg = PROD && viva.nuevo ? PPN.registroDe(viva.registro) : null;
@@ -20898,6 +20922,14 @@
               viva.tipo = r2[2]; viva.edit = PPN.DT_TIPOS_CON_EDIT.has(r2[2]); if (clase === 'paso') { viva.rpor = !!r2[5]; viva.vb = !!r2[6]; } if (conDec) viva.decN = dec; else delete viva.decN;
               if (r2[0] !== 'rango') { viva.vi = null; viva.vf = null; viva.margen = null; }
               viva.dt = { tipo: r2[2], edit: viva.edit, ...(conDec ? { dec } : {}), solo: ['tipo', 'edit', ...(conDec ? ['dec'] : [])] }; }   // se escribe como «Configuración» al ingresar
+            else if (cfgRmd) { const firma = rb[3] === 'firma' || ['rpor', 'rpvb', 'vb'].includes(baseR), d0 = viva.dt || b.dt || {};
+              viva.tipo = rb[2]; viva.edit = PPN.DT_TIPOS_CON_EDIT.has(rb[2]); if (clase === 'paso' && firma) { viva.rpor = !!rb[5]; viva.vb = !!rb[6]; }
+              if (conDecB) viva.decN = dec; else delete viva.decN; if (rb[0] !== 'rango') { viva.vi = null; viva.vf = null; viva.margen = null; }
+              viva.dt = { ...d0, tipo: rb[2], edit: viva.edit, dec: conDecB ? dec : b.dt ? b.dt.dec : null }; delete viva.dt.solo; }
+            else if (PROD && b && !b.insumo && !viva.nuevo && viva.dt && b.dt && (String(viva.dt.tipo) !== String(b.dt.tipo) || !!viva.dt.edit !== !!b.dt.edit || String(viva.dt.dec == null ? '' : viva.dt.dec) !== String(b.dt.dec == null ? '' : b.dt.dec))) {
+              // volvió a lo que tenía en el RMD: se deshace la configuración elegida antes
+              viva.dt = { ...viva.dt, tipo: b.dt.tipo, edit: b.dt.edit, dec: b.dt.dec }; viva.tipo = b.tipo; viva.edit = !!b.edit; delete viva.decN; if (clase === 'paso' && !soloFirmas) { viva.rpor = !!b.rpor; viva.vb = !!b.vb; }
+              if (regBase() !== 'rango') { viva.vi = b.vi == null ? null : b.vi; viva.vf = b.vf == null ? null : b.vf; viva.margen = b.margen == null ? null : b.margen; } }
             else if (PROD) { delete viva.decN; if (!viva.nuevo && !viva.insumo) viva.edit = igualBase ? !!b.edit : PPN.DT_TIPOS_CON_EDIT.has(+viva.tipo); }   // la casilla que se ve sigue al paso elegido
           });
           cerrar(); setTimeout(() => irA(ref.id || `n:${seq - 1}`), 30);
@@ -21397,7 +21429,7 @@
       else if (a === 'editar-ins') editarInsumo({ id });
       else if (a === 'cant-receta') cantidadReceta(id);
       else if (a === 'agregar-ins') { const f = encontrar(id); if (f.clase === 'pm') { editarInsumo({ nuevo: true, padre: f.padre, e: f.e, t: f.t, despuesDe: id }); return; } if (!f.item.pm) f.item.pm = []; editarInsumo({ nuevo: true, padre: f.item, e: f.e, t: f.t }); }
-      else if (a === 'ayuda') { ayudaAbierta = !ayudaAbierta; pintarTodo(); }
+      else if (a === 'ayuda') { ayudaAbierta = !ayudaAbierta; pintarTodo(); if (ayudaAbierta && !EMB) window.scrollTo(0, 0); }   // v1.193.0: la ayuda está arriba
       else if (a === 'ir-obs') { const o = document.getElementById('pp-obs-ta'); if (o) { o.scrollIntoView({ block: 'center' }); o.focus(); } }
       else if (a === 'quitar-tildes') quitarTildesTodo();
       else if (a === 'minusculas-todo') minusculasTodo();
@@ -21440,6 +21472,7 @@
       const k = e.key.toLowerCase(), f = SELECCION ? encontrar(SELECCION) : null, elegido = f && f.clase === 'paso' && !f.item.quitado ? SELECCION : null;
       if (k === 'c' && (MARCADOS.size || elegido)) { e.preventDefault(); copiar(MARCADOS.size ? marcados() : [elegido]); }
       else if (k === 'v' && PORTA && elegido) { e.preventDefault(); pegar(elegido, null); } });
+    if (!EMB) ocultarAyudaAlBajar();
     window.addEventListener('afterprint', () => { if (imprimiendo) { imprimiendo = false; pdfHecho = true; pintarTodo(); } });
     function deshacerUno() { const s = deshacer.pop(); if (!s) return; W = s.W; SOL = s.SOL; sucio = true; guardarLocal(); pintarTodo(); }
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !document.querySelector('.pp-modal-fondo') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); deshacerUno(); } });
@@ -21696,6 +21729,16 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-cfg-notif { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .pp-cfg-notif .pp-nota { grid-column: 1 / -1; } .pp-cfg-notif.apagado { opacity: .5; } .pp-cfg input[type=color] { width: 44px; height: 26px; padding: 0 2px; vertical-align: middle; }
 .pp-cfg-av { min-height: 4px; }
 .pp-barra-vista { border-top: 3px solid var(--acento); }
+/* v1.193.0 (pedido de Carlos): encabezado fijo de la plantilla para Producción más bajo */
+.pp-barra-prod { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 5px 14px; }
+.pp-barra-prod .pp-titulo { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; }
+.pp-barra-prod .pp-titulo b { flex: none; font-size: 14px; white-space: nowrap; } .pp-barra-prod .pp-titulo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.pp-barra-prod .pp-botones { gap: 6px; } .pp-barra-prod .pp-botones button, .pp-barra-prod .pp-ir { height: 28px; padding: 0 10px; }
+.pp-barra-prod .pp-resumen { gap: 4px 8px; }
+.pp-barra-prod .pp-flujo { gap: 4px; } .pp-barra-prod .pp-flujo li > button, .pp-barra-prod .pp-flujo li > span { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 0; padding: 1px 10px 1px 3px; }
+.pp-barra-prod .pp-flujo i { width: 18px; height: 18px; font-size: 11px; } .pp-barra-prod .pp-flujo b { font-size: 12px; } .pp-barra-prod .pp-flujo small { font-size: 11.5px; max-width: 150px; }
+.pp-barra-prod .pp-pend-btn { padding: 1px 8px; }
+@media (min-width: 1341px) { body:has(.pp-barra-prod) .pp-panel { top: 66px; max-height: calc(100vh - 82px); } }
 .pp-barra-min { padding: 4px 12px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .pp-barra-min .pp-titulo span, .pp-barra-min .pp-botones > :not([data-a="barra-min"]):not([data-a="sap"]):not([data-a="deshacer"]):not(.pp-sucio), .pp-barra-min .pp-resumen > :not(.err) { display: none; }
 .pp-barra-min .pp-titulo b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }

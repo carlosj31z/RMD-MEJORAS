@@ -1000,7 +1000,7 @@ with sync_playwright() as p:
         pid = e.evaluate("() => { const f = window.__pp.estado().W.estructuras.flatMap((x) => (x.etiquetas || []).filter((t) => !t.conforme).flatMap((t) => t.pasos)).find((q) => !q.edit && !q.rpor && !q.vb); return f.id; }")
         e.evaluate("(id) => window.__pp.editar({ id })", pid); e.wait_for_selector("#m-texto")
         rango = e.evaluate("() => !document.querySelector('#m-rango').hidden"); cas = e.evaluate("() => [...document.querySelectorAll('.pp-cas input')].map((i) => i.id)")
-        e.check("#m-rpor"); e.check("#m-vb"); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
+        e.click(".pp-reg-op[data-reg=rpvb]"); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)   # v1.193.0: las firmas se eligen en «¿Qué anota?» (también en un paso que ya está en el RMD)
         cambios = e.evaluate("() => window.__pp.estado().CMB.filter((c) => c.accion === 'casillas').map((c) => c.campos.map((x) => x.campo + ':' + x.despues).join(','))")
         anchos = e.evaluate("(id) => { const t = document.querySelector('tr[data-id=' + JSON.stringify(id) + '] .pp-mini'); return t ? [...t.querySelectorAll('th')].map((x) => Math.round(x.getBoundingClientRect().width)) : null; }", pid)
         e.click("[data-a=guardar]"); e.wait_for_selector(".pp-modal [data-k=area]")
@@ -1209,6 +1209,50 @@ with sync_playwright() as p:
               and any("Anota: Un check" in t for t in r["tags"]) and r["errores"] == 0 and p0 == "0" and p2 == "0.00" and pr == "20.0 – 25.5"
               and w.get("tipoDatoId_iMaestraId") == 432 and w.get("edit") is False and "decimales" not in w and "estadoCC" not in w and "clvModelo" not in w and "automatico" not in w)
         return ok, json.dumps({"visible": visible, "nota": nota, "iconos": iconos, "r": r, "prev": [p0, p2, pr], "w": w, "errores": errs[:3]}, ensure_ascii=False)[:1500]
+    @prueba("LN72 Plantilla para Producción · v1.193.0 (pedido de Carlos): un paso que ya está en el RMD sin tipo de dato («Nada: solo es una instrucción») se puede pasar a otro (rango con mínimo, máximo y decimales) desde «Editar» y la lista de cambios lo trae como «Configuración»; volver a «Nada» lo deshace; «Cómo se usa» se oculta sola al bajar y el encabezado fijo es más bajo")
+    def _():
+        d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
+        dt0 = {"tipo": 446, "dec": None, "edit": False, "cc": False, "mov": False, "genpp": False, "color": None, "clv": None, "puesto": None, "pmop": False}
+        d0["arbol"]["estructuras"][2]["etiquetas"][0]["pasos"][1]["dt"] = dict(dt0)
+        d0["arbol"]["estructuras"][2]["etiquetas"][0]["pasos"][1]["pm"][0]["dt"] = dict(dt0, tipo=433, edit=True)
+        for i in range(30): d0["arbol"]["estructuras"][2]["etiquetas"][1]["pasos"].append({"id": "PX%d" % i, "pasoId": "XX", "codigo": "2011", "texto": "VERIFICAR LA LIMPIEZA DE LOS EQUIPOS.", "orden": 3 + i, "tipo": 446, "rpor": False, "vb": False, "etqCat": "G-FAB", "pm": []})
+        html = pg.evaluate("async (d) => { const P = window.__rmdStats.plantilla, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { areas: ['SOLIDOS'] }); return P.html(await P.empacar(paq), null, 'Prueba'); }", d0)
+        e = PP_CTX.new_page(); e.set_viewport_size({"width": 1352, "height": 640}); errs = []; e.on("pageerror", lambda x: errs.append(str(x)[:200]))
+        e.set_content(html); e.wait_for_selector(".pp-doc", timeout=15000)
+        alto = e.evaluate("() => document.querySelector('.pp-barra').getBoundingClientRect().height")
+        ayuda0 = e.evaluate("() => !!document.querySelector('.pp-ayuda')")
+        e.mouse.move(600, 400); e.mouse.wheel(0, 300); e.wait_for_timeout(400)
+        ayuda1 = e.evaluate("() => !!document.querySelector('.pp-ayuda')")
+        e.evaluate("() => window.scrollTo(0, 0)"); e.wait_for_timeout(100)
+        # Editar el paso P11 (sin tipo de dato): debe dejar elegir qué anota
+        e.evaluate("() => document.querySelector('tr[data-id=\"P11\"] [data-a=editar]').click()"); e.wait_for_selector("#m-texto"); e.wait_for_timeout(300)
+        visible = e.evaluate("() => { const l = document.querySelector('#m-reg-l'); return !!l && !l.hidden && !!l.offsetParent; }")
+        nota = e.inner_text("#m-reg-nota"); act = e.evaluate("() => (document.querySelector('.pp-reg-op.activo') || {}).dataset?.reg || ''")
+        e.click(".pp-reg-op[data-reg=rango]"); e.wait_for_timeout(100)
+        rango_vis = e.evaluate("() => !document.querySelector('#m-rango').hidden")
+        e.fill("#m-vi", "20"); e.fill("#m-vf", "40"); e.select_option("#m-dec", "1"); e.wait_for_timeout(100)
+        # mientras se edita el texto la opción elegida se mantiene
+        e.fill("#m-texto", "VERIFICAR EL DESPEJE DE LA SALA"); e.wait_for_timeout(400); sigue = e.evaluate("() => { const l = document.querySelector('#m-reg-l'); return !l.hidden && document.querySelector('#m-reg').value; }")
+        e.fill("#m-texto", "VERIFICAR EL DESPEJE DE LA SALA."); e.wait_for_timeout(400)
+        e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
+        r = e.evaluate("""() => { const s = window.__pp.estado(), it = s.W.estructuras[2].etiquetas[0].pasos.find((y) => y.id === 'P11'); return { it: { codigo: it.codigo, nuevo: it.nuevo, registro: it.registro, tipo: it.tipo, vi: it.vi, vf: it.vf, dt: it.dt }, cmb: s.CMB.filter((c) => c.id === 'P11').map((c) => [c.accion, (c.campos || []).map((x) => x.campo + ':' + x.antes + '>' + x.despues).join(';'), c.despues || '']), errores: s.contar.errores }; }""")
+        # proceso menor con texto (433) -> número con 2 decimales
+        e.evaluate("() => document.querySelector('tr[data-id=\"M1\"] [data-a=editar]').click()"); e.wait_for_selector("#m-texto"); e.wait_for_timeout(300)
+        pm_vis = e.evaluate("() => !document.querySelector('#m-reg-l').hidden"); pm_act = e.evaluate("() => (document.querySelector('.pp-reg-op.activo') || {}).dataset?.reg || ''")
+        e.click(".pp-reg-op[data-reg=numero]"); e.wait_for_timeout(100); e.select_option("#m-dec", "2"); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
+        rm = e.evaluate("""() => { const s = window.__pp.estado(), it = s.W.estructuras[2].etiquetas[0].pasos.find((y) => y.id === 'P11').pm[0]; return { tipo: it.dt && it.dt.tipo, dec: it.dt && it.dt.dec, cmb: s.CMB.filter((c) => c.id === 'M1').map((c) => (c.campos || []).map((x) => x.campo + ':' + x.antes + '>' + x.despues).join(';')) }; }""")
+        # volver a «Nada» deshace la configuración
+        e.evaluate("() => document.querySelector('tr[data-id=\"P11\"] [data-a=editar]').click()"); e.wait_for_selector("#m-texto"); e.wait_for_timeout(300)
+        act2 = e.evaluate("() => (document.querySelector('.pp-reg-op.activo') || {}).dataset?.reg || ''"); nota2 = e.inner_text("#m-reg-nota")
+        e.click(".pp-reg-op[data-reg=leer]"); e.wait_for_timeout(100); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
+        r2 = e.evaluate("""() => { const s = window.__pp.estado(), it = s.W.estructuras[2].etiquetas[0].pasos.find((y) => y.id === 'P11'); return { tipo: it.dt.tipo, registro: it.registro || '', cmb: s.CMB.filter((c) => c.id === 'P11').length }; }""")
+        e.close()
+        ok = (not errs and alto < 75 and ayuda0 and not ayuda1 and visible and "ya está en el RMD" in nota and "nada" in nota.lower() and act == "leer" and rango_vis and sigue == "rango"
+              and r["it"]["codigo"] == "2002" and not r["it"]["nuevo"] and r["it"]["registro"] == "rango" and r["it"]["dt"]["tipo"] == 443 and r["it"]["dt"]["edit"] is True and str(r["it"]["dt"]["dec"]) == "1"
+              and r["it"]["vi"] == "20" and r["it"]["vf"] == "40" and any(c[0] == "config" and "Tipo de dato" in c[1] for c in r["cmb"]) and r["errores"] == 0
+              and pm_vis and pm_act == "texto" and rm["tipo"] == 438 and str(rm["dec"]) == "2" and rm["cmb"] and "Tipo de dato" in rm["cmb"][0]
+              and act2 == "rango" and "hoy: nada" in nota2 and "en este borrador: un valor que debe estar en un rango" in nota2 and r2 == {"tipo": 446, "registro": "", "cmb": 0})
+        return ok, json.dumps({"alto": alto, "ayuda": [ayuda0, ayuda1], "visible": visible, "nota": nota, "act": act, "rango": rango_vis, "sigue": sigue, "r": r, "pm": [pm_vis, pm_act, rm], "act2": act2, "nota2": nota2, "r2": r2, "errores": errs[:3]}, ensure_ascii=False)[:2500]
     @prueba("LN59 Importar borrador · por partes (v1.134.0): con más de 4 cambios la revisión del portal muestra los filtros (Todos, Pasos nuevos, Con avisos, Comentarios…) que dejan ver solo esas filas, y en el paso nuevo lo que Producción indicó que se anota («Producción anota: … → tipo · rango»)")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
