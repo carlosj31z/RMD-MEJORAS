@@ -269,3 +269,12 @@ Detalle: `docs/indicadores_rmd.md`, `docs/plan_reduccion_pendientes.md` y el REA
   homologados (sin tildes) y Observaciones con la nomenclatura y los CC.
 - **Edición rápida** = editor del RMD dentro del portal. **Plantilla para Producción** = `.html` que
   Producción llena y DOC importa como borrador.
+
+### Predecesores automáticos según los últimos autorizados (Carlos, 11/12/2026, userscript 1.189.0)
+- Un título («Sin tipo de dato») no lleva predecesor.
+- El paso que dependía de un título pasa a depender del paso con tipo de dato anterior al título.
+- Un paso con tipo de dato sin predecesor en medio de una lista depende del paso anterior con tipo de dato (salvo condicionales, en paralelo y Calidad en Operaciones).
+- El primer paso de NOTAS IMPORTANTES depende del último paso de PRECAUCIONES (las dos plantas).
+- ACONDICIONADO de LIMA: «VERIFICAR EL DESPEJE DE LA LINEA…» depende del paso de NOTAS «REVISAR TODOS LOS MATERIALES A…» (133111 / 98667).
+- Se aplican solos en los RMD Ingresados (como la regla de NOTAS de la 1.187.0, que manda sobre estas).
+- Textos vigentes en LIMA: 186340 (control inspectivo ACO), 186339 (muestreo sala de envase), 182861 (muestreo sala de fabricación), 184495 (despeje de línea).

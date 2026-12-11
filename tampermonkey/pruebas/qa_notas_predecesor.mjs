@@ -44,7 +44,7 @@ ok('Editor: sin predecesor avisa la regla', av(ed('')).some((x) => /NOTAS IMPORT
 ok('Editor: con el de NOTAS no avisa predecesor', !av(ed('n1')).some((x) => /predecesor|Depende|NOTAS/.test(x.texto)), JSON.stringify(av(ed('n1'))));
 ok('Editor: en ATE también lo pide (manda sobre FECHA / HORA INICIO sin predecesor)', av(ed(''), { planta: 'ATE' }).some((x) => /NOTAS IMPORTANTES/.test(x.texto)));
 // portal
-ok('Se aplica solo al abrir «Configurar el RMD» y tras el ingreso', /aislar\('menuConfigurarNotas'/.test(fuente) && /if \(on\('notasprep'\)\) \{ setTxt\(prog/.test(fuente));
+ok('Se aplica solo al abrir «Configurar el RMD» y tras el ingreso', /aislar\('menuConfigurarNotas'/.test(fuente) && /if \(on\('notasprep'\) \|\| on\('predauto'\)\) \{ setTxt\(prog/.test(fuente));
 ok('Solo en Ingresados', /if \(!md \|\| \+md\.estadoIdRmd_iMaestraId !== 467\) return \{ n: 0, noIngresado: true/.test(fuente));
 ok('Opción en el panel', /\['notasprep', 'Predecesor desde NOTAS IMPORTANTES'/.test(fuente));
 console.log(fallas ? `\n${fallas} falla(s)` : '\nTodo pasa'); process.exit(fallas ? 1 : 0);
