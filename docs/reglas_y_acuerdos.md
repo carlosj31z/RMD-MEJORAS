@@ -204,7 +204,7 @@ arbitrarios en SAP.
   **El script no sugiere CC para agregar**: el listado solo valida lo anotado.
 - **El listado `1.-CC-NC-DES` se toma SIEMPRE del Excel de SharePoint** «1.-CC-NC-DES Para actualizar RMD.xlsx»
   (DOCUMENTACIONMEDIFARMA, id `74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc`), sin descargarlo ni cargarlo a mano (pedido de Carlos
-  2026-12-11, v1.187.0 + cargador 1.6.0). Cargarlo a mano queda solo como respaldo.
+  2026-12-11, v1.188.0 + cargador 1.6.0). Cargarlo a mano queda solo como respaldo.
 - Suspensión por CC (ejemplo 2026-11-27): obs. `<AAAAMMDD><iniciales> Se suspende por <CC> <descripción>`.
 - Sin versión nueva, los usuarios pueden escribir en Observaciones de la vigente «PENDIENTE BORRADOR
   CARACTERIZACION» o «PENDIENTE MASIVO» (status-rmd los cuenta).

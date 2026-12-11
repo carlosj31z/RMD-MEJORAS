@@ -1,4 +1,4 @@
-// v1.187.0: «Vigentes» más inteligente. Búsqueda del producto sin etapa ni presentación, palabras que distinguen productos, producto recordado,
+// v1.188.0: «Vigentes» más inteligente. Búsqueda del producto sin etapa ni presentación, palabras que distinguen productos, producto recordado,
 // ensayo ↔ columna (mismo ensayo con otro nombre, mismo texto, aprendido, cada columna una vez), «Equivalente» y palabras que cambian.
 // Sin portal: node tampermonkey/pruebas/qa_espvig_inteligente.mjs
 import fs from 'node:fs';

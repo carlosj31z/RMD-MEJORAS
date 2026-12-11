@@ -702,12 +702,12 @@ cuenta). Escribir y responder siempre en **español**.
   Opción `notasprep`. Confirmado en 40 autorizados de KMORENOM (LIMA, 03/11–10/12). Probado en el portal en solo lectura (DESKTOP-KJ339H3, cortafuegos,
   0 escrituras): `__rmdStats.notasPrep` da 0 cambios en 2202609642 (FAB, ya correcto), 2 en 2202609601 (ENV) y 3 en 2202609600 (ACO).
   Prueba `qa_notas_predecesor.mjs`. **La siguiente versión debe ser > 1.187.0.**
-- 2026-12-11, v1.187.0 (encima de la 1.186.0) + **cargador 1.6.0**, pedidos de Carlos: **«Vigentes» más inteligente** (bloque `==ESPVIG==`:
+- 2026-12-11, v1.188.0 (encima de la 1.187.0 «primer paso de las preparaciones depende de NOTAS IMPORTANTES», rama claude/notas-predecesor-1187, e incluyéndola) + **cargador 1.6.0**, pedidos de Carlos: **«Vigentes» más inteligente** (bloque `==ESPVIG==`:
   `tokensConsulta` sin etapa ni presentación, `FORMAS` y castigo de palabras distintivas, `CONCEPTOS`/`emparejarTodo` con columnas únicas,
   `comparar` Igual/Equivalente/Distinta, `diferencias`, `recordado`, `muestreoDeEtapa`; lo elegido a mano se comparte en Supabase
   `espvig:aprendido`), **listado de CC desde SharePoint** (`ccSpSincronizar`, `CC_SP`: Excel «1.-CC-NC-DES Para actualizar RMD.xlsx» por id,
   cada 10 min, solo baja si cambió) y **aviso de cargador nuevo** (`URL_CARGADOR` ahora en GitHub). Pruebas `qa_espvig_inteligente.mjs`,
-  `qa_cargador.mjs`. **La siguiente versión debe ser > 1.187.0.**
+  `qa_cargador.mjs`. **La siguiente versión debe ser > 1.188.0.**
 - Fusionados hace poco:
   - PR #54 – v1.106.0: pasos nuevos idénticos (misma sección + etiqueta + texto
     sin mayúsculas/espacios) se crean una sola vez en SAP.

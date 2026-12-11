@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.187.0
+// @version      1.188.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,11 +19,11 @@
     }, 250);
     return;
   }
-  const VERSION = '1.187.0';                                                       // mantener igual a @version
+  const VERSION = '1.188.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
-  // v1.187.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
+  // v1.188.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
   const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
   const CARGADOR_MIN = '1.6.0';                                   // el que necesitan las mejoras de esta versión (lectura de SharePoint en general)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
@@ -2843,7 +2843,7 @@
   function cerrarElegirCC() { document.querySelectorAll('.rmd-cc-elegir').forEach((m) => (m.__cerrar ? m.__cerrar() : m.remove())); }
   function elegirCCListado(c, bt) {
     if (document.querySelector('.rmd-cc-elegir')) { cerrarElegirCC(); return; }
-    ccSpSincronizar(false);                                             // v1.187.0: mira si el Excel de SharePoint cambió (como mucho cada 10 min)
+    ccSpSincronizar(false);                                             // v1.188.0: mira si el Excel de SharePoint cambió (como mucho cada 10 min)
     const lugar = /\bATE\b/i.test(asocPlanta) ? 'Ate' : /\bLIMA\b/i.test(asocPlanta) ? 'Lima' : '';
     const m = document.createElement('div'); m.className = 'rmd-cc-elegir'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Elegir control de cambio del listado');
     m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">${RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
@@ -3272,7 +3272,7 @@
       if (m && mdId) md = await new Promise((ok, ko) => m.read(`/MD('${mdId}')`, { urlParameters: { $select: 'codigo,version,descripcion,nivelTxt' }, success: ok, error: ko }));
     } catch (x) { md = null; }
     const desc = (md && md.descripcion) || valorDeCampo(d, 'Descripción') || '', etapa = (md && md.nivelTxt) || '';
-    // v1.187.0: claves con las que se recuerda el producto elegido (el código del RMD vale para todas sus versiones; la descripción limpia, para otros RMD del mismo producto)
+    // v1.188.0: claves con las que se recuerda el producto elegido (el código del RMD vale para todas sus versiones; la descripción limpia, para otros RMD del mismo producto)
     const clavesProd = [md && md.codigo ? 'c:' + md.codigo : '', EspVig.consultaLimpia(desc) ? 'd:' + EspVig.consultaLimpia(desc) : ''].filter(Boolean);
     w.cuerpo.innerHTML = `<p class="rmd-nota rmd-espvig-rmd"></p><div class="rmd-espvig-estado"></div><div class="rmd-espvig-elegir" hidden></div><div class="rmd-espvig-cont"></div>`;
     w.cuerpo.querySelector('.rmd-espvig-rmd').textContent = md ? `RMD ${md.codigo} v${md.version} · ${md.descripcion}${md.nivelTxt ? ' · ' + md.nivelTxt : ''}` : desc;
@@ -3356,7 +3356,7 @@
           espVigAprGuardar(clavesProd.map((c) => ['prod', c, v]));
         }
       });
-      // v1.187.0: buscar sin perder el foco ni los espacios: solo se repinta la lista de productos, no el cuadro de búsqueda
+      // v1.188.0: buscar sin perder el foco ni los espacios: solo se repinta la lista de productos, no el cuadro de búsqueda
       let tm = 0; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => {
         consulta = q.value; const v = consulta.trim(); if (v.length < 3) return;
         cands = EspVig.buscar(indice, v, 15); actual = cands[0] || null;
@@ -5608,7 +5608,7 @@
       .split(/[^A-Z0-9.]+/).map((x) => x.replace(/^\.+|\.+$/g, '').replace(/^(\d+)\.0+$/, '$1')).filter(Boolean);
     const finos = (a) => a.flatMap((x) => ABREV[x] || x).filter((x) => !VACIAS.has(x));
     const tokens = (t) => finos(crudos(t));
-    // v1.187.0: en la descripción del RMD la etapa del inicio («ENVASE IBUMEJORAL…») y la presentación del final (envase, «CJA x50», «MM»…) no son el
+    // v1.188.0: en la descripción del RMD la etapa del inicio («ENVASE IBUMEJORAL…») y la presentación del final (envase, «CJA x50», «MM»…) no son el
     // producto: se quitan antes de buscar (la presentación, desde la primera palabra de envase después de las dos primeras)
     const ETAPA_INICIAL = /^(ENVASE|FABRICACION|ACONDICIONADO|REACONDICIONADO|ACO|FAB|ENV|REA|REACOND)$/;
     const ENVASE = new Set(['PEBD', 'PEAD', 'PET', 'PVC', 'PVDC', 'ALU', 'TUB', 'TUBO', 'FCO', 'FRASCO', 'FRS', 'BLT', 'BLISTER', 'CJA', 'CAJA', 'SACHET', 'SOBRE',
@@ -5632,7 +5632,7 @@
       const nT = T.filter((x) => /^\d/.test(x)), nR = R.filter((x) => /^\d/.test(x));
       if (nT.length && nR.length && !nT.some((x) => nR.includes(x))) p *= 0.5;      // otra concentración
       if (!R.some((y) => casa(T[0], y))) p *= 0.6;                                   // no empieza por el mismo nombre
-      // v1.187.0: palabras del nombre que distinguen otro producto (FORTE, NF, PEDIATRICO, MUJER…) y que la descripción no tiene, y al revés
+      // v1.188.0: palabras del nombre que distinguen otro producto (FORTE, NF, PEDIATRICO, MUJER…) y que la descripción no tiene, y al revés
       const distinta = (A, B) => A.filter((x) => /^[A-Z]{2,}$/.test(x) && !FORMAS.has(x) && !B.some((y) => casa(x, y))).length;
       p *= 0.85 ** Math.min(3, distinta(T, R)) * 0.92 ** Math.min(3, distinta([...new Set(R)], T));
       return Math.round(p * 1000) / 1000;
@@ -5644,7 +5644,7 @@
       out.sort((a, b) => b.puntos - a.puntos || (b.hoja.activa - a.hoja.activa) || a.producto.nombre.length - b.producto.nombre.length);
       return out.slice(0, max || 12);
     }
-    // v1.187.0: producto recordado (elegido antes por alguien del equipo): { archivo, hoja, nombre }; la tabla puede haber cambiado de revisión
+    // v1.188.0: producto recordado (elegido antes por alguien del equipo): { archivo, hoja, nombre }; la tabla puede haber cambiado de revisión
     // (PCC-001-05 → PCC-001-06) o de nombre de archivo: vale el mismo código de tabla sin la revisión, o el mismo archivo, con la misma hoja y producto
     const tablaSinRev = (n) => ((/^\s*([A-Z]{3,5}-\d{3})/.exec(plano(n)) || [])[1] || plano(n));
     function recordado(indice, r) {
@@ -5657,7 +5657,7 @@
     }
     // ---- ensayo del RMD ↔ columna de la tabla ----
     const palabrasEnsayo = (t) => plano(t).split(/[^A-Z]+/).filter((x) => x.length > 1 && !VACIAS.has(x));
-    // v1.187.0: el mismo ensayo con otro nombre (orden: lo más específico primero)
+    // v1.188.0: el mismo ensayo con otro nombre (orden: lo más específico primero)
     const CONCEPTOS = [
       ['UNIFORMIDAD', /\b(UNIFORMIDAD|VARIACION DE PESO)\b/], ['DENSIDAD', /\b(DENSIDAD|GRAVEDAD ESPECIFICA|PESO ESPECIFICO)\b/],
       ['HUMEDAD', /\b(HUMEDAD|PERDIDA POR SECADO|CONTENIDO DE AGUA|KARL FISCHER)\b/], ['DESINTEGRACION', /\bDESINTEGRA/], ['DISOLUCION', /\bDISOLUCION\b/],
@@ -5718,7 +5718,7 @@
     }
     const comparable = (t) => plano(t).replace(/\s*([:;,.()/±\-–])\s*/g, '$1').replace(/[.:;,\s]+$/, '');
     const igual = (a, b) => comparable(a) === comparable(b);
-    // v1.187.0: «equivalente» = dice lo mismo con otra escritura (± o +/-, NMT / NO MAS DE, coma o punto decimal, espacios, punto final)
+    // v1.188.0: «equivalente» = dice lo mismo con otra escritura (± o +/-, NMT / NO MAS DE, coma o punto decimal, espacios, punto final)
     const equivalente = (t) => comparable(t).replace(/\+\/-|\+-/g, '±').replace(/\b(NO MAS DE|NMT|MAXIMO|MAX\.?)(?=\s|\d|$)/g, '≤').replace(/\b(NO MENOS DE|NLT|MINIMO|MIN\.?)(?=\s|\d|$)/g, '≥')
       .replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\.0+(?!\d)/g, '$1').replace(/[\s.]+/g, '');
     const comparar = (a, b) => (igual(a, b) ? 'igual' : equivalente(a) === equivalente(b) ? 'equivalente' : 'distinta');
@@ -5734,7 +5734,7 @@
       while (i < n) ra.push({ t: A[i], dif: !/^\s+$/.test(A[i++]) }); while (j < m) rb.push({ t: B[j], dif: !/^\s+$/.test(B[j++]) });
       return { a: ra, b: rb };
     }
-    // v1.187.0: columnas de muestreo de la etapa del RMD (Fabricación = BULK / granel, Envase = semiterminado, Acondicionado = terminado)
+    // v1.188.0: columnas de muestreo de la etapa del RMD (Fabricación = BULK / granel, Envase = semiterminado, Acondicionado = terminado)
     const muestreoDeEtapa = (etapa, k) => { const e = plano(etapa), g = plano(k.grupo || k.titulo);
       return /^FAB/.test(e) ? /^(BULK|GRANEL)/.test(g) : /^ENV/.test(e) ? /^SEMITERMINADO/.test(g) : /^(ACO|ACOND)/.test(e) ? /^(TERMINADO|ACONDICIONADO)/.test(g) : false; };
     return { parsearHoja, indexarLibro, buscar, puntaje, tokens, tokensConsulta, consultaLimpia, emparejar, emparejarTodo, puntosColumna, concepto, parecido, igual, comparar,
@@ -7445,7 +7445,7 @@
     })();
     try { return await ESPVIG.promesa; } finally { ESPVIG.promesa = null; }
   }
-  // v1.187.0: lo que el equipo elige a mano en «Vigentes» (producto de cada RMD y columna de cada ensayo) se recuerda para todos: copia en este
+  // v1.188.0: lo que el equipo elige a mano en «Vigentes» (producto de cada RMD y columna de cada ensayo) se recuerda para todos: copia en este
   // navegador y fila «espvig:aprendido» de Supabase de status-rmd (se relee antes de guardar para no pisar lo de otro). Sin conexión, solo la copia.
   const ESPVIG_APR_CLAVE = 'espvig:aprendido', ESPVIG_APR_LS = 'rmdEspVigAprendido';
   const ESPVIG_APR = { dato: null, leidoEn: 0, leyendo: null };
@@ -14811,7 +14811,7 @@
     if (!cambios.length) throw new Error('no se encontró una hoja con «DESCRIPCION DEL CAMBIO» y «NOMENCLATURA PARA OBSERVACIONES»');
     return { archivo, n: cambios.length, hojas: [...new Set(cambios.map((c) => c.hoja))], cambios };
   }
-  // v1.187.0 (pedido de Carlos): el listado de CC / NC / DES se lee SOLO del Excel de SharePoint «1.-CC-NC-DES Para actualizar RMD.xlsx»
+  // v1.188.0 (pedido de Carlos): el listado de CC / NC / DES se lee SOLO del Excel de SharePoint «1.-CC-NC-DES Para actualizar RMD.xlsx»
   // (DOCUMENTACIONMEDIFARMA, por su id: sigue valiendo aunque lo muevan o le cambien el nombre), sin descargarlo ni cargarlo a mano. Se mira si cambió
   // (fecha y tamaño) al abrir el portal, cada 10 min y al usar el listado; solo se baja cuando cambió. Necesita el cargador 1.6.0 (lectura general).
   const CC_SP = { sitio: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA', id: '74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc',
@@ -24133,7 +24133,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     html.appendChild(a);
     setTimeout(() => { a.classList.add('sale'); setTimeout(() => a.remove(), 400); }, 9000);
   }
-  // v1.187.0: cargador por actualizar (el instalado es menor que el que piden las mejoras o hay uno más nuevo en GitHub): versión a instalar o null
+  // v1.188.0: cargador por actualizar (el instalado es menor que el que piden las mejoras o hay uno más nuevo en GitHub): versión a instalar o null
   const cargadorPorActualizar = (e) => { const inst = html.getAttribute('data-rmd-cargador'); if (!inst) return null;
     const nuevo = e && e.cargadorNuevo && cmpVersion(e.cargadorNuevo, inst) > 0 ? e.cargadorNuevo : null;
     return nuevo || (cmpVersion(inst, CARGADOR_MIN) < 0 ? CARGADOR_MIN : null); };
