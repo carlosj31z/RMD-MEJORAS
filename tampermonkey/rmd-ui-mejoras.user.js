@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.191.0
+// @version      1.192.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.191.0';                                                       // mantener igual a @version
+  const VERSION = '1.192.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -2849,7 +2849,7 @@
   function cerrarElegirCC() { document.querySelectorAll('.rmd-cc-elegir').forEach((m) => (m.__cerrar ? m.__cerrar() : m.remove())); }
   function elegirCCListado(c, bt) {
     if (document.querySelector('.rmd-cc-elegir')) { cerrarElegirCC(); return; }
-    ccSpSincronizar(false);                                             // v1.188.0: mira si el Excel de SharePoint cambió (como mucho cada 10 min)
+    const verAntes = RR.cambiosVer;
     const lugar = /\bATE\b/i.test(asocPlanta) ? 'Ate' : /\bLIMA\b/i.test(asocPlanta) ? 'Lima' : '';
     const m = document.createElement('div'); m.className = 'rmd-cc-elegir'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Elegir control de cambio del listado');
     m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">${RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
@@ -2882,6 +2882,8 @@
     m.__cerrar = () => { document.removeEventListener('mousedown', fuera, true); m.remove(); };
     document.addEventListener('mousedown', fuera, true);
     document.body.appendChild(m); pintar();
+    // v1.192.0: mira si el Excel de SharePoint cambió y, si trajo filas nuevas, vuelve a pintar la lista abierta
+    ccSpSincronizar(false).then(() => { if (m.isConnected && RR.cambios && RR.cambiosVer !== verAntes) { const q = inp.value; pintar(); inp.value = q; m.querySelector('.rmd-cc-cab small').textContent = RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${fechaHoraCorta(RR.cambios.modificado)}` : `listado cargado el ${fechaHoraCorta(RR.cambios.cargado)}`; } });
     // debajo del botón (o encima si no cabe), sin salirse de la ventana
     const r = bt.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
@@ -6877,7 +6879,7 @@
         const prev = porCodigo.get(codigo); if (!prev || (o.fecha || '') > (prev.fecha || '')) porCodigo.set(codigo, o);
       }));
       return [...porCodigo.values()].filter((o) => { const t = plano(`${o.codigo} ${o.descripcion} ${o.nomenclatura} ${o.area.join(' ')} ${o.etapa.join(' ')} ${o.estatus}`); return qs.every((x) => t.includes(x)); })
-        .sort((a, b) => a.anotado - b.anotado || b.aplica - a.aplica || (b.fecha || '').localeCompare(a.fecha || '') || a.codigo.localeCompare(b.codigo));
+        .sort((a, b) => a.anotado - b.anotado || (b.fecha || '').localeCompare(a.fecha || '') || b.aplica - a.aplica || a.codigo.localeCompare(b.codigo));   // v1.192.0: lo más reciente primero (antes iban primero los APLICA = SI y los CC nuevos de Lima, casi todos NO, quedaban abajo)
     }
     // Línea de Observaciones de un CC del listado, armada desde su NOMENCLATURA PARA OBSERVACIONES: «26-379-CC/L.Fernandez/2026-10-22;descripción;proceso;moderado».
     // Acepta la forma de Planta 1 («26-280/D.Ayala /2026-08-17/descripción/Proceso/Mayor.») y el nivel tras una coma. Lo que falta se completa
@@ -14859,14 +14861,14 @@
   }
   // v1.188.0 (pedido de Carlos): el listado de CC / NC / DES se lee SOLO del Excel de SharePoint «1.-CC-NC-DES Para actualizar RMD.xlsx»
   // (DOCUMENTACIONMEDIFARMA, por su id: sigue valiendo aunque lo muevan o le cambien el nombre), sin descargarlo ni cargarlo a mano. Se mira si cambió
-  // (fecha y tamaño) al abrir el portal, cada 10 min y al usar el listado; solo se baja cuando cambió. Necesita el cargador 1.6.0 (lectura general).
+  // (fecha y tamaño) al abrir el portal, cada 3 min y al usar el listado; solo se baja cuando cambió. Necesita el cargador 1.6.0 (lectura general).
   const CC_SP = { sitio: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA', id: '74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc',
     url: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/_layouts/15/Doc.aspx?sourcedoc=%7B74FF6F66-8A36-4ACD-8CFB-38E8FDDB9FFC%7D&action=default' };
-  const CC_SP_SELLO = 'rmdCcSpRevisado', CC_SP_CADA = 10 * 60 * 1000;
+  const CC_SP_SELLO = 'rmdCcSpRevisado', CC_SP_CADA = 3 * 60 * 1000;   // v1.192.0: cada 3 min (antes 10); solo baja el Excel si cambió
   const CCSP = { promesa: null, error: '', revisado: 0 };
   function ccSpSincronizar(forzar) {
     if (CCSP.promesa) return CCSP.promesa;
-    let ultimo = 0; try { ultimo = +localStorage.getItem(CC_SP_SELLO) || 0; } catch (e) { }   // compartido entre pestañas: una sola revisión cada 10 min
+    let ultimo = 0; try { ultimo = +localStorage.getItem(CC_SP_SELLO) || 0; } catch (e) { }   // compartido entre pestañas: una sola revisión cada 3 min
     if (!forzar && Date.now() - ultimo < CC_SP_CADA) return Promise.resolve(RR.cambios);
     try { localStorage.setItem(CC_SP_SELLO, String(Date.now())); } catch (e) { }
     CCSP.promesa = (async () => {
@@ -16350,7 +16352,7 @@
       const sp = C && C.fuente === 'sharepoint';
       if (!CCSP.promesa && Date.now() - CCSP.revisado > CC_SP_CADA) ccSpSincronizar(false);
       v.cuerpo.innerHTML = `${C ? `<p class="rmd-rg-vig-ok">✓ <b>${C.cambios.length.toLocaleString('es-PE')} cambios</b> (${porPlanta}) · «${esc(C.archivo)}» · ${sp ? `leído de SharePoint (Excel modificado el ${esc(fechaHoraCorta(C.modificado))})` : `cargado a mano el ${esc(fechaHoraCorta(C.cargado))}`}</p>` : '<p class="rmd-rg-falta">Aún no hay un listado cargado.</p>'}
-        <p class="rmd-nota"><b>Se lee solo de SharePoint:</b> el Excel <a href="${esc(CC_SP.url)}" target="_blank" rel="noopener">1.-CC-NC-DES Para actualizar RMD.xlsx</a> se revisa al abrir el portal y cada 10 minutos, y se vuelve a leer cuando cambia; ya no hace falta descargarlo ni cargarlo.${CCSP.promesa ? ' <i>Revisando…</i>' : CCSP.revisado ? ` Última revisión: ${esc(new Date(CCSP.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))}.` : ''}${CCSP.error ? ` <b class="rmd-vig-no">No se pudo leer: ${esc(CCSP.error)}.</b>` : ''}
+        <p class="rmd-nota"><b>Se lee solo de SharePoint:</b> el Excel <a href="${esc(CC_SP.url)}" target="_blank" rel="noopener">1.-CC-NC-DES Para actualizar RMD.xlsx</a> se revisa al abrir el portal y cada 3 minutos, y se vuelve a leer cuando cambia; ya no hace falta descargarlo ni cargarlo.${CCSP.promesa ? ' <i>Revisando…</i>' : CCSP.revisado ? ` Última revisión: ${esc(new Date(CCSP.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))}.` : ''}${CCSP.error ? ` <b class="rmd-vig-no">No se pudo leer: ${esc(CCSP.error)}.</b>` : ''}
           <button type="button" class="rmd-btn" data-a="sp-cam" ${CCSP.promesa ? 'disabled' : ''}>Leer ahora de SharePoint</button></p>
         <p class="rmd-nota"><b>Qué es:</b> el Excel de controles de cambio, no conformidades y desviaciones para actualizar RMD (hojas «PLANTA 1» = Ate y «PLANTA 2» = Lima, con AREA, ETAPA, APLICA, DESCRIPCION DEL CAMBIO, FECHA, NOMENCLATURA PARA OBSERVACIONES y ESTATUS).</p>
         <p class="rmd-nota"><b>Dónde se usa:</b> en «Asociar fórmulas», la tarjeta de Observaciones comprueba los CC / NC anotados en la versión: si no están en el listado o son de la otra planta, lo avisa; al pasar el ratón por un CC se ve su descripción y estatus del listado (✓ = está en el listado). No sugiere ni agrega cambios.</p>

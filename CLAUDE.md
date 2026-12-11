@@ -705,6 +705,11 @@ cuenta). Escribir y responder siempre en **español**.
 - 2026-12-11, v1.191.0 (encima de la 1.190.0 publicada): **pedido de Carlos: los textos que ve el usuario no dicen «regla de Carlos» ni «del equipo»**
   (avisos de NOTAS IMPORTANTES, nota del supervisor, paso 109204, punto de muestreo, PM OP, INACTIVO, opciones del panel, pestaña «Por planta»…). Solo
   textos; la lógica no cambia. Regla en `docs/reglas_y_acuerdos.md` › 2. **La siguiente versión debe ser > 1.191.0.**
+- 2026-12-11, v1.192.0 (encima de la 1.191.0; Carlos: «los controles de cambios no toman las nuevas filas»): el Excel sí se leía entero
+  (459 cambios, versión 1871.0), pero «+ CC» (`opcionesListado`) ponía primero APLICA = SI y los CC nuevos de Lima (APLICA = NO) quedaban
+  en el puesto 65–75. Ahora ordena por fecha (más reciente primero; anotados al final), `CC_SP_CADA` = 3 min y la lista abierta se repinta
+  cuando `ccSpSincronizar` trae cambios. Publicar solo por GitHub (Carlos no quiere subir a SharePoint por ahora). Prueba `qa_pendientes.mjs`.
+  **La siguiente versión debe ser > 1.192.0.**
 - 2026-12-11, v1.188.0 (encima de la 1.187.0 «primer paso de las preparaciones depende de NOTAS IMPORTANTES», rama claude/notas-predecesor-1187, e incluyéndola) + **cargador 1.6.0**, pedidos de Carlos: **«Vigentes» más inteligente** (bloque `==ESPVIG==`:
   `tokensConsulta` sin etapa ni presentación, `FORMAS` y castigo de palabras distintivas, `CONCEPTOS`/`emparejarTodo` con columnas únicas,
   `comparar` Igual/Equivalente/Distinta, `diferencias`, `recordado`, `muestreoDeEtapa`; lo elegido a mano se comparte en Supabase

@@ -129,7 +129,15 @@ ok('Listado: un código que no está da null', Pendientes.delListado(cam, '26-99
 
 // ---- «+ CC» eligiendo del listado (v1.93) ----
 let op = Pendientes.opcionesListado(cam, { planta: 'PLANTA LIMA' });
-ok('Elegir CC: solo la planta del RMD (Lima), los que aplican primero y los recientes arriba', J(op.map((o) => o.codigo)) === '["26-300-CC","25-100-CC","26-379-CC"]', J(op.map((o) => o.codigo)));
+ok('Elegir CC: solo la planta del RMD (Lima), lo más reciente arriba aunque no aplique (v1.192.0)', J(op.map((o) => o.codigo)) === '["26-379-CC","26-300-CC","25-100-CC"]', J(op.map((o) => o.codigo)));
+{ // v1.192.0: los CC nuevos de Lima con APLICA = NO ya no quedan debajo de los SI antiguos
+  const muchos = Pendientes.cambiosDeFilas([{ hoja: 'PLANTA 2', filas: [['AREA', 'ETAPA', 'APLICA', 'DESCRIPCION DEL CAMBIO', 'FECHA', 'NOMENCLATURA PARA OBSERVACIONES'],
+    ...Array.from({ length: 70 }, (_, i) => ['SOL', 'FAB', 'SI', `25-${100 + i}-CC antiguo`, '2025-03-01', `25-${100 + i}-CC/X.Y/2025-03-01;antiguo;proceso;menor`]),
+    ['SEM', 'TODAS', 'NO', '26-494-CC CLINDESS', 46367, '26-494-CC/B. Sanchez/2026-12-11; MODIFICACION DE RMD DEL PRODUCTO CLINDESS 100mg OVU;Proceso;moderado.'],
+    ['ACO', 'TODAS', 'NO', '26-471-CC INICIO DE FABRICACION DE GEROMUCOVIT', 46357, '']] }]);
+  const l = Pendientes.opcionesListado(muchos, { planta: 'PLANTA LIMA' });
+  ok('Elegir CC: el CC de hoy con APLICA = NO sale primero aunque haya 70 SI antiguos', l[0].codigo === '26-494-CC' && l[1].codigo === '26-471-CC' && !l[0].aplica, J(l.slice(0, 3).map((o) => [o.codigo, o.fecha, o.aplica])));
+}
 op = Pendientes.opcionesListado(cam, { planta: 'PLANTA ATE' });
 ok('Elegir CC: Ate solo trae los de PLANTA 1 con código', J(op.map((o) => o.codigo)) === '["26-280-CC"]', J(op.map((o) => o.codigo)));
 op = Pendientes.opcionesListado(cam, { planta: 'PLANTA LIMA', texto: '26-300-CC/X.Y/2026-09-01;Cambio de estuche;material;menor' });
