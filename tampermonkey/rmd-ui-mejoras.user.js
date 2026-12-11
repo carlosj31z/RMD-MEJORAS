@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.193.0
+// @version      1.194.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.193.0';                                                       // mantener igual a @version
+  const VERSION = '1.194.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -1141,7 +1141,7 @@
   .rmd-obs-barra button { padding: 1px 8px; border: 1px solid var(--rmd-borde); border-radius: 10px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 12px/1.6 var(--rmd-fuente); cursor: pointer; }
   .rmd-obs-barra button:hover { border-color: var(--rmd-acento-texto); }
   .rmd-cc-elegir { position: fixed; z-index: 100002; display: flex; flex-direction: column; width: min(520px, calc(100vw - 16px)); max-height: min(420px, calc(100vh - 16px)); padding: 8px; box-sizing: border-box; border-radius: 8px; background: var(--rmd-superficie); color: var(--rmd-texto); border: 1px solid var(--rmd-borde); box-shadow: 0 10px 30px rgba(0,0,0,.35); font: 13px/1.4 var(--rmd-fuente); }
-  .rmd-cc-elegir .rmd-cc-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; } .rmd-cc-elegir .rmd-cc-cab small { color: var(--rmd-apagado); font-size: 12.5px; }
+  .rmd-cc-elegir .rmd-cc-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; } .rmd-cc-elegir .rmd-cc-cab small { color: var(--rmd-apagado); font-size: 12.5px; } .rmd-cc-elegir .rmd-cc-aviso { margin: 0 2px 6px; padding: 4px 8px; border-left: 3px solid var(--rmd-ambar); color: var(--rmd-texto); font-size: 12.5px; line-height: 1.35; } .rmd-cc-elegir .rmd-cc-aviso[hidden] { display: none; }
   .rmd-cc-elegir .rmd-cc-q { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: inherit; }
   .rmd-cc-elegir .rmd-cc-lista { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 6px 0; padding: 0; list-style: none; }
   .rmd-cc-elegir .rmd-cc-lista li[data-i] { display: grid; grid-template-columns: 82px 1fr; column-gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; }
@@ -2853,6 +2853,7 @@
     const lugar = /\bATE\b/i.test(asocPlanta) ? 'Ate' : /\bLIMA\b/i.test(asocPlanta) ? 'Lima' : '';
     const m = document.createElement('div'); m.className = 'rmd-cc-elegir'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Elegir control de cambio del listado');
     m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">${RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
+      <p class="rmd-cc-aviso" hidden></p>
       <input type="search" class="rmd-cc-q" placeholder="Buscar por código, producto o descripción" aria-label="Buscar en el listado de controles de cambio">
       <ul class="rmd-cc-lista" role="listbox" aria-label="Controles de cambio"></ul>
       <div class="rmd-cc-pie"><span></span><button type="button" data-a="libre" title="Agrega la plantilla 26-###-CC/… para escribir un CC que no está en el listado">Escribir otro</button></div>`;
@@ -2868,6 +2869,8 @@
       pie.textContent = todas.length > ops.length ? `${ops.length} de ${todas.length}: escribe para filtrar` : `${todas.length} CC`;
       marcar();
     };
+    // v1.194.0 (pedido de Carlos): si el Excel de SharePoint no se pudo leer, se dice aquí mismo que la lista es la copia guardada
+    const pintarAviso = () => { const av = m.querySelector('.rmd-cc-aviso'); if (!av) return; const t = ccSpAvisoCopia(); av.hidden = !t; av.textContent = t; };
     const elegir = (o) => { cerrarElegirCC(); agregarLineaObs(c, 'cc', Pendientes.lineaListado(o, { responsable: responsableSap() })); };
     ul.addEventListener('mousedown', (e) => e.preventDefault());
     ul.addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) elegir(ops[+li.dataset.i]); });
@@ -2881,9 +2884,9 @@
     const fuera = (e) => { if (!m.contains(e.target) && e.target !== bt) cerrarElegirCC(); };
     m.__cerrar = () => { document.removeEventListener('mousedown', fuera, true); m.remove(); };
     document.addEventListener('mousedown', fuera, true);
-    document.body.appendChild(m); pintar();
+    document.body.appendChild(m); pintar(); pintarAviso();
     // v1.192.0: mira si el Excel de SharePoint cambió y, si trajo filas nuevas, vuelve a pintar la lista abierta
-    ccSpSincronizar(false).then(() => { if (m.isConnected && RR.cambios && RR.cambiosVer !== verAntes) { const q = inp.value; pintar(); inp.value = q; m.querySelector('.rmd-cc-cab small').textContent = RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${fechaHoraCorta(RR.cambios.modificado)}` : `listado cargado el ${fechaHoraCorta(RR.cambios.cargado)}`; } });
+    ccSpSincronizar(false).then(() => { if (m.isConnected) pintarAviso(); if (m.isConnected && RR.cambios && RR.cambiosVer !== verAntes) { const q = inp.value; pintar(); inp.value = q; m.querySelector('.rmd-cc-cab small').textContent = RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${fechaHoraCorta(RR.cambios.modificado)}` : `listado cargado el ${fechaHoraCorta(RR.cambios.cargado)}`; } });
     // debajo del botón (o encima si no cabe), sin salirse de la ventana
     const r = bt.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = `${Math.max(8, Math.min(r.right - w, innerWidth - w - 8))}px`;
@@ -14868,7 +14871,7 @@
   const CC_SP = { sitio: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA', id: '74ff6f66-8a36-4acd-8cfb-38e8fddb9ffc',
     url: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/_layouts/15/Doc.aspx?sourcedoc=%7B74FF6F66-8A36-4ACD-8CFB-38E8FDDB9FFC%7D&action=default' };
   const CC_SP_SELLO = 'rmdCcSpRevisado', CC_SP_CADA = 3 * 60 * 1000;   // v1.192.0: cada 3 min (antes 10); solo baja el Excel si cambió
-  const CCSP = { promesa: null, error: '', revisado: 0 };
+  const CCSP = { promesa: null, error: '', revisado: 0, sinLeer: null };   // v1.194.0: sinLeer = fecha del Excel de SharePoint más nuevo que no se pudo bajar
   function ccSpSincronizar(forzar) {
     if (CCSP.promesa) return CCSP.promesa;
     let ultimo = 0; try { ultimo = +localStorage.getItem(CC_SP_SELLO) || 0; } catch (e) { }   // compartido entre pestañas: una sola revisión cada 3 min
@@ -14884,7 +14887,8 @@
         if (r0.estado < 200 || r0.estado >= 300) throw new Error(`SharePoint respondió ${r0.estado}`);
         let f = null; try { f = JSON.parse(r0.texto); } catch (e) { throw new Error('SharePoint no devolvió los datos del Excel (¿sesión iniciada en SharePoint?)'); }
         const clave = [f.Name, f.TimeLastModified, f.Length].join('|');
-        if (!forzar && RR.cambios && RR.cambios.spClave === clave) { CCSP.error = ''; return RR.cambios; }
+        if (!forzar && RR.cambios && RR.cambios.spClave === clave) { CCSP.error = ''; CCSP.sinLeer = null; return RR.cambios; }
+        CCSP.sinLeer = RR.cambios && RR.cambios.spClave !== clave ? f.TimeLastModified : null;
         const r = await spPedir('GET', `${base}/$value`, { binario: true, espera: 120000 });
         if (r.estado < 200 || r.estado >= 300) throw new Error(`SharePoint respondió ${r.estado} al bajar el Excel`);
         if (!r.bytes || !r.bytes.byteLength) throw new Error('el cargador no devolvió el archivo: actualízalo');
@@ -14892,13 +14896,20 @@
         const antes = RR.cambios ? RR.cambios.cambios.length : null;
         await guardarCambios({ archivo: f.Name, cargado: new Date().toISOString(), n: v.n, hojas: v.hojas, cambios: v.cambios, fuente: 'sharepoint', spClave: clave, modificado: f.TimeLastModified });
         if (antes != null && antes !== v.n) toast(`Listado de controles de cambio actualizado desde SharePoint: ${v.n} cambios (antes ${antes}).`);
-        CCSP.error = ''; return RR.cambios;
+        CCSP.error = ''; CCSP.sinLeer = null; return RR.cambios;
       } catch (e) { CCSP.error = (e && e.message) || String(e); return RR.cambios; }
       finally { CCSP.revisado = Date.now(); CCSP.promesa = null; refrescarVentanaReglas(); }
     })();
     return CCSP.promesa;
   }
-  window.__rmdStats.ccSp = { sincronizar: ccSpSincronizar, estado: CCSP, CC_SP };   // pruebas
+  // v1.194.0: texto del aviso de «+ CC» cuando la lista es una copia que no se pudo poner al día ('' si está al día)
+  function ccSpAvisoCopia() {
+    if (!CCSP.error || !RR.cambios) return '';
+    const copia = RR.cambios.fuente === 'sharepoint' ? `la copia del Excel modificado el ${fechaHoraCorta(RR.cambios.modificado)}` : `el listado cargado el ${fechaHoraCorta(RR.cambios.cargado)}`;
+    return CCSP.sinLeer ? `⚠ En SharePoint hay una versión más nueva del Excel (modificado el ${fechaHoraCorta(CCSP.sinLeer)}) que no se pudo leer: ${CCSP.error}. Esta lista es ${copia}: puede faltar algún CC nuevo.`
+      : `⚠ No se pudo revisar el Excel de SharePoint: ${CCSP.error}. Esta lista es ${copia}.`;
+  }
+  window.__rmdStats.ccSp = { sincronizar: ccSpSincronizar, estado: CCSP, CC_SP, avisoCopia: ccSpAvisoCopia };   // pruebas
   // Arranque: sincroniza reglas entre localStorage e IndexedDB, carga listas y agrega predeterminadas nuevas.
   RR.listo = (async () => {
     try {
@@ -16351,14 +16362,16 @@
     const CAB_CAM = '<thead><tr><th>Planta</th><th>Código</th><th>Área</th><th>Etapa</th><th>Aplica</th><th>Fecha</th><th>Descripción</th><th>Estatus</th></tr></thead>';
     const filaCam = (c) => `<tr><td>${esc(c.planta)}</td><td>${esc(c.codigos.join(', ') || '—')}</td><td>${esc(c.area.join(' / '))}</td><td>${esc(c.etapa.map((e) => e.slice(0, 3)).join(' / '))}</td><td>${c.aplica ? (c.borrador ? 'Sí (borrador)' : 'Sí') : 'No'}</td><td>${esc(c.fecha)}</td><td title="${esc(c.nomenclatura)}">${esc(c.descripcion)}</td><td>${esc(c.estatus)}</td></tr>`;
     function pintarCambios() {
-      const C = RR.cambios, porPlanta = C ? [...C.cambios.reduce((m, c) => m.set(c.planta || '(sin planta)', (m.get(c.planta || '(sin planta)') || 0) + 1), new Map())].map(([p, n]) => `${esc(p)}: ${n}`).join(' · ') : '';
+      // v1.194.0: por planta, filas del Excel y CC distintos (un CC puede ocupar varias filas: por área, etapa o acción); «+ CC» muestra los CC distintos
+      const C = RR.cambios, porPlanta = C ? [...C.cambios.reduce((m, c) => { const k = c.planta || '(sin planta)', x = m.get(k) || { n: 0, cod: new Set() }; x.n++; (c.codigos || []).forEach((y) => x.cod.add(y)); return m.set(k, x); }, new Map())]
+        .map(([p, x]) => `${esc(p)}: ${x.n} filas, ${x.cod.size} CC distintos`).join(' · ') : '';
       const sp = C && C.fuente === 'sharepoint';
       if (!CCSP.promesa && Date.now() - CCSP.revisado > CC_SP_CADA) ccSpSincronizar(false);
       v.cuerpo.innerHTML = `${C ? `<p class="rmd-rg-vig-ok">✓ <b>${C.cambios.length.toLocaleString('es-PE')} cambios</b> (${porPlanta}) · «${esc(C.archivo)}» · ${sp ? `leído de SharePoint (Excel modificado el ${esc(fechaHoraCorta(C.modificado))})` : `cargado a mano el ${esc(fechaHoraCorta(C.cargado))}`}</p>` : '<p class="rmd-rg-falta">Aún no hay un listado cargado.</p>'}
         <p class="rmd-nota"><b>Se lee solo de SharePoint:</b> el Excel <a href="${esc(CC_SP.url)}" target="_blank" rel="noopener">1.-CC-NC-DES Para actualizar RMD.xlsx</a> se revisa al abrir el portal y cada 3 minutos, y se vuelve a leer cuando cambia; ya no hace falta descargarlo ni cargarlo.${CCSP.promesa ? ' <i>Revisando…</i>' : CCSP.revisado ? ` Última revisión: ${esc(new Date(CCSP.revisado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }))}.` : ''}${CCSP.error ? ` <b class="rmd-vig-no">No se pudo leer: ${esc(CCSP.error)}.</b>` : ''}
           <button type="button" class="rmd-btn" data-a="sp-cam" ${CCSP.promesa ? 'disabled' : ''}>Leer ahora de SharePoint</button></p>
         <p class="rmd-nota"><b>Qué es:</b> el Excel de controles de cambio, no conformidades y desviaciones para actualizar RMD (hojas «PLANTA 1» = Ate y «PLANTA 2» = Lima, con AREA, ETAPA, APLICA, DESCRIPCION DEL CAMBIO, FECHA, NOMENCLATURA PARA OBSERVACIONES y ESTATUS).</p>
-        <p class="rmd-nota"><b>Dónde se usa:</b> en «Asociar fórmulas», la tarjeta de Observaciones comprueba los CC / NC anotados en la versión: si no están en el listado o son de la otra planta, lo avisa; al pasar el ratón por un CC se ve su descripción y estatus del listado (✓ = está en el listado). No sugiere ni agrega cambios.</p>
+        <p class="rmd-nota"><b>Dónde se usa:</b> en «Asociar fórmulas», la tarjeta de Observaciones comprueba los CC / NC anotados en la versión: si no están en el listado o son de la otra planta, lo avisa; al pasar el ratón por un CC se ve su descripción y estatus del listado (✓ = está en el listado). Con «+ CC» se elige un CC de la planta del RMD (lo más reciente primero; cada CC una sola vez aunque ocupe varias filas del Excel) y se agrega su línea armada con la nomenclatura del listado; nada se graba hasta pulsar Guardar.</p>
         <div class="rmd-rg-barra"><button type="button" class="rmd-btn primario" data-a="cargar-cam">${C ? 'Cargar otro listado' : 'Cargar el listado'} (.xlsx, .xls o .csv)</button><span class="rmd-nota">o suelta el archivo en esta ventana</span><span class="rmd-rg-esp"></span>
           <button type="button" class="rmd-btn peligro" data-a="restablecer-cam" ${C ? '' : 'disabled'}>Quitar</button></div>
         ${C ? '<div class="rmd-rg-buscar"><input type="search" class="rmd-rg-q rmd-rg-qcam" placeholder="Buscar por código, producto o descripción" aria-label="Buscar en el listado de controles de cambio"></div><div class="rmd-rg-cam-res"></div>' : ''}`;
