@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.196.0
+// @version      1.197.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.196.0';                                                       // mantener igual a @version
+  const VERSION = '1.197.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -73,6 +73,8 @@
     ['pasominusculas', 'Pasar a minúsculas', 'Botón «En minúsculas» en pasos y «Aa» al escribir una descripción.'],
     ['formulas', 'Fórmulas claras', 'Subir y bajar los términos (Alt+↑ / Alt+↓), los pasos de cada fórmula enlazados con su signo hasta el paso que la usa, y un aviso discreto si no coinciden con lo citado en la descripción o usan un paso sin número.'],
     ['espec', 'Especificaciones editables', 'Reordenar filas y editar sus textos.'],
+    ['vigentesse', 'Documentos vigentes desde SoftExpert', 'Reglas de revisión › Documentos vigentes se llena sola con la Consulta de documentos de SoftExpert (Homologados y En revisión), cada 6 horas, con tu sesión de SoftExpert en este navegador. Necesita el cargador 1.7.0.'],
+    ['evidenciasse', 'Evidencias SoftExpert', 'Tus acciones de «Ejecución de la acción» (licencia Staff) con el Resultado propuesto y la evidencia armada desde el portal: PDF del RMD (master o con una receta) o FASC-205-03 EVIDENCIA VISUAL en Excel. Necesita el cargador 1.7.0.'],
     ['especvigentes', 'Especificaciones vigentes', 'Botón «Vigentes» en la ventana de Especificaciones: busca el producto en las Tablas de muestreo y especificaciones vigentes de Garantía de la Calidad (carpeta VIGENTE/EDITABLE, leídas en el momento), compara cada especificación del RMD con la vigente y permite copiarlas; en un Ingresado, «Usar la vigente» la pone en la fila para grabarla con Guardar. Necesita el cargador 1.5.0.'],
     ['asociar', 'Revisión de Asociar fórmulas', 'Avisa códigos distintos a la versión anterior y valida la 1.ª línea de Observaciones.'],
     ['pendientes', 'Observaciones inteligentes', 'En «Asociar fórmulas» clasifica cada línea de Observaciones (CC, pendiente, motivo de suspensión, baja o descontinuado…), avisa lo que una versión anterior dejó pendiente y agrega líneas con formato.'],
@@ -886,6 +888,15 @@
   /* Seguimiento (reporte diario) */
   /* Seguimiento (v1.170.0): mes completo, encabezado azul como el Excel y Status RMD, domingos en gris, hoy resaltado */
   .rmd-modal.rmd-seguimiento { width: min(1560px, 97vw); max-height: 92vh; }
+  .rmd-sev-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .rmd-sev-tabla tr.rmd-sev-sel > td { background: color-mix(in srgb, var(--rmd-acento) 10%, transparent); }
+  .rmd-sev-panel { padding: 6px 4px 10px; } .rmd-sev-panel h4 { margin: 12px 0 6px; font-size: 0.95rem; }
+  .rmd-sev-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0; }
+  .rmd-sev-fila label, .rmd-sev-bloque { display: inline-flex; align-items: center; gap: 6px; }
+  .rmd-sev-bloque { display: flex; flex-direction: column; align-items: stretch; } .rmd-sev-bloque textarea { width: 100%; box-sizing: border-box; font: inherit; }
+  .rmd-sev-imgs { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px; border: 1px dashed var(--rmd-borde); border-radius: 4px; outline: none; }
+  .rmd-sev-imgs:focus { border-color: var(--rmd-acento); } .rmd-sev-imgs figure { margin: 0; width: 180px; display: flex; flex-direction: column; gap: 4px; }
+  .rmd-sev-imgs img { max-width: 180px; max-height: 120px; object-fit: contain; border: 1px solid var(--rmd-borde); background: #fff; } .rmd-sev-imgs figcaption { font-size: 0.8rem; }
   .rmd-seguimiento { --sgm-cab: #1f4e78; --sgm-dom: #5b6470; --sgm-hoy: color-mix(in srgb, var(--rmd-acento) 16%, transparent); --sgm-tot: color-mix(in srgb, var(--rmd-acento) 10%, transparent); --sgm-gran: color-mix(in srgb, var(--rmd-acento) 20%, transparent); --sgm-meta: #5b2c83; --sgm-raya: color-mix(in srgb, var(--rmd-borde) 70%, transparent); }
   html.sapUiTheme-sap_fiori_3_dark .rmd-seguimiento { --sgm-cab: #24557f; --sgm-dom: #4b5563; --sgm-meta: #c4b5fd; }
   .rmd-sgm-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; } .rmd-sgm-barra label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -10772,6 +10783,7 @@
     const opciones = [
       ...seccion('Del día', [
         on('mismov') && [ic('<path d="M2 14h12"/><path d="M3.5 11l3-3.5 2.5 2 4-5"/><path d="M10.5 4.5H13v2.5"/>'), 'Seguimiento', 'Lo que reportas del día: Excel Doc. Técnica y backlog de Status RMD', () => abrirSeguimiento()],
+        on('evidenciasse') && [ic('<path d="M4 1.5h5.5L12.5 4.5v10h-8.5z"/><path d="M9.5 1.5v3h3"/><path d="M8.5 12V7M6.5 9l2-2 2 2"/>'), 'Evidencias SoftExpert', 'Tus acciones pendientes de «Ejecución de la acción» y su evidencia (PDF del RMD o FASC-205-03)', () => abrirEvidenciasSe()],
         on('contingencia') && [ic('<path d="M4 1.5h5.5L12.5 4.5v10h-8.5z"/><path d="M9.5 1.5v3h3"/><path d="M8.5 7v5M6.5 10l2 2 2-2"/>'), 'Contingencia a SharePoint', 'Master de lo autorizado ayer (u hoy) a 3.-CONTINGENCIA', () => abrirContingencia()],
       ]),
       ...seccion('Reportes en Excel', [
@@ -13469,6 +13481,7 @@
       lista && on('suspension') && ['Observación masiva', 'Agregar una línea a las Observaciones de varios master', () => abrirModificacionesMasivas('observacion')],
       lista && on('exportar') && ['Exportar…', 'Exportado original, Equipos por master, Indicadores, Documentos citados', () => { const b = botonExportar(); const c = b && sap.ui.getCore().byId(b.id.replace(/-inner$/, '')); if (c) c.firePress(); }],
       lista && on('mismov') && ['Seguimiento', 'Lo que reportas del día: Excel Doc. Técnica (ingresados, autorizados y revisados) y backlog de Status RMD', () => abrirSeguimiento()],
+      on('evidenciasse') && ['Evidencias SoftExpert', 'Acciones pendientes de «Ejecución de la acción» y su evidencia: PDF del RMD o FASC-205-03', () => abrirEvidenciasSe()],
       lista && on('equipos') && ['Equipos por master', 'Excel de todos los master con sus equipos', () => abrirEquiposPorMaster()],
       lista && on('indicadores') && ['Indicadores del mes', 'BD RMD del mes con sus tablas dinámicas', () => abrirIndicadores()],
       lista && on('citastodos') && ['Documentos citados en todos los master', 'Qué master citan cada documento', () => abrirCitasDeTodos()],
@@ -14959,6 +14972,416 @@
       : `⚠ No se pudo revisar el Excel de SharePoint: ${CCSP.error}. Esta lista es ${copia}.`;
   }
   window.__rmdStats.ccSp = { sincronizar: ccSpSincronizar, estado: CCSP, CC_SP, avisoCopia: ccSpAvisoCopia };   // pruebas
+  // ==SOFTEXPERT-INICIO==
+  // v1.197.0 (pedido de Carlos): SoftExpert (medifarmaperu.softexpert.app) con la sesión del navegador, a través del cargador 1.7.0.
+  // (1) Documentos vigentes: la Consulta de documentos (SOAP dc_ws.php › searchDocument) llena sola «Reglas de revisión › Documentos vigentes».
+  //     Vigente = Homologado (STATUS 2) o En revisión (3, su revisión homologada sigue vigente); fuera Emisión (1) y Cancelado (4).
+  // (2) «Evidencias SoftExpert»: las acciones de «Mis tareas › Ejecución de la acción» (licencia Staff), un Resultado propuesto en pasado a partir del
+  //     título y la evidencia armada desde el portal: PDF del RMD (master o con una receta elegida) o FASC-205-03 EVIDENCIA VISUAL en Excel (la misma
+  //     plantilla del repositorio EVIDENCIA) con la imagen de las recetas asociadas y las capturas que se peguen. Esta versión NO escribe en SoftExpert:
+  //     el archivo se descarga y la acción se abre en SoftExpert para cargarlo.
+  // Parte sin portal (pruebas en node): SoftExpertN.
+  const SoftExpertN = (() => {
+    const SE_URL = 'https://medifarmaperu.softexpert.app/';
+    const ESTADOS_DOC = { 1: 'Emisión', 2: 'Homologado', 3: 'En revisión', 4: 'Cancelado' };
+    const ESTADOS_VIGENTES = [2, 3];
+    const xmlEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const xmlDes = (s) => String(s || '').replace(/&(lt|gt|quot|apos|amp|#(\d+)|#x([0-9a-f]+));/gi, (m, n, dec, hex) => (dec ? String.fromCodePoint(+dec) : hex ? String.fromCodePoint(parseInt(hex, 16)) : { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }[n.toLowerCase()]));
+    function sobreSoap(op, interior) {
+      return `<?xml version="1.0" encoding="UTF-8"?><soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:urn="urn:document"><soapenv:Body><urn:${op}>${interior}</urn:${op}></soapenv:Body></soapenv:Envelope>`;
+    }
+    const sobreBuscar = (estado) => sobreSoap('searchDocument', `<urn:filters><urn:IDDOCUMENT>%</urn:IDDOCUMENT>${estado ? `<urn:STATUS>${+estado}</urn:STATUS>` : ''}</urn:filters>`);
+    // <item>…</item> de searchDocumentResponse -> [{ IDDOCUMENT, NMTITLE, IDREVISION, DTDOCUMENT, IDCATEGORY, NMCATEGORY }]
+    function docsDeXml(xml) {
+      const t = String(xml || ''), falla = /<faultstring>([\s\S]*?)<\/faultstring>/.exec(t) || /<ERROR>([^<]+)<\/ERROR>/.exec(t);
+      if (falla && falla[1].trim()) throw new Error('SoftExpert: ' + xmlDes(falla[1]).trim());
+      if (!/searchDocumentResponse/.test(t)) throw new Error('SoftExpert no devolvió la consulta de documentos (¿sesión iniciada en SoftExpert?)');
+      const out = [];
+      for (const m of t.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+        const o = {}; for (const c of m[1].matchAll(/<([A-Z]+)>([\s\S]*?)<\/\1>/g)) o[c[1]] = xmlDes(c[2]).trim();
+        if (o.IDDOCUMENT) out.push(o);
+      }
+      return out;
+    }
+    // Lista en el formato de «Documentos vigentes»: [código, título, revisión, estado, categoría, fecha, validez]
+    function listaVigentes(porEstado, normalizar) {
+      const vistos = new Set(), docs = [], estados = {};
+      ESTADOS_VIGENTES.forEach((e) => (porEstado[e] || []).forEach((d) => {
+        const cod = normalizar ? normalizar(d.IDDOCUMENT) : String(d.IDDOCUMENT).toUpperCase().replace(/\s+/g, ''); if (!cod || vistos.has(cod)) return; vistos.add(cod);
+        const est = ESTADOS_DOC[e]; estados[est] = (estados[est] || 0) + 1;
+        docs.push([cod, d.NMTITLE || '', d.IDREVISION || '', est, d.NMCATEGORY || d.IDCATEGORY || '', d.DTDOCUMENT || '', '']);
+      }));
+      return { docs, estados, n: docs.length };
+    }
+    // ---- Mis tareas › Ejecución de la acción ----
+    const URL_LISTA = 'se/generic/gn_defaultframe/2.0/defaultframe_list.php?ispendencyframe=true&executionortrack=true&classname=tmc_taskexecplan&cdprod=175&cdmenu=200026&cdpendency=10&oid=execution,175,10';
+    const URL_GRID = 'se/common/baseclass/ext_grid_json.php?';
+    const urlAccion = (cdgenactivity, ver) => `${SE_URL}se/timecontrol/act/act_src.php?classSrc=action&cdgenactivity=${encodeURIComponent(cdgenactivity)}&${ver ? 'view=1' : 'actmode=execution'}&action=2`;
+    // extraParams del grid (gridobject, sqlExtGrid, cdFields, fields) de la página de la lista
+    function parametrosGrid(html) {
+      const m = /extraParams:\s*\{([\s\S]*?)\}\s*\}/.exec(String(html || '')); if (!m) return null;
+      const p = {}; for (const k of ['gridobject', 'sqlExtGrid', 'cdFields', 'fields']) { const x = new RegExp(k + "\\s*:\\s*'([^']*)'").exec(m[1]); if (!x) return null; p[k] = x[1]; }
+      return p;
+    }
+    const fechaDMY = (s) => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s || '')); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(s || ''); };
+    const limpiarHtml = (s) => String(s || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    function tareasDe(json) {
+      const r = (json && json.results) || [];
+      return r.filter((x) => x && x.cdgenactivity).map((x) => ({
+        plan: x.idactionplan || '', planNombre: limpiarHtml(x.nmactionplan), accion: x.idactivity || '', titulo: limpiarHtml(x.nmactivity),
+        cdgenactivity: String(x.cdgenactivity), cdgenactionplan: String(x.cdgenactionplan || ''), categoria: x.idgentype || '',
+        inicioPlan: fechaDMY(x.dtstartplan), finPlan: fechaDMY(x.dtfinishplan), dias: x.qtplandays != null ? +x.qtplandays : null,
+        plazo: limpiarHtml(x.nmdeadline), inicio: fechaDMY(x.dtstart), fin: fechaDMY(x.dtfinish), adjuntos: !!limpiarHtml(x.attachment),
+        cc: (/^\d{2}-\d{1,4}-(CC|NC|DES)$/i.exec(x.idactionplan || '') || [''])[0].toUpperCase(),
+      })).sort((a, b) => (a.finPlan || '9').localeCompare(b.finPlan || '9') || a.plan.localeCompare(b.plan) || a.accion.localeCompare(b.accion));
+    }
+    // ---- Resultado propuesto en pasado («Elaboración del registro…» -> «Se elaboró el registro…») ----
+    const sinTilde = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const IRREGULARES = { incluir: ['incluyó', 'incluyeron'], leer: ['leyó', 'leyeron'], distribuir: ['distribuyó', 'distribuyeron'], construir: ['construyó', 'construyeron'], hacer: ['hizo', 'hicieron'], poner: ['puso', 'pusieron'], realizar: ['realizó', 'realizaron'], traducir: ['tradujo', 'tradujeron'], reducir: ['redujo', 'redujeron'], producir: ['produjo', 'produjeron'], obtener: ['obtuvo', 'obtuvieron'], mantener: ['mantuvo', 'mantuvieron'] };
+    const NOMBRES = { revision: 'revisar', inclusion: 'incluir', emision: 'emitir', suspension: 'suspender', extension: 'extender', impresion: 'imprimir', difusion: 'difundir', inversion: 'invertir', conversion: 'convertir', definicion: 'definir', distribucion: 'distribuir', reduccion: 'reducir', produccion: 'producir', traduccion: 'traducir', ingreso: 'ingresar', registro: 'registrar', retiro: 'retirar', cambio: 'cambiar', envio: 'enviar', carga: 'cargar', solicitud: 'solicitar', descarga: 'descargar', entrega: 'entregar', compra: 'comprar', respuesta: 'responder', analisis: 'analizar', ajuste: 'ajustar', reemplazo: 'reemplazar', control: 'controlar', bloqueo: 'bloquear', desbloqueo: 'desbloquear', diseno: 'diseñar', calculo: 'calcular' };
+    const NO_VERBOS = new Set(['lugar', 'mujer', 'hogar', 'militar', 'similar', 'particular', 'titular', 'popular', 'auxiliar', 'familiar', 'regular', 'singular', 'nivel', 'par', 'mar', 'bar', 'ser', 'ayer', 'placer', 'poder', 'deber', 'taller', 'alfiler', 'polvorizar']);
+    function infinitivoDe(palabra) {
+      const p = sinTilde(palabra);
+      if (NOMBRES[p]) return NOMBRES[p];
+      let m = /^(.{2,})acion$/.exec(p); if (m) return m[1] + 'ar';
+      m = /^(.{2,})icion$/.exec(p); if (m) return m[1] + 'ir';
+      if (/^.{2,}(ar|er|ir)$/.test(p) && !NO_VERBOS.has(p)) return p;
+      return null;
+    }
+    function conjugar(inf, plural) {
+      if (IRREGULARES[inf]) return IRREGULARES[inf][plural ? 1 : 0];
+      const raiz = inf.slice(0, -2), fin = inf.slice(-2);
+      if (fin === 'ar') return plural ? raiz + 'aron' : raiz + 'ó';
+      if (/[aeo]$/.test(raiz) && fin !== 'ar') return plural ? raiz + 'yeron' : raiz + 'yó';   // leer, creer, construir…
+      return plural ? raiz + 'ieron' : raiz + 'ió';
+    }
+    function esPlural(resto) {
+      const w = sinTilde(String(resto).trim()).replace(/^((y|e)\s+[a-z]+(ar|er|ir)\s+)+/, '').split(/\s+/);   // «crear y activar las…»: cuenta lo que sigue
+      if (/^(los|las|unos|unas|todos|todas|ambos|ambas|varios|varias|sus|dos|tres|cuatro|cinco)$/.test(w[0] || '')) return true;
+      if (/^(el|la|un|una|su|este|esta|cada)$/.test(w[0] || '')) return false;
+      if (/^(en|a|al|para|con|desde|por|sobre)$/.test(w[0] || '')) { const i = w.slice(1).findIndex((x) => /^(el|la|los|las)$/.test(x)), j = w.slice(1).findIndex((x, k) => k > i + 1 && /^(el|la|los|las)$/.test(x)); return j >= 0 ? /^(los|las)$/.test(w[j + 1]) : false; }
+      return /s$/.test(w[0] || '') && !/(is|us)$/.test(w[0] || '') && w[0].length > 3;
+    }
+    function resultadoPorDefecto(titulo) {
+      let t = String(titulo || '').replace(/\s+/g, ' ').trim().replace(/[.;:\s]+$/, ''); if (!t) return '';
+      const m = /^(\S+)\s+([\s\S]*)$/.exec(t); if (!m) return `Se realizó: ${t}.`;
+      const inf = infinitivoDe(m[1]); if (!inf) return `Se realizó: ${/^.[a-záéíóúñ]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t}.`;
+      let resto = m[2];
+      const esNombre = sinTilde(m[1]) !== inf;
+      if (esNombre) resto = resto.replace(/^del\s+/i, 'el ').replace(/^de\s+(los|las|la|el)\s+/i, '$1 ').replace(/^de\s+/i, '');
+      let out = `Se ${conjugar(inf, esPlural(resto))} ${resto}`;
+      // «… y activar …» -> «… y se activó …»
+      out = out.replace(/\s(y|e)\s+([a-záéíóúñ]+)\s+(?=\S)/gi, (x, y, w, off, s) => {
+        const i2 = /^[a-z]+(ar|er|ir)$/i.test(sinTilde(w)) && !NO_VERBOS.has(sinTilde(w)) ? sinTilde(w) : null; if (!i2) return x;
+        return ` ${y} se ${conjugar(i2, esPlural(s.slice(off + x.length)))} `;
+      });
+      return out.replace(/\s+/g, ' ').trim() + '.';
+    }
+    // ---- Nombres de archivo ----
+    const limpioArchivo = (s) => String(s || '').replace(/[\\/:*?"<>|\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    const nombreFasc = (cc, accion) => limpioArchivo(`FASC-205-03 EVIDENCIA VISUAL ${cc} ACCION ${+accion || accion}.xlsx`);
+    const nombrePdf = (cc, accion, rmd) => limpioArchivo(`${cc} ACCION ${+accion || accion} - ${rmd.codigo}-${rmd.etapa || ''}-v${rmd.version}${rmd.receta ? ' - receta ' + rmd.receta : ''}.pdf`);
+    const textoAccion = (accion, titulo) => `Acción N° ${+accion || accion}:  ${String(titulo || '').trim()}`;
+    // ---- FASC-205-03 (puerto de buildXlsx del repositorio EVIDENCIA) ----
+    const COLPX = [75, 75, 22, 115, 75, 75, 25, 16, 19, 24, 76, 17], SHEET_W = COLPX.reduce((s, v) => s + v, 0), BLOCK_ROWS = 34, EMU = 9525;
+    const pt2px = (pt) => Math.round(pt * 4 / 3), q75 = (pt) => Math.round(pt / 0.75) * 0.75;
+    function alturas(texto, extra = 0) {
+      const CPL = 84; let lineas = 0;
+      for (const p of String(texto).split('\n')) lineas += Math.max(1, Math.ceil(p.length / CPL));
+      const total = Math.max(51.75, q75(lineas * 15 + 9)) + extra, r16 = total - 12, block = [15, ...Array(31).fill(15), 52.5, 0.75];
+      let exceso = r16 - 39.75, i = 32;
+      while (exceso > 0 && i >= 1) { const min = i === 32 ? 6 : 0.75, d = Math.min(block[i] - min, exceso); block[i] = q75(block[i] - d); exceso -= d; i--; }
+      return { r16, block };
+    }
+    function distribuir(texto, imgs, porPagina) {
+      const { r16, block } = alturas(texto, imgs.length <= 2 ? 21 : 0), rowPx = block.map(pt2px), PAD = 8, GAP = 10;
+      const box = { x: PAD, y: PAD, w: SHEET_W - 2 * PAD, h: rowPx.slice(0, 33).reduce((s, v) => s + v, 0) - 2 * PAD }, n = imgs.length;
+      const per = porPagina ? +porPagina : n <= 1 ? 1 : n === 2 ? 2 : 4;
+      const slots = per === 1 ? [[0, 0, 1, 1]] : per === 2 ? [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]] : [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]];
+      const paginas = [];
+      for (let i = 0; i < Math.max(n, 1); i += per) {
+        const pg = [];
+        imgs.slice(i, i + per).forEach((im, j) => {
+          const [sx, sy, sw, sh] = slots[j];
+          const slot = { x: box.x + sx * box.w + (sx > 0 ? GAP / 2 : 0), y: box.y + sy * box.h + (sy > 0 ? GAP / 2 : 0), w: sw * box.w - (sw < 1 ? GAP / 2 : 0), h: sh * box.h - (sh < 1 ? GAP / 2 : 0) };
+          const s = Math.min(slot.w / im.ancho, slot.h / im.alto), w = Math.floor(im.ancho * s), h = Math.floor(im.alto * s);
+          pg.push({ im, x: Math.round(slot.x + (slot.w - w) / 2), y: per === 1 ? Math.round(slot.y) : Math.round(slot.y + (slot.h - h) / 2), w, h });
+        });
+        paginas.push(pg);
+      }
+      return { r16, block, rowPx, paginas };
+    }
+    const siXml = (t) => `<si><t xml:space="preserve">${xmlEsc(String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''))}</t></si>`;
+    function pxACol(x) { let acc = 0; for (let c = 0; c < COLPX.length; c++) { if (x < acc + COLPX[c] || c === COLPX.length - 1) return [c, Math.max(0, x - acc)]; acc += COLPX[c]; } return [0, 0]; }
+    function pxAFila(y, rowPx, base) { let acc = 0; for (let i = 0; i < rowPx.length; i++) { if (y < acc + rowPx[i] || i === rowPx.length - 1) return [base + i, Math.max(0, y - acc)]; acc += rowPx[i]; } return [base, 0]; }
+    // archivos: { nombre: string (xml) | Uint8Array } de la plantilla; d: { cc, anexo, seccion, texto, planta (1|2), porPagina, imagenes: [{ bytes, ext ('png'|'jpeg'), ancho, alto }] }
+    // Devuelve el mismo objeto con los cambios (lo vuelve a comprimir quien llama).
+    function armarFasc(archivos, d) {
+      const imgs = d.imagenes || [], L = distribuir(d.texto, imgs, d.porPagina), nPag = L.paginas.length;
+      let k = 0;
+      archivos['xl/sharedStrings.xml'] = archivos['xl/sharedStrings.xml'].replace(/<si>[\s\S]*?<\/si>/g, (m) => { const i = k++; return i === 11 ? siXml(d.anexo || '-') : i === 13 ? siXml(d.cc) : i === 14 ? siXml(d.seccion || '') : i === 15 ? siXml(d.texto) : m; });
+      let st = archivos['xl/styles.xml']; const nXf = +/<cellXfs count="(\d+)">/.exec(st)[1];
+      archivos['xl/styles.xml'] = st.replace(/<cellXfs count="\d+">/, `<cellXfs count="${nXf + 1}">`)
+        .replace('</cellXfs>', '<xf numFmtId="0" fontId="0" fillId="0" borderId="28" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="justify" vertical="bottom" wrapText="1"/></xf></cellXfs>');
+      let sh = archivos['xl/worksheets/sheet1.xml'].replace('<c r="A16" s="35" t="s">', `<c r="A16" s="${nXf}" t="s">`);
+      const planta = +d.planta || 2;
+      sh = sh.replace(/<c r="J6" s="3" t="s"><v>\d+<\/v><\/c>/, `<c r="J6" s="3" t="s"><v>${planta === 1 ? 0 : 10}</v></c>`).replace(/<c r="J8" s="3" t="s"><v>\d+<\/v><\/c>/, `<c r="J8" s="3" t="s"><v>${planta === 2 ? 0 : 10}</v></c>`);
+      const filas = {}; sh.replace(/<row r="(\d+)"[\s\S]*?<\/row>/g, (m, r) => { filas[+r] = m; return m; });
+      const alto = (xml, pt) => { pt = +pt.toFixed(2); if (/<row [^>]*\bht="/.test(xml)) return xml.replace(/(<row [^>]*?)\bht="[\d.]+"( customHeight="1")?/, `$1ht="${pt}" customHeight="1"`); return pt === 15 ? xml : xml.replace(/<row r="(\d+)"/, `<row r="$1" ht="${pt}" customHeight="1"`); };
+      const renum = (xml, nr) => xml.replace(/<row r="\d+"/, `<row r="${nr}"`).replace(/ r="([A-Z]+)\d+"/g, ` r="$1${nr}"`);
+      filas[16] = alto(filas[16], L.r16);
+      let datos = ''; for (let r = 1; r <= 17; r++) datos += filas[r];
+      for (let p = 0; p < nPag; p++) for (let i = 0; i < BLOCK_ROWS; i++) datos += renum(alto(filas[18 + i], L.block[i]), 18 + i + p * BLOCK_ROWS);
+      const ultima = 17 + nPag * BLOCK_ROWS;
+      sh = sh.replace(/<sheetData>[\s\S]*<\/sheetData>/, () => `<sheetData>${datos}</sheetData>`).replace(/<dimension ref="[^"]+"\/>/, `<dimension ref="A1:L${ultima}"/>`);
+      const merges = sh.match(/<mergeCell ref="[^"]+"\/>/g) || [];
+      for (let p = 1; p < nPag; p++) { const r = 18 + p * BLOCK_ROWS; merges.push(`<mergeCell ref="A${r}:L${r}"/>`); }
+      sh = sh.replace(/<mergeCells count="\d+">[\s\S]*?<\/mergeCells>/, `<mergeCells count="${merges.length}">${merges.join('')}</mergeCells>`);
+      let extra = '';
+      if (nPag > 1) { const b = []; for (let p = 1; p < nPag; p++) b.push(`<brk id="${17 + p * BLOCK_ROWS}" max="16383" man="1"/>`); extra += `<rowBreaks count="${b.length}" manualBreakCount="${b.length}">${b.join('')}</rowBreaks>`; }
+      if (imgs.length) extra += '<drawing r:id="rIdEvid"/>';
+      archivos['xl/worksheets/sheet1.xml'] = sh.replace('<legacyDrawingHF', extra + '<legacyDrawingHF');
+      let wb = archivos['xl/workbook.xml'].replace(/\$A\$1:\$L\$51/, () => '$A$1:$L$' + ultima);
+      if (nPag > 1) wb = wb.replace(/(<definedName name="_xlnm.Print_Area"[^>]*>[^<]*<\/definedName>)/, (m) => m + `<definedName name="_xlnm.Print_Titles" localSheetId="0">'EVIDENCIA '!$1:$17</definedName>`);
+      archivos['xl/workbook.xml'] = wb;
+      if (imgs.length) {
+        let anclas = '', rels = '', id = 1; const exts = new Set();
+        for (let p = 0; p < nPag; p++) for (const it of L.paginas[p]) {
+          const ext = it.im.ext === 'png' ? 'png' : 'jpeg'; exts.add(ext);
+          archivos[`xl/media/evidencia${id}.${ext}`] = it.im.bytes;
+          rels += `<Relationship Id="rId${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/evidencia${id}.${ext}"/>`;
+          const [c, co] = pxACol(it.x), [r, ro] = pxAFila(it.y, L.rowPx, 17 + p * BLOCK_ROWS);
+          anclas += `<xdr:oneCellAnchor><xdr:from><xdr:col>${c}</xdr:col><xdr:colOff>${Math.round(co * EMU)}</xdr:colOff><xdr:row>${r}</xdr:row><xdr:rowOff>${Math.round(ro * EMU)}</xdr:rowOff></xdr:from><xdr:ext cx="${it.w * EMU}" cy="${it.h * EMU}"/>`
+            + `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id + 1}" name="Evidencia ${id}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
+            + `<xdr:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+            + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${it.w * EMU}" cy="${it.h * EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
+          id++;
+        }
+        archivos['xl/drawings/drawing1.xml'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anclas}</xdr:wsDr>`;
+        archivos['xl/drawings/_rels/drawing1.xml.rels'] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}</Relationships>`;
+        archivos['xl/worksheets/_rels/sheet1.xml.rels'] = archivos['xl/worksheets/_rels/sheet1.xml.rels'].replace('</Relationships>', '<Relationship Id="rIdEvid" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>');
+        let ct = archivos['[Content_Types].xml'];
+        if (exts.has('png') && !/Extension="png"/.test(ct)) ct = ct.replace('<Default Extension="rels"', '<Default Extension="png" ContentType="image/png"/><Default Extension="rels"');
+        if (exts.has('jpeg') && !/Extension="jpeg"/.test(ct)) ct = ct.replace('<Default Extension="rels"', '<Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="rels"');
+        archivos['[Content_Types].xml'] = ct.replace('</Types>', '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+      }
+      return { archivos, paginas: nPag };
+    }
+    return { SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc };
+  })();
+  // ==SOFTEXPERT-FIN==
+  // Plantilla FASC-205-03 (xlsx, base64) del repositorio carlosj31z/EVIDENCIA
+  const FASC_PLANTILLA_B64 = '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';
+  // ---- Puente con SoftExpert (cargador 1.7.0) ----
+  const SE_CARGADOR_MIN = '1.7.0';
+  const seCargadorViejo = () => { const v = html.getAttribute('data-rmd-cargador'); return !v || cmpVersion(v, SE_CARGADOR_MIN) < 0; };
+  async function sePedir(metodo, ruta, opciones = {}) {
+    const r = await spPedir(metodo, SoftExpertN.SE_URL + ruta, { espera: 120000, ...opciones });
+    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw new Error(`el cargador de Tampermonkey de esta PC no habla con SoftExpert: actualízalo a la ${SE_CARGADOR_MIN} (Mejoras de interfaz › Versión › actualizar el cargador)`);
+    if (r.estado === 0) throw new Error(r.texto || 'sin conexión con SoftExpert');
+    if (r.estado === 401 || r.estado === 403) throw new Error('sin sesión de SoftExpert en este navegador: inicia sesión en medifarmaperu.softexpert.app y vuelve a intentar');
+    const texto = r.texto || '';
+    if (/softexpert\/login|name="password"|id="loginForm"/i.test(texto.slice(0, 4000)) && !/searchDocumentResponse/.test(texto)) throw new Error('sin sesión de SoftExpert en este navegador: inicia sesión en medifarmaperu.softexpert.app y vuelve a intentar');
+    if (r.estado < 200 || r.estado >= 300) throw new Error(`SoftExpert respondió ${r.estado}`);
+    return texto;
+  }
+  const seSoap = (op, sobre) => sePedir('POST', 'se/ws/dc_ws.php', { cabeceras: { 'Content-Type': 'text/xml;charset=UTF-8', SOAPAction: 'urn:document#' + op }, cuerpo: sobre });
+  // -- (1) Documentos vigentes desde SoftExpert --
+  const SE_VIG_SELLO = 'rmdSeVigRevisado', SE_VIG_CADA = 6 * 60 * 60 * 1000;   // cada 6 h (compartido entre pestañas); «Leer de SoftExpert» fuerza
+  const SEVIG = { promesa: null, error: '', revisado: 0 };
+  function seVigSincronizar(forzar) {
+    if (SEVIG.promesa) return SEVIG.promesa;
+    if (!forzar && !on('vigentesse')) return Promise.resolve(RR.vigentes);
+    let ultimo = 0; try { ultimo = +localStorage.getItem(SE_VIG_SELLO) || 0; } catch (e) { }
+    if (!forzar && Date.now() - ultimo < SE_VIG_CADA && RR.vigentes && RR.vigentes.fuente === 'softexpert') return Promise.resolve(RR.vigentes);
+    if (!forzar && seCargadorViejo()) return Promise.resolve(RR.vigentes);
+    try { localStorage.setItem(SE_VIG_SELLO, String(Date.now())); } catch (e) { }
+    SEVIG.promesa = (async () => {
+      try {
+        const porEstado = {};
+        for (const e of SoftExpertN.ESTADOS_VIGENTES) porEstado[e] = SoftExpertN.docsDeXml(await seSoap('searchDocument', SoftExpertN.sobreBuscar(e)));
+        const l = SoftExpertN.listaVigentes(porEstado, Reglas.normalizarCodigo);
+        if (l.n < 500) throw new Error(`SoftExpert devolvió solo ${l.n} documentos vigentes: no se reemplaza la lista (¿permisos de la cuenta?)`);
+        const antes = RR.vigentes ? RR.vigentes.docs.length : null;
+        await guardarVigentes({ archivo: 'SoftExpert · Consulta de documentos', cargado: new Date().toISOString(), n: l.n, estados: l.estados, docs: l.docs, fuente: 'softexpert' });
+        if (antes != null && antes !== l.n && !forzar) toast(`Documentos vigentes actualizados desde SoftExpert: ${l.n.toLocaleString('es-PE')} (antes ${antes.toLocaleString('es-PE')}).`);
+        SEVIG.error = ''; return RR.vigentes;
+      } catch (e) { SEVIG.error = (e && e.message) || String(e); return RR.vigentes; }
+      finally { SEVIG.revisado = Date.now(); SEVIG.promesa = null; refrescarVentanaReglas(); }
+    })();
+    return SEVIG.promesa;
+  }
+  // -- (2) Acciones pendientes (Ejecución de la acción) --
+  async function seLeerTareas() {
+    const pagina = await sePedir('GET', SoftExpertN.URL_LISTA, { espera: 90000 });
+    const p = SoftExpertN.parametrosGrid(pagina);
+    if (!p) throw new Error('SoftExpert no mostró la lista «Ejecución de la acción»: cambia a la licencia Staff («Modificar licencia de acceso») y vuelve a intentar');
+    const cuerpo = new URLSearchParams({ ...p, page: '1', start: '0', limit: '200' }).toString();
+    const t = await sePedir('POST', SoftExpertN.URL_GRID, { cabeceras: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, cuerpo });
+    let j; try { j = JSON.parse(t); } catch (e) { throw new Error('SoftExpert no devolvió la lista de acciones'); }
+    return SoftExpertN.tareasDe(j);
+  }
+  // -- Archivos de evidencia --
+  async function seRmdPorCodigo(codigo) {
+    const modelo = modeloListaPrincipal(); if (!modelo) throw new Error('abre la lista «Configuración Manufactura Digital»');
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    const filas = await leerTodoDe(modelo, 'MD', [new F('codigo', 'EQ', String(codigo).trim())], { $expand: 'estadoIdRmd,sucursalId,aReceta/recetaId' });
+    return filas.map((md) => ({ md, mdId: md.mdId, codigo: md.codigo, version: md.version, descripcion: String(md.descripcion || '').trim(), etapa: md.nivelTxt || '', estado: (md.estadoIdRmd && md.estadoIdRmd.descripcion) || '',
+      planta: /lima|p2|planta 2/i.test(JSON.stringify(md.sucursalId || {})) ? 2 : 1,
+      recetas: ((md.aReceta && md.aReceta.results) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => ({ mdRecetaId: r.mdRecetaId, matnr: r.recetaId.Matnr || '', verid: r.recetaId.Verid || '', texto: r.recetaId.Text1 || '', ruta: r.recetaId.Plnnr || '', contador: r.recetaId.Alnal || '', planta: r.recetaId.Werks || '' })) }))
+      .sort((a, b) => (+b.version || 0) - (+a.version || 0));
+  }
+  async function sePdfRmd(mdId, mdRecetaId) {
+    const modelo = modeloListaPrincipal() || controladorPrincipal().getView().getModel('mainModelv2');
+    const { doc, crear } = await contDoc(modelo, mdId, mdRecetaId ? mdRecetaId : false);
+    const b64 = await new Promise((ok, mal) => { const v = crear(doc).getBase64(ok); if (v && v.then) v.then(ok, mal); });
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  }
+  // Imagen (PNG) con la tabla de recetas asociadas de un RMD, para la evidencia visual
+  async function seImagenRecetas(r) {
+    const filas = r.recetas.length ? r.recetas : [{ matnr: '(sin recetas asociadas)', verid: '', texto: '', ruta: '', contador: '' }];
+    const cols = [['Receta', 'matnr', 120], ['Ver.', 'verid', 50], ['Descripción', 'texto', 430], ['H. Ruta', 'ruta', 90], ['Contador', 'contador', 70]];
+    const W = cols.reduce((s, c) => s + c[2], 0) + 24, Hf = 26, H = 70 + Hf * (filas.length + 1) + 16, k = 2;
+    const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const g = cv.getContext('2d'); g.scale(k, k);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#32363a'; g.font = '600 15px Arial'; g.textBaseline = 'middle';
+    g.fillText(`RMD ${r.codigo} v${r.version} · ${r.etapa}`, 12, 20); g.font = '13px Arial'; g.fillStyle = '#6a6d70';
+    g.fillText(`${r.descripcion} · ${r.estado} · Recetas asociadas (Asociar fórmulas)`.slice(0, 120), 12, 44);
+    let y = 64; g.fillStyle = '#f2f2f2'; g.fillRect(12, y, W - 24, Hf); g.fillStyle = '#32363a'; g.font = '600 12.5px Arial';
+    let x = 12; cols.forEach(([t, , w]) => { g.fillText(t, x + 6, y + Hf / 2); x += w; });
+    g.font = '12.5px Arial';
+    filas.forEach((f) => { y += Hf; g.strokeStyle = '#e5e5e5'; g.beginPath(); g.moveTo(12, y); g.lineTo(W - 12, y); g.stroke(); x = 12;
+      cols.forEach(([, c, w]) => { let t = String(f[c] || ''); while (t && g.measureText(t).width > w - 10) t = t.slice(0, -1); g.fillText(t, x + 6, y + Hf / 2); x += w; }); });
+    g.strokeStyle = '#d9d9d9'; g.strokeRect(12, 64, W - 24, Hf * (filas.length + 1));
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), ext: 'png', ancho: W, alto: H, nombre: `Recetas ${r.codigo} v${r.version}` };
+  }
+  async function seImagenDeArchivo(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('no es una imagen')); i.src = url; });
+      const esPng = /png/i.test(file.type); let bytes;
+      if (esPng || /jpe?g/i.test(file.type)) bytes = new Uint8Array(await file.arrayBuffer());
+      else { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); bytes = new Uint8Array(await (await new Promise((ok) => cv.toBlob(ok, 'image/png'))).arrayBuffer()); }
+      return { bytes, ext: esPng || !/jpe?g/i.test(file.type) ? 'png' : 'jpeg', ancho: im.naturalWidth, alto: im.naturalHeight, nombre: file.name || 'Captura' };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function seFascXlsx(d) {
+    const u8 = Uint8Array.from(atob(FASC_PLANTILLA_B64), (c) => c.charCodeAt(0)), dv = new DataView(u8.buffer);
+    let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    const n = dv.getUint16(e + 10, true), archivos = {}, orden = []; let p = dv.getUint32(e + 16, true);
+    const desc = async (x) => new Uint8Array(await new Response(new Blob([x]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    for (let i = 0; i < n; i++) {
+      const metodo = dv.getUint16(p + 10, true), tam = dv.getUint32(p + 20, true), ln = dv.getUint16(p + 28, true), le = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      const nombre = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + ln)), ini = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), crudo = u8.subarray(ini, ini + tam);
+      const datos = metodo === 8 ? await desc(crudo) : crudo; orden.push(nombre);
+      archivos[nombre] = /\.(xml|rels|vml)$/.test(nombre) ? new TextDecoder().decode(datos) : datos;
+      p += 46 + ln + le + lc;
+    }
+    const r = SoftExpertN.armarFasc(archivos, d);
+    const nombres = [...orden, ...Object.keys(r.archivos).filter((k) => !orden.includes(k))];
+    return { bytes: await Xlsx.zip(nombres.map((k) => ({ nombre: k, datos: r.archivos[k] }))), paginas: r.paginas };
+  }
+  window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas };   // pruebas
+  // -- Ventana «Evidencias SoftExpert» --
+  async function abrirEvidenciasSe() {
+    if (document.querySelector('.rmd-sev')) return;
+    const v = ventana('Evidencias SoftExpert', { reporte: true, cancelar: () => v.cerrar() });
+    const modal = v.fondo.querySelector('.rmd-modal'); modal.classList.add('rmd-sev');
+    const hoy = new Date(), dd = (x) => String(x).padStart(2, '0'), hoyIso = `${hoy.getFullYear()}-${dd(hoy.getMonth() + 1)}-${dd(hoy.getDate())}`;
+    const txtFecha = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : t || '—');
+    let tareas = null, error = '', sel = null; const prep = new Map();   // cdgenactivity -> { resultado, tipo, rmds: [], imagenes: [], seccion, anexo, porPagina }
+    const pintar = () => {
+      if (!document.body.contains(v.fondo)) return;
+      const cab = `<div class="rmd-sev-barra"><span class="rmd-nota">Tus acciones de «Mis tareas › Ejecución de la acción» (licencia Staff). Esta versión arma la evidencia y abre la acción en SoftExpert para cargarla; no escribe en SoftExpert.</span><span class="rmd-rg-esp"></span><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>`;
+      if (error) { v.cuerpo.innerHTML = cab + `<p class="rmd-rg-falta">${esc(error)}</p>`; return; }
+      if (!tareas) { v.cuerpo.innerHTML = cab + '<p class="rmd-progreso">Leyendo tus acciones de SoftExpert…</p>'; return; }
+      if (!tareas.length) { v.cuerpo.innerHTML = cab + '<p>No hay acciones pendientes de ejecución. Si esperabas verlas, revisa que la licencia de SoftExpert sea <b>Staff</b> («Modificar licencia de acceso»).</p>'; return; }
+      v.cuerpo.innerHTML = cab + `<table class="rmd-tabla rmd-sev-tabla"><thead><tr><th>Plan de acción</th><th>Acción</th><th>Qué</th><th>Fin planificado</th><th>Situación</th><th></th></tr></thead><tbody>${tareas.map((t) =>
+        `<tr data-id="${esc(t.cdgenactivity)}"${sel === t.cdgenactivity ? ' class="rmd-sev-sel"' : ''}><td class="rmd-nowrap" title="${esc(t.planNombre)}"><b>${esc(t.plan)}</b></td><td class="rmd-nowrap">${esc(t.accion)}</td><td>${esc(t.titulo)}</td><td class="rmd-nowrap">${esc(txtFecha(t.finPlan))}</td><td class="rmd-nowrap${/atras/i.test(t.plazo) ? ' rmd-vig-no' : ''}">${esc(t.plazo || '—')}${t.adjuntos ? ' · con adjuntos' : ''}</td><td class="rmd-nowrap"><button type="button" class="rmd-btn${sel === t.cdgenactivity ? ' primario' : ''}" data-a="preparar">Preparar evidencia</button></td></tr>`
+        + (sel === t.cdgenactivity ? `<tr class="rmd-sev-det"><td colspan="6">${detalle(t)}</td></tr>` : '')).join('')}</tbody></table>`;
+      if (sel) enlazarDetalle(tareas.find((t) => t.cdgenactivity === sel));
+    };
+    const estadoDe = (t) => { if (!prep.has(t.cdgenactivity)) prep.set(t.cdgenactivity, { resultado: SoftExpertN.resultadoPorDefecto(t.titulo), tipo: 'pdf', rmds: [], imagenes: [], seccion: 'DOC', anexo: '-', porPagina: '', inicio: hoyIso, fin: hoyIso, avance: 100 }); return prep.get(t.cdgenactivity); };
+    function detalle(t) {
+      const s = estadoDe(t);
+      const filasRmd = s.rmds.map((r, i) => `<tr><td class="rmd-nowrap"><b>${esc(r.codigo)}</b> v${esc(r.version)}</td><td>${esc(r.descripcion)}</td><td>${esc(r.etapa)}</td><td>${esc(r.estado)}</td><td>${s.tipo === 'pdf' ? `<select data-i="${i}" class="rmd-sev-receta"><option value="">Solo el master</option>${r.recetas.map((c) => `<option value="${esc(c.mdRecetaId)}"${String(r.receta || '') === String(c.mdRecetaId) ? ' selected' : ''}>${esc(c.matnr)} ver. ${esc(c.verid)} · ${esc(c.texto)}</option>`).join('')}</select>` : `${r.recetas.length} receta(s)`}</td><td class="rmd-nowrap">${s.tipo === 'pdf' ? `<button type="button" class="rmd-btn primario" data-a="pdf" data-i="${i}">Descargar PDF</button> ` : ''}<button type="button" class="rmd-btn" data-a="quitar" data-i="${i}">Quitar</button></td></tr>`).join('');
+      return `<div class="rmd-sev-panel">
+        <h4>1. Datos generales (en SoftExpert)</h4>
+        <div class="rmd-sev-fila"><label>Inicio <input type="date" data-c="inicio" value="${esc(s.inicio)}"></label><label>Fin <input type="date" data-c="fin" value="${esc(s.fin)}"></label><label>% Realizado <input type="number" min="0" max="100" data-c="avance" value="${esc(s.avance)}"></label></div>
+        <label class="rmd-sev-bloque">Resultado <textarea data-c="resultado" rows="3">${esc(s.resultado)}</textarea></label>
+        <div class="rmd-sev-fila"><button type="button" class="rmd-btn" data-a="copiar">Copiar el Resultado</button><button type="button" class="rmd-btn" data-a="proponer">Volver al texto propuesto</button></div>
+        <h4>2. Evidencia</h4>
+        <div class="rmd-sev-fila"><label><input type="radio" name="sev-tipo" value="pdf"${s.tipo === 'pdf' ? ' checked' : ''}> PDF del RMD</label><label><input type="radio" name="sev-tipo" value="fasc"${s.tipo === 'fasc' ? ' checked' : ''}> FASC-205-03 EVIDENCIA VISUAL (Excel)</label></div>
+        <div class="rmd-sev-fila"><label>RMD <input type="search" class="rmd-sev-cod" placeholder="Código, p. ej. 2202609647" inputmode="numeric"></label><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota"></span></div>
+        ${s.rmds.length ? `<table class="rmd-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Etapa</th><th>Estado</th><th>${s.tipo === 'pdf' ? 'Receta del PDF' : 'Recetas'}</th><th></th></tr></thead><tbody>${filasRmd}</tbody></table>` : '<p class="rmd-nota">Agrega el RMD (o los RMD) de la evidencia.</p>'}
+        ${s.tipo === 'fasc' ? `<div class="rmd-sev-fila"><label>Sección <input type="text" data-c="seccion" value="${esc(s.seccion)}" size="8"></label><label>Anexo <input type="text" data-c="anexo" value="${esc(s.anexo)}" size="6"></label><label>Imágenes por hoja <select data-c="porPagina"><option value="">Automático</option><option value="1"${s.porPagina === '1' ? ' selected' : ''}>1</option><option value="2"${s.porPagina === '2' ? ' selected' : ''}>2</option><option value="4"${s.porPagina === '4' ? ' selected' : ''}>4</option></select></label></div>
+          <div class="rmd-sev-imgs" tabindex="0">${s.imagenes.map((im, i) => `<figure><img src="${esc(im.url)}" alt=""><figcaption>${esc(im.nombre)}</figcaption><button type="button" class="rmd-btn" data-a="quitarimg" data-i="${i}">Quitar</button></figure>`).join('')}<p class="rmd-nota">Las recetas asociadas de cada RMD agregado entran como imagen. Pega aquí tus capturas (Ctrl+V) o <button type="button" class="rmd-rg-link" data-a="elegirimg">elige imágenes</button>.</p></div>
+          <div class="rmd-sev-fila"><button type="button" class="rmd-btn primario" data-a="fasc">Descargar ${esc(SoftExpertN.nombreFasc(t.cc || t.plan, t.accion))}</button></div>` : ''}
+        <h4>3. Cargar en SoftExpert</h4>
+        <p class="rmd-nota">Abre la acción, llena Datos generales (inicio, fin, % y Resultado), guarda y en «Adjunto» suelta el archivo descargado.</p>
+        <div class="rmd-sev-fila"><a class="rmd-btn" href="${esc(SoftExpertN.urlAccion(t.cdgenactivity))}" target="_blank" rel="noopener">Abrir la acción en SoftExpert</a></div></div>`;
+    }
+    function enlazarDetalle(t) {
+      const s = estadoDe(t), det = v.cuerpo.querySelector('.rmd-sev-det'); if (!det) return;
+      det.querySelectorAll('[data-c]').forEach((el) => el.addEventListener('input', () => { s[el.dataset.c] = el.value; }));
+      det.querySelectorAll('input[name="sev-tipo"]').forEach((el) => el.addEventListener('change', () => { s.tipo = el.value; if (s.tipo === 'fasc') imagenesDeRecetas(s).then(pintar); else pintar(); }));
+      det.querySelectorAll('.rmd-sev-receta').forEach((el) => el.addEventListener('change', () => { s.rmds[+el.dataset.i].receta = el.value; }));
+      const cod = det.querySelector('.rmd-sev-cod'); if (cod) cod.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarRmd(t, cod.value); } });
+      const zona = det.querySelector('.rmd-sev-imgs');
+      if (zona) {
+        zona.addEventListener('paste', async (e) => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type)); if (!fs.length) return; e.preventDefault(); await sumarImagenes(s, fs); pintar(); });
+        zona.addEventListener('dragover', (e) => e.preventDefault());
+        zona.addEventListener('drop', async (e) => { e.preventDefault(); const fs = [...(e.dataTransfer.files || [])].filter((f) => /^image\//.test(f.type)); if (fs.length) { await sumarImagenes(s, fs); pintar(); } });
+      }
+    }
+    async function sumarImagenes(s, files) { for (const f of files) { try { const im = await seImagenDeArchivo(f); im.url = URL.createObjectURL(new Blob([im.bytes], { type: 'image/' + im.ext })); s.imagenes.push(im); } catch (e) { toast(`No se pudo leer ${f.name}: ${e.message}`, true); } } }
+    async function imagenesDeRecetas(s) {
+      for (const r of s.rmds) if (!s.imagenes.some((im) => im.rmd === r.mdId)) { const im = await seImagenRecetas(r); im.rmd = r.mdId; im.url = URL.createObjectURL(new Blob([im.bytes], { type: 'image/png' })); s.imagenes.push(im); }
+    }
+    async function agregarRmd(t, codigo) {
+      const s = estadoDe(t), msg = v.cuerpo.querySelector('.rmd-sev-msg'), c = String(codigo || '').trim(); if (!c) return;
+      setTxt(msg, 'Buscando el RMD…');
+      try {
+        const vs = await seRmdPorCodigo(c); if (!vs.length) { setTxt(msg, `No se encontró el RMD ${c}.`); return; }
+        const r = vs[0]; if (s.rmds.some((x) => x.mdId === r.mdId)) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
+        r.receta = r.recetas.length === 1 ? String(r.recetas[0].mdRecetaId) : ''; s.rmds.push(r);
+        if (s.tipo === 'fasc') await imagenesDeRecetas(s);
+        pintar();
+      } catch (e) { setTxt(msg, 'No se pudo leer el RMD: ' + e.message); }
+    }
+    v.cuerpo.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      const tr = b.closest('tr[data-id]'), t = tareas && tareas.find((x) => x.cdgenactivity === (tr ? tr.dataset.id : sel)), s = t && estadoDe(t);
+      if (a === 'leer') { tareas = null; error = ''; pintar(); leer(); }
+      else if (a === 'preparar') { sel = sel === t.cdgenactivity ? null : t.cdgenactivity; pintar(); }
+      else if (a === 'copiar') { try { await navigator.clipboard.writeText(s.resultado); toast('Resultado copiado: pégalo en «Resultado» de la acción.'); } catch (x) { toast('No se pudo copiar: ' + x.message, true); } }
+      else if (a === 'proponer') { s.resultado = SoftExpertN.resultadoPorDefecto(t.titulo); pintar(); }
+      else if (a === 'agregar') agregarRmd(t, v.cuerpo.querySelector('.rmd-sev-cod').value);
+      else if (a === 'quitar') { const r = s.rmds.splice(+b.dataset.i, 1)[0]; s.imagenes = s.imagenes.filter((im) => im.rmd !== r.mdId); pintar(); }
+      else if (a === 'quitarimg') { s.imagenes.splice(+b.dataset.i, 1); pintar(); }
+      else if (a === 'elegirimg') { const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); inp.addEventListener('change', async () => { await sumarImagenes(s, [...inp.files]); pintar(); }); inp.click(); }
+      else if (a === 'pdf') {
+        const r = s.rmds[+b.dataset.i]; b.disabled = true; const t0 = b.textContent; b.textContent = 'Generando…';
+        try { const bytes = await sePdfRmd(r.mdId, r.receta || null); const rc = r.recetas.find((c) => String(c.mdRecetaId) === String(r.receta || ''));
+          descargarArchivo(SoftExpertN.nombrePdf(t.cc || t.plan, t.accion, { codigo: r.codigo, etapa: r.etapa, version: r.version, receta: rc && rc.matnr }), bytes, 'application/pdf'); }
+        catch (x) { toast('No se pudo generar el PDF: ' + x.message, true); } finally { b.disabled = false; b.textContent = t0; }
+      } else if (a === 'fasc') {
+        if (!s.imagenes.length && !(await confirmar('¿Descargar sin imágenes?', 'La evidencia visual no tiene imágenes.', 'Agrega un RMD o pega tus capturas para que la hoja lleve la evidencia.', { si: 'Descargar igual', no: 'Volver' }))) return;
+        b.disabled = true;
+        try { const planta = s.rmds.length ? s.rmds[0].planta : 2;
+          const r = await seFascXlsx({ cc: t.cc || t.plan, anexo: s.anexo, seccion: s.seccion, texto: SoftExpertN.textoAccion(t.accion, t.titulo), planta, porPagina: s.porPagina, imagenes: s.imagenes });
+          descargarArchivo(SoftExpertN.nombreFasc(t.cc || t.plan, t.accion), r.bytes, TIPO_XLSX); toast(`Evidencia visual lista (${r.paginas} hoja(s)).`); }
+        catch (x) { toast('No se pudo armar el Excel: ' + x.message, true); } finally { b.disabled = false; }
+      }
+    });
+    async function leer() {
+      try { if (seCargadorViejo()) throw new Error(`Para hablar con SoftExpert hace falta el cargador ${SE_CARGADOR_MIN} de Tampermonkey: actualízalo (Mejoras de interfaz › Versión › actualizar el cargador) y recarga el portal.`); tareas = await seLeerTareas(); error = ''; }
+      catch (x) { error = x.message; tareas = null; }
+      pintar();
+    }
+    v.pie.append(botonModal('Cerrar', 'primario', () => { prep.forEach((s) => s.imagenes.forEach((im) => im.url && URL.revokeObjectURL(im.url))); v.cerrar(); }));
+    pintar(); leer();
+  }
   // Arranque: sincroniza reglas entre localStorage e IndexedDB, carga listas y agrega predeterminadas nuevas.
   RR.listo = (async () => {
     try {
@@ -14974,6 +15397,7 @@
     await leerCalificadosGuardados();
     await leerCambiosGuardados();
     setTimeout(() => { ccSpSincronizar(false); setInterval(() => { if (!document.hidden) ccSpSincronizar(false); }, CC_SP_CADA); }, 8000);
+    setTimeout(() => { seVigSincronizar(false); setInterval(() => { if (!document.hidden) seVigSincronizar(false); }, 30 * 60 * 1000); }, 15000);   // v1.197.0
   })();
   // cambios desde otra pestaña
   window.addEventListener('storage', (e) => {
@@ -16225,6 +16649,7 @@
       else if (a === 'restablecer') restablecer();
       else if (a === 'ir-vigentes') ir('vigentes');
       else if (a === 'ir-calificados') ir('calificados');
+      else if (a === 'leer-se') { b.disabled = true; b.textContent = 'Leyendo de SoftExpert…'; await seVigSincronizar(true); if (!SEVIG.error) toast(`Documentos vigentes leídos de SoftExpert: ${RR.vigentes.docs.length.toLocaleString('es-PE')}.`); }
       else if (a === 'cargar' || a === 'cargar-calif' || a === 'cargar-cam') elegirArchivo('.xls,.xlsx,.csv,.txt', abrirArchivo);
       else if (a === 'sp-cam') { ccSpSincronizar(true).then(() => { toast(CCSP.error ? 'No se pudo leer el listado de SharePoint: ' + CCSP.error : `Listado leído de SharePoint: ${RR.cambios ? RR.cambios.cambios.length : 0} cambios.`, !!CCSP.error); }); refrescarVentanaReglas(); }
       else if (a === 'restablecer-cam') {
@@ -16369,10 +16794,10 @@
       const V = RR.vigentes, dias = V ? diasDesde(V.cargado) : 0;
       const estados = V && V.estados ? Object.entries(V.estados).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} ${n.toLocaleString('es-PE')}`).join(' · ') : '';
       v.cuerpo.innerHTML = `${V ? `<p class="rmd-rg-vig-ok">✓ <b>${V.docs.length.toLocaleString('es-PE')} documentos vigentes</b> · «${esc(V.archivo)}» · cargada el ${esc(fechaHoraCorta(V.cargado))}</p>
-          <p class="rmd-nota">${estados}${V.hoja ? ` · hoja «${esc(V.hoja)}», columna «${esc(V.columna)}»` : ''}</p>${dias > 30 ? `<p class="rmd-rg-falta">La lista tiene ${dias} días: conviene volver a cargarla del DMS para que esté al día.</p>` : ''}`
+          <p class="rmd-nota">${estados}${V.hoja ? ` · hoja «${esc(V.hoja)}», columna «${esc(V.columna)}»` : ''}${V.fuente === 'softexpert' ? ' · se pone al día sola desde SoftExpert cada 6 horas' : ''}</p>${SEVIG.error ? `<p class="rmd-rg-falta">No se pudo leer SoftExpert: ${esc(SEVIG.error)}</p>` : ''}${dias > 30 && V.fuente !== 'softexpert' ? `<p class="rmd-rg-falta">La lista tiene ${dias} días: conviene volver a cargarla del DMS para que esté al día.</p>` : ''}`
         : '<p class="rmd-rg-falta">Aún no hay una lista cargada: sin ella no se puede saber qué documentos citados están vigentes.</p>'}
         <p class="rmd-nota"><b>Criterio:</b> los documentos que están en esta lista están vigentes; los que no están, no (SAP no lo compara por sí solo). La regla «Documento no vigente» resalta en rojo los códigos citados que no están en la lista y lo avisa; «Documentos citados» muestra la columna «Vigente». La lista se guarda solo en este navegador.</p>
-        <div class="rmd-rg-barra"><button type="button" class="rmd-btn primario" data-a="cargar">${V ? 'Cargar otra lista' : 'Cargar la lista'} (.xls, .xlsx o .csv)</button><span class="rmd-nota">o suelta el archivo en esta ventana</span><span class="rmd-rg-esp"></span>
+        <div class="rmd-rg-barra"><button type="button" class="rmd-btn primario" data-a="leer-se" ${SEVIG.promesa ? 'disabled' : ''}>${SEVIG.promesa ? 'Leyendo de SoftExpert…' : 'Leer de SoftExpert'}</button><button type="button" class="rmd-btn" data-a="cargar">${V ? 'Cargar otra lista' : 'Cargar la lista'} (.xls, .xlsx o .csv)</button><span class="rmd-nota">o suelta el archivo en esta ventana</span><span class="rmd-rg-esp"></span>
           <button type="button" class="rmd-btn peligro" data-a="restablecer-vig" ${V ? '' : 'disabled'} title="Quita la lista cargada: queda como al principio">Restablecer</button></div>
         ${V ? '<div class="rmd-rg-buscar"><input type="search" class="rmd-rg-q" placeholder="Buscar un código o un título en la lista" aria-label="Buscar en la lista de documentos vigentes"></div><div class="rmd-rg-vig-res"></div>' : ''}`;
       const inp = q('.rmd-rg-q');
@@ -24317,8 +24742,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
-    ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas']],
-    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
+    ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas']],
+    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
   ];
   const ICONOS_PANEL = {
     flecha: '<path d="M6 3.5 10.5 8 6 12.5"/>', buscar: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>', cerrar: '<path d="M4 4l8 8M12 4l-8 8"/>',
