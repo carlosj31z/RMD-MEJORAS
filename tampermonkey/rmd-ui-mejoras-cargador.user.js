@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.8.0
+// @version      1.8.1
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -46,9 +46,12 @@
 // sendnextstep=1, como su botón «Enviar»); (3) SUBIR un archivo a su pestaña Adjunto (attachment_action.php con action=1, multipart con un
 // solo archivo) o BORRAR un adjunto (action=3 con un solo attachmentcode); nunca action=2 (editar), y (4) leer la lista de adjuntos
 // (genAttachmentGrid.php). Para el archivo el pedido trae archivo: { campo: 'userfile', nombre, tipo, bytes }.
+// v1.8.1: si hay dos cargadores instalados (p. ej. uno viejo con el @updateURL de SharePoint y otro nuevo de GitHub), los dos corren: el atributo
+// data-rmd-cargador queda con la versión MAYOR (los viejos lo pisan; este lo vuelve a subir) y data-rmd-cargador-max solo lo escriben los 1.8.1+;
+// el puente de un 1.8.1+ calla si hay otro más nuevo. La página (1.199.0) además espera la respuesta buena cuando un cargador viejo dice «no permitido».
 (function () {
   'use strict';
-  const CARGADOR = '1.8.0';
+  const CARGADOR = '1.8.1';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras.user.js';
@@ -166,7 +169,13 @@
     return enCurso;
   }
 
-  raiz.setAttribute('data-rmd-cargador', CARGADOR);                   // una copia instalada directamente cede el arranque a esta
+  const subirMarca = () => {   // v1.8.1: la marca queda con la versión mayor entre los cargadores que corren
+    if (comparar(raiz.getAttribute('data-rmd-cargador-max'), CARGADOR) < 0) raiz.setAttribute('data-rmd-cargador-max', CARGADOR);
+    const max = raiz.getAttribute('data-rmd-cargador-max');
+    if (comparar(raiz.getAttribute('data-rmd-cargador'), max) < 0) raiz.setAttribute('data-rmd-cargador', max);
+  };
+  subirMarca();                                                         // una copia instalada directamente cede el arranque a esta
+  try { new MutationObserver(subirMarca).observe(raiz, { attributes: true, attributeFilter: ['data-rmd-cargador'] }); } catch (e) { }
   const p = GM_getValue('paquete', null);
   if (p && p.codigo) inyectar(p);
   publicar();
@@ -264,7 +273,8 @@
     return fd;
   }
   window.addEventListener('message', (e) => {
-    const d = e.data; if (e.origin !== location.origin || !d || d.tipo !== 'rmd-sp-pedido') return;   // (en el sandbox de Tampermonkey, window no es e.source)
+    const d = e.data; if (e.origin !== location.origin || !d || d.tipo !== 'rmd-sp-pedido') return;
+    if (comparar(raiz.getAttribute('data-rmd-cargador-max'), CARGADOR) > 0) return;   // v1.8.1: responde el cargador más nuevo   // (en el sandbox de Tampermonkey, window no es e.source)
     const responder = (estado, texto, bytes) => window.postMessage({ tipo: 'rmd-sp-respuesta', id: d.id, estado, texto, bytes: bytes || null }, location.origin);
     if (!permitido(d.metodo, d.url, d.cabeceras, d)) { responder(400, 'pedido no permitido por el cargador'); return; }
     const cab = {}; Object.entries(d.cabeceras || {}).forEach(([k, v]) => { if (/^(Accept|Content-Type|X-RequestDigest|SOAPAction|X-Requested-With)$/i.test(k)) cab[k] = String(v); });

@@ -36,6 +36,6 @@ w.addEventListener('message', (e) => {
 const c = await (await F('https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/' + (window.__rmdRef || 'claude/softexpert-carga-1198') + '/tampermonkey/rmd-ui-mejoras-cargador.user.js')).text();
 w.__P = new Function(c.slice(c.indexOf("  const SE = 'https://"), c.indexOf('  function permitido(metodo, url, cab, d) {')) + '\nreturn permitidoSe;')();
 const t = await (await F('https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/' + (window.__rmdRef || 'claude/softexpert-carga-1198') + '/tampermonkey/rmd-ui-mejoras.user.js')).text();
-w.eval(t);   // un <script> en línea no corre en el portal (CSP)
+w.__rmdDesdeCargador = true; w.eval(t);   // un <script> en línea no corre en el portal (CSP); sin esperar 10 s al cargador
 return 'inyectado ' + t.length;
 })()
