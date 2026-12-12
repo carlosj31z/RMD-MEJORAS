@@ -173,6 +173,8 @@ arbitrarios en SAP.
   Autorizados (Carlos, 2026-12-02, v1.174.0). Se ve solo en Autorizados, en su día de autorización.
 - **Ingresados del día (Seguimiento): el RMD cuyo status de hoy es Solicitado NO cuenta como ingresado** (aún no se ingresa;
   Carlos, 2026-12-11, v1.195.0).
+- **El avión «Enviar a Status RMD» actualiza también los V°B°**: los de FASE 2 para la hoja RETIRO VB y el seguimiento de V°B°
+  (Carlos, 2026-12-11, v1.196.0).
 - Solo para el usuario CJESUSZ (`CEO_CA_USUARIOS`): los pasos de Calidad en Operaciones con tipo de dato
   pasan solos a depender del 1.er paso «CONDICIONES AMBIENTALES» (sin avisos; no es para todos).
   **Excepción (Carlos, 2026-11-30, v1.168.0): no se aplica a los oftálmicos** (sección SOLUCIONES OFTALMICAS o SOF/OFT
