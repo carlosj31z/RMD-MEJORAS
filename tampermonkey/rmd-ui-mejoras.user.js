@@ -15226,10 +15226,10 @@
     const modelo = modeloListaPrincipal(); if (!modelo) throw new Error('abre la lista «Configuración Manufactura Digital»');
     const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
     const filas = await leerTodoDe(modelo, 'MD', [new F('codigo', 'EQ', String(codigo).trim())], { $expand: 'estadoIdRmd,sucursalId,aReceta/recetaId' });
-    return filas.map((md) => ({ md, mdId: md.mdId, codigo: md.codigo, version: md.version, descripcion: String(md.descripcion || '').trim(), etapa: md.nivelTxt || '', estado: (md.estadoIdRmd && md.estadoIdRmd.descripcion) || '',
-      planta: /lima|p2|planta 2/i.test(JSON.stringify(md.sucursalId || {})) ? 2 : 1,
-      recetas: ((md.aReceta && md.aReceta.results) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => ({ mdRecetaId: r.mdRecetaId, matnr: r.recetaId.Matnr || '', verid: r.recetaId.Verid || '', texto: r.recetaId.Text1 || '', ruta: r.recetaId.Plnnr || '', contador: r.recetaId.Alnal || '', planta: r.recetaId.Werks || '' })) }))
-      .sort((a, b) => (+b.version || 0) - (+a.version || 0));
+    return filas.map((md) => ({ md, mdId: md.mdId, codigo: md.codigo, version: md.version, descripcion: String(md.descripcion || '').trim(), etapa: md.nivelTxt || '', estado: (md.estadoIdRmd && (md.estadoIdRmd.contenido || md.estadoIdRmd.descripcion)) || '',
+      planta: /lima/i.test((md.sucursalId && (md.sucursalId.contenido || md.sucursalId.descripcion)) || '') ? 2 : 1,
+      recetas: ((md.aReceta && md.aReceta.results) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => ({ mdRecetaId: r.mdRecetaId, matnr: r.recetaId.Matnr || '', verid: r.recetaId.Verid || '', texto: String(r.recetaId.Text1 || '').trim(), ruta: r.recetaId.Plnnr || '', contador: r.recetaId.Alnal || '', planta: r.recetaId.Werks || '' })) }))
+      .sort((a, b) => (/cancel/i.test(a.estado) - /cancel/i.test(b.estado)) || (+b.version || 0) - (+a.version || 0));   // la versión más alta que no esté Cancelada
   }
   async function sePdfRmd(mdId, mdRecetaId) {
     const modelo = modeloListaPrincipal() || controladorPrincipal().getView().getModel('mainModelv2');
@@ -15281,7 +15281,7 @@
     const nombres = [...orden, ...Object.keys(r.archivos).filter((k) => !orden.includes(k))];
     return { bytes: await Xlsx.zip(nombres.map((k) => ({ nombre: k, datos: r.archivos[k] }))), paginas: r.paginas };
   }
-  window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas };   // pruebas
+  window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, pdf: sePdfRmd, abrir: () => abrirEvidenciasSe(), rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas };   // pruebas
   // -- Ventana «Evidencias SoftExpert» --
   async function abrirEvidenciasSe() {
     if (document.querySelector('.rmd-sev')) return;
@@ -15312,7 +15312,7 @@
         <div class="rmd-sev-fila"><button type="button" class="rmd-btn" data-a="copiar">Copiar el Resultado</button><button type="button" class="rmd-btn" data-a="proponer">Volver al texto propuesto</button></div>
         <h4>2. Evidencia</h4>
         <div class="rmd-sev-fila"><label><input type="radio" name="sev-tipo" value="pdf"${s.tipo === 'pdf' ? ' checked' : ''}> PDF del RMD</label><label><input type="radio" name="sev-tipo" value="fasc"${s.tipo === 'fasc' ? ' checked' : ''}> FASC-205-03 EVIDENCIA VISUAL (Excel)</label></div>
-        <div class="rmd-sev-fila"><label>RMD <input type="search" class="rmd-sev-cod" placeholder="Código, p. ej. 2202609647" inputmode="numeric"></label><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota"></span></div>
+        <div class="rmd-sev-fila"><label>RMD <input type="search" class="rmd-sev-cod" placeholder="Código (y « v<n>» para otra versión)"></label><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota"></span></div>
         ${s.rmds.length ? `<table class="rmd-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Etapa</th><th>Estado</th><th>${s.tipo === 'pdf' ? 'Receta del PDF' : 'Recetas'}</th><th></th></tr></thead><tbody>${filasRmd}</tbody></table>` : '<p class="rmd-nota">Agrega el RMD (o los RMD) de la evidencia.</p>'}
         ${s.tipo === 'fasc' ? `<div class="rmd-sev-fila"><label>Sección <input type="text" data-c="seccion" value="${esc(s.seccion)}" size="8"></label><label>Anexo <input type="text" data-c="anexo" value="${esc(s.anexo)}" size="6"></label><label>Imágenes por hoja <select data-c="porPagina"><option value="">Automático</option><option value="1"${s.porPagina === '1' ? ' selected' : ''}>1</option><option value="2"${s.porPagina === '2' ? ' selected' : ''}>2</option><option value="4"${s.porPagina === '4' ? ' selected' : ''}>4</option></select></label></div>
           <div class="rmd-sev-imgs" tabindex="0">${s.imagenes.map((im, i) => `<figure><img src="${esc(im.url)}" alt=""><figcaption>${esc(im.nombre)}</figcaption><button type="button" class="rmd-btn" data-a="quitarimg" data-i="${i}">Quitar</button></figure>`).join('')}<p class="rmd-nota">Las recetas asociadas de cada RMD agregado entran como imagen. Pega aquí tus capturas (Ctrl+V) o <button type="button" class="rmd-rg-link" data-a="elegirimg">elige imágenes</button>.</p></div>
@@ -15342,8 +15342,9 @@
       const s = estadoDe(t), msg = v.cuerpo.querySelector('.rmd-sev-msg'), c = String(codigo || '').trim(); if (!c) return;
       setTxt(msg, 'Buscando el RMD…');
       try {
-        const vs = await seRmdPorCodigo(c); if (!vs.length) { setTxt(msg, `No se encontró el RMD ${c}.`); return; }
-        const r = vs[0]; if (s.rmds.some((x) => x.mdId === r.mdId)) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
+        const m = /^(\d{4,})(?:\s*(?:v|-|\s)\s*(\d{1,3}))?$/i.exec(c.replace(/\s+/g, ' ')); if (!m) { setTxt(msg, 'Escribe el código del RMD y, si quieres otra versión, « v<n>» (p. ej. 2202609013 v3).'); return; }
+        const vs = await seRmdPorCodigo(m[1]); if (!vs.length) { setTxt(msg, `No se encontró el RMD ${m[1]}.`); return; }
+        const r = m[2] ? vs.find((x) => String(x.version) === String(+m[2])) : vs[0]; if (!r) { setTxt(msg, `El RMD ${m[1]} no tiene la versión ${m[2]} (hay ${vs.map((x) => 'v' + x.version).join(', ')}).`); return; } if (s.rmds.some((x) => x.mdId === r.mdId)) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
         r.receta = r.recetas.length === 1 ? String(r.recetas[0].mdRecetaId) : ''; s.rmds.push(r);
         if (s.tipo === 'fasc') await imagenesDeRecetas(s);
         pintar();
@@ -15363,7 +15364,7 @@
       else if (a === 'pdf') {
         const r = s.rmds[+b.dataset.i]; b.disabled = true; const t0 = b.textContent; b.textContent = 'Generando…';
         try { const bytes = await sePdfRmd(r.mdId, r.receta || null); const rc = r.recetas.find((c) => String(c.mdRecetaId) === String(r.receta || ''));
-          descargarArchivo(SoftExpertN.nombrePdf(t.cc || t.plan, t.accion, { codigo: r.codigo, etapa: r.etapa, version: r.version, receta: rc && rc.matnr }), bytes, 'application/pdf'); }
+          descargarArchivo(SoftExpertN.nombrePdf(t.cc || t.plan, t.accion, { codigo: r.codigo, etapa: r.etapa, version: r.version, receta: rc && `${rc.matnr} ver ${rc.verid}` }), bytes, 'application/pdf'); }
         catch (x) { toast('No se pudo generar el PDF: ' + x.message, true); } finally { b.disabled = false; b.textContent = t0; }
       } else if (a === 'fasc') {
         if (!s.imagenes.length && !(await confirmar('¿Descargar sin imágenes?', 'La evidencia visual no tiene imágenes.', 'Agrega un RMD o pega tus capturas para que la hoja lleve la evidencia.', { si: 'Descargar igual', no: 'Volver' }))) return;
