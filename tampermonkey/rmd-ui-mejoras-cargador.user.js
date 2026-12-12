@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.6.0
+// @version      1.7.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -10,6 +10,7 @@
 // @grant        GM_setValue
 // @connect      medifarmape.sharepoint.com
 // @connect      raw.githubusercontent.com
+// @connect      medifarmaperu.softexpert.app
 // @updateURL    https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js
 // @downloadURL  https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js
 // ==/UserScript==
@@ -36,9 +37,12 @@
 // y avisa a la página si hay un cargador más nuevo (estado.cargadorNuevo + cargadorUrl: un clic lo instala). (2) LECTURA (GET) de cualquier carpeta o
 // archivo de los sitios de medifarmape.sharepoint.com (lista de archivos/subcarpetas, datos de un archivo o su contenido, por ruta o por id, y la
 // búsqueda): las mejoras nuevas que solo leen SharePoint ya no necesitan otro cargador. Escribir sigue permitido solo dentro de 3.-CONTINGENCIA.
+// v1.7.0: SoftExpert (medifarmaperu.softexpert.app) con la sesión del navegador, SOLO LECTURA: consulta de documentos (SOAP dc_ws.php:
+// searchDocument / searchCategory / viewDocumentData), la lista «Mis tareas › Ejecución de la acción» (defaultframe_list.php de tmc_taskexecplan +
+// ext_grid_json.php) y los datos de una acción en modo ver (act_data.php con view=1). No escribe nada en SoftExpert.
 (function () {
   'use strict';
-  const CARGADOR = '1.6.0';
+  const CARGADOR = '1.7.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras.user.js';
@@ -176,7 +180,21 @@
     /^web\/GetFileById\('[0-9a-fA-F-]{36}'\)(\/\$value)?(\?\$select=[A-Za-z,]+)?$/,
   ];
   const lecturaGeneral = (url) => { const m = API_SITIO.exec(url); if (!m) return false; const resto = url.slice(m[0].length); return !/['"]?\.\.\//.test(rutaCitada(resto) + '/') && LECTURA.some((re) => re.test(resto)); };
-  function permitido(metodo, url) {
+  // v1.7.0: SoftExpert, solo lectura (ver cabecera)
+  const SE = 'https://medifarmaperu.softexpert.app/';
+  const SE_SOAP_LECTURA = ['urn:document#searchDocument', 'urn:document#searchCategory', 'urn:document#viewDocumentData'];
+  function permitidoSe(metodo, url, cab) {
+    if (typeof url !== 'string' || !url.startsWith(SE) || /\.\.|%2e%2e/i.test(url)) return false;
+    const resto = url.slice(SE.length);
+    if (metodo === 'POST' && /^se\/ws\/dc_ws\.php$/.test(resto)) return SE_SOAP_LECTURA.includes(String((cab || {}).SOAPAction || ''));
+    if (metodo === 'GET' && /^se\/(v\d+\/)?generic\/gn_defaultframe\/2\.0\/defaultframe_list\.php\?/.test(resto)) return /[?&]classname=tmc_taskexecplan(&|$)/.test(resto);
+    if (metodo === 'POST' && /^se\/(v\d+\/)?common\/baseclass\/ext_grid_json\.php\??$/.test(resto)) return true;
+    if (metodo === 'GET' && /^se\/(v\d+\/)?timecontrol\/act\/act_data\.php\?/.test(resto)) return /[?&]view=1(&|$)/.test(resto) && !/[?&]actmode=/.test(resto);
+    if (metodo === 'GET' && resto === 'softexpert/rest/zarabatana/userBasicInfo') return true;
+    return false;
+  }
+  function permitido(metodo, url, cab) {
+    if (typeof url === 'string' && url.startsWith(SE)) return permitidoSe(metodo, url, cab);
     if (metodo === 'GET' && typeof url === 'string' && lecturaGeneral(url)) return true;
     // v1.5.0: solo lectura de las tablas de especificaciones vigentes (lista de archivos o contenido de un archivo de esa carpeta, sin subcarpetas)
     if (metodo === 'GET' && typeof url === 'string' && url.startsWith(API_GC)) {
@@ -209,12 +227,12 @@
   window.addEventListener('message', (e) => {
     const d = e.data; if (e.origin !== location.origin || !d || d.tipo !== 'rmd-sp-pedido') return;   // (en el sandbox de Tampermonkey, window no es e.source)
     const responder = (estado, texto, bytes) => window.postMessage({ tipo: 'rmd-sp-respuesta', id: d.id, estado, texto, bytes: bytes || null }, location.origin);
-    if (!permitido(d.metodo, d.url)) { responder(400, 'pedido no permitido por el cargador'); return; }
-    const cab = {}; Object.entries(d.cabeceras || {}).forEach(([k, v]) => { if (/^(Accept|Content-Type|X-RequestDigest)$/i.test(k)) cab[k] = String(v); });
+    if (!permitido(d.metodo, d.url, d.cabeceras)) { responder(400, 'pedido no permitido por el cargador'); return; }
+    const cab = {}; Object.entries(d.cabeceras || {}).forEach(([k, v]) => { if (/^(Accept|Content-Type|X-RequestDigest|SOAPAction|X-Requested-With)$/i.test(k)) cab[k] = String(v); });
     GM_xmlhttpRequest({
       method: d.metodo, url: d.url, headers: cab, timeout: 120000, data: d.cuerpo ? new Blob([d.cuerpo], { type: cab['Content-Type'] || 'application/octet-stream' }) : undefined,
       responseType: d.binario && d.metodo === 'GET' ? 'arraybuffer' : undefined,
-      onload: (r) => (d.binario && d.metodo === 'GET' ? responder(r.status, r.status >= 200 && r.status < 300 ? '' : 'SharePoint respondió ' + r.status, r.response) : responder(r.status, r.responseText)), onerror: () => responder(0, 'sin conexión con SharePoint'), ontimeout: () => responder(0, 'SharePoint no respondió a tiempo'),
+      onload: (r) => (d.binario && d.metodo === 'GET' ? responder(r.status, r.status >= 200 && r.status < 300 ? '' : 'SharePoint respondió ' + r.status, r.response) : responder(r.status, r.responseText)), onerror: () => responder(0, d.url.startsWith(SE) ? 'sin conexión con SoftExpert' : 'sin conexión con SharePoint'), ontimeout: () => responder(0, d.url.startsWith(SE) ? 'SoftExpert no respondió a tiempo' : 'SharePoint no respondió a tiempo'),
     });
   });
   revisar(false).then(() => { if (!inyectada) { const q = GM_getValue('paquete', null); if (q && q.codigo) inyectar(q); } });

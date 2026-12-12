@@ -722,6 +722,13 @@ cuenta). Escribir y responder siempre en **español**.
   hoja RETIRO VB) **y después el seguimiento de V°B°** desde `VB_DESDE` (mensaje `RMD_VB_SEGUIMIENTO` con `silencioso: true`, PPT de V°B°). Si
   alguno falla, el maestro se envía igual. Necesita status-rmd con el PR que guarda `vbFase2`. Prueba `qa_vb_fase2_avion.mjs`.
   **La siguiente versión debe ser > 1.196.0.**
+- 2026-12-12, v1.197.0 (encima de la 1.196.0) + **cargador 1.7.0**, pedido de Carlos: **SoftExpert** (medifarmaperu.softexpert.app) con la sesión del
+  navegador. El cargador 1.7.0 (`permitidoSe`) solo deja LEER: SOAP `se/ws/dc_ws.php` con SOAPAction searchDocument/searchCategory/viewDocumentData, la lista
+  `tmc_taskexecplan` y su `ext_grid_json.php`, y `act_data.php` con `view=1`. Documentos vigentes = STATUS 2 + 3 (`seVigSincronizar`, cada 6 h, opción `vigentesse`,
+  `fuente: 'softexpert'`); ventana «Evidencias SoftExpert» (`abrirEvidenciasSe`, opción `evidenciasse`): acciones de Ejecución de la acción (licencia Staff),
+  `SoftExpertN.resultadoPorDefecto`, PDF con `contDoc(…, mdRecetaId)` y FASC-205-03 (`SoftExpertN.armarFasc`, plantilla `FASC_PLANTILLA_B64` del repo EVIDENCIA).
+  Escribir en SoftExpert (Datos generales + Adjunto, ver memoria del proyecto) queda para después, con OK escrito de Carlos. Prueba `qa_softexpert.mjs`.
+  **La siguiente versión debe ser > 1.197.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se
