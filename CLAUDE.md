@@ -717,6 +717,11 @@ cuenta). Escribir y responder siempre en **español**.
 - 2026-12-11, v1.195.0 (encima de la 1.194.0; pedido de Carlos): **en «Seguimiento RMD» los Ingresados del día tampoco incluyen los que hoy están
   Solicitados** (la solicitud aún no se ingresa; p. ej. 1202605176/1202605177 de LIMA el 11/12). `segArmarMes` (bloque `==SEGDIA==`), prueba
   `qa_seguimiento_diario.mjs`. Status RMD no cuenta ingresados por día de registro, así que no cambia. **La siguiente versión debe ser > 1.195.0.**
+- 2026-12-11, v1.196.0 (encima de la 1.195.0; pedido de Carlos): **el avión «Enviar a Status RMD» también manda los V°B° de FASE 2** (casillas
+  «V.B.» de PROCEDIMIENTO de las versiones Aut/Ing/Sus con F2/F2R/F3, bloque `==VB-FASE2==`, campo `vbFase2` del maestro → kv `val_vb_fase2`,
+  hoja RETIRO VB) **y después el seguimiento de V°B°** desde `VB_DESDE` (mensaje `RMD_VB_SEGUIMIENTO` con `silencioso: true`, PPT de V°B°). Si
+  alguno falla, el maestro se envía igual. Necesita status-rmd con el PR que guarda `vbFase2`. Prueba `qa_vb_fase2_avion.mjs`.
+  **La siguiente versión debe ser > 1.196.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se

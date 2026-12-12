@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.195.0
+// @version      1.196.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.195.0';                                                       // mantener igual a @version
+  const VERSION = '1.196.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -7205,6 +7205,40 @@
     catch (e) { filas = await leerEntidadCompleta(modelo, 'MD_TRAZABILIDAD', params, 'idTrazabilidad', avisar); }   // si el servicio no acepta el filtro: toda (~44 000 filas) y se filtra aquí
     return trazabilidadParaStatusRmd(filas, datos);
   }
+  // ==VB-FASE2-INICIO==
+  // v1.196.0 (Carlos, 11/12/2026: «que esa información se actualice al mandar a Status RMD con el avión»). Casillas «V.B.» de los pasos activos
+  // de PROCEDIMIENTO (la cuenta casVb del PPT de V°B°) de cada versión Autorizada, Ingresada o Suspendida cuya 1.a línea de Observaciones dice
+  // F2/F2R (y F3, de referencia). Status RMD las guarda en val_vb_fase2 y las usa en la hoja RETIRO VB del «Backlog del mes». Solo lectura.
+  const VB_FASE2_ESTADOS = /^(Autorizado|Ingresado|Suspendido)$/i;
+  const vbFase2Linea1 = (o) => String(o || '').split(/\r?\n/).map((x) => x.trim()).find(Boolean) || '';
+  function vbFase2Objetivo(datos) {
+    const fase = (o) => /(^|[^A-Z0-9])F(2R?|3)(?![A-Z0-9])/i.test(vbFase2Linea1(o));
+    return (datos || []).filter((x) => x.codigo && VB_FASE2_ESTADOS.test(String((x.estadoIdRmd && x.estadoIdRmd.contenido) || '').trim()) && fase(x.observacion));
+  }
+  async function leerVbFase2ParaStatusRmd(modelo, datos, avisar) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    const obj = vbFase2Objetivo(datos);
+    const est = await leerTodoDe(modelo, 'ESTRUCTURA', [], { $select: 'estructuraId,descripcion' });
+    const proc = new Set(est.filter((e) => String(e.descripcion || '').trim().toUpperCase().startsWith('PROCEDIMIENTO')).map((e) => e.estructuraId));
+    const vb = {}, lotes = [];
+    for (let i = 0; i < obj.length; i += 20) lotes.push(obj.slice(i, i + 20));
+    let sig = 0, hechos = 0;
+    const trabajador = async () => {
+      while (sig < lotes.length) {
+        const lote = lotes[sig++], porMd = () => new F({ filters: lote.map((x) => new F('mdId_mdId', 'EQ', x.mdId)), and: false });
+        const [es, cs] = await Promise.all([leerTodoDe(modelo, 'MD_ESTRUCTURA', [porMd()], { $select: 'mdEstructuraId,activo' }),
+          leerTodoDe(modelo, 'MD_ES_PASO', [porMd(), new F('vb', 'EQ', true)], { $select: 'mdEstructuraPasoId,mdId_mdId,mdEstructuraId_mdEstructuraId,estructuraId_estructuraId,activo,vb' })]);
+        const activas = new Set(es.filter((e) => e.activo !== false).map((e) => e.mdEstructuraId)), n = {};
+        lote.forEach((x) => { n[x.mdId] = 0; });
+        cs.forEach((p) => { if (p.vb === true && p.activo !== false && activas.has(p.mdEstructuraId_mdEstructuraId) && proc.has(p.estructuraId_estructuraId)) n[p.mdId_mdId] += 1; });
+        lote.forEach((x) => { vb[`${x.codigo}|${+x.version || 0}`] = n[x.mdId]; });
+        hechos++; if (avisar) avisar(hechos, lotes.length);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(3, lotes.length) }, trabajador));
+    return { leido: new Date().toISOString(), versiones: obj.length, vb };
+  }
+  // ==VB-FASE2-FIN==
   const ICONO_ENVIAR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11"/><path d="M4.5 11V8.5M7.5 11V6.5"/><path d="M10 6.5 13.5 3M10.8 3h2.7v2.7"/></svg>';
   async function enviarAStatusRmd(btn) {
     if (window.__rmdEnviandoStatus) return;
@@ -7254,7 +7288,11 @@
       let flujoProd = null, avisoFlujo = '';
       try { setTxt(span, 'Leyendo el flujo de Producción…'); flujoProd = await leerFlujoParaStatusRmd(modelo, mapaProd); }
       catch (e) { avisoFlujo = ` No se pudo leer el flujo de Producción (${e.message}).`; }
-      const payload = { type: 'RMD_SAP_MAESTRO', v: 1, flujoProd, generado: new Date().toISOString(), columnas: COLUMNAS_PUENTE, filas: datos.map((md) => filaPuente(md, mapaProd, masterDe)), usuarioSap, opSap, trazabilidad,
+      // v1.196.0: V°B° de las versiones FASE 2 (hoja RETIRO VB de Status RMD); si falla, el envío sigue con los que Status RMD ya tenía.
+      let vbFase2 = null, avisoVbF2 = '';
+      try { vbFase2 = await leerVbFase2ParaStatusRmd(modelo, datos, (h, t) => setTxt(span, `Contando V°B° de FASE 2… ${h}/${t}`)); }
+      catch (e) { avisoVbF2 = ` No se pudieron contar los V°B° de FASE 2 (${e.message}).`; }
+      const payload = { type: 'RMD_SAP_MAESTRO', v: 1, flujoProd, vbFase2, generado: new Date().toISOString(), columnas: COLUMNAS_PUENTE, filas: datos.map((md) => filaPuente(md, mapaProd, masterDe)), usuarioSap, opSap, trazabilidad,
         caracterizacion: { v: 1, generado: CARACT_LISTADO_FECHA, items: listadoCaract.items }, caracterizacionExcel };
       setTxt(span, 'Esperando a Status RMD…');
       await hasta(() => listo || win.closed, 60000, 250);
@@ -7266,7 +7304,16 @@
       await hasta(() => respuesta || win.closed, 300000, 300);
       if (!respuesta) throw new Error(usuarioSap ? 'no llegó la confirmación de Status RMD (¿se cerró la pestaña?)' : 'no llegó la confirmación de Status RMD (¿se canceló el DNI o se cerró la pestaña?)');
       if (!respuesta.ok) throw new Error(respuesta.motivo || 'Status RMD no aceptó los datos');
-      toast(`Enviado a Status RMD: ${datos.length} RMD${opSap ? ` y ${opSap.ops.length} órdenes de producción` : ''} leídos de SAP. ${respuesta.resumen || ''}${avisoOps}${avisoTraz}${avisoCaract}${avisoFlujo}`.trim(), !!(avisoOps || avisoTraz));
+      // v1.196.0: después del maestro, el seguimiento de V°B° (PPT de V°B° de INDICADORES) desde VB_DESDE, como «Enviar a Status RMD» de la
+      // ventana de V°B°; si falla, el maestro ya quedó enviado.
+      let avisoSeg = '', resSeg = '';
+      try {
+        const seg = await vbLeerSeguimiento(modelo, VB_DESDE, (t) => setTxt(span, String(t).slice(0, 60)));
+        const r2 = await vbEnviarAStatusRmd(win, { ...vbSeguimientoParaStatusRmd(seg, VB_DESDE), silencioso: true }, (t) => setTxt(span, t));
+        resSeg = r2 && r2.resumen ? ' ' + r2.resumen : '';
+      } catch (e) { avisoSeg = ` No se actualizó el seguimiento de V°B° (${e.message}).`; }
+      const txtVbF2 = vbFase2 ? ` V°B° de ${vbFase2.versiones} versiones FASE 2.` : '';
+      toast(`Enviado a Status RMD: ${datos.length} RMD${opSap ? ` y ${opSap.ops.length} órdenes de producción` : ''} leídos de SAP. ${respuesta.resumen || ''}${txtVbF2}${resSeg}${avisoOps}${avisoTraz}${avisoCaract}${avisoFlujo}${avisoVbF2}${avisoSeg}`.trim(), !!(avisoOps || avisoTraz || avisoVbF2 || avisoSeg));
     } catch (e) { toast('No se pudo enviar a Status RMD: ' + e.message, true); }
     finally { clearInterval(ping); window.removeEventListener('message', alMensaje); btn.disabled = false; setTxt(span, texto0); window.__rmdEnviandoStatus = false; btn.classList.remove('rmd-enviando'); btn.querySelectorAll('canvas.rmd-orbe').forEach((x) => x.remove()); }
   }
@@ -7277,7 +7324,7 @@
     const barra = btnExportar.closest('.sapMBar, .sapMOTB, .sapMToolbar') || btnExportar.parentElement; if (!barra) return;
     if (!barra.querySelector('.rmd-status-rmd')) {
       const s = botonIcono(ICONO_ENVIAR, 'Status RMD', 'rmd-status-rmd', () => enviarAStatusRmd(s));
-      s.title = 'Enviar a Status RMD: el maestro completo con sus recetas, su Trazabilidad desde 2026 y las órdenes de producción de ATE y LIMA de los próximos 15 días, en otra pestaña y con tu usuario de SAP'; s.setAttribute('aria-label', 'Enviar a Status RMD');
+      s.title = 'Enviar a Status RMD: el maestro completo con sus recetas, su Trazabilidad desde 2026, las órdenes de producción de ATE y LIMA de los próximos 15 días y los V°B° (FASE 2 para el retiro y seguimiento), en otra pestaña y con tu usuario de SAP'; s.setAttribute('aria-label', 'Enviar a Status RMD');
       const IP = sap.ui.core.IconPool, info = IP && IP.getIconInfo && IP.getIconInfo('sap-icon://paper-plane'), svg = s.querySelector('svg');   // icono de SAP, como los vecinos
       if (info && svg) { const i = document.createElement('i'); i.className = 'rmd-ico-sap'; i.setAttribute('aria-hidden', 'true'); i.style.fontFamily = `'${info.fontFamily}'`; i.textContent = info.content; svg.replaceWith(i); }
       const ico = btnExportar.querySelector('.sapUiIcon'), caja = (btnExportar.closest('.sapMBtn') || btnExportar).getBoundingClientRect();
