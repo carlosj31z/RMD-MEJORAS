@@ -27,7 +27,7 @@ w.addEventListener('message', (e) => {
     if (/genAttachmentGrid\.php/.test(u)) return r(200, JSON.stringify({ success: true, total: est.adjuntos.length, results: est.adjuntos }));
     // escrituras: se registran, nunca llegan a SoftExpert
     w.__rmdPrueba.escrituras.push({ metodo: d.metodo, url: u, cuerpo: (d.cuerpo || '').slice(0, 300), archivo: d.archivo && d.archivo.nombre });
-    if (/act_action\.php/.test(u)) { const p = new URLSearchParams(d.cuerpo); ['dtstartact', 'tmstartact', 'dtfinishact', 'tmfinishact', 'vlpercentagem', 'dsactivity'].forEach((k) => { est.datos[k] = p.get(k); }); if (/type=3/.test(u)) est.enviada = true;   // la emulación solo tiene la acción 3044 como enviable return r(200, '<html><script>parent.x()</script></html>'); }
+    if (/act_action\.php/.test(u)) { const p = new URLSearchParams(d.cuerpo); ['dtstartact', 'tmstartact', 'dtfinishact', 'tmfinishact', 'vlpercentagem', 'dsactivity'].forEach((k) => { est.datos[k] = p.get(k); }); if (/type=3/.test(u)) est.enviada = true; return r(200, '<html><script>parent.x()</script></html>'); }
     if (/attachment_action\.php/.test(u) && d.archivo) { est.adjuntos.push({ ATTACHMENTCODE: String(100 + est.adjuntos.length), NMATTACHMENT: d.archivo.nombre, NMUSER: 'CARLOS' }); return r(200, '{"success":true}'); }
     if (/attachment_action\.php/.test(u)) { const c = new URLSearchParams(d.cuerpo).get('attachmentcode'); est.adjuntos = est.adjuntos.filter((a) => a.ATTACHMENTCODE !== c); return r(200, '{"success":true}'); }
     r(400, 'pedido no permitido por el cargador');

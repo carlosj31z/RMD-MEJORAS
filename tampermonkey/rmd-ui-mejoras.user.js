@@ -898,6 +898,8 @@
   .rmd-sev-lista li { padding: 9px 12px; border-bottom: 1px solid var(--rmd-borde); border-left: 3px solid transparent; cursor: pointer; outline: none; }
   .rmd-sev-lista li:hover { background: color-mix(in srgb, var(--rmd-acento) 6%, transparent); }
   .rmd-sev-lista li:focus-visible { box-shadow: inset 0 0 0 2px var(--rmd-acento); }
+  .rmd-sev-lista li.rmd-sev-grupo { cursor: default; padding: 7px 12px 5px; background: color-mix(in srgb, var(--rmd-texto) 5%, transparent); font-size: 0.85rem; color: var(--rmd-apagado); line-height: 1.3; }
+  .rmd-sev-lista li.rmd-sev-grupo b { color: var(--rmd-texto); } .rmd-sev-lista li.rmd-sev-grupo span { white-space: nowrap; }
   .rmd-sev-lista li.rmd-sev-sel { background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); border-left-color: var(--rmd-acento); }
   .rmd-sev-li-1 { display: flex; gap: 8px; align-items: baseline; } .rmd-sev-li-1 span { color: var(--rmd-apagado); font-size: 0.85rem; }
   .rmd-sev-li-2 { margin: 3px 0; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -15460,13 +15462,16 @@
       if (!tareas) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p class="rmd-progreso">Leyendo tus acciones de SoftExpert…</p></div>'; return; }
       if (!tareas.length) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p><b>No tienes acciones pendientes de ejecución.</b></p><p class="rmd-nota">Si esperabas verlas, en SoftExpert cambia a la licencia <b>Staff</b> («Modificar licencia de acceso») y pulsa Actualizar.</p><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>'; return; }
       if (!sel || !tarea()) sel = tareas[0].cdgenactivity;
-      const lista = tareas.map((t) => {
+      // v1.198.0: agrupadas por plan de acción (un CC puede tener varias acciones pendientes); el plan con la acción más urgente primero
+      const grupos = []; tareas.forEach((t) => { let g = grupos.find((x) => x.plan === t.plan); if (!g) grupos.push(g = { plan: t.plan, nombre: t.planNombre, items: [] }); g.items.push(t); });
+      const item = (t) => {
         const s = SEV_PREP.get(t.cdgenactivity), d = diasA(t.finPlan), atrasado = /atras/i.test(t.plazo);
         const cuando = atrasado ? `<span class="rmd-sev-atr">Atrasado</span> · fin ${esc(dmy(t.finPlan))}` : `Fin ${esc(dmy(t.finPlan))}${d != null && d >= 0 && d <= 7 ? ` · <span class="rmd-sev-pronto">en ${d} día${d === 1 ? '' : 's'}</span>` : ''}`;
         return `<li role="option" tabindex="0" data-id="${esc(t.cdgenactivity)}" aria-selected="${sel === t.cdgenactivity}" class="${sel === t.cdgenactivity ? 'rmd-sev-sel' : ''}">
-          <div class="rmd-sev-li-1"><b>${esc(t.plan)}</b><span>Acción ${esc(+t.accion || t.accion)}</span>${s && s.cargado ? '<span class="rmd-sev-lista-ok">✓ Guardada</span>' : s && s.archivo ? '<span class="rmd-sev-lista-ok">Archivo listo</span>' : ''}</div>
+          <div class="rmd-sev-li-1"><b>Acción ${esc(+t.accion || t.accion)}</b>${s && s.cargado ? '<span class="rmd-sev-lista-ok">✓ Guardada</span>' : s && s.archivo ? '<span class="rmd-sev-lista-ok">Archivo listo</span>' : ''}</div>
           <div class="rmd-sev-li-2">${esc(t.titulo)}</div><div class="rmd-sev-li-3">${cuando}</div></li>`;
-      }).join('');
+      };
+      const lista = grupos.map((g) => `<li class="rmd-sev-grupo" role="presentation"><b>${esc(g.plan)}</b>${g.nombre ? ` · ${esc(g.nombre)}` : ''}${g.items.length > 1 ? ` <span>${g.items.length} acciones</span>` : ''}</li>${g.items.map(item).join('')}`).join('');
       v.cuerpo.innerHTML = `<div class="rmd-sev-cols">
         <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><span>${tareas.length} acción${tareas.length === 1 ? '' : 'es'} pendiente${tareas.length === 1 ? '' : 's'}</span><button type="button" class="rmd-btn" data-a="leer" ${cargando ? 'disabled' : ''}>Actualizar</button></div>
           <ul class="rmd-sev-lista" role="listbox" aria-label="Acciones pendientes">${lista}</ul></div>
@@ -15620,7 +15625,7 @@
     }
     const marcarPreparado = (s, nombre, bytes, tipo, detalle) => { s.archivo = { nombre, bytes, tipo }; s.descargado = detalle || nombre; s.hecho = ''; pintar(); };
     v.cuerpo.addEventListener('click', async (e) => {
-      const li = e.target.closest('.rmd-sev-lista li'); if (li && !e.target.closest('button')) { if (sel !== li.dataset.id) { sel = li.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } return; }
+      const li = e.target.closest('.rmd-sev-lista li[data-id]'); if (li && !e.target.closest('button')) { if (sel !== li.dataset.id) { sel = li.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } return; }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, t = tarea(), s = t && estadoDe(t);
       if (a === 'leer') leer();
       else if (a === 'copiar') { let val = s[b.dataset.c]; if (b.dataset.c === 'inicio' || b.dataset.c === 'fin') val = dmy(val);
@@ -15653,8 +15658,8 @@
     });
     // ↑/↓ en la lista de acciones
     v.cuerpo.addEventListener('keydown', (e) => {
-      const li = e.target.closest && e.target.closest('.rmd-sev-lista li'); if (!li) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const o = e.key === 'ArrowDown' ? li.nextElementSibling : li.previousElementSibling; if (o) { sel = o.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } }
+      const li = e.target.closest && e.target.closest('.rmd-sev-lista li[data-id]'); if (!li) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); let o = li; do { o = e.key === 'ArrowDown' ? o.nextElementSibling : o.previousElementSibling; } while (o && !o.dataset.id); if (o) { sel = o.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } }
       else if (e.key === 'Enter') { const c = v.cuerpo.querySelector('.rmd-sev-cod'); if (c) c.focus(); }
     });
     async function leer() {
