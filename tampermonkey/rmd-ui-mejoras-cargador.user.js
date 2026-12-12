@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.7.0
+// @version      1.8.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -40,9 +40,15 @@
 // v1.7.0: SoftExpert (medifarmaperu.softexpert.app) con la sesión del navegador, SOLO LECTURA: consulta de documentos (SOAP dc_ws.php:
 // searchDocument / searchCategory / viewDocumentData), la lista «Mis tareas › Ejecución de la acción» (defaultframe_list.php de tmc_taskexecplan +
 // ext_grid_json.php) y los datos de una acción en modo ver (act_data.php con view=1). No escribe nada en SoftExpert.
+// v1.8.0: SoftExpert, carga de evidencia SIN salir del portal (lo mismo que hace la pantalla «Ejecución de la acción»), y nada más:
+// (1) leer el formulario de ejecución de una acción (act_data.php con actmode=execution y action=2); (2) GUARDAR sus Datos generales
+// (act_action.php con action=2, classSrc=action y type=2: el «Guardar» de la pantalla) o ENVIAR A LA PRÓXIMA ETAPA (type=3 con
+// sendnextstep=1, como su botón «Enviar»); (3) SUBIR un archivo a su pestaña Adjunto (attachment_action.php con action=1, multipart con un
+// solo archivo) o BORRAR un adjunto (action=3 con un solo attachmentcode); nunca action=2 (editar), y (4) leer la lista de adjuntos
+// (genAttachmentGrid.php). Para el archivo el pedido trae archivo: { campo: 'userfile', nombre, tipo, bytes }.
 (function () {
   'use strict';
-  const CARGADOR = '1.7.0';
+  const CARGADOR = '1.8.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras.user.js';
@@ -183,18 +189,44 @@
   // v1.7.0: SoftExpert, solo lectura (ver cabecera)
   const SE = 'https://medifarmaperu.softexpert.app/';
   const SE_SOAP_LECTURA = ['urn:document#searchDocument', 'urn:document#searchCategory', 'urn:document#viewDocumentData'];
-  function permitidoSe(metodo, url, cab) {
+  const SE_ADJ_MAX = 60 * 1024 * 1024;
+  const seParams = (resto) => new URLSearchParams(resto.includes('?') ? resto.slice(resto.indexOf('?') + 1) : '');
+  const soloValor = (q, k, v) => { const a = q.getAll(k); return a.length > 0 && a.every((x) => x === v); };
+  function permitidoSe(metodo, url, cab, d) {
     if (typeof url !== 'string' || !url.startsWith(SE) || /\.\.|%2e%2e/i.test(url)) return false;
-    const resto = url.slice(SE.length);
+    const resto = url.slice(SE.length), q = seParams(resto), archivo = d && d.archivo;
+    if (archivo && !(metodo === 'POST' && /^se\/(v\d+\/)?generic\/gn_attachment\/2\.0\/attachment_action\.php\?/.test(resto))) return false;
     if (metodo === 'POST' && /^se\/ws\/dc_ws\.php$/.test(resto)) return SE_SOAP_LECTURA.includes(String((cab || {}).SOAPAction || ''));
     if (metodo === 'GET' && /^se\/(v\d+\/)?generic\/gn_defaultframe\/2\.0\/defaultframe_list\.php\?/.test(resto)) return /[?&]classname=tmc_taskexecplan(&|$)/.test(resto);
     if (metodo === 'POST' && /^se\/(v\d+\/)?common\/baseclass\/ext_grid_json\.php\??$/.test(resto)) return true;
-    if (metodo === 'GET' && /^se\/(v\d+\/)?timecontrol\/act\/act_data\.php\?/.test(resto)) return /[?&]view=1(&|$)/.test(resto) && !/[?&]actmode=/.test(resto);
+    if (metodo === 'GET' && /^se\/(v\d+\/)?timecontrol\/act\/act_data\.php\?/.test(resto)) {
+      if (/[?&]view=1(&|$)/.test(resto) && !q.has('actmode')) return true;
+      // v1.8.0: el formulario de ejecución (solo lectura de la página; no guarda nada)
+      return soloValor(q, 'actmode', 'execution') && soloValor(q, 'action', '2') && soloValor(q, 'classname', '/TimeControl/Act/Action/ActionData');
+    }
     if (metodo === 'GET' && resto === 'softexpert/rest/zarabatana/userBasicInfo') return true;
+    // v1.8.0: «Guardar» de los Datos generales de la acción (type=2) o «Enviar a la próxima etapa» (type=3 con sendnextstep=1)
+    if (metodo === 'POST' && /^se\/(v\d+\/)?timecontrol\/act\/act_action\.php\?/.test(resto)) {
+      const cuerpo = new URLSearchParams(typeof (d && d.cuerpo) === 'string' ? d.cuerpo : '');
+      const cuerpoLimpio = !cuerpo.has('sendnextstep') && !cuerpo.has('type') && !cuerpo.has('action');
+      const tipoOk = (soloValor(q, 'type', '2') && !q.has('sendnextstep')) || (soloValor(q, 'type', '3') && soloValor(q, 'sendnextstep', '1'));
+      return soloValor(q, 'action', '2') && soloValor(q, 'classSrc', 'action') && soloValor(q, 'actmode', 'execution') && tipoOk && cuerpoLimpio;
+    }
+    // v1.8.0: Adjunto: subir UN archivo (action=1) o borrar UN adjunto (action=3 con su attachmentcode). Nunca editar (2)
+    if (metodo === 'POST' && /^se\/(v\d+\/)?generic\/gn_attachment\/2\.0\/attachment_action\.php\?/.test(resto)) {
+      if (archivo) {
+        const okArchivo = typeof archivo.nombre === 'string' && archivo.nombre && archivo.campo === 'userfile' && archivo.bytes && (archivo.bytes.byteLength || 0) > 0 && archivo.bytes.byteLength <= SE_ADJ_MAX;
+        return !!okArchivo && !(d && d.cuerpo) && soloValor(q, 'action', '1') && soloValor(q, 'deleteTempFiles', '1') && !q.has('attachmentcode') && !Object.keys((d && d.campos) || {}).some((k) => /^(action|attachmentcode)$/i.test(k));
+      }
+      const cuerpo = new URLSearchParams(typeof (d && d.cuerpo) === 'string' ? d.cuerpo : '');
+      return soloValor(q, 'action', '3') && !q.has('attachmentcode') && cuerpo.getAll('attachmentcode').length === 1 && /^[A-Za-z0-9_-]{1,40}$/.test(cuerpo.get('attachmentcode')) && !cuerpo.has('action');
+    }
+    // v1.8.0: lista de adjuntos de la acción (lectura)
+    if (metodo === 'POST' && /^se\/(v\d+\/)?generic\/rest\/genAttachmentGrid\.php\?/.test(resto)) return true;
     return false;
   }
-  function permitido(metodo, url, cab) {
-    if (typeof url === 'string' && url.startsWith(SE)) return permitidoSe(metodo, url, cab);
+  function permitido(metodo, url, cab, d) {
+    if (typeof url === 'string' && url.startsWith(SE)) return permitidoSe(metodo, url, cab, d);
     if (metodo === 'GET' && typeof url === 'string' && lecturaGeneral(url)) return true;
     // v1.5.0: solo lectura de las tablas de especificaciones vigentes (lista de archivos o contenido de un archivo de esa carpeta, sin subcarpetas)
     if (metodo === 'GET' && typeof url === 'string' && url.startsWith(API_GC)) {
@@ -224,13 +256,21 @@
     const rutas = [...resto.matchAll(/@[ab]='([^']*)'/g)].map((m) => { try { return decodeURIComponent(m[1]).replace(/''/g, "'"); } catch (e) { return ''; } });
     return rutas.length > 0 && rutas.every((r) => r.startsWith(CONTINGENCIA) && !r.includes('/../'));
   }
+  // v1.8.0: multipart/form-data con los campos de texto y un solo archivo
+  function multipart(d) {
+    const fd = new FormData();
+    Object.entries(d.campos || {}).forEach(([k, v]) => fd.append(k, String(v)));
+    fd.append(d.archivo.campo, new Blob([d.archivo.bytes], { type: d.archivo.tipo || 'application/octet-stream' }), d.archivo.nombre);
+    return fd;
+  }
   window.addEventListener('message', (e) => {
     const d = e.data; if (e.origin !== location.origin || !d || d.tipo !== 'rmd-sp-pedido') return;   // (en el sandbox de Tampermonkey, window no es e.source)
     const responder = (estado, texto, bytes) => window.postMessage({ tipo: 'rmd-sp-respuesta', id: d.id, estado, texto, bytes: bytes || null }, location.origin);
-    if (!permitido(d.metodo, d.url, d.cabeceras)) { responder(400, 'pedido no permitido por el cargador'); return; }
+    if (!permitido(d.metodo, d.url, d.cabeceras, d)) { responder(400, 'pedido no permitido por el cargador'); return; }
     const cab = {}; Object.entries(d.cabeceras || {}).forEach(([k, v]) => { if (/^(Accept|Content-Type|X-RequestDigest|SOAPAction|X-Requested-With)$/i.test(k)) cab[k] = String(v); });
+    if (d.archivo) Object.keys(cab).forEach((k) => { if (/^content-type$/i.test(k)) delete cab[k]; });   // el límite del multipart lo pone el navegador
     GM_xmlhttpRequest({
-      method: d.metodo, url: d.url, headers: cab, timeout: 120000, data: d.cuerpo ? new Blob([d.cuerpo], { type: cab['Content-Type'] || 'application/octet-stream' }) : undefined,
+      method: d.metodo, url: d.url, headers: cab, timeout: 300000, data: d.archivo ? multipart(d) : d.cuerpo ? new Blob([d.cuerpo], { type: cab['Content-Type'] || 'application/octet-stream' }) : undefined,
       responseType: d.binario && d.metodo === 'GET' ? 'arraybuffer' : undefined,
       onload: (r) => (d.binario && d.metodo === 'GET' ? responder(r.status, r.status >= 200 && r.status < 300 ? '' : 'SharePoint respondió ' + r.status, r.response) : responder(r.status, r.responseText)), onerror: () => responder(0, d.url.startsWith(SE) ? 'sin conexión con SoftExpert' : 'sin conexión con SharePoint'), ontimeout: () => responder(0, d.url.startsWith(SE) ? 'SoftExpert no respondió a tiempo' : 'SharePoint no respondió a tiempo'),
     });
