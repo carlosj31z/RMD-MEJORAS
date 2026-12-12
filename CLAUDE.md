@@ -729,6 +729,14 @@ cuenta). Escribir y responder siempre en **español**.
   `SoftExpertN.resultadoPorDefecto`, PDF con `contDoc(…, mdRecetaId)` y FASC-205-03 (`SoftExpertN.armarFasc`, plantilla `FASC_PLANTILLA_B64` del repo EVIDENCIA).
   Escribir en SoftExpert (Datos generales + Adjunto, ver memoria del proyecto) queda para después, con OK escrito de Carlos. Prueba `qa_softexpert.mjs`.
   **La siguiente versión debe ser > 1.197.0.**
+- 2026-12-12, v1.198.0 (encima de la 1.197.0) + **cargador 1.8.0**, pedido de Carlos («no salir del portal ni redirigir a SoftExpert», y luego «que también
+  permita enviar a la próxima etapa o borrar»): la ventana «Evidencias SoftExpert» lee la acción (formulario de ejecución `act_data.php` + lista de adjuntos
+  `genAttachmentGrid.php`), **guarda los Datos generales** (POST del formulario a `act_action.php` con `type=2`, como «Guardar»; se relee para comprobar),
+  **sube** el PDF/Excel preparado o un archivo de la PC (multipart `userfile` a `attachment_action.php` con `action=1` y las props cifradas del marco Adjunto),
+  **envía a la próxima etapa** (`type=3&sendnextstep=1`, como «Enviar»; luego relee los pendientes) y **borra** un adjunto (`action=3` + `attachmentcode`).
+  Cada escritura con confirmación. El cargador 1.8.0 deja pasar solo esas formas (nunca `action=2` de adjunto). `CARGADOR_MIN` = 1.8.0. Pruebas
+  `qa_softexpert_carga.mjs` y, en el portal sin escribir, `qa_softexpert_carga_portal.js` (SoftExpert emulado). **Falta la primera escritura real** (OK de Carlos).
+  **La siguiente versión debe ser > 1.198.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se

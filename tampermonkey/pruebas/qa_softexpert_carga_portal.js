@@ -22,12 +22,12 @@ w.addEventListener('message', (e) => {
   setTimeout(() => {
     if (w.__P && !w.__P(d.metodo, d.url, d.cabeceras, d)) { w.__rmdPrueba.rechazadasCargador = (w.__rmdPrueba.rechazadasCargador || []).concat(d.metodo + ' ' + u); return r(400, 'pedido no permitido por el cargador'); }
     if (/defaultframe_list/.test(u)) return r(200, "extraParams: { gridobject: 'g', sqlExtGrid: 's', cdFields: 'c', fields: 'f' } }");
-    if (/ext_grid_json/.test(u)) return r(200, JSON.stringify({ results: est.enviada ? [tarea('3044', '26-327-CC', '000006', 'Elaboración de los registros de manufactura digital', '15/01/2027')] : [tarea('2550', '26-279-CC', '000005', 'Asociar los RMD en la etapa de fabricación', '29/01/2027'), tarea('3044', '26-327-CC', '000006', 'Elaboración de los registros de manufactura digital', '15/01/2027')] }));
+    if (/ext_grid_json/.test(u)) return r(200, JSON.stringify({ results: est.enviada ? [tarea('2550', '26-279-CC', '000005', 'Asociar los RMD en la etapa de fabricación', '29/01/2027')] : [tarea('2550', '26-279-CC', '000005', 'Asociar los RMD en la etapa de fabricación', '29/01/2027'), tarea('3044', '26-327-CC', '000006', 'Elaboración de los registros de manufactura digital', '15/01/2027')] }));
     if (/act_data\.php/.test(u)) return r(200, form());
     if (/genAttachmentGrid\.php/.test(u)) return r(200, JSON.stringify({ success: true, total: est.adjuntos.length, results: est.adjuntos }));
     // escrituras: se registran, nunca llegan a SoftExpert
     w.__rmdPrueba.escrituras.push({ metodo: d.metodo, url: u, cuerpo: (d.cuerpo || '').slice(0, 300), archivo: d.archivo && d.archivo.nombre });
-    if (/act_action\.php/.test(u)) { const p = new URLSearchParams(d.cuerpo); ['dtstartact', 'tmstartact', 'dtfinishact', 'tmfinishact', 'vlpercentagem', 'dsactivity'].forEach((k) => { est.datos[k] = p.get(k); }); if (/type=3/.test(u)) est.enviada = true; return r(200, '<html><script>parent.x()</script></html>'); }
+    if (/act_action\.php/.test(u)) { const p = new URLSearchParams(d.cuerpo); ['dtstartact', 'tmstartact', 'dtfinishact', 'tmfinishact', 'vlpercentagem', 'dsactivity'].forEach((k) => { est.datos[k] = p.get(k); }); if (/type=3/.test(u)) est.enviada = true;   // la emulación solo tiene la acción 3044 como enviable return r(200, '<html><script>parent.x()</script></html>'); }
     if (/attachment_action\.php/.test(u) && d.archivo) { est.adjuntos.push({ ATTACHMENTCODE: String(100 + est.adjuntos.length), NMATTACHMENT: d.archivo.nombre, NMUSER: 'CARLOS' }); return r(200, '{"success":true}'); }
     if (/attachment_action\.php/.test(u)) { const c = new URLSearchParams(d.cuerpo).get('attachmentcode'); est.adjuntos = est.adjuntos.filter((a) => a.ATTACHMENTCODE !== c); return r(200, '{"success":true}'); }
     r(400, 'pedido no permitido por el cargador');
@@ -36,6 +36,6 @@ w.addEventListener('message', (e) => {
 const c = await (await F('https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/' + (window.__rmdRef || 'claude/softexpert-carga-1198') + '/tampermonkey/rmd-ui-mejoras-cargador.user.js')).text();
 w.__P = new Function(c.slice(c.indexOf("  const SE = 'https://"), c.indexOf('  function permitido(metodo, url, cab, d) {')) + '\nreturn permitidoSe;')();
 const t = await (await F('https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/' + (window.__rmdRef || 'claude/softexpert-carga-1198') + '/tampermonkey/rmd-ui-mejoras.user.js')).text();
-const s = w.document.createElement('script'); s.textContent = t; w.document.head.appendChild(s);
+w.eval(t);   // un <script> en línea no corre en el portal (CSP)
 return 'inyectado ' + t.length;
 })()
