@@ -15538,7 +15538,7 @@
       };
       const lista = grupos.map((g) => `<li class="rmd-sev-grupo" role="presentation"><b>${esc(g.plan)}</b>${g.nombre ? ` · ${esc(g.nombre)}` : ''}${g.items.length > 1 ? ` <span>${g.items.length} acciones</span>` : ''}</li>${g.items.map(item).join('')}`).join('');
       v.cuerpo.innerHTML = `<div class="rmd-sev-cols">
-        <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><span>${tareas.length} acción${tareas.length === 1 ? '' : 'es'} pendiente${tareas.length === 1 ? '' : 's'}</span><button type="button" class="rmd-btn" data-a="leer" ${cargando ? 'disabled' : ''}>Actualizar</button></div>
+        <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><span>${tareas.length} ${tareas.length === 1 ? 'acción' : 'acciones'} pendiente${tareas.length === 1 ? '' : 's'}</span><button type="button" class="rmd-btn" data-a="leer" ${cargando ? 'disabled' : ''}>Actualizar</button></div>
           <ul class="rmd-sev-lista" role="listbox" aria-label="Acciones pendientes">${lista}</ul></div>
         <div class="rmd-sev-der">${detalle(tarea())}</div></div>`;
       enlazarDetalle(tarea());

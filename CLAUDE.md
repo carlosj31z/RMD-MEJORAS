@@ -742,6 +742,13 @@ cuenta). Escribir y responder siempre en **español**.
   «no permitido» antes que el nuevo. Ahora `spPedir` espera 2,5 s por otra respuesta si llega un «no permitido»; la ventana ya no juzga por el atributo
   (solo «sin cargador»); el cargador 1.8.1 deja `data-rmd-cargador` con la versión mayor (`data-rmd-cargador-max`) y su puente calla si hay uno más nuevo.
   **La siguiente versión debe ser > 1.199.0.**
+- 2026-12-12, v1.200.0 + **cargador 1.9.0**, pedido de Carlos: **iniciar sesión en SoftExpert y pasar a la licencia Staff desde «Evidencias SoftExpert»**.
+  Sin sesión, la ventana muestra «Iniciar sesión»: abre una ventana pequeña con `softexpert/sso?domain=ADMedifarma&accessType=DESKTOP` (el SSO de Microsoft
+  entra solo si la cuenta ya está abierta), comprueba la sesión cada 2 s (`seSesionViva`) y la cierra sola. Luego `seAsegurarStaff`: lee
+  `softexpert/json/COLicenseKeyLogic/getMenuChangeKeyLogin` y, si no está en Staff, `changeLicense` con `json=[{"outherLicenseKey":"<id>"}, {"logout":"undefined"}]`
+  (como «Modificar licencia de acceso»; nunca cierra otras sesiones). El cargador 1.9.0 deja pasar solo esas dos formas. Probado en vivo en SoftExpert (SSO por GET
+  entra solo; el parámetro `license` del SSO no elige la licencia, por eso se cambia después) y en el portal con SoftExpert emulado (View → Staff, 0 escrituras).
+  `CARGADOR_MIN` = 1.9.0. Prueba `qa_softexpert_carga.mjs` (L1–L5, C25–C32). **La siguiente versión debe ser > 1.200.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se
