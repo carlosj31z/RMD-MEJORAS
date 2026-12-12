@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.8.1
+// @version      1.9.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -49,9 +49,11 @@
 // v1.8.1: si hay dos cargadores instalados (p. ej. uno viejo con el @updateURL de SharePoint y otro nuevo de GitHub), los dos corren: el atributo
 // data-rmd-cargador queda con la versión MAYOR (los viejos lo pisan; este lo vuelve a subir) y data-rmd-cargador-max solo lo escriben los 1.8.1+;
 // el puente de un 1.8.1+ calla si hay otro más nuevo. La página (1.199.0) además espera la respuesta buena cuando un cargador viejo dice «no permitido».
+// v1.9.0: SoftExpert: leer la lista de licencias de acceso de la sesión (COLicenseKeyLogic/getMenuChangeKeyLogin) y cambiar a una licencia de esa
+// lista (COLicenseKeyLogic/changeLicense, sin cerrar otras sesiones). El inicio de sesión lo hace una ventana emergente del propio SoftExpert.
 (function () {
   'use strict';
-  const CARGADOR = '1.8.1';
+  const CARGADOR = '1.9.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras.user.js';
@@ -229,6 +231,13 @@
       }
       const cuerpo = new URLSearchParams(typeof (d && d.cuerpo) === 'string' ? d.cuerpo : '');
       return soloValor(q, 'action', '3') && !q.has('attachmentcode') && cuerpo.getAll('attachmentcode').length === 1 && /^[A-Za-z0-9_-]{1,40}$/.test(cuerpo.get('attachmentcode')) && !cuerpo.has('action');
+    }
+    // v1.9.0: licencia de acceso de la sesión: leer la lista (como «Modificar licencia de acceso») y cambiar a otra licencia de la lista,
+    // sin cerrar otras sesiones (logout siempre «undefined»)
+    if (metodo === 'POST' && resto === 'softexpert/json/COLicenseKeyLogic/getMenuChangeKeyLogin') return !(d && d.cuerpo);
+    if (metodo === 'POST' && resto === 'softexpert/json/COLicenseKeyLogic/changeLicense') {
+      const cuerpo = new URLSearchParams(typeof (d && d.cuerpo) === 'string' ? d.cuerpo : '');
+      return [...cuerpo.keys()].length === 1 && /^\[\{"outherLicenseKey":"[0-9a-f]{32}"\}, \{"logout":"undefined"\}\]$/.test(cuerpo.get('json') || '');
     }
     // v1.8.0: lista de adjuntos de la acción (lectura)
     if (metodo === 'POST' && /^se\/(v\d+\/)?generic\/rest\/genAttachmentGrid\.php\?/.test(resto)) return true;
