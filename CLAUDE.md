@@ -737,6 +737,11 @@ cuenta). Escribir y responder siempre en **español**.
   Cada escritura con confirmación. El cargador 1.8.0 deja pasar solo esas formas (nunca `action=2` de adjunto). `CARGADOR_MIN` = 1.8.0. Pruebas
   `qa_softexpert_carga.mjs` y, en el portal sin escribir, `qa_softexpert_carga_portal.js` (SoftExpert emulado). **Falta la primera escritura real** (OK de Carlos).
   **La siguiente versión debe ser > 1.198.0.**
+- 2026-12-12, v1.199.0 + **cargador 1.8.1**: Carlos tenía el cargador 1.8.0 y la ventana igual decía «hace falta el cargador 1.7.0». Con dos cargadores
+  instalados (uno viejo con el @updateURL de SharePoint y el nuevo de GitHub) los dos corren: el viejo pisa `data-rmd-cargador` y su puente responde
+  «no permitido» antes que el nuevo. Ahora `spPedir` espera 2,5 s por otra respuesta si llega un «no permitido»; la ventana ya no juzga por el atributo
+  (solo «sin cargador»); el cargador 1.8.1 deja `data-rmd-cargador` con la versión mayor (`data-rmd-cargador-max`) y su puente calla si hay uno más nuevo.
+  **La siguiente versión debe ser > 1.199.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se
