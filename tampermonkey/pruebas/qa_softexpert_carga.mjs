@@ -77,4 +77,20 @@ igual('C21', P('GET', SE + ug, {}), false);
 igual('C22', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#deleteDocument' }, {}), false);
 igual('C23', P('POST', SE + 'se/ws/tmc_ws.php', {}, { archivo: arch }), false);
 igual('C24', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#searchDocument' }, { archivo: arch }), false);
+// -- v1.200.0 + cargador 1.9.0: licencia de acceso e inicio de sesión --
+const STAFF = '2c9088ff532ce4fb01532cf2b5841241', VIEW = '2c9088ff532ce4fb01532cf373631246';
+const lic = N.licenciasDe({ success: true, results: [{ checked: false, text: 'Staff', id: STAFF }, { checked: true, text: 'View', id: VIEW }] });
+igual('L1', [lic.actual.texto, lic.staff.id, lic.lista.length], ['View', STAFF, 2]);
+igual('L2', N.licenciasDe({ results: [{ checked: true, text: 'View', id: VIEW }, { text: 'Staff', id: 'x"}' }] }).staff, null);
+igual('L3', N.licenciasDe(null).lista, []);
+igual('L4', new URLSearchParams(N.cuerpoLicencia(STAFF)).get('json'), `[{"outherLicenseKey":"${STAFF}"}, {"logout":"undefined"}]`);
+igual('L5', N.URL_LOGIN, 'softexpert/sso?domain=ADMedifarma&accessType=DESKTOP');
+igual('C25', P('POST', SE + N.URL_LICENCIAS, {}, {}), true);
+igual('C26', P('POST', SE + N.URL_LICENCIAS, {}, { cuerpo: 'x=1' }), false);
+igual('C27', P('POST', SE + N.URL_CAMBIAR_LICENCIA, {}, { cuerpo: N.cuerpoLicencia(STAFF) }), true);
+igual('C28', P('POST', SE + N.URL_CAMBIAR_LICENCIA, {}, { cuerpo: 'json=' + encodeURIComponent(`[{"outherLicenseKey":"${STAFF}"}, {"logout":"true"}]`) }), false);
+igual('C29', P('POST', SE + N.URL_CAMBIAR_LICENCIA, {}, { cuerpo: N.cuerpoLicencia(STAFF) + '&otro=1' }), false);
+igual('C30', P('GET', SE + N.URL_CAMBIAR_LICENCIA, {}, {}), false);
+igual('C31', P('POST', SE + 'softexpert/json/ADUserLogic/changeLanguage', {}, { cuerpo: 'json=[]' }), false);
+igual('C32', P('GET', SE + N.URL_LOGIN, {}, {}), false);   // el inicio de sesión va en una ventana del propio SoftExpert, nunca por el cargador
 console.log(`${ok} pasan, ${mal} fallan`); if (mal) process.exit(1);

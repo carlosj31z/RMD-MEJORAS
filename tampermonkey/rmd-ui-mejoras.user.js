@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.199.0
+// @version      1.200.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,13 +19,13 @@
     }, 250);
     return;
   }
-  const VERSION = '1.199.0';                                                       // mantener igual a @version
+  const VERSION = '1.200.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
   // v1.188.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
   const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
-  const CARGADOR_MIN = '1.8.0';                                   // el que necesitan las mejoras de esta versión (1.8.0: guardar y subir evidencia en SoftExpert)
+  const CARGADOR_MIN = '1.9.0';                                   // el que necesitan las mejoras de esta versión (1.9.0: iniciar sesión y licencia Staff de SoftExpert)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
   const guardar = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
   const OPC = [
@@ -74,7 +74,7 @@
     ['formulas', 'Fórmulas claras', 'Subir y bajar los términos (Alt+↑ / Alt+↓), los pasos de cada fórmula enlazados con su signo hasta el paso que la usa, y un aviso discreto si no coinciden con lo citado en la descripción o usan un paso sin número.'],
     ['espec', 'Especificaciones editables', 'Reordenar filas y editar sus textos.'],
     ['vigentesse', 'Documentos vigentes desde SoftExpert', 'Reglas de revisión › Documentos vigentes se llena sola con la Consulta de documentos de SoftExpert (Homologados y En revisión), cada 6 horas, con tu sesión de SoftExpert en este navegador. Necesita el cargador 1.7.0.'],
-    ['evidenciasse', 'Evidencias SoftExpert', 'Tus acciones de «Ejecución de la acción» (licencia Staff) con el Resultado propuesto y la evidencia armada desde el portal: PDF del RMD (master o con una receta) o FASC-205-03 EVIDENCIA VISUAL en Excel. Necesita el cargador 1.7.0.'],
+    ['evidenciasse', 'Evidencias SoftExpert', 'Tus acciones de «Ejecución de la acción» (licencia Staff) con el Resultado propuesto y la evidencia armada desde el portal: PDF del RMD (master o con una receta) o FASC-205-03 EVIDENCIA VISUAL en Excel. Inicia sesión en SoftExpert y pasa a la licencia Staff desde la misma ventana. Necesita el cargador 1.9.0.'],
     ['especvigentes', 'Especificaciones vigentes', 'Botón «Vigentes» en la ventana de Especificaciones: busca el producto en las Tablas de muestreo y especificaciones vigentes de Garantía de la Calidad (carpeta VIGENTE/EDITABLE, leídas en el momento), compara cada especificación del RMD con la vigente y permite copiarlas; en un Ingresado, «Usar la vigente» la pone en la fila para grabarla con Guardar. Necesita el cargador 1.5.0.'],
     ['asociar', 'Revisión de Asociar fórmulas', 'Avisa códigos distintos a la versión anterior y valida la 1.ª línea de Observaciones.'],
     ['pendientes', 'Observaciones inteligentes', 'En «Asociar fórmulas» clasifica cada línea de Observaciones (CC, pendiente, motivo de suspensión, baja o descontinuado…), avisa lo que una versión anterior dejó pendiente y agrega líneas con formato.'],
@@ -15285,7 +15285,16 @@
       const ok = j.success !== false && r.success !== false;
       return { ok, mensaje: limpiarHtml(r.message || j.message || '') };
     }
-    return { SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
+    // v1.200.0: inicio de sesión (SSO de la empresa, como el botón «ADMedifarma») y licencia de acceso de la sesión
+    const URL_LOGIN = 'softexpert/sso?domain=ADMedifarma&accessType=DESKTOP';
+    const URL_LICENCIAS = 'softexpert/json/COLicenseKeyLogic/getMenuChangeKeyLogin', URL_CAMBIAR_LICENCIA = 'softexpert/json/COLicenseKeyLogic/changeLicense';
+    // {actual, staff, lista} de la respuesta de getMenuChangeKeyLogin ({success, results: [{checked, text, id}]})
+    function licenciasDe(j) {
+      const lista = ((j && j.results) || []).filter((x) => x && /^[0-9a-f]{32}$/.test(String(x.id || ''))).map((x) => ({ id: String(x.id), texto: String(x.text || ''), actual: !!x.checked }));
+      return { lista, actual: lista.find((x) => x.actual) || null, staff: lista.find((x) => /^staff\b/i.test(x.texto.trim())) || null };
+    }
+    const cuerpoLicencia = (id) => 'json=' + encodeURIComponent(`[{"outherLicenseKey":"${id}"}, {"logout":"undefined"}]`);
+    return { URL_LOGIN, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
       urlEjecucion, rutaSe, datosDeFormulario, conDatosGenerales, erroresDatosGenerales, difDatosGenerales, urlGuardar, cuerpoForm, adjuntoDeHtml, urlSubir, URL_ADJUNTOS, cuerpoAdjuntos, adjuntosDe, resultadoSubida, urlBorrar, cuerpoBorrar };
   })();
   // ==SOFTEXPERT-FIN==
@@ -15295,13 +15304,14 @@
   const SE_CARGADOR_MIN = '1.7.0';
   // v1.199.0: solo «sin cargador». La versión del atributo no sirve si hay dos cargadores instalados (el último que corre lo pisa): lo decide el pedido
   const seCargadorViejo = () => !html.getAttribute('data-rmd-cargador');
+  const seSinSesion = () => Object.assign(new Error('No hay sesión de SoftExpert en este navegador.'), { sinSesion: true });
   async function sePedir(metodo, ruta, opciones = {}) {
     const r = await spPedir(metodo, SoftExpertN.SE_URL + ruta, { espera: 120000, ...opciones });
     if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw new Error(`el cargador de Tampermonkey de esta PC no permite este pedido a SoftExpert: hace falta el cargador ${SE_CARGADOR_ESCRIBE} (Mejoras de interfaz › Versión › actualizar el cargador). Si en Tampermonkey hay dos «cargador», desactiva o borra el más antiguo y recarga el portal`);
     if (r.estado === 0) throw new Error(r.texto || 'sin conexión con SoftExpert');
-    if (r.estado === 401 || r.estado === 403) throw new Error('sin sesión de SoftExpert en este navegador: inicia sesión en medifarmaperu.softexpert.app y vuelve a intentar');
+    if (r.estado === 401 || r.estado === 403) throw seSinSesion();
     const texto = r.texto || '';
-    if (/softexpert\/login|name="password"|id="loginForm"/i.test(texto.slice(0, 4000)) && !/searchDocumentResponse/.test(texto)) throw new Error('sin sesión de SoftExpert en este navegador: inicia sesión en medifarmaperu.softexpert.app y vuelve a intentar');
+    if (/softexpert\/login|name="password"|id="loginForm"/i.test(texto.slice(0, 4000)) && !/searchDocumentResponse/.test(texto)) throw seSinSesion();
     if (r.estado < 200 || r.estado >= 300) throw new Error(`SoftExpert respondió ${r.estado}`);
     return texto;
   }
@@ -15330,6 +15340,53 @@
       finally { SEVIG.revisado = Date.now(); SEVIG.promesa = null; refrescarVentanaReglas(); }
     })();
     return SEVIG.promesa;
+  }
+  // -- v1.200.0: licencia Staff y su inicio de sesión sin salir del portal (cargador 1.9.0) --
+  const SE_CARGADOR_LICENCIA = '1.9.0';
+  async function seLicencias() {
+    const t = await sePedir('POST', SoftExpertN.URL_LICENCIAS, { cabeceras: { 'X-Requested-With': 'XMLHttpRequest' }, espera: 30000 });
+    let j; try { j = JSON.parse(t); } catch (e) { throw seSinSesion(); }
+    if (!j || j.success === false) throw seSinSesion();
+    return SoftExpertN.licenciasDe(j);
+  }
+  // deja la sesión en la licencia Staff (las acciones de «Ejecución de la acción» solo salen con ella). Devuelve 'ya', 'cambiada' o 'sin-staff'.
+  // Con un cargador anterior al 1.9.0 no se puede: 'sin-cargador' (la lectura de acciones sigue y avisa si no salen).
+  async function seAsegurarStaff() {
+    let l; try { l = await seLicencias(); } catch (e) { if (/no permite este pedido/.test(e.message || '')) return 'sin-cargador'; throw e; }
+    if (!l.staff) return 'sin-staff';
+    if (l.actual && l.actual.id === l.staff.id) return 'ya';
+    const t = await sePedir('POST', SoftExpertN.URL_CAMBIAR_LICENCIA, { cabeceras: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, cuerpo: SoftExpertN.cuerpoLicencia(l.staff.id), espera: 30000 });
+    let j = {}; try { j = JSON.parse(t); } catch (e) { }
+    if (j.success !== true) throw new Error('SoftExpert no cambió la licencia a Staff' + (j.message ? ': ' + limpiarHtmlSe(j.message) : ' (¿no quedan licencias Staff libres?)'));
+    const d = await seLicencias().catch(() => null);
+    if (d && d.actual && d.actual.id !== l.staff.id) throw new Error('SoftExpert no cambió la licencia a Staff (¿no quedan licencias Staff libres?)');
+    return 'cambiada';
+  }
+  const limpiarHtmlSe = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  // true si hay sesión; con un cargador anterior al 1.9.0 lo comprueba con la lista de tareas (lectura que ya estaba permitida)
+  async function seSesionViva() {
+    try { await seLicencias(); return true; }
+    catch (e) {
+      if (e.sinSesion) return false;
+      if (!/no permite este pedido/.test(e.message || '')) throw e;
+      try { await sePedir('GET', SoftExpertN.URL_LISTA, { espera: 60000 }); return true; } catch (x) { if (x.sinSesion) return false; throw x; }
+    }
+  }
+  // abre el inicio de sesión de la empresa en una ventana pequeña (debe llamarse desde un clic) y espera a que la sesión exista; la cierra sola
+  function seIniciarSesion() {
+    const w = window.open(SoftExpertN.SE_URL + SoftExpertN.URL_LOGIN, 'rmdSoftExpertLogin', 'popup=yes,width=520,height=640,left=' + Math.max(0, (screen.availWidth || 1200) - 560) + ',top=60');
+    if (!w) return Promise.reject(new Error('El navegador bloqueó la ventana de inicio de sesión: permite las ventanas emergentes del portal y vuelve a pulsar «Iniciar sesión».'));
+    return new Promise((ok, mal) => {
+      const t0 = Date.now();
+      const paso = async () => {
+        let viva = false; try { viva = await seSesionViva(); } catch (e) { try { w.close(); } catch (x) { } mal(e); return; }
+        if (viva) { setTimeout(() => { try { w.close(); } catch (x) { } }, 400); ok(); return; }
+        if (w.closed) { mal(new Error('Se cerró la ventana antes de terminar el inicio de sesión.')); return; }
+        if (Date.now() - t0 > 5 * 60 * 1000) { mal(new Error('No se completó el inicio de sesión en 5 minutos.')); return; }
+        setTimeout(paso, 2000);
+      };
+      setTimeout(paso, 2500);
+    });
   }
   // -- (2) Acciones pendientes (Ejecución de la acción) --
   async function seLeerTareas() {
@@ -15436,7 +15493,7 @@
     const nombres = [...orden, ...Object.keys(r.archivos).filter((k) => !orden.includes(k))];
     return { bytes: await Xlsx.zip(nombres.map((k) => ({ nombre: k, datos: r.archivos[k] }))), paginas: r.paginas };
   }
-  window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, pdf: sePdfRmd, abrir: () => abrirEvidenciasSe(), rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas, leerAccion: seLeerAccion, adjuntos: seAdjuntos, guardar: seGuardarDatos, subir: seSubirAdjunto, borrar: seBorrarAdjunto };   // pruebas
+  window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, pdf: sePdfRmd, abrir: () => abrirEvidenciasSe(), rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas, leerAccion: seLeerAccion, adjuntos: seAdjuntos, guardar: seGuardarDatos, subir: seSubirAdjunto, borrar: seBorrarAdjunto, licencias: seLicencias, asegurarStaff: seAsegurarStaff, sesionViva: seSesionViva, iniciarSesion: seIniciarSesion };   // pruebas
   // -- Ventana «Evidencias SoftExpert» --
   // v1.197.0: maestro-detalle. A la izquierda tus acciones (la más urgente primero); a la derecha la acción elegida en 3 pasos, en el orden de SoftExpert:
   // 1) Datos generales para copiar (inicio, fin, % y Resultado), 2) la evidencia (PDF del RMD o FASC-205-03) y 3) abrir la acción para cargarla.
@@ -15454,7 +15511,7 @@
     const horaAhora = () => { const n = new Date(); return `${dd(n.getHours())}:${dd(n.getMinutes())}`; };
     const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
     const diasA = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? Math.round((new Date(t + 'T00:00:00') - new Date(hoyIso + 'T00:00:00')) / 864e5) : null);
-    let tareas = null, error = '', sel = null, cargando = false;
+    let tareas = null, error = '', sel = null, cargando = false, sinSesion = false, licencia = '';
     // tipo sugerido por el título: «asociar…» = captura de las recetas asociadas (FASC); lo demás, el RMD en PDF
     const tipoSugerido = (titulo) => (/\basoci/i.test(titulo || '') ? 'fasc' : 'pdf');
     const estadoDe = (t) => {
@@ -15465,9 +15522,10 @@
     const cerrar = () => { v.cerrar(); };
     function pintar() {
       if (!document.body.contains(v.fondo)) return;
+      if (sinSesion) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p><b>Inicia sesión en SoftExpert</b></p><p class="rmd-nota">Se abre una ventana pequeña con el acceso de la empresa (ADMedifarma); si tu cuenta de Microsoft ya está abierta en este navegador entra sola y se cierra. Luego se pasa a la licencia Staff y se leen tus acciones, sin salir del portal.</p>${error ? `<p class="rmd-rg-falta">${esc(error)}</p>` : ''}<button type="button" class="rmd-btn primario" data-a="login" ${cargando ? 'disabled' : ''}>${cargando ? 'Esperando el inicio de sesión…' : 'Iniciar sesión'}</button></div>`; return; }
       if (error) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p class="rmd-rg-falta">${esc(error)}</p><button type="button" class="rmd-btn primario" data-a="leer">Reintentar</button></div>`; return; }
       if (!tareas) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p class="rmd-progreso">Leyendo tus acciones de SoftExpert…</p></div>'; return; }
-      if (!tareas.length) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p><b>No tienes acciones pendientes de ejecución.</b></p><p class="rmd-nota">Si esperabas verlas, en SoftExpert cambia a la licencia <b>Staff</b> («Modificar licencia de acceso») y pulsa Actualizar.</p><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>'; return; }
+      if (!tareas.length) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p><b>No tienes acciones pendientes de ejecución.</b></p><p class="rmd-nota">${licencia === 'sin-cargador' ? `Para pasar solo a la licencia Staff hace falta el cargador ${SE_CARGADOR_LICENCIA} (Mejoras de interfaz › Versión › actualizar el cargador). Mientras tanto, cámbiala en SoftExpert («Modificar licencia de acceso»).` : licencia === 'sin-staff' ? 'Tu usuario no tiene la licencia Staff en SoftExpert: sin ella no salen las acciones de «Ejecución de la acción».' : 'La sesión ya está con la licencia Staff.'}</p><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>`; return; }
       if (!sel || !tarea()) sel = tareas[0].cdgenactivity;
       // v1.198.0: agrupadas por plan de acción (un CC puede tener varias acciones pendientes); el plan con la acción más urgente primero
       const grupos = []; tareas.forEach((t) => { let g = grupos.find((x) => x.plan === t.plan); if (!g) grupos.push(g = { plan: t.plan, nombre: t.planNombre, items: [] }); g.items.push(t); });
@@ -15635,6 +15693,11 @@
       const li = e.target.closest('.rmd-sev-lista li[data-id]'); if (li && !e.target.closest('button')) { if (sel !== li.dataset.id) { sel = li.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } return; }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, t = tarea(), s = t && estadoDe(t);
       if (a === 'leer') leer();
+      else if (a === 'login') {
+        let espera; try { espera = seIniciarSesion(); } catch (x) { espera = Promise.reject(x); }
+        cargando = true; error = ''; pintar();
+        try { await espera; sinSesion = false; cargando = false; await leer(); } catch (x) { cargando = false; error = x.message; pintar(); }
+      }
       else if (a === 'copiar') { let val = s[b.dataset.c]; if (b.dataset.c === 'inicio' || b.dataset.c === 'fin') val = dmy(val);
         try { await navigator.clipboard.writeText(String(val)); const t0 = b.textContent; b.textContent = 'Copiado'; setTimeout(() => { b.textContent = t0; }, 1500); } catch (x) { toast('No se pudo copiar: ' + x.message, true); } }
       else if (a === 'proponer') { s.resultado = SoftExpertN.resultadoPorDefecto(t.titulo); pintar(); }
@@ -15671,8 +15734,13 @@
     });
     async function leer() {
       cargando = true; if (tareas) pintar(); else { error = ''; pintar(); }
-      try { if (seCargadorViejo()) throw new Error(`Para hablar con SoftExpert hace falta el cargador ${SE_CARGADOR_MIN} de Tampermonkey: actualízalo (Mejoras de interfaz › Versión › actualizar el cargador) y recarga el portal.`); tareas = await seLeerTareas(); error = ''; }
-      catch (x) { error = x.message; tareas = null; }
+      try {
+        if (seCargadorViejo()) throw new Error(`Para hablar con SoftExpert hace falta el cargador ${SE_CARGADOR_MIN} de Tampermonkey: actualízalo (Mejoras de interfaz › Versión › actualizar el cargador) y recarga el portal.`);
+        licencia = await seAsegurarStaff();
+        if (licencia === 'cambiada') toast('Tu sesión de SoftExpert pasó a la licencia Staff.');
+        tareas = await seLeerTareas(); error = ''; sinSesion = false;
+      }
+      catch (x) { sinSesion = !!x.sinSesion; error = sinSesion ? '' : x.message; tareas = null; }
       cargando = false; pintar();
     }
     v.pie.append(Object.assign(document.createElement('span'), { className: 'rmd-nota rmd-sev-pie', textContent: 'Solo se escribe en SoftExpert al confirmar «Guardar», «Guardar y enviar» o «Borrar».' }), botonModal('Cerrar', 'primario', () => cerrar()));
