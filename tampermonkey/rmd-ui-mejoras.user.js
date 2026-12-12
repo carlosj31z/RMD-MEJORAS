@@ -888,15 +888,47 @@
   /* Seguimiento (reporte diario) */
   /* Seguimiento (v1.170.0): mes completo, encabezado azul como el Excel y Status RMD, domingos en gris, hoy resaltado */
   .rmd-modal.rmd-seguimiento { width: min(1560px, 97vw); max-height: 92vh; }
-  .rmd-sev-barra { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .rmd-sev-tabla tr.rmd-sev-sel > td { background: color-mix(in srgb, var(--rmd-acento) 10%, transparent); }
-  .rmd-sev-panel { padding: 6px 4px 10px; } .rmd-sev-panel h4 { margin: 12px 0 6px; font-size: 0.95rem; }
-  .rmd-sev-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 6px 0; }
-  .rmd-sev-fila label, .rmd-sev-bloque { display: inline-flex; align-items: center; gap: 6px; }
-  .rmd-sev-bloque { display: flex; flex-direction: column; align-items: stretch; } .rmd-sev-bloque textarea { width: 100%; box-sizing: border-box; font: inherit; }
-  .rmd-sev-imgs { display: flex; flex-wrap: wrap; gap: 10px; padding: 8px; border: 1px dashed var(--rmd-borde); border-radius: 4px; outline: none; }
-  .rmd-sev-imgs:focus { border-color: var(--rmd-acento); } .rmd-sev-imgs figure { margin: 0; width: 180px; display: flex; flex-direction: column; gap: 4px; }
-  .rmd-sev-imgs img { max-width: 180px; max-height: 120px; object-fit: contain; border: 1px solid var(--rmd-borde); background: #fff; } .rmd-sev-imgs figcaption { font-size: 0.8rem; }
+  .rmd-modal.rmd-sev { width: min(1180px, 96vw); height: min(780px, 92vh); }
+  .rmd-sev .rmd-modal-cuerpo { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .rmd-sev-vacio { padding: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .rmd-sev-cols { display: grid; grid-template-columns: minmax(250px, 320px) 1fr; flex: 1; min-height: 0; }
+  .rmd-sev-izq { border-right: 1px solid var(--rmd-borde); display: flex; flex-direction: column; min-height: 0; }
+  .rmd-sev-izq-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--rmd-borde); color: var(--rmd-apagado); font-size: 0.85rem; }
+  .rmd-sev-lista { list-style: none; margin: 0; padding: 0; overflow: auto; }
+  .rmd-sev-lista li { padding: 9px 12px; border-bottom: 1px solid var(--rmd-borde); border-left: 3px solid transparent; cursor: pointer; outline: none; }
+  .rmd-sev-lista li:hover { background: color-mix(in srgb, var(--rmd-acento) 6%, transparent); }
+  .rmd-sev-lista li:focus-visible { box-shadow: inset 0 0 0 2px var(--rmd-acento); }
+  .rmd-sev-lista li.rmd-sev-sel { background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); border-left-color: var(--rmd-acento); }
+  .rmd-sev-li-1 { display: flex; gap: 8px; align-items: baseline; } .rmd-sev-li-1 span { color: var(--rmd-apagado); font-size: 0.85rem; }
+  .rmd-sev-li-2 { margin: 3px 0; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rmd-sev-li-3 { font-size: 0.82rem; color: var(--rmd-apagado); }
+  .rmd-sev-atr { color: var(--rmd-rojo); font-weight: 600; } .rmd-sev-pronto { color: var(--rmd-ambar); font-weight: 600; }
+  .rmd-sev-li-1 .rmd-sev-lista-ok, .rmd-sev-hecho { color: var(--rmd-verde); font-weight: 600; } .rmd-sev-li-1 .rmd-sev-lista-ok { margin-left: auto; }
+  .rmd-sev-der { overflow: auto; padding: 12px 18px 18px; }
+  .rmd-sev-tit { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .rmd-sev-plazo { font-size: 0.85rem; color: var(--rmd-apagado); white-space: nowrap; }
+  .rmd-sev-que { font-size: 1.02rem; margin: 8px 0 4px; line-height: 1.4; }
+  .rmd-sev-der section { border-top: 1px solid var(--rmd-borde); margin-top: 12px; padding-top: 4px; }
+  .rmd-sev-der h4 { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 0.95rem; }
+  .rmd-sev-n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--rmd-acento); color: #fff; font-size: 0.78rem; }
+  .rmd-sev-grid { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 8px 14px; margin: 6px 0; }
+  .rmd-sev-campo { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--rmd-apagado); }
+  .rmd-sev-campo-fila { display: flex; gap: 6px; align-items: stretch; } .rmd-sev-campo-fila input, .rmd-sev-campo-fila textarea { flex: 1; min-width: 0; }
+  .rmd-sev-campo input, .rmd-sev-campo select, .rmd-sev-campo textarea, .rmd-sev-buscar input { font: inherit; color: var(--rmd-texto); background: var(--rmd-superficie); border: 1px solid var(--rmd-borde-campo); border-radius: 4px; padding: 4px 6px; }
+  .rmd-sev-campo textarea { resize: vertical; min-height: 44px; } .rmd-sev-ancho { margin-top: 4px; }
+  .rmd-sev-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+  .rmd-sev-tipo label { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; padding: 8px 10px; border: 1px solid var(--rmd-borde); border-radius: 4px; cursor: pointer; }
+  .rmd-sev-tipo label span { grid-column: 2; font-size: 0.82rem; color: var(--rmd-apagado); }
+  .rmd-sev-tipo label.rmd-sev-on { border-color: var(--rmd-acento); background: color-mix(in srgb, var(--rmd-acento) 8%, transparent); }
+  .rmd-sev-buscar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .rmd-sev-buscar input { width: 290px; }
+  .rmd-sev-rmds { margin-top: 8px; } .rmd-sev-rmds select { max-width: 330px; }
+  .rmd-sev-imgs { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; margin-top: 8px; border: 1px dashed var(--rmd-borde-campo); border-radius: 4px; outline: none; }
+  .rmd-sev-imgs:focus, .rmd-sev-imgs.rmd-sev-sobre { border-color: var(--rmd-acento); background: color-mix(in srgb, var(--rmd-acento) 5%, transparent); }
+  .rmd-sev-imgs figure { margin: 0; width: 170px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .rmd-sev-imgs img { width: 170px; height: 96px; object-fit: contain; border: 1px solid var(--rmd-borde); background: #fff; } .rmd-sev-imgs figcaption { font-size: 0.8rem; }
+  .rmd-sev-soltar { flex: 1 1 220px; align-self: center; font-size: 0.85rem; color: var(--rmd-apagado); }
+  .rmd-sev-mas { margin-top: 8px; font-size: 0.88rem; } .rmd-sev-mas summary { cursor: pointer; color: var(--rmd-acento-texto); }
+  .rmd-sev-accion { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  .rmd-sev-pie { margin-right: auto; }
   .rmd-seguimiento { --sgm-cab: #1f4e78; --sgm-dom: #5b6470; --sgm-hoy: color-mix(in srgb, var(--rmd-acento) 16%, transparent); --sgm-tot: color-mix(in srgb, var(--rmd-acento) 10%, transparent); --sgm-gran: color-mix(in srgb, var(--rmd-acento) 20%, transparent); --sgm-meta: #5b2c83; --sgm-raya: color-mix(in srgb, var(--rmd-borde) 70%, transparent); }
   html.sapUiTheme-sap_fiori_3_dark .rmd-seguimiento { --sgm-cab: #24557f; --sgm-dom: #4b5563; --sgm-meta: #c4b5fd; }
   .rmd-sgm-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; } .rmd-sgm-barra label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -15283,104 +15315,144 @@
   }
   window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, pdf: sePdfRmd, abrir: () => abrirEvidenciasSe(), rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas };   // pruebas
   // -- Ventana «Evidencias SoftExpert» --
+  // v1.197.0: maestro-detalle. A la izquierda tus acciones (la más urgente primero); a la derecha la acción elegida en 3 pasos, en el orden de SoftExpert:
+  // 1) Datos generales para copiar (inicio, fin, % y Resultado), 2) la evidencia (PDF del RMD o FASC-205-03) y 3) abrir la acción para cargarla.
+  // Lo preparado se recuerda mientras la pestaña siga abierta (SEV_PREP), y una acción con su archivo ya descargado queda marcada como «Lista».
+  const SEV_PREP = new Map();
   async function abrirEvidenciasSe() {
     if (document.querySelector('.rmd-sev')) return;
-    const v = ventana('Evidencias SoftExpert', { reporte: true, cancelar: () => v.cerrar() });
+    const v = ventana('Evidencias SoftExpert', { reporte: true, cancelar: () => cerrar() });
     const modal = v.fondo.querySelector('.rmd-modal'); modal.classList.add('rmd-sev');
-    const hoy = new Date(), dd = (x) => String(x).padStart(2, '0'), hoyIso = `${hoy.getFullYear()}-${dd(hoy.getMonth() + 1)}-${dd(hoy.getDate())}`;
-    const txtFecha = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : t || '—');
-    let tareas = null, error = '', sel = null; const prep = new Map();   // cdgenactivity -> { resultado, tipo, rmds: [], imagenes: [], seccion, anexo, porPagina }
-    const pintar = () => {
-      if (!document.body.contains(v.fondo)) return;
-      const cab = `<div class="rmd-sev-barra"><span class="rmd-nota">Tus acciones de «Mis tareas › Ejecución de la acción» (licencia Staff). Esta versión arma la evidencia y abre la acción en SoftExpert para cargarla; no escribe en SoftExpert.</span><span class="rmd-rg-esp"></span><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>`;
-      if (error) { v.cuerpo.innerHTML = cab + `<p class="rmd-rg-falta">${esc(error)}</p>`; return; }
-      if (!tareas) { v.cuerpo.innerHTML = cab + '<p class="rmd-progreso">Leyendo tus acciones de SoftExpert…</p>'; return; }
-      if (!tareas.length) { v.cuerpo.innerHTML = cab + '<p>No hay acciones pendientes de ejecución. Si esperabas verlas, revisa que la licencia de SoftExpert sea <b>Staff</b> («Modificar licencia de acceso»).</p>'; return; }
-      v.cuerpo.innerHTML = cab + `<table class="rmd-tabla rmd-sev-tabla"><thead><tr><th>Plan de acción</th><th>Acción</th><th>Qué</th><th>Fin planificado</th><th>Situación</th><th></th></tr></thead><tbody>${tareas.map((t) =>
-        `<tr data-id="${esc(t.cdgenactivity)}"${sel === t.cdgenactivity ? ' class="rmd-sev-sel"' : ''}><td class="rmd-nowrap" title="${esc(t.planNombre)}"><b>${esc(t.plan)}</b></td><td class="rmd-nowrap">${esc(t.accion)}</td><td>${esc(t.titulo)}</td><td class="rmd-nowrap">${esc(txtFecha(t.finPlan))}</td><td class="rmd-nowrap${/atras/i.test(t.plazo) ? ' rmd-vig-no' : ''}">${esc(t.plazo || '—')}${t.adjuntos ? ' · con adjuntos' : ''}</td><td class="rmd-nowrap"><button type="button" class="rmd-btn${sel === t.cdgenactivity ? ' primario' : ''}" data-a="preparar">Preparar evidencia</button></td></tr>`
-        + (sel === t.cdgenactivity ? `<tr class="rmd-sev-det"><td colspan="6">${detalle(t)}</td></tr>` : '')).join('')}</tbody></table>`;
-      if (sel) enlazarDetalle(tareas.find((t) => t.cdgenactivity === sel));
+    const dd = (x) => String(x).padStart(2, '0'), hoy = new Date(), hoyIso = `${hoy.getFullYear()}-${dd(hoy.getMonth() + 1)}-${dd(hoy.getDate())}`;
+    const dmy = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : t || '—');
+    const diasA = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? Math.round((new Date(t + 'T00:00:00') - new Date(hoyIso + 'T00:00:00')) / 864e5) : null);
+    let tareas = null, error = '', sel = null, cargando = false;
+    // tipo sugerido por el título: «asociar…» = captura de las recetas asociadas (FASC); lo demás, el RMD en PDF
+    const tipoSugerido = (titulo) => (/\basoci/i.test(titulo || '') ? 'fasc' : 'pdf');
+    const estadoDe = (t) => {
+      if (!SEV_PREP.has(t.cdgenactivity)) SEV_PREP.set(t.cdgenactivity, { resultado: SoftExpertN.resultadoPorDefecto(t.titulo), tipo: tipoSugerido(t.titulo), rmds: [], imagenes: [], seccion: 'DOC', anexo: '-', porPagina: '', inicio: t.inicio || hoyIso, fin: hoyIso, avance: 100, descargado: '' });
+      return SEV_PREP.get(t.cdgenactivity);
     };
-    const estadoDe = (t) => { if (!prep.has(t.cdgenactivity)) prep.set(t.cdgenactivity, { resultado: SoftExpertN.resultadoPorDefecto(t.titulo), tipo: 'pdf', rmds: [], imagenes: [], seccion: 'DOC', anexo: '-', porPagina: '', inicio: hoyIso, fin: hoyIso, avance: 100 }); return prep.get(t.cdgenactivity); };
+    const tarea = () => (tareas || []).find((x) => x.cdgenactivity === sel);
+    const cerrar = () => { v.cerrar(); };
+    function pintar() {
+      if (!document.body.contains(v.fondo)) return;
+      if (error) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p class="rmd-rg-falta">${esc(error)}</p><button type="button" class="rmd-btn primario" data-a="leer">Reintentar</button></div>`; return; }
+      if (!tareas) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p class="rmd-progreso">Leyendo tus acciones de SoftExpert…</p></div>'; return; }
+      if (!tareas.length) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p><b>No tienes acciones pendientes de ejecución.</b></p><p class="rmd-nota">Si esperabas verlas, en SoftExpert cambia a la licencia <b>Staff</b> («Modificar licencia de acceso») y pulsa Actualizar.</p><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>'; return; }
+      if (!sel || !tarea()) sel = tareas[0].cdgenactivity;
+      const lista = tareas.map((t) => {
+        const s = SEV_PREP.get(t.cdgenactivity), d = diasA(t.finPlan), atrasado = /atras/i.test(t.plazo);
+        const cuando = atrasado ? `<span class="rmd-sev-atr">Atrasado</span> · fin ${esc(dmy(t.finPlan))}` : `Fin ${esc(dmy(t.finPlan))}${d != null && d >= 0 && d <= 7 ? ` · <span class="rmd-sev-pronto">en ${d} día${d === 1 ? '' : 's'}</span>` : ''}`;
+        return `<li role="option" tabindex="0" data-id="${esc(t.cdgenactivity)}" aria-selected="${sel === t.cdgenactivity}" class="${sel === t.cdgenactivity ? 'rmd-sev-sel' : ''}">
+          <div class="rmd-sev-li-1"><b>${esc(t.plan)}</b><span>Acción ${esc(+t.accion || t.accion)}</span>${s && s.descargado ? '<span class="rmd-sev-lista-ok">✓ Lista</span>' : ''}</div>
+          <div class="rmd-sev-li-2">${esc(t.titulo)}</div><div class="rmd-sev-li-3">${cuando}</div></li>`;
+      }).join('');
+      v.cuerpo.innerHTML = `<div class="rmd-sev-cols">
+        <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><span>${tareas.length} acción${tareas.length === 1 ? '' : 'es'} pendiente${tareas.length === 1 ? '' : 's'}</span><button type="button" class="rmd-btn" data-a="leer" ${cargando ? 'disabled' : ''}>Actualizar</button></div>
+          <ul class="rmd-sev-lista" role="listbox" aria-label="Acciones pendientes">${lista}</ul></div>
+        <div class="rmd-sev-der">${detalle(tarea())}</div></div>`;
+      enlazarDetalle(tarea());
+    }
+    const campoCopia = (etq, c, valor, tipo, extra = '') => `<label class="rmd-sev-campo"><span>${etq}</span><span class="rmd-sev-campo-fila"><input type="${tipo}" data-c="${c}" value="${esc(valor)}" ${extra}><button type="button" class="rmd-btn" data-a="copiar" data-c="${c}" title="Copiar para pegarlo en SoftExpert">Copiar</button></span></label>`;
     function detalle(t) {
-      const s = estadoDe(t);
-      const filasRmd = s.rmds.map((r, i) => `<tr><td class="rmd-nowrap"><b>${esc(r.codigo)}</b> v${esc(r.version)}</td><td>${esc(r.descripcion)}</td><td>${esc(r.etapa)}</td><td>${esc(r.estado)}</td><td>${s.tipo === 'pdf' ? `<select data-i="${i}" class="rmd-sev-receta"><option value="">Solo el master</option>${r.recetas.map((c) => `<option value="${esc(c.mdRecetaId)}"${String(r.receta || '') === String(c.mdRecetaId) ? ' selected' : ''}>${esc(c.matnr)} ver. ${esc(c.verid)} · ${esc(c.texto)}</option>`).join('')}</select>` : `${r.recetas.length} receta(s)`}</td><td class="rmd-nowrap">${s.tipo === 'pdf' ? `<button type="button" class="rmd-btn primario" data-a="pdf" data-i="${i}">Descargar PDF</button> ` : ''}<button type="button" class="rmd-btn" data-a="quitar" data-i="${i}">Quitar</button></td></tr>`).join('');
-      return `<div class="rmd-sev-panel">
-        <h4>1. Datos generales (en SoftExpert)</h4>
-        <div class="rmd-sev-fila"><label>Inicio <input type="date" data-c="inicio" value="${esc(s.inicio)}"></label><label>Fin <input type="date" data-c="fin" value="${esc(s.fin)}"></label><label>% Realizado <input type="number" min="0" max="100" data-c="avance" value="${esc(s.avance)}"></label></div>
-        <label class="rmd-sev-bloque">Resultado <textarea data-c="resultado" rows="3">${esc(s.resultado)}</textarea></label>
-        <div class="rmd-sev-fila"><button type="button" class="rmd-btn" data-a="copiar">Copiar el Resultado</button><button type="button" class="rmd-btn" data-a="proponer">Volver al texto propuesto</button></div>
-        <h4>2. Evidencia</h4>
-        <div class="rmd-sev-fila"><label><input type="radio" name="sev-tipo" value="pdf"${s.tipo === 'pdf' ? ' checked' : ''}> PDF del RMD</label><label><input type="radio" name="sev-tipo" value="fasc"${s.tipo === 'fasc' ? ' checked' : ''}> FASC-205-03 EVIDENCIA VISUAL (Excel)</label></div>
-        <div class="rmd-sev-fila"><label>RMD <input type="search" class="rmd-sev-cod" placeholder="Código (y « v<n>» para otra versión)"></label><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota"></span></div>
-        ${s.rmds.length ? `<table class="rmd-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Etapa</th><th>Estado</th><th>${s.tipo === 'pdf' ? 'Receta del PDF' : 'Recetas'}</th><th></th></tr></thead><tbody>${filasRmd}</tbody></table>` : '<p class="rmd-nota">Agrega el RMD (o los RMD) de la evidencia.</p>'}
-        ${s.tipo === 'fasc' ? `<div class="rmd-sev-fila"><label>Sección <input type="text" data-c="seccion" value="${esc(s.seccion)}" size="8"></label><label>Anexo <input type="text" data-c="anexo" value="${esc(s.anexo)}" size="6"></label><label>Imágenes por hoja <select data-c="porPagina"><option value="">Automático</option><option value="1"${s.porPagina === '1' ? ' selected' : ''}>1</option><option value="2"${s.porPagina === '2' ? ' selected' : ''}>2</option><option value="4"${s.porPagina === '4' ? ' selected' : ''}>4</option></select></label></div>
-          <div class="rmd-sev-imgs" tabindex="0">${s.imagenes.map((im, i) => `<figure><img src="${esc(im.url)}" alt=""><figcaption>${esc(im.nombre)}</figcaption><button type="button" class="rmd-btn" data-a="quitarimg" data-i="${i}">Quitar</button></figure>`).join('')}<p class="rmd-nota">Las recetas asociadas de cada RMD agregado entran como imagen. Pega aquí tus capturas (Ctrl+V) o <button type="button" class="rmd-rg-link" data-a="elegirimg">elige imágenes</button>.</p></div>
-          <div class="rmd-sev-fila"><button type="button" class="rmd-btn primario" data-a="fasc">Descargar ${esc(SoftExpertN.nombreFasc(t.cc || t.plan, t.accion))}</button></div>` : ''}
-        <h4>3. Cargar en SoftExpert</h4>
-        <p class="rmd-nota">Abre la acción, llena Datos generales (inicio, fin, % y Resultado), guarda y en «Adjunto» suelta el archivo descargado.</p>
-        <div class="rmd-sev-fila"><a class="rmd-btn" href="${esc(SoftExpertN.urlAccion(t.cdgenactivity))}" target="_blank" rel="noopener">Abrir la acción en SoftExpert</a></div></div>`;
+      const s = estadoDe(t), fasc = s.tipo === 'fasc', nomFasc = SoftExpertN.nombreFasc(t.cc || t.plan, t.accion);
+      const filasRmd = s.rmds.map((r, i) => `<tr><td class="rmd-nowrap"><b>${esc(r.codigo)}</b> v${esc(r.version)}</td><td>${esc(r.descripcion)}<div class="rmd-nota">${esc(r.etapa)} · ${esc(r.estado)}</div></td>
+        <td>${fasc ? `${r.recetas.length} receta${r.recetas.length === 1 ? '' : 's'}` : `<select data-i="${i}" class="rmd-sev-receta" aria-label="Receta del PDF"><option value="">Solo el master</option>${r.recetas.map((c) => `<option value="${esc(c.mdRecetaId)}"${String(r.receta || '') === String(c.mdRecetaId) ? ' selected' : ''}>${esc(c.matnr)} ver. ${esc(c.verid)} · ${esc(c.texto)}</option>`).join('')}</select>`}</td>
+        <td class="rmd-nowrap">${fasc ? '' : `<button type="button" class="rmd-btn primario" data-a="pdf" data-i="${i}">Descargar PDF</button> `}<button type="button" class="rmd-btn" data-a="quitar" data-i="${i}" title="Quitar este RMD">Quitar</button></td></tr>`).join('');
+      return `<div class="rmd-sev-tit"><div><b>${esc(t.plan)} · Acción ${esc(+t.accion || t.accion)}</b>${t.planNombre ? `<div class="rmd-nota">${esc(t.planNombre)}</div>` : ''}</div>
+          <div class="rmd-sev-plazo">Plan: ${esc(dmy(t.inicioPlan))} al ${esc(dmy(t.finPlan))}${/atras/i.test(t.plazo) ? ' · <span class="rmd-sev-atr">Atrasado</span>' : ''}</div></div>
+        <p class="rmd-sev-que">${esc(t.titulo)}</p>
+        <section><h4><span class="rmd-sev-n">1</span> Datos generales</h4><p class="rmd-nota">Cópialos en la pestaña «Datos generales» de la acción.</p>
+          <div class="rmd-sev-grid">${campoCopia('Inicio', 'inicio', s.inicio, 'date')}${campoCopia('Fin', 'fin', s.fin, 'date')}${campoCopia('% realizado', 'avance', s.avance, 'number', 'min="0" max="100"')}</div>
+          <label class="rmd-sev-campo rmd-sev-ancho"><span>Resultado <button type="button" class="rmd-rg-link" data-a="proponer">volver al texto propuesto</button></span>
+            <span class="rmd-sev-campo-fila"><textarea data-c="resultado" rows="2">${esc(s.resultado)}</textarea><button type="button" class="rmd-btn" data-a="copiar" data-c="resultado">Copiar</button></span></label></section>
+        <section><h4><span class="rmd-sev-n">2</span> Evidencia</h4>
+          <div class="rmd-sev-tipo" role="radiogroup" aria-label="Tipo de evidencia">
+            <label class="${!fasc ? 'rmd-sev-on' : ''}"><input type="radio" name="sev-tipo" value="pdf"${!fasc ? ' checked' : ''}> <b>RMD en PDF</b><span>El master, solo o con una receta</span></label>
+            <label class="${fasc ? 'rmd-sev-on' : ''}"><input type="radio" name="sev-tipo" value="fasc"${fasc ? ' checked' : ''}> <b>Evidencia visual (Excel)</b><span>FASC-205-03 con las recetas asociadas y tus capturas</span></label></div>
+          <div class="rmd-sev-buscar"><input type="search" class="rmd-sev-cod" placeholder="Código del RMD (y « v3» para otra versión)" aria-label="Código del RMD"><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota" role="status"></span></div>
+          ${s.rmds.length ? `<table class="rmd-tabla rmd-sev-rmds"><thead><tr><th>RMD</th><th>Producto</th><th>${fasc ? 'Recetas' : 'Receta del PDF'}</th><th></th></tr></thead><tbody>${filasRmd}</tbody></table>` : ''}
+          ${fasc ? `<div class="rmd-sev-imgs" tabindex="0" aria-label="Imágenes de la evidencia: pega con Ctrl+V o suelta archivos">${s.imagenes.map((im, i) => `<figure><img src="${esc(im.url)}" alt="${esc(im.nombre)}"><figcaption>${esc(im.nombre)}</figcaption><button type="button" class="rmd-rg-link" data-a="quitarimg" data-i="${i}">Quitar</button></figure>`).join('')}
+              <div class="rmd-sev-soltar">${s.imagenes.length ? '' : '<b>Sin imágenes todavía.</b> '}Cada RMD agregado pone la imagen de sus recetas. Para sumar capturas, haz clic aquí y pega (Ctrl+V), suéltalas o <button type="button" class="rmd-rg-link" data-a="elegirimg">elígelas</button>.</div></div>
+            <details class="rmd-sev-mas"><summary>Datos de la hoja</summary><div class="rmd-sev-grid"><label class="rmd-sev-campo"><span>Sección</span><input type="text" data-c="seccion" value="${esc(s.seccion)}"></label><label class="rmd-sev-campo"><span>Anexo</span><input type="text" data-c="anexo" value="${esc(s.anexo)}"></label><label class="rmd-sev-campo"><span>Imágenes por hoja</span><select data-c="porPagina"><option value="">Automático</option>${['1', '2', '4'].map((n) => `<option value="${n}"${s.porPagina === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div></details>
+            <div class="rmd-sev-accion"><button type="button" class="rmd-btn primario" data-a="fasc">Descargar Excel</button><span class="rmd-nota">${esc(nomFasc)}</span></div>`
+          : (s.rmds.length ? '' : '<p class="rmd-nota">Agrega el RMD de la evidencia; si tiene varias recetas, elige con cuál sale el PDF.</p>')}
+          ${s.descargado ? `<p class="rmd-sev-hecho">✓ Descargado: ${esc(s.descargado)}</p>` : ''}</section>
+        <section><h4><span class="rmd-sev-n">3</span> Cargar en SoftExpert</h4>
+          <p class="rmd-nota">Abre la acción, pega los Datos generales, guarda y en «Adjunto» suelta el archivo descargado.</p>
+          <div class="rmd-sev-accion"><a class="rmd-btn${s.descargado ? ' primario' : ''}" href="${esc(SoftExpertN.urlAccion(t.cdgenactivity))}" target="_blank" rel="noopener">Abrir la acción en SoftExpert</a></div></section>`;
     }
     function enlazarDetalle(t) {
-      const s = estadoDe(t), det = v.cuerpo.querySelector('.rmd-sev-det'); if (!det) return;
-      det.querySelectorAll('[data-c]').forEach((el) => el.addEventListener('input', () => { s[el.dataset.c] = el.value; }));
-      det.querySelectorAll('input[name="sev-tipo"]').forEach((el) => el.addEventListener('change', () => { s.tipo = el.value; if (s.tipo === 'fasc') imagenesDeRecetas(s).then(pintar); else pintar(); }));
-      det.querySelectorAll('.rmd-sev-receta').forEach((el) => el.addEventListener('change', () => { s.rmds[+el.dataset.i].receta = el.value; }));
-      const cod = det.querySelector('.rmd-sev-cod'); if (cod) cod.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarRmd(t, cod.value); } });
-      const zona = det.querySelector('.rmd-sev-imgs');
+      const s = estadoDe(t), der = v.cuerpo.querySelector('.rmd-sev-der'); if (!der) return;
+      der.querySelectorAll('[data-c]:not(button)').forEach((el) => el.addEventListener('input', () => { s[el.dataset.c] = el.value; }));
+      der.querySelectorAll('input[name="sev-tipo"]').forEach((el) => el.addEventListener('change', async () => { s.tipo = el.value; if (s.tipo === 'fasc') await imagenesDeRecetas(s); pintar(); }));
+      der.querySelectorAll('.rmd-sev-receta').forEach((el) => el.addEventListener('change', () => { s.rmds[+el.dataset.i].receta = el.value; }));
+      const cod = der.querySelector('.rmd-sev-cod'); if (cod) cod.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarRmd(t, cod.value); } });
+      const zona = der.querySelector('.rmd-sev-imgs');
       if (zona) {
         zona.addEventListener('paste', async (e) => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^image\//.test(f.type)); if (!fs.length) return; e.preventDefault(); await sumarImagenes(s, fs); pintar(); });
-        zona.addEventListener('dragover', (e) => e.preventDefault());
-        zona.addEventListener('drop', async (e) => { e.preventDefault(); const fs = [...(e.dataTransfer.files || [])].filter((f) => /^image\//.test(f.type)); if (fs.length) { await sumarImagenes(s, fs); pintar(); } });
+        zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('rmd-sev-sobre'); });
+        zona.addEventListener('dragleave', () => zona.classList.remove('rmd-sev-sobre'));
+        zona.addEventListener('drop', async (e) => { e.preventDefault(); zona.classList.remove('rmd-sev-sobre'); const fs = [...(e.dataTransfer.files || [])].filter((f) => /^image\//.test(f.type)); if (fs.length) { await sumarImagenes(s, fs); pintar(); } });
       }
     }
     async function sumarImagenes(s, files) { for (const f of files) { try { const im = await seImagenDeArchivo(f); im.url = URL.createObjectURL(new Blob([im.bytes], { type: 'image/' + im.ext })); s.imagenes.push(im); } catch (e) { toast(`No se pudo leer ${f.name}: ${e.message}`, true); } } }
     async function imagenesDeRecetas(s) {
-      for (const r of s.rmds) if (!s.imagenes.some((im) => im.rmd === r.mdId)) { const im = await seImagenRecetas(r); im.rmd = r.mdId; im.url = URL.createObjectURL(new Blob([im.bytes], { type: 'image/png' })); s.imagenes.push(im); }
+      for (const r of s.rmds) if (!s.imagenes.some((im) => im.rmd === r.mdId)) { const im = await seImagenRecetas(r); im.rmd = r.mdId; im.url = URL.createObjectURL(new Blob([im.bytes], { type: 'image/png' })); s.imagenes.unshift(im); }
     }
     async function agregarRmd(t, codigo) {
       const s = estadoDe(t), msg = v.cuerpo.querySelector('.rmd-sev-msg'), c = String(codigo || '').trim(); if (!c) return;
       setTxt(msg, 'Buscando el RMD…');
       try {
-        const m = /^(\d{4,})(?:\s*(?:v|-|\s)\s*(\d{1,3}))?$/i.exec(c.replace(/\s+/g, ' ')); if (!m) { setTxt(msg, 'Escribe el código del RMD y, si quieres otra versión, « v<n>» (p. ej. 2202609013 v3).'); return; }
+        const m = /^(\d{4,})(?:\s*(?:v|-|\s)\s*(\d{1,3}))?$/i.exec(c.replace(/\s+/g, ' ')); if (!m) { setTxt(msg, 'Escribe el código del RMD y, para otra versión, « v<n>» (p. ej. 2202609013 v3).'); return; }
         const vs = await seRmdPorCodigo(m[1]); if (!vs.length) { setTxt(msg, `No se encontró el RMD ${m[1]}.`); return; }
-        const r = m[2] ? vs.find((x) => String(x.version) === String(+m[2])) : vs[0]; if (!r) { setTxt(msg, `El RMD ${m[1]} no tiene la versión ${m[2]} (hay ${vs.map((x) => 'v' + x.version).join(', ')}).`); return; } if (s.rmds.some((x) => x.mdId === r.mdId)) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
+        const r = m[2] ? vs.find((x) => String(x.version) === String(+m[2])) : vs[0]; if (!r) { setTxt(msg, `El RMD ${m[1]} no tiene la versión ${m[2]} (hay ${vs.map((x) => 'v' + x.version).join(', ')}).`); return; }
+        if (s.rmds.some((x) => x.mdId === r.mdId)) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
         r.receta = r.recetas.length === 1 ? String(r.recetas[0].mdRecetaId) : ''; s.rmds.push(r);
         if (s.tipo === 'fasc') await imagenesDeRecetas(s);
-        pintar();
+        pintar(); const n = v.cuerpo.querySelector('.rmd-sev-cod'); if (n) n.focus();
       } catch (e) { setTxt(msg, 'No se pudo leer el RMD: ' + e.message); }
     }
+    const marcarDescargado = (s, nombre) => { s.descargado = nombre; pintar(); };
     v.cuerpo.addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-      const tr = b.closest('tr[data-id]'), t = tareas && tareas.find((x) => x.cdgenactivity === (tr ? tr.dataset.id : sel)), s = t && estadoDe(t);
-      if (a === 'leer') { tareas = null; error = ''; pintar(); leer(); }
-      else if (a === 'preparar') { sel = sel === t.cdgenactivity ? null : t.cdgenactivity; pintar(); }
-      else if (a === 'copiar') { try { await navigator.clipboard.writeText(s.resultado); toast('Resultado copiado: pégalo en «Resultado» de la acción.'); } catch (x) { toast('No se pudo copiar: ' + x.message, true); } }
+      const li = e.target.closest('.rmd-sev-lista li'); if (li && !e.target.closest('button')) { if (sel !== li.dataset.id) { sel = li.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } return; }
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, t = tarea(), s = t && estadoDe(t);
+      if (a === 'leer') leer();
+      else if (a === 'copiar') { let val = s[b.dataset.c]; if (b.dataset.c === 'inicio' || b.dataset.c === 'fin') val = dmy(val);
+        try { await navigator.clipboard.writeText(String(val)); const t0 = b.textContent; b.textContent = 'Copiado'; setTimeout(() => { b.textContent = t0; }, 1500); } catch (x) { toast('No se pudo copiar: ' + x.message, true); } }
       else if (a === 'proponer') { s.resultado = SoftExpertN.resultadoPorDefecto(t.titulo); pintar(); }
       else if (a === 'agregar') agregarRmd(t, v.cuerpo.querySelector('.rmd-sev-cod').value);
       else if (a === 'quitar') { const r = s.rmds.splice(+b.dataset.i, 1)[0]; s.imagenes = s.imagenes.filter((im) => im.rmd !== r.mdId); pintar(); }
-      else if (a === 'quitarimg') { s.imagenes.splice(+b.dataset.i, 1); pintar(); }
+      else if (a === 'quitarimg') { const im = s.imagenes.splice(+b.dataset.i, 1)[0]; if (im && im.url) URL.revokeObjectURL(im.url); pintar(); }
       else if (a === 'elegirimg') { const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); inp.addEventListener('change', async () => { await sumarImagenes(s, [...inp.files]); pintar(); }); inp.click(); }
       else if (a === 'pdf') {
         const r = s.rmds[+b.dataset.i]; b.disabled = true; const t0 = b.textContent; b.textContent = 'Generando…';
-        try { const bytes = await sePdfRmd(r.mdId, r.receta || null); const rc = r.recetas.find((c) => String(c.mdRecetaId) === String(r.receta || ''));
-          descargarArchivo(SoftExpertN.nombrePdf(t.cc || t.plan, t.accion, { codigo: r.codigo, etapa: r.etapa, version: r.version, receta: rc && `${rc.matnr} ver ${rc.verid}` }), bytes, 'application/pdf'); }
-        catch (x) { toast('No se pudo generar el PDF: ' + x.message, true); } finally { b.disabled = false; b.textContent = t0; }
+        try { const bytes = await sePdfRmd(r.mdId, r.receta || null), rc = r.recetas.find((c) => String(c.mdRecetaId) === String(r.receta || ''));
+          const nombre = SoftExpertN.nombrePdf(t.cc || t.plan, t.accion, { codigo: r.codigo, etapa: r.etapa, version: r.version, receta: rc && `${rc.matnr} ver ${rc.verid}` });
+          descargarArchivo(nombre, bytes, 'application/pdf'); marcarDescargado(s, nombre); }
+        catch (x) { toast('No se pudo generar el PDF: ' + x.message, true); b.disabled = false; b.textContent = t0; }
       } else if (a === 'fasc') {
         if (!s.imagenes.length && !(await confirmar('¿Descargar sin imágenes?', 'La evidencia visual no tiene imágenes.', 'Agrega un RMD o pega tus capturas para que la hoja lleve la evidencia.', { si: 'Descargar igual', no: 'Volver' }))) return;
-        b.disabled = true;
-        try { const planta = s.rmds.length ? s.rmds[0].planta : 2;
-          const r = await seFascXlsx({ cc: t.cc || t.plan, anexo: s.anexo, seccion: s.seccion, texto: SoftExpertN.textoAccion(t.accion, t.titulo), planta, porPagina: s.porPagina, imagenes: s.imagenes });
-          descargarArchivo(SoftExpertN.nombreFasc(t.cc || t.plan, t.accion), r.bytes, TIPO_XLSX); toast(`Evidencia visual lista (${r.paginas} hoja(s)).`); }
-        catch (x) { toast('No se pudo armar el Excel: ' + x.message, true); } finally { b.disabled = false; }
+        b.disabled = true; b.textContent = 'Armando…';
+        try { const r = await seFascXlsx({ cc: t.cc || t.plan, anexo: s.anexo, seccion: s.seccion, texto: SoftExpertN.textoAccion(t.accion, t.titulo), planta: s.rmds.length ? s.rmds[0].planta : 2, porPagina: s.porPagina, imagenes: s.imagenes });
+          const nombre = SoftExpertN.nombreFasc(t.cc || t.plan, t.accion); descargarArchivo(nombre, r.bytes, TIPO_XLSX); marcarDescargado(s, `${nombre} (${r.paginas} hoja${r.paginas === 1 ? '' : 's'})`); }
+        catch (x) { toast('No se pudo armar el Excel: ' + x.message, true); b.disabled = false; b.textContent = 'Descargar Excel'; }
       }
     });
+    // ↑/↓ en la lista de acciones
+    v.cuerpo.addEventListener('keydown', (e) => {
+      const li = e.target.closest && e.target.closest('.rmd-sev-lista li'); if (!li) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const o = e.key === 'ArrowDown' ? li.nextElementSibling : li.previousElementSibling; if (o) { sel = o.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } }
+      else if (e.key === 'Enter') { const c = v.cuerpo.querySelector('.rmd-sev-cod'); if (c) c.focus(); }
+    });
     async function leer() {
+      cargando = true; if (tareas) pintar(); else { error = ''; pintar(); }
       try { if (seCargadorViejo()) throw new Error(`Para hablar con SoftExpert hace falta el cargador ${SE_CARGADOR_MIN} de Tampermonkey: actualízalo (Mejoras de interfaz › Versión › actualizar el cargador) y recarga el portal.`); tareas = await seLeerTareas(); error = ''; }
       catch (x) { error = x.message; tareas = null; }
-      pintar();
+      cargando = false; pintar();
     }
-    v.pie.append(botonModal('Cerrar', 'primario', () => { prep.forEach((s) => s.imagenes.forEach((im) => im.url && URL.revokeObjectURL(im.url))); v.cerrar(); }));
+    v.pie.append(Object.assign(document.createElement('span'), { className: 'rmd-nota rmd-sev-pie', textContent: 'Solo lectura: no se escribe nada en SoftExpert.' }), botonModal('Cerrar', 'primario', () => cerrar()));
     pintar(); leer();
   }
   // Arranque: sincroniza reglas entre localStorage e IndexedDB, carga listas y agrega predeterminadas nuevas.
