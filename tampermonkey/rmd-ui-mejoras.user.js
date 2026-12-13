@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.200.0
+// @version      1.201.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.200.0';                                                       // mantener igual a @version
+  const VERSION = '1.201.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -82,6 +82,7 @@
     ['recetas', 'Recetas frente a SAP', 'Avisa si la lista de materiales de una receta asociada cambió en SAP.'],
     ['recetasvarias', 'Eliminar o sacar y meter varias recetas', 'Marca varias recetas y elimínalas de una vez, o sácalas y vuelve a meterlas para traer lo vigente en SAP.'],
     ['puestoreceta', 'Mismo puesto de trabajo', 'No deja asociar recetas de otro puesto de trabajo.'],
+    ['editautorizado', 'Casilla Edit en Autorizados', 'En un RMD Autorizado, en las tablas de Pasos y de Procesos Menores de «Configurar el RMD», la casilla Edit se puede marcar o desmarcar: se graba solo esa casilla (no cambia ninguna palabra del paso) y luego se ofrece «Actualizar RMD en Línea» para que la orden en proceso deje de mostrar (o muestre) la caja del dato.'],
     ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
@@ -3540,7 +3541,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarEditAutorizado, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       try { f(); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
@@ -13271,6 +13272,78 @@
       w.cerrar(); if (n) toast(`Listo: ${n} paso${n === 1 ? '' : 's'} pasado${n === 1 ? '' : 's'} a Notificación en la tabla. Revisa y pulsa Guardar (nada se grabó todavía).`);
     }));
     w.pie.append(botonModal('Volver', sug.length ? '' : 'primario', () => w.cerrar()));
+  }
+  // ---- v1.201.0 (pedido de Carlos): casilla «Edit» en un RMD Autorizado ----
+  // Con «Edit» marcado, Producción ve la caja del dato al llenar el paso (p. ej. un proceso menor «Sin tipo de dato» con Edit). En un Autorizado se
+  // deja cambiar SOLO esa casilla, fila por fila y con confirmación: MERGE de `edit` (+ usuario y fecha) a MD_ES_PASO / MD_ES_PASO_INSUMO_PASO, sin pasar
+  // por el Guardar del portal ni tocar el texto del paso (la regla de 1.115.0 sigue). Después se ofrece «Actualizar RMD en Línea» del portal.
+  const EDIT_AUT = { ocupado: false };
+  function filaEditAut(obj) {
+    if (!obj) return null;
+    if (obj.mdEstructuraPasoInsumoPasoId) return { tabla: 'MD_ES_PASO_INSUMO_PASO', id: obj.mdEstructuraPasoInsumoPasoId, pm: true };
+    if (obj.mdEstructuraPasoId) return { tabla: 'MD_ES_PASO', id: obj.mdEstructuraPasoId, pm: false };
+    return null;
+  }
+  const textoFilaEditAut = (o) => String((o && ((o.pasoHijoId && o.pasoHijoId.descripcion) || (o.pasoId && o.pasoId.descripcion) || o.descripcion)) || '').trim();
+  function casillasEditDe(dlg) {
+    return dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.CheckBox') && (((x.getBindingInfo('selected') || {}).parts || [])[0] || {}).path === 'edit');
+  }
+  function botonEnLinea() {
+    for (const d of dialogosVisibles()) {
+      const c = sap.ui.getCore().byId(d.id); if (!c || !c.findAggregatedObjects) continue;
+      const b = c.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Button') && /actualizar rmd en l[ií]nea/i.test((x.getText && x.getText()) || (x.getTooltip && x.getTooltip()) || ''))[0];
+      if (b) return b;
+    }
+    return null;
+  }
+  function preguntarEditAut(o, valor) {
+    return new Promise((ok) => {
+      const w = ventana('Casilla Edit en un RMD Autorizado', { cancelar: () => { w.cerrar(); ok(false); } });
+      w.cuerpo.innerHTML = `<p>${valor ? 'Marcar' : 'Desmarcar'} <b>Edit</b> en «${esc(textoFilaEditAut(o) || 'este paso')}».</p>
+        <p class="rmd-nota">${valor ? 'Producción verá la caja para anotar el dato en este paso.' : 'Producción dejará de ver la caja del dato en este paso.'} Se graba en SAP solo esta casilla; el texto del paso no cambia.
+        Para que llegue a la orden en proceso hay que pulsar luego «Actualizar RMD en Línea».</p>`;
+      w.pie.append(botonModal('Cancelar', '', () => { w.cerrar(); ok(false); }), botonModal(valor ? 'Marcar y grabar' : 'Desmarcar y grabar', 'primario', () => { w.cerrar(); ok(true); }));
+    });
+  }
+  function ofrecerEnLinea() {
+    const w = ventana('Casilla Edit grabada');
+    w.cuerpo.innerHTML = '<p>La casilla quedó grabada en SAP. Para que la orden en proceso la tome, pulsa «Actualizar RMD en Línea» (puedes cambiar otras casillas antes y actualizar al final).</p>';
+    w.pie.append(botonModal('Después', '', () => w.cerrar()), botonModal('Actualizar RMD en Línea', 'primario', () => {
+      w.cerrar(); const b = botonEnLinea();
+      if (b && b.getEnabled && b.getEnabled()) b.firePress(); else toast('No encontré el botón «Actualizar RMD en Línea» abierto: púlsalo en la barra de «Configurar el RMD».', true);
+    }));
+  }
+  async function cambiarEditAut(cb, ctx, f, valor) {
+    const o = ctx.getObject(), m = ctx.getModel(), ruta = ctx.getPath() + '/edit';
+    if (EDIT_AUT.ocupado || !(await preguntarEditAut(o, valor))) { m.setProperty(ruta, !valor); return; }
+    EDIT_AUT.ocupado = true;
+    try {
+      const b = controladorPrincipal(), modelo = b && b.getView().getModel('mainModelv2'); if (!modelo) throw new Error('no encontré el modelo del portal');
+      const usuario = await usuarioPortal(modelo).catch(() => (((b.getView().getModel('localModel').getProperty('/oInfoUsuario') || {}).data || {}).usuario));
+      await modeloEscribir(modelo, 'update', `/${f.tabla}('${f.id}')`, { edit: valor, ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: new Date() });
+      m.setProperty(ruta, valor); window.__rmdStats.editAut = { tabla: f.tabla, id: f.id, valor, cuando: Date.now() };
+      ofrecerEnLinea();
+    } catch (e) { m.setProperty(ruta, !valor); toast('No se grabó la casilla Edit: ' + ((e && e.message) || e), true); }
+    finally { EDIT_AUT.ocupado = false; }
+  }
+  function gestionarEditAutorizado() {
+    if (!on('editautorizado') || typeof sap === 'undefined') return;
+    if (!rmdAbiertoAutorizado()) return;
+    dialogos().forEach((d) => {
+      const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
+      casillasEditDe(dlg).forEach((cb) => {
+        const ctx = cb.getBindingContext((cb.getBindingInfo('selected').parts[0] || {}).model), f = filaEditAut(ctx && ctx.getObject()); if (!f) return;
+        if (cb.getEnabled && !cb.getEnabled()) cb.setEnabled(true);
+        if (cb.getEditable && !cb.getEditable()) cb.setEditable(true);
+        if (cb.__rmdEditAut) return; cb.__rmdEditAut = true;
+        cb.addStyleClass('rmd-edit-aut'); cb.setTooltip('RMD Autorizado: al cambiar Edit se graba solo esta casilla (con confirmación).');
+        cb.attachSelect((e) => {
+          if (!on('editautorizado') || !rmdAbiertoAutorizado()) return;
+          const c2 = cb.getBindingContext((cb.getBindingInfo('selected').parts[0] || {}).model), f2 = filaEditAut(c2 && c2.getObject()); if (!f2) return;
+          cambiarEditAut(cb, c2, f2, !!e.getParameter('selected'));
+        });
+      });
+    });
   }
   // Guardar (onSavePasosResponsive, también con parámetro: «procesoCuadro») y Eliminar (onDeletePasosResponsive) de la ventana de pasos de una lista
   // (tabla enlazada al modelo aListPasoAssignResponsive; la de procesos menores usa otro modelo y no lleva Notificación): se envuelve su manejador
@@ -25106,7 +25179,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
-    ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas']],
+    ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas', 'editautorizado']],
     ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
   ];
   const ICONOS_PANEL = {
