@@ -120,6 +120,8 @@ arbitrarios en SAP.
   está **apagada por defecto** (1.119.0); no encenderla por defecto.
   Excepción pedida por Carlos: el botón «Todo en minúsculas» (1.165.0) usa tildes del diccionario.
 - **En un RMD Autorizado no se edita ninguna palabra** de sus pasos ni procesos menores (1.115.0).
+  Excepción (Carlos, 13/12/2026, 1.201.0): la casilla **Edit** sí se marca o desmarca en un Autorizado (solo esa casilla, con confirmación) y luego
+  «Actualizar RMD en Línea», para que Producción deje de ver (o vea) la caja del dato.
 - **Un paso no lleva saltos de línea**, solo espacios.
 - Homologación: se cambia el paso por el **código vigente del maestro**, no se edita el texto
   (`docs/homologacion_rmd.md`, `src/rmd_automation/datos/homologacion_pasos.csv`). Todo ingreso

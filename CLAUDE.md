@@ -749,6 +749,11 @@ cuenta). Escribir y responder siempre en **español**.
   (como «Modificar licencia de acceso»; nunca cierra otras sesiones). El cargador 1.9.0 deja pasar solo esas dos formas. Probado en vivo en SoftExpert (SSO por GET
   entra solo; el parámetro `license` del SSO no elige la licencia, por eso se cambia después) y en el portal con SoftExpert emulado (View → Staff, 0 escrituras).
   `CARGADOR_MIN` = 1.9.0. Prueba `qa_softexpert_carga.mjs` (L1–L5, C25–C32). **La siguiente versión debe ser > 1.200.0.**
+- 2026-12-13, v1.201.0 (encima de la 1.200.0; pedido de Carlos): **casilla Edit en un RMD Autorizado.** Con Edit marcado Producción ve la caja del dato
+  (caso del paso 185928, proceso menor «Sin tipo de dato» con Edit). En las tablas de Pasos y Procesos Menores de «Configurar el RMD» de un Autorizado la casilla
+  Edit queda habilitada; al cambiarla se confirma y se graba solo `edit` (+ usuario y fecha) con MERGE a `MD_ES_PASO` / `MD_ES_PASO_INSUMO_PASO`
+  (`gestionarEditAutorizado`, `cambiarEditAut`), sin el Guardar del portal ni tocar el texto (la regla 1.115.0 sigue). Luego ofrece «Actualizar RMD en Línea»
+  (`botonEnLinea` → `firePress` del botón del portal). Opción `editautorizado`. **La siguiente versión debe ser > 1.201.0.**
 - 2026-12-11, v1.193.0 (encima de la 1.192.0; pedido de Carlos): **plantilla para Producción: un paso o proceso menor que ya está en el RMD
   puede cambiar lo que anota** («Nada» → rango, número…) desde «Editar» y mientras se edita (`existeEnRmd`, `regActual`/`regBase` en `editar`;
   `x.dt` completo con tipo/edit/dec → «Configuración» de esa fila por `PPN.dtCambios`; Nada ↔ firmas solo con `rpor`/`vb`). «Cómo se usa» se
