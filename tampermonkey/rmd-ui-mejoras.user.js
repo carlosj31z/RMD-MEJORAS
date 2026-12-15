@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.207.0
+// @version      1.208.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.207.0';                                                       // mantener igual a @version
+  const VERSION = '1.208.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -20425,7 +20425,7 @@
           const k = normalizar(x.texto), ant = vivos(l)[vivos(l).indexOf(x) - 1];
           if (k && ant && normalizar(ant.texto) === k && mismoContenido(x, ant) && !x.copiaDe && !ant.copiaDe && !(x.codigo && String(x.codigo) === String(ant.codigo || '') && !(igualQueSap(x) && igualQueSap(ant)))) add(x.id, 'aviso', `Paso repetido: es igual al paso anterior (${numeros.get(ant.id) || 'más arriba'}). Quita uno.`, 'dup');
           let pmPrevio = null;                                               // v1.146.1: solo el igual al inmediatamente anterior (un grupo repetido por equipo no cuenta)
-          vivos(x.pm).filter((m) => !m.insumo).forEach((m) => { const km = normalizar(m.texto); if (!km) return; if (pmPrevio && pmPrevio.k === km) add(m.id, 'aviso', `Proceso menor repetido: es igual al anterior (${numeros.get(pmPrevio.id) || 'más arriba'}). Quita uno.`, 'dup'); pmPrevio = { k: km, id: m.id }; });
+          vivos(x.pm).filter((m) => !m.insumo).forEach((m) => { const km = normalizar(m.texto); if (!km) return; if (pmPrevio && pmPrevio.k === km && !m.copiaDe && !pmPrevio.copia) add(m.id, 'aviso', `Proceso menor repetido: es igual al anterior (${numeros.get(pmPrevio.id) || 'más arriba'}). Quita uno.`, 'dup'); pmPrevio = { k: km, id: m.id, copia: !!m.copiaDe }; });
           // v1.146.0 (regla de Carlos): sin V.B. o con un tipo distinto de «Realizado por y Visto bueno» no va la nota del supervisor
           const tipoP = +((x.dt && x.dt.tipo) || x.tipo) || 0, nota = vivos(x.pm).find((m) => !m.insumo && RX_NOTA_SUP.test(normalizar(m.texto)));
           if (tipoP && nota && (tipoP !== 441 || x.vb === false)) add(nota.id, 'aviso', 'El paso no es «Realizado por y Visto bueno» con V.B.: no lleva la nota «EL JEFE O SUPERVISOR DE LA SECCION DEBE VERIFICAR PRESENCIALMENTE…». Quítala.', 'notavb');
@@ -20977,6 +20977,7 @@
     let PQ, BASE, W, SOL, BUS, EQ = [], MIEMBROS = new Map(), ETQ = new Map(), BI = new Map(), CMB = [], AV = new Map(), MOV = new Set(), UNI = new Map(), NUM_BASE = new Map(), sucio = false, seq = 1, filtro = 'todos';
     const deshacer = [];
     let avisoInicial = '', pdfHecho = false, guardadoUna = false, imprimiendo = false, SELECCION = null, panelAbierto = false;
+    let MARC_PM = new Set(), ANCLA_PM = null;                            // procesos menores marcados (de un solo paso)
     let MARCADOS = new Set(), ANCLA = null, PORTA = null;               // varios pasos marcados (Ctrl/Shift+clic) y pasos copiados para pegar
     const CLAVE_PERSONA = 'rmdPlantillaPersona';                       // nombre y área de la última solicitud (este navegador)
     const PROD = !EMB;                                                  // v1.134.0: plantilla para Producción (sin avisos de Documentación Técnica ni tildes)
@@ -21131,8 +21132,8 @@
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
       indexarDt();
-      const y = window.scrollY; podarMarcados();
-      app.innerHTML = `${htmlBarra()}${htmlAvisosGenerales()}<div class="pp-cuerpo"><main class="pp-doc${SELECCION ? ' con-sel' : ''}${MARCADOS.size ? ' multi' : ''}" id="pp-doc">${htmlDoc()}</main><aside class="pp-panel${panelAbierto ? ' abierto' : ''}" id="pp-panel">${htmlPanel()}</aside></div><section class="pp-solo-impresion">${htmlImpresion()}</section>
+      const y = window.scrollY; podarMarcados(); podarPm();
+      app.innerHTML = `${htmlBarra()}${htmlAvisosGenerales()}<div class="pp-cuerpo"><main class="pp-doc${SELECCION ? ' con-sel' : ''}${MARCADOS.size ? ' multi' : ''}${MARC_PM.size ? ' multipm' : ''}" id="pp-doc">${htmlDoc()}</main><aside class="pp-panel${panelAbierto ? ' abierto' : ''}" id="pp-panel">${htmlPanel()}</aside></div><section class="pp-solo-impresion">${htmlImpresion()}</section>
         <button type="button" class="pp-cajon" data-a="panel" aria-expanded="${panelAbierto}">${panelAbierto ? 'Cerrar' : `Cambios <b>${contar().total}</b>`}</button>${htmlMulti()}`;
       window.scrollTo(0, y);
       if (SELECCION) { const tr = document.querySelector(`.pp-doc tr[data-id="${CSS.escape(SELECCION)}"]`); if (tr) tr.classList.add('sel'); else SELECCION = null; }
@@ -21156,8 +21157,8 @@
         if (docs.size) partes.push(`<div class="pp-aviso-gen aviso">⚠ ${docs.size === 1 ? 'Un documento citado está vencido o ya no figura' : `${docs.size} documentos citados están vencidos o ya no figuran`} como vigente${docs.size === 1 ? '' : 's'}: <b>${[...docs].sort().map(esc).join(', ')}</b>. <button type="button" data-a="siguiente-aviso" data-k="doc">Ver dónde</button></div>`); }
       let ver = false; try { ver = localStorage.getItem(CLAVE_AYUDA) === '1'; } catch (e) { ver = false; }
       if (OBS) { partes.push(htmlObs()); ver = true; }                     // en la vista del portal: Observaciones en lugar de «Cómo se usa» (que queda en «Ayuda»)
-      if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
-      else if (!EMB && ((!ver && !ayudaAuto) || ayudaAbierta)) partes.push(`<div class="pp-ayuda"><b>Cómo se usa</b><ol><li><b>Toca una fila</b> para ver sus botones: <b>✎ Editar</b>, <b>＋ Paso debajo</b>, <b>✕ Quitar</b>, <b>Comentar</b> y más (subir, bajar, mover, duplicar, copiar). Doble clic edita el texto. Al final de cada lista está <b>＋ Agregar paso al final</b>.</li><li><b>Al escribir un paso</b> aparecen los que ya existen en SAP: elige uno si dice lo mismo. Si es nuevo (<b>★</b>), <b>indica qué se anota</b>: nada, una firma, un check, fecha y hora, un número… Así sabemos qué casilla lleva en el RMD.</li><li><b>⚠ por revisar</b> te lleva a lo que conviene mirar: pasos homologados de Calidad en Operaciones, documentos vencidos o pasos que ya existen. <b>✕ por corregir</b> es lo que falta completar.</li><li>Para terminar: <b>Solicitud</b> (quién pide el cambio y por qué) y <b>Generar PDF</b>; el PDF se ingresa por solicitud o se envía a <b>Documentación Técnica</b> y lleva todo para importar tus cambios. <b>Guardar borrador</b> es opcional, para seguir otro día.</li><li>Tus cambios se guardan solos en este navegador: si se cierra la página, al abrir el archivo otra vez puedes recuperarlos.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
+      if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos. Igual con los <b>procesos menores</b> de un mismo paso: se duplican dentro de ese paso.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
+      else if (!EMB && ((!ver && !ayudaAuto) || ayudaAbierta)) partes.push(`<div class="pp-ayuda"><b>Cómo se usa</b><ol><li><b>Toca una fila</b> para ver sus botones: <b>✎ Editar</b>, <b>＋ Paso debajo</b>, <b>✕ Quitar</b>, <b>Comentar</b> y más (subir, bajar, mover, duplicar, copiar). Los procesos menores también se duplican: <b>⧉ Duplicar</b> en su fila, o márcalos con <b>Ctrl+clic</b> (Shift+clic un tramo) y usa la barra de abajo. Doble clic edita el texto. Al final de cada lista está <b>＋ Agregar paso al final</b>.</li><li><b>Al escribir un paso</b> aparecen los que ya existen en SAP: elige uno si dice lo mismo. Si es nuevo (<b>★</b>), <b>indica qué se anota</b>: nada, una firma, un check, fecha y hora, un número… Así sabemos qué casilla lleva en el RMD.</li><li><b>⚠ por revisar</b> te lleva a lo que conviene mirar: pasos homologados de Calidad en Operaciones, documentos vencidos o pasos que ya existen. <b>✕ por corregir</b> es lo que falta completar.</li><li>Para terminar: <b>Solicitud</b> (quién pide el cambio y por qué) y <b>Generar PDF</b>; el PDF se ingresa por solicitud o se envía a <b>Documentación Técnica</b> y lleva todo para importar tus cambios. <b>Guardar borrador</b> es opcional, para seguir otro día.</li><li>Tus cambios se guardan solos en este navegador: si se cierra la página, al abrir el archivo otra vez puedes recuperarlos.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
       return partes.join('');
     }
     let ayudaAbierta = false, ayudaAuto = false;                         // v1.193.0: «Cómo se usa» se oculta solo al bajar (hasta pulsar «Ayuda»)
@@ -21221,6 +21222,8 @@
       + (clase === 'paso' ? bt('duplicar', '⧉ Duplicar', 'Copia este paso, con sus procesos menores e insumos, justo debajo') + bt('copiar', 'Copiar', 'Copiar este paso para pegarlo en otra parte')
         + bt('marcar', MARCADOS.has(id) ? '☐ Desmarcar' : '☑ Seleccionar', MARCADOS.has(id) ? 'Quitarlo de los pasos marcados' : 'Marcar varios pasos para moverlos, copiarlos o quitarlos juntos (también Ctrl+clic)', 'w')
         + (PORTA ? bt('pegar', `Pegar debajo (${PORTA.length})`, 'Pegar debajo de esta fila los pasos copiados', 'w') : '') : '')
+      + (clase === 'pm' ? bt('duplicar-pm', '⧉ Duplicar', 'Copia este proceso menor justo debajo, en el mismo paso')
+        + bt('marcar-pm', MARC_PM.has(id) ? '☐ Desmarcar' : '☑ Seleccionar', MARC_PM.has(id) ? 'Quitarlo de los procesos menores marcados' : 'Marcar varios procesos menores del mismo paso para duplicarlos, moverlos o quitarlos juntos (también Ctrl+clic)', 'w') : '')
       + bt('quitar', '✕ Quitar', 'Quitar esta fila', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD')}</span>`;
     function marcasDe(x, b) {
       const out = [];
@@ -21299,8 +21302,9 @@
       celdas[celdas.length - 1] = celdas[celdas.length - 1].replace(/^<td([^>]*)>/, (m0, a) => `<td${a.includes('class="') ? a.replace('class="', 'class="ult ') : a + ' class="ult"'}>`).replace(/<\/td>$/, `${acc}</td>`);
       return `<tr class="pp-paso ${estadoCl(p, b)}${MARCADOS.has(p.id) ? ' marc' : ''}" data-id="${esc(p.id)}" tabindex="0"${p.quitado ? '' : ' draggable="true"'}><td class="pp-c-num">${num}</td>${celdas.join('')}</tr>`;
     }
+    function clasePm(m) { const p = MARC_PM.size && !m.insumo && !m.quitado ? padrePm() : null; return (MARC_PM.has(m.id) ? ' marc' : '') + (p && (p.pm || []).includes(m) ? ' herm' : ''); }
     function filaPm(m, conforme) {
-      const b = BI.get(m.id), r = tipoFila(m, true, conforme), acc = acciones('pm', m.quitado, m.insumo ? 'insumo' : false);
+      const b = BI.get(m.id), r = tipoFila(m, true, conforme), acc = acciones('pm', m.quitado, m.insumo ? 'insumo' : false, false, m.id);
       const texto = m.insumo ? celdaTexto(m, b, `${esc(m.mat || m.texto)} (${esc(m.comp)})`, true) + (b && cantCambiada(m, b) ? `<div class="pp-antes">Antes: ${esc(fmtDec(b.cant))} ${esc(b.um || '')}</div>` : '') : celdaTexto(m, b, txt(m.texto), true);
       const celdas = ['<td></td>'];
       if (m.insumo) celdas.push(`<td class="pp-c-pm${m.tab ? ' tab' : ''}">${texto}</td>`, `<td class="pp-c-cant">${esc(fmtDec(m.cant))} ${esc(m.um || '')}${m.quitado ? '' : btCant('editar-ins', m.id)}</td>`);
@@ -21308,7 +21312,7 @@
       celdas.push(r === 'I' ? `<td class="pp-c-caja">${CAJA}</td>` : r === 'C' ? `<td class="pp-c-chk">${CHECK}</td>` : '<td></td>', '<td></td>', '<td></td>');
       if (conforme) celdas.push('<td></td>');
       celdas[celdas.length - 1] = celdas[celdas.length - 1].replace(/^<td([^>]*)>/, (m0, a) => `<td${a.includes('class="') ? a.replace('class="', 'class="ult ') : a + ' class="ult"'}>`).replace(/<\/td>$/, `${acc}</td>`);
-      return `<tr class="pp-pm ${estadoCl(m, b)}" data-id="${esc(m.id)}" tabindex="0">${celdas.join('')}</tr>`;
+      return `<tr class="pp-pm ${estadoCl(m, b)}${clasePm(m)}" data-id="${esc(m.id)}" tabindex="0">${celdas.join('')}</tr>`;
     }
     function htmlEtiqueta(e, t, num) {
       const conf = !!t.conforme, nt = num.get(t.id), pasos = t.pasos || [];
@@ -21322,7 +21326,7 @@
     function htmlCuadro(e, lista) {
       const filas = lista.map((p) => { const b = BI.get(p.id), acc = acciones('paso', p.quitado, false, false, p.id);
         return `<tr class="pp-paso ${estadoCl(p, b)}${MARCADOS.has(p.id) ? ' marc' : ''}" data-id="${esc(p.id)}" tabindex="0"${p.quitado ? '' : ' draggable="true"'}><td class="pp-c-guion">-</td><td colspan="3" class="pp-c-tx ult">${htmlDepIzq(p)}${celdaTexto(p, b, txt(p.texto))}${acc}</td></tr>`
-          + (p.quitado ? '' : (p.pm || []).map((m) => { const bm = BI.get(m.id); return `<tr class="pp-pm ${estadoCl(m, bm)}" data-id="${esc(m.id)}" tabindex="0"><td></td><td colspan="3" class="pp-c-pm ult">${celdaTexto(m, bm, m.insumo ? esc(`${m.mat || m.texto} (${m.comp}) ${fmtDec(m.cant)} ${m.um || ''}`) : txt(m.texto), true)}${acciones('pm', m.quitado, m.insumo ? 'insumo' : false)}</td></tr>`; }).join('')); }).join('');
+          + (p.quitado ? '' : (p.pm || []).map((m) => { const bm = BI.get(m.id); return `<tr class="pp-pm ${estadoCl(m, bm)}${clasePm(m)}" data-id="${esc(m.id)}" tabindex="0"><td></td><td colspan="3" class="pp-c-pm ult">${celdaTexto(m, bm, m.insumo ? esc(`${m.mat || m.texto} (${m.comp}) ${fmtDec(m.cant)} ${m.um || ''}`) : txt(m.texto), true)}${acciones('pm', m.quitado, m.insumo ? 'insumo' : false, false, m.id)}</td></tr>`; }).join('')); }).join('');
       const ver = e.verificadoPor ? '<tr class="pp-ver"><td colspan="2">VERIFICADO POR:</td><td colspan="2">FECHA:</td></tr>' : '';
       return `<table class="pp-t pp-cuadro">${cols([8, 365, 110, 25])}${filas || '<tr><td></td><td colspan="3" class="pp-vacio">(sin pasos)</td></tr>'}${ver}</table><button type="button" class="pp-mas" data-a="agregar-final" data-lista="est:${esc(e.id)}">＋ Agregar paso al final de «${esc(e.nombre)}»</button>${htmlPegarFinal(`est:${e.id}`)}`;
     }
@@ -21598,6 +21602,11 @@
     const htmlPegarFinal = (ref) => (PORTA ? `<button type="button" class="pp-mas pp-pegar" data-a="pegar-final" data-lista="${esc(ref)}">Pegar aquí al final ${PORTA.length === 1 ? 'el paso copiado' : `los ${PORTA.length} pasos copiados`}</button>` : '');
     // Barra de varios pasos: aparece con pasos marcados o copiados
     function htmlMulti() {
+      if (MARC_PM.size) { const n = MARC_PM.size;
+        return `<div class="pp-multi" role="toolbar" aria-label="Procesos menores marcados"><b>${cuantosPm(n)} marcado${n === 1 ? '' : 's'}</b>
+        ${bt('mp-duplicar', '⧉ Duplicar', 'Copia los procesos menores marcados debajo del último, en el mismo paso')}${bt('mp-subir', '↑ Subir', 'Subir los marcados una posición dentro del paso')}${bt('mp-bajar', '↓ Bajar', 'Bajar los marcados una posición dentro del paso')}
+        ${bt('mp-quitar', '✕ Quitar', 'Quitar los procesos menores marcados', 'qui')}${bt('mp-limpiar', 'Desmarcar', 'Desmarcar todos (Esc)')}
+        <span class="pp-nota">Solo del mismo paso · Ctrl+clic marca uno, Shift+clic un tramo.</span></div>`; }
       const n = MARCADOS.size, gr = n ? gruposDe([...MARCADOS]).length : 0;
       if (!n && !PORTA) return '';
       const porta = PORTA ? `<span class="pp-multi-porta">${PORTA.length} paso${PORTA.length === 1 ? '' : 's'} copiado${PORTA.length === 1 ? '' : 's'}: usa «Pegar debajo» en un paso o «Pegar aquí al final» en una lista <button type="button" data-a="porta-vaciar" title="Olvidar los pasos copiados">Vaciar</button></span>` : '';
@@ -22482,12 +22491,55 @@
     function podarMarcados() { [...MARCADOS].forEach((id) => { const f = encontrar(id); if (!f || f.clase !== 'paso' || f.item.quitado) MARCADOS.delete(id); }); }
     function marcar(id, tramo) {
       const f = encontrar(id); if (!f || f.clase !== 'paso' || f.item.quitado) return;
+      if (MARC_PM.size) { MARC_PM = new Set(); ANCLA_PM = null; }
       const fa = tramo && ANCLA && ANCLA !== id ? encontrar(ANCLA) : null;
       if (fa && fa.lista === f.lista) { const vivos = f.lista.filter((p) => !p.quitado), i = vivos.indexOf(fa.item), j = vivos.indexOf(f.item); vivos.slice(Math.min(i, j), Math.max(i, j) + 1).forEach((p) => MARCADOS.add(p.id)); }
       else { if (MARCADOS.has(id)) MARCADOS.delete(id); else MARCADOS.add(id); ANCLA = id; }
       pintarTodo();
     }
     function limpiarMarcados() { MARCADOS = new Set(); ANCLA = null; pintarTodo(); }
+    // ---------- varios procesos menores de un mismo paso: marcar, duplicar, mover y quitar ----------
+    function pmMarcable(f) { return !!(f && f.clase === 'pm' && !f.item.quitado && !f.item.insumo); }
+    function padrePm() { const id = [...MARC_PM][0], f = id && encontrar(id); return f && f.clase === 'pm' ? f.padre : null; }
+    function pmMarcados() { const p = padrePm(); return p ? (p.pm || []).filter((m) => MARC_PM.has(m.id)).map((m) => m.id) : []; }   // en el orden del paso
+    function podarPm() { const p = padrePm(); [...MARC_PM].forEach((id) => { const f = encontrar(id); if (!pmMarcable(f) || f.padre !== p) MARC_PM.delete(id); }); if (!MARC_PM.size) ANCLA_PM = null; }
+    function marcarPm(id, tramo) {
+      const f = encontrar(id); if (!pmMarcable(f)) { if (f && f.clase === 'pm' && f.item.insumo) aviso('Los insumos no se duplican: en un paso cada insumo va una sola vez.'); return; }
+      if (MARCADOS.size) { MARCADOS = new Set(); ANCLA = null; }
+      if (MARC_PM.size && padrePm() !== f.padre) { MARC_PM = new Set(); ANCLA_PM = null; }
+      const fa = tramo && ANCLA_PM && ANCLA_PM !== id ? encontrar(ANCLA_PM) : null;
+      if (fa && fa.padre === f.padre) { const vivos = f.padre.pm.filter((m) => !m.quitado && !m.insumo), i = vivos.indexOf(fa.item), j = vivos.indexOf(f.item); vivos.slice(Math.min(i, j), Math.max(i, j) + 1).forEach((m) => MARC_PM.add(m.id)); }
+      else { if (MARC_PM.has(id)) MARC_PM.delete(id); else MARC_PM.add(id); ANCLA_PM = id; }
+      pintarTodo();
+    }
+    function limpiarPm() { MARC_PM = new Set(); ANCLA_PM = null; pintarTodo(); }
+    function copiaPm(m) {
+      const y = clon(m); y.id = `n:${seq++}`; y.copiaDe = m.copiaDe || m.id; ['quitado', 'comentario', 'editadoRmd'].forEach((k) => delete y[k]);
+      if (y.dt) y.dt = { ...y.dt, dep: null, depFijo: false, depTxt: '' };
+      return y;
+    }
+    function cuantosPm(n) { return `${n} proceso${n === 1 ? '' : 's'} menor${n === 1 ? '' : 'es'}`; }
+    // Copias debajo del último marcado, en el mismo paso; las copias quedan marcadas.
+    function duplicarPm(ids) {
+      const f0 = encontrar(ids[0]); if (!pmMarcable(f0)) return; const p = f0.padre, s = new Set(ids), items = p.pm.filter((m) => s.has(m.id) && !m.quitado && !m.insumo); if (!items.length) return;
+      const puestos = [];
+      cambio(() => { const copias = items.map(copiaPm); p.pm.splice(p.pm.indexOf(items[items.length - 1]) + 1, 0, ...copias); puestos.push(...copias.map((c) => c.id)); MARCADOS = new Set(); ANCLA = null; MARC_PM = new Set(puestos); ANCLA_PM = null; });
+      aviso(`${puestos.length === 1 ? 'Se duplicó 1 proceso menor' : `Se duplicaron ${puestos.length} procesos menores`} en el mismo paso: ${puestos.length === 1 ? 'la copia queda marcada' : 'las copias quedan marcadas'}, para moverlas o cambiarlas.`);
+      if (puestos.length) setTimeout(() => irA(puestos[0]), 30);
+    }
+    function moverGrupoPm(ids, dir) {
+      const p = padrePm(); if (!p) return; const s = new Set(ids);
+      cambio(() => { const l = p.pm, slots = [], vivos = []; l.forEach((m, k) => { if (!m.quitado) { slots.push(k); vivos.push(m); } });
+        if (dir < 0) { for (let k = 1; k < vivos.length; k++) if (s.has(vivos[k].id) && !s.has(vivos[k - 1].id)) [vivos[k - 1], vivos[k]] = [vivos[k], vivos[k - 1]]; }
+        else for (let k = vivos.length - 2; k >= 0; k--) if (s.has(vivos[k].id) && !s.has(vivos[k + 1].id)) [vivos[k], vivos[k + 1]] = [vivos[k + 1], vivos[k]];
+        slots.forEach((k, j) => { l[k] = vivos[j]; }); });
+      setTimeout(() => irA(ids[0]), 30);
+    }
+    function quitarGrupoPm(ids) {
+      const n = ids.length;
+      cambio(() => { ids.forEach((id) => { const f = encontrar(id); if (!f || f.clase !== 'pm') return; if (!BI.has(id)) f.lista.splice(f.lista.indexOf(f.item), 1); else f.item.quitado = true; }); MARC_PM = new Set(); ANCLA_PM = null; });
+      aviso(`${n === 1 ? 'Se quitó 1 proceso menor' : `Se quitaron ${n} procesos menores`}. Con «Deshacer» (Ctrl+Z) vuelven.`);
+    }
     const cuantos = (n) => `${n} paso${n === 1 ? '' : 's'}`;
     // Coloca los pasos `ids` en `destino` tras `trasId` (null: al inicio; undefined: al final). En su misma lista se mueven;
     // a otra lista, un paso nuevo se mueve y uno de SAP queda «Quitado» en la suya y se agrega su copia (en SAP es otro registro). `copiar`: se copian.
@@ -22597,6 +22649,7 @@
       const b = ev.target.closest('button[data-a]');
       if (!b) { if (ev.target.closest('select, input, textarea, a, label, .pp-panel')) return; const tr = ev.target.closest('.pp-doc tr[data-id]');
         if (tr && tr.matches('.pp-paso:not(.qui)') && (ev.ctrlKey || ev.metaKey || ev.shiftKey || MARCADOS.size)) { marcar(tr.dataset.id, ev.shiftKey); seleccionar(tr.dataset.id); return; }
+        if (tr && tr.matches('.pp-pm:not(.qui)') && (ev.ctrlKey || ev.metaKey || ev.shiftKey || MARC_PM.size)) { marcarPm(tr.dataset.id, ev.shiftKey); seleccionar(tr.dataset.id); return; }
         seleccionar(tr ? tr.dataset.id : null); return; }
       const a = b.dataset.a, fila = b.closest('[data-id]'), id = b.dataset.id || (fila && fila.dataset.id);
       if (fila && fila.matches('.pp-doc tr[data-id]')) seleccionar(fila.dataset.id);
@@ -22628,6 +22681,10 @@
       else if (a === 'agregar-pm') { const f = encontrar(b.dataset.padre || id); if (!f.item.pm) f.item.pm = []; editar({ nuevo: true, lista: f.item.pm, despuesDe: null, clase: 'pm', e: f.e, t: f.t, padre: f.item }); }
       else if (a === 'agregar-equipo') agregarEquipo(b.dataset.est);
       else if (a === 'duplicar') duplicar([id]);
+      else if (a === 'duplicar-pm') duplicarPm(MARC_PM.has(id) ? pmMarcados() : [id]);
+      else if (a === 'marcar-pm') marcarPm(id, false);
+      else if (a.startsWith('mp-')) { const ids = pmMarcados(); if (!ids.length) return;
+        if (a === 'mp-duplicar') duplicarPm(ids); else if (a === 'mp-subir' || a === 'mp-bajar') moverGrupoPm(ids, a === 'mp-subir' ? -1 : 1); else if (a === 'mp-quitar') quitarGrupoPm(ids); else if (a === 'mp-limpiar') limpiarPm(); }
       else if (a === 'copiar') copiar(MARCADOS.has(id) ? marcados() : [id]);
       else if (a === 'marcar') marcar(id, false);
       else if (a === 'pegar') pegar(id, null);
@@ -22676,7 +22733,7 @@
     });
     app.addEventListener('keydown', (ev) => { const tr = ev.target.closest && ev.target.closest('.pp-doc tr[data-id]'); if (!tr || ev.target !== tr) return;
       if (ev.key === 'Enter') { const b = tr.querySelector('.pp-acc [data-a="editar"]'); if (b) { ev.preventDefault(); editar({ id: tr.dataset.id }); } } });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.pp-modal-fondo')) { if (MARCADOS.size) limpiarMarcados(); else if (SELECCION) seleccionar(null); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.pp-modal-fondo')) { if (MARC_PM.size) limpiarPm(); else if (MARCADOS.size) limpiarMarcados(); else if (SELECCION) seleccionar(null); } });
     // Ctrl+C copia los pasos marcados (o el elegido) y Ctrl+V los pega debajo del paso elegido
     document.addEventListener('keydown', (e) => { if (!(e.ctrlKey || e.metaKey) || document.querySelector('.pp-modal-fondo') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || (window.getSelection && String(window.getSelection()))) return;
       const k = e.key.toLowerCase(), f = SELECCION ? encontrar(SELECCION) : null, elegido = f && f.clase === 'paso' && !f.item.quitado ? SELECCION : null;
@@ -22719,7 +22776,7 @@
       });
     }
     function aviso(t) { if (EMB && typeof EMB.alAviso === 'function') { try { EMB.alAviso(t); } catch (e) { /* sin comparación */ } } const x = document.createElement('div'); x.className = 'pp-toast'; x.textContent = t; document.body.appendChild(x); setTimeout(() => x.remove(), 6000); }
-    window.addEventListener('beforeprint', () => { if (MARCADOS.size) { MARCADOS = new Set(); ANCLA = null; pintarTodo(); } const s = $('.pp-solo-impresion'); if (s) s.innerHTML = htmlImpresion() + htmlDatosPdf(); });
+    window.addEventListener('beforeprint', () => { if (MARCADOS.size || MARC_PM.size) { MARCADOS = new Set(); ANCLA = null; MARC_PM = new Set(); ANCLA_PM = null; pintarTodo(); } const s = $('.pp-solo-impresion'); if (s) s.innerHTML = htmlImpresion() + htmlDatosPdf(); });
     window.__pp = { estado: () => ({ W, SOL, CMB, AV: [...AV.entries()], contar: contar(), seleccion: SELECCION, pdfHecho, guardadoUna, marcados: marcados(), porta: PORTA }), editar, quitar, mover, moverA, comentar, guardar, encontrar, buscador: () => BUS, irA, seleccionar,
       marcar, duplicar, copiar, pegar, colocar, moverGrupo, quitarGrupo, listasDoc, editarConfig, editarConfigEtiqueta, textoResumen, propActual, guardarEnSap, dt: (v) => { if (v !== undefined) { DT = !!v; pintarTodo(); } return DT; } };   // pruebas
     iniciar();
@@ -22842,6 +22899,8 @@ td.ult { position: relative; }
 /* varios pasos: marcados, arrastre y barra */
 .pp-doc.multi tr.pp-paso:not(.qui) > td:first-child { position: relative; } .pp-doc.multi tr.pp-paso:not(.qui) > td:first-child::before { content: '☐'; position: absolute; left: -22px; top: 2px; color: var(--acento); font: 15px/1 "Segoe UI Symbol", var(--fuente); }
 .pp-doc.multi tr.pp-paso.marc > td:first-child::before { content: '☑'; } .pp-doc tr.marc > td { background: #e3eefc !important; } .pp-doc tr.marc > td:first-child { box-shadow: inset 4px 0 0 var(--acento); }
+.pp-doc.multipm tr.pp-pm.herm > td:first-child { position: relative; } .pp-doc.multipm tr.pp-pm.herm > td:first-child::before { content: '☐'; position: absolute; left: -22px; top: 2px; color: var(--acento); font: 15px/1 "Segoe UI Symbol", var(--fuente); }
+.pp-doc.multipm tr.pp-pm.marc > td:first-child::before { content: '☑'; } .pp-doc.multipm tr.pp-pm.herm { cursor: pointer; }
 .pp-doc.multi tr.pp-paso:not(.qui) { cursor: pointer; } .pp-doc tr.pp-paso[draggable="true"] { cursor: grab; } tr.pp-arrastrando > td { opacity: .45; }
 tr.pp-soltar-antes > td { box-shadow: inset 0 3px 0 var(--acento) !important; } tr.pp-soltar-despues > td { box-shadow: inset 0 -3px 0 var(--acento) !important; } .pp-mas.pp-soltar { border-style: solid; background: rgba(10,102,194,.16); }
 .pp-mas.pp-pegar { border-color: color-mix(in srgb, var(--crea) 50%, transparent); background: var(--crea-f); color: var(--crea); } .pp-mas.pp-pegar:hover { background: #ead9fb; }
