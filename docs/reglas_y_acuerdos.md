@@ -75,6 +75,8 @@ Detalle: `CLAUDE.md` › «Cómo se prueba», `tampermonkey/pruebas/README.md`.
 - Rama por defecto: `claude/rmd-automation-ingreso-vh53j1`. Varios trabajos comparten la
   carpeta local en las PC: usar **worktrees** aparte.
 - Mantener `CLAUDE.md` al día (estado y «la siguiente versión debe ser > x.y.z») al fusionar o publicar.
+- **Comentarios de cambios en los scripts (Carlos, 15/12/2026)**: sin explicaciones narrativas ni citas de pedidos
+  («vX (fecha, pedido de Carlos: «…»): …»). Si hace falta, una línea técnica breve (qué función, qué campo, qué condición).
 
 Detalle: `CLAUDE.md` › «Versiones y publicación del userscript».
 
@@ -241,6 +243,8 @@ arbitrarios en SAP.
   468 Suspendido, 464 Solicitado.
 - **Planta 1 = ATE, Planta 2 = LIMA.**
 - Solo cuenta la **última versión de cada master** (Autorizados, Ingresados, Suspendidos, Inactivos).
+- «Seguimiento RMD» (userscript): **Ingresados del día = fecha de registro del día y estado de hoy distinto de Autorizado,
+  Solicitado / Solicitud *, Cancelado o Inactivo** (`SEG_NO_INGRESADO`, 1.205.0).
 - **INACTIVO**: estado nuevo de TI (en QA 996 «Inactivo»). Hasta que esté en producción, el userscript
   lo muestra **solo a la vista** (los 1 328 de la decisión del equipo + `INACTIVO_CODIGOS`). Criterio de
   Carlos: sin motivo obligatorio, sin carga masiva, cualquier versión se puede inactivar; Inactivo debe

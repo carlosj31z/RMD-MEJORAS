@@ -754,6 +754,8 @@ cuenta). Escribir y responder siempre en **español**.
   @downloadURL del cargador y `URL_CARGADOR`). **Fusionar un PR = llega a todos** (raw.githubusercontent cachea ~5 min). Los cargadores ya instalados
   leen `publicado` para actualizarse: por eso `publicado` se avanzó una última vez al commit de esta versión. Volver atrás = fusionar una versión MAYOR
   con el arreglo. SharePoint sigue como segunda fuente. **La siguiente versión debe ser > 1.203.0.**
+- 2026-12-15, v1.205.0 (encima de la 1.204.0): «Seguimiento RMD» excluye de Ingresados los Cancelados e Inactivos de hoy (`SEG_NO_INGRESADO`
+  en `==SEGDIA==`). Comentarios del cargador 1.10.0/1.11.0 reducidos a lo técnico. Prueba `qa_seguimiento_diario.mjs`. **La siguiente versión debe ser > 1.205.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
