@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.205.0
+// @version      1.206.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.205.0';                                                       // mantener igual a @version
+  const VERSION = '1.206.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -44,6 +44,7 @@
     ['fase', 'Columna «Fase»', 'Tomada de la 1.ª línea de Observaciones (F1 = Fase 1, F1R = Fase 1 R…).'],
     ['buscarequipo', 'Filtro «Equipo»', 'Muestra los master que tienen un equipo, instrumento, utensilio o agrupador.'],
     ['enviocompleto', 'Envío a revisión completo', 'Al enviar un RMD a revisión, un adjunto de más de 2 MB no se acepta (como en el Reenvío). Si un envío quedó a medias (el jefe ya tiene la tarea pero el RMD sigue PENDIENTE), en «Producción Estatus» aparece «Completar envío».'],
+    ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, «Adjunto del envío» deja subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
@@ -779,6 +780,10 @@
   .rmd-revisor.rmd-revisor-inactivo { color: var(--rmd-ambar); }
   .rmd-envio-inc { display: block; margin: 4px 0 2px 6px; font-size: 12px; line-height: 1.25; color: var(--rmd-ambar); white-space: normal; text-align: left; }
   .rmd-envio-inc .rmd-btn { margin-top: 3px; }
+  .rmd-adj-envio { display: block; margin: 3px 0 2px 6px; }
+  .rmd-adj-lista { margin: 6px 0 10px; padding: 0; list-style: none; } .rmd-adj-lista li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(128,128,128,.25); }
+  .rmd-adj-lista li .rmd-adj-nom { flex: 1; word-break: break-all; } .rmd-adj-lista li small { color: var(--rmd-apagado); }
+  .rmd-adj-nuevo { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .rmd-adj-nuevo label { display: flex; gap: 6px; align-items: flex-start; }
   .rmd-revisor { display: inline-block; vertical-align: middle; margin: 2px 0 2px 6px; text-align: left; font-size: 12.5px; line-height: 1.25; color: var(--rmd-apagado); white-space: pre-line; }
   .sapMListTbl td.rmd-con-revisor > .sapMBtn { vertical-align: middle; }
   .rmd-borrar-recetas, .rmd-reasociar-recetas { margin: 0 8px; height: 30px; }
@@ -3466,7 +3471,7 @@
     try { const c = ctlExportar(); if (c && c.__rmdMenu) { const m = c.__rmdMenu; c.detachPress(m.nuestro, m.ctrl); c.attachPress(m.fnOrig, m.ctrl); delete c.__rmdMenu; } } catch (e) { /* sin UI5 */ }
     document.querySelectorAll('.rmd-exportar-menu').forEach((b) => b.classList.remove('rmd-exportar-menu'));
     html.classList.remove('rmd-vivo'); document.querySelectorAll('.rmd-selector-ancho, .rmd-raiz').forEach((d) => d.classList.remove('rmd-selector-ancho', 'rmd-raiz'));
-    document.querySelectorAll('.rmd-copia-grupo, .rmd-minusculas, .rmd-nuevo-paso-grupo, .rmd-exportar-op, .rmd-cuenta-verop, .rmd-documentos-citados, .rmd-status-rmd, .rmd-indicadores, .rmd-equipos-master, .rmd-buscar-equipo, .rmd-suspension, .rmd-menu, .rmd-orden-aviso, .rmd-receta-aviso, .rmd-reglas-aviso, .rmd-acu-aviso, .rmd-dep-aviso, .rmd-etq-aviso, .rmd-revisar-recetas, .rmd-nota-repetir, .rmd-token-mas, .rmd-cambiar-paso, .rmd-sel-panel, .rmd-ep-aviso, .rmd-rec-icono, .rmd-rec-detalle, .rmd-saludo, .rmd-paleta-fondo, .rmd-vivo-panel, .rmd-formula-orden, .rmd-grip-f, .rmd-revisor, .rmd-envio-inc, .rmd-alerta-rec, .rmd-tz, .rmd-borrar-recetas, .rmd-reasociar-recetas, .rmd-aa, #rmd-filtro-bar, .rmd-estado, #rmd-asoc-panel, #rmd-aviso-asociar, #rmd-aviso-nomenclatura, #rmd-aviso-pendientes').forEach((e) => e.remove());
+    document.querySelectorAll('.rmd-copia-grupo, .rmd-minusculas, .rmd-nuevo-paso-grupo, .rmd-exportar-op, .rmd-cuenta-verop, .rmd-documentos-citados, .rmd-status-rmd, .rmd-indicadores, .rmd-equipos-master, .rmd-buscar-equipo, .rmd-suspension, .rmd-menu, .rmd-orden-aviso, .rmd-receta-aviso, .rmd-reglas-aviso, .rmd-acu-aviso, .rmd-dep-aviso, .rmd-etq-aviso, .rmd-revisar-recetas, .rmd-nota-repetir, .rmd-token-mas, .rmd-cambiar-paso, .rmd-sel-panel, .rmd-ep-aviso, .rmd-rec-icono, .rmd-rec-detalle, .rmd-saludo, .rmd-paleta-fondo, .rmd-vivo-panel, .rmd-formula-orden, .rmd-grip-f, .rmd-revisor, .rmd-envio-inc, .rmd-adj-envio, .rmd-alerta-rec, .rmd-tz, .rmd-borrar-recetas, .rmd-reasociar-recetas, .rmd-aa, #rmd-filtro-bar, .rmd-estado, #rmd-asoc-panel, #rmd-aviso-asociar, #rmd-aviso-nomenclatura, #rmd-aviso-pendientes').forEach((e) => e.remove());
     try { restaurarObservaciones(); } catch (e) { /* ventana ya cerrada */ }
     document.querySelectorAll('.rmd-obs-barra').forEach((e) => e.remove()); document.querySelectorAll('.rmd-obs-celda').forEach((e) => e.classList.remove('rmd-obs-celda'));
     document.querySelectorAll('.rmd-th-filtro, .rmd-menu-filtro-col').forEach((e) => e.remove());
@@ -12708,13 +12713,13 @@
         + (!ds.length ? 'nadie: el RMD no tiene destinatarios activos.' : '')
         + (inactivos().length ? `\n⚠ ${inactivos().map((n) => n.completo).join(', ')} está desactivado en el portal: no podrá aprobar. Usa «Cambiar destinatario».` : '');
       let s = td.querySelector('.rmd-revisor');
-      if (!texto) { if (s) s.remove(); if (td.classList.contains('rmd-con-revisor')) td.classList.remove('rmd-con-revisor'); marcarEnvioIncompleto(td, o); return; }
+      if (!texto) { if (s) s.remove(); if (td.classList.contains('rmd-con-revisor')) td.classList.remove('rmd-con-revisor'); marcarEnvioIncompleto(td, o); marcarAdjuntoEnvio(td, o); return; }
       if (!s) { s = document.createElement('span'); s.className = 'rmd-revisor'; td.appendChild(s); }
       if (!td.classList.contains('rmd-con-revisor')) td.classList.add('rmd-con-revisor');
       if (s.textContent !== texto) s.textContent = texto;
       if (s.title !== titulo) s.title = titulo;
       const hayInact = !!inactivos().length; if (s.classList.contains('rmd-revisor-inactivo') !== hayInact) s.classList.toggle('rmd-revisor-inactivo', hayInact);
-      marcarEnvioIncompleto(td, o);
+      marcarEnvioIncompleto(td, o); marcarAdjuntoEnvio(td, o);
     });
   }
 
@@ -12823,6 +12828,136 @@
         toast(`«${e.getParameter('fileName')}»${isNaN(mb) ? '' : ` pesa ${mb.toFixed(1)} MB:`} el envío acepta hasta ${ENVIO.MB} MB por archivo, como el Reenvío. Con un archivo más pesado el envío queda a medias. Comprime el PDF o hazlo llegar por otro medio.`, true);
       });
     }
+  }
+
+  // ---- Adjunto del envío a revisión mientras el jefe no aprueba ----
+  // La tarea del jefe (usertask6 de mif.rmd.AprobacionMd) abre la app Solicitud: onPressMD lista los adjuntos con sharepointGet origen
+  // «Solicitud» + «Configuracion» (idMd = mdId) en el momento; el workflow no lleva adjuntos. Subir = MERGE /MD { usuarioActualiza,
+  // fechaActualiza, archivoMD } con origen «Configuracion» (como onReEnviarRMD); quitar = sharepointDelete { codigoRM, Name, origen }.
+  // No se toca estado, destinatarios, MD_ESTATUSPROCESO ni wfInstanceId. Solo con 467 + proceso 457 + wfInstanceId (releído antes de escribir).
+  // Sin duplicados: nombre sin choque, se comprueba en SharePoint y luego se borran los anteriores elegidos.
+  const ADJ = { ORIGEN: 'Configuracion', MB: 2, MAL_NOMBRE: /[~#%&*{}\\:<>?/|"`´]/, abierto: false };
+  const adjuntoEnvioPermitido = (o) => !!o && +o.estadoIdRmd_iMaestraId === ENVIO.INGRESADO && +o.estadoIdProceso_iMaestraId === ENVIO.P_JEFE && !!o.wfInstanceId;
+  window.__rmdStats.adjuntoEnvioPermitido = adjuntoEnvioPermitido;   // pruebas
+  function marcarAdjuntoEnvio(td, o) {
+    let b = td.querySelector('.rmd-adj-envio');
+    if (!on('adjuntoenvio') || !adjuntoEnvioPermitido(o)) { if (b) b.remove(); return; }
+    if (b && b.__md === o.mdId) return;
+    if (b) b.remove();
+    b = botonModal('Adjunto del envío', '', (e) => { e.stopPropagation(); abrirAdjuntoEnvio(o); });
+    b.classList.add('rmd-adj-envio'); b.__md = o.mdId;
+    b.title = 'El jefe aún no aprueba: puedes subir o cambiar el documento del envío. Lo ve en su bandeja al abrir el RMD. No cambia el estado ni crea otra tarea.';
+    td.appendChild(b);
+  }
+  const spFuncion = (modelo, nombre, params) => conLectura(modelo, (m) => new Promise((ok, mal) => m.callFunction('/' + nombre, { method: 'GET', urlParameters: params,
+    success: ok, error: (e) => mal(Object.assign(new Error(`SharePoint no respondió (${(e && e.statusCode) || 'sin código'})`), { statusCode: e && e.statusCode })) })));
+  async function spAdjuntos(modelo, mdId, origen) {
+    const r = await spFuncion(modelo, 'sharepointGet', { idMd: JSON.stringify({ idMd: mdId, origen }) });
+    const j = typeof r.sharepointGet === 'string' ? JSON.parse(r.sharepointGet) : r.sharepointGet;
+    return (j && j.d && j.d.results) || [];
+  }
+  const spBorrarAdjunto = (modelo, mdId, nombre) => spFuncion(modelo, 'sharepointDelete', { data: JSON.stringify({ codigoRM: mdId, Name: nombre, origen: ADJ.ORIGEN }) });
+  async function spBajarAdjunto(modelo, mdId, nombre, origen) {
+    const s = (await spFuncion(modelo, 'sharepointDownload', { data: JSON.stringify({ codigoRM: mdId, Name: nombre, origen }) })).sharepointDownload;
+    const u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8])), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30e3);
+  }
+  const leerBase64 = (f) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(new Error('no se pudo leer el archivo')); r.readAsDataURL(f); });
+  function nombreSinChoque(nombre, existentes, ahora = new Date()) {
+    const hay = new Set(existentes.map((x) => String(x).toLowerCase())); if (!hay.has(nombre.toLowerCase())) return nombre;
+    const z = (n) => String(n).padStart(2, '0'), marca = `${z(ahora.getDate())}-${z(ahora.getMonth() + 1)} ${z(ahora.getHours())}${z(ahora.getMinutes())}${z(ahora.getSeconds())}`;
+    const i = nombre.lastIndexOf('.'), base = i > 0 ? nombre.slice(0, i) : nombre, ext = i > 0 ? nombre.slice(i) : '';
+    return `${base} (${marca})${ext}`;
+  }
+  window.__rmdStats.nombreSinChoque = nombreSinChoque;   // pruebas
+  async function abrirAdjuntoEnvio(o) {
+    if (ADJ.abierto) return;
+    const ctrl = controladorPrincipal(), modelo = ctrl && ctrl.getView().getModel('mainModelv2'); if (!modelo) { toast('La lista del portal aún no está lista.', true); return; }
+    ADJ.abierto = true;
+    let w = null; const cerrar = () => { ADJ.abierto = false; if (w) w.cerrar(); };
+    w = ventana(`Adjunto del envío · ${o.codigo} v${o.version}`, { cancelar: () => { if (!w.__ocupado) cerrar(); } });
+    w.fondo.querySelector('.rmd-modal').classList.add('rmd-adj-ventana');
+    const estado = document.createElement('p'); estado.textContent = 'Leyendo los adjuntos del envío…'; w.cuerpo.append(estado);
+    w.pie.append(botonModal('Cerrar', '', () => { if (!w.__ocupado) cerrar(); }));
+    let envio = [], solicitud = [];
+    const fecha = (t) => (t ? new Date(t).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+    const pintar = () => {
+      w.cuerpo.textContent = '';
+      const p = document.createElement('p');
+      p.textContent = 'El jefe aún no aprueba este RMD. Lo que subas aquí lo ve en su bandeja al abrir el RMD. No cambia el estado, los destinatarios ni el workflow.';
+      w.cuerpo.append(p);
+      const lista = (titulo, xs, origen, borrable) => {
+        const h = document.createElement('h4'); h.textContent = titulo; w.cuerpo.append(h);
+        const ul = document.createElement('ul'); ul.className = 'rmd-adj-lista';
+        xs.forEach((x) => {
+          const li = document.createElement('li'), n = document.createElement('span'); n.className = 'rmd-adj-nom'; n.textContent = x.Name;
+          const sm = document.createElement('small'); sm.textContent = fecha(x.TimeLastModified || x.TimeCreated);
+          li.append(n, sm, botonModal('Descargar', '', () => spBajarAdjunto(modelo, o.mdId, x.Name, origen).catch((e) => toast('No se pudo descargar: ' + e.message, true))));
+          if (borrable) li.append(botonModal('Quitar', 'peligro', () => quitar(x.Name)));
+          ul.append(li);
+        });
+        w.cuerpo.append(ul);
+      };
+      lista(envio.length ? 'Adjuntos del envío' : 'El envío no tiene adjuntos', envio, ADJ.ORIGEN, true);
+      if (solicitud.length) lista('De la solicitud (el jefe también los ve; aquí no se cambian)', solicitud, 'Solicitud', false);
+      const caja = document.createElement('div'); caja.className = 'rmd-adj-nuevo';
+      const inp = document.createElement('input'); inp.type = 'file';
+      const lb = document.createElement('label'), ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = envio.length > 0; ck.disabled = !envio.length;
+      lb.append(ck, document.createTextNode(envio.length ? ` Reemplazar ${envio.length === 1 ? 'el adjunto anterior' : `los ${envio.length} adjuntos anteriores`} (el jefe verá solo el nuevo)` : ' Reemplazar los adjuntos anteriores'));
+      caja.append(inp, lb, botonModal('Adjuntar', 'primario', () => subir(inp.files && inp.files[0], ck.checked)));
+      w.cuerpo.append(caja);
+    };
+    const leer = async () => { [envio, solicitud] = await Promise.all([spAdjuntos(modelo, o.mdId, ADJ.ORIGEN), spAdjuntos(modelo, o.mdId, 'Solicitud').catch(() => [])]); };
+    const sigueEnJefe = async () => {
+      const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+      const [md] = await leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', o.mdId)], { $select: 'mdId,estadoIdRmd_iMaestraId,estadoIdProceso_iMaestraId,wfInstanceId' });
+      if (!adjuntoEnvioPermitido(md)) throw Object.assign(new Error('el RMD ya no está en revisión del jefe (lo aprobó o se devolvió). Se actualiza la lista.'), { fuera: true });
+    };
+    const ocupado = (si) => { w.__ocupado = si; w.fondo.querySelectorAll('button, input').forEach((b) => { b.disabled = si; }); };
+    const alFallar = async (txt, e) => {
+      toast(txt + ((e && e.message) || e), true);
+      if (e && e.fuera) { cerrar(); if (ctrl.onGetDataInitial) ctrl.onGetDataInitial(); return; }
+      try { await leer(); } catch (x) { /* queda lo último leído */ }
+      ocupado(false); pintar();
+    };
+    async function quitar(nombre) {
+      if (w.__ocupado) return;
+      const si = await confirmar(`¿Quitar «${nombre}» del envío?`, 'El jefe ya no lo verá en su bandeja.', 'Se borra de la carpeta del envío en SharePoint, como «Eliminar» del Reenvío. No cambia el estado ni el workflow.', { si: 'Quitar', no: 'Cancelar', peligro: true });
+      if (!si) return;
+      ocupado(true);
+      try { await sigueEnJefe(); await spBorrarAdjunto(modelo, o.mdId, nombre); await leer(); toast(`Se quitó «${nombre}» del envío.`); ocupado(false); pintar(); }
+      catch (e) { await alFallar('No se quitó: ', e); }
+    }
+    async function subir(f, reemplazar) {
+      if (w.__ocupado) return;
+      if (!f) { toast('Elige un archivo.', true); return; }
+      if (ADJ.MAL_NOMBRE.test(f.name)) { toast('El nombre del archivo tiene caracteres que SharePoint no acepta (~ # % & * { } \\ : < > ? / | " ` ´). Cámbialo y vuelve a elegirlo.', true); return; }
+      if (f.size / 1e6 > ADJ.MB) { toast(`«${f.name}» pesa ${(f.size / 1e6).toFixed(1)} MB: el envío acepta hasta ${ADJ.MB} MB por archivo, como el Reenvío. Comprime el PDF.`, true); return; }
+      const viejos = reemplazar ? envio.map((x) => x.Name) : [], nombre = nombreSinChoque(f.name, envio.map((x) => x.Name));
+      const si = await confirmar(`¿Adjuntar «${nombre}» al envío de ${o.codigo} v${o.version}?`,
+        viejos.length ? `Cuando el nuevo ya esté en SharePoint se quita${viejos.length > 1 ? 'n' : ''}: ${viejos.join(', ')}. El jefe verá solo el nuevo.` : 'Se suma a lo que el jefe ya ve en su bandeja.',
+        'Se sube a la carpeta del envío como en el Reenvío. No cambia el estado, los destinatarios ni el workflow: el jefe sigue con la misma tarea.', { si: 'Adjuntar', no: 'Cancelar' });
+      if (!si) return;
+      ocupado(true);
+      try {
+        await sigueEnJefe();
+        const fileData = await leerBase64(f);
+        const usuario = await usuarioPortal(modelo).catch(() => (((ctrl.getView().getModel('localModel').getProperty('/oInfoUsuario') || {}).data || {}).usuario));
+        const archivo = { name: nombre, size: f.size, fileData, nuevo: true, Name: nombre, origen: ADJ.ORIGEN, mdId: o.mdId };
+        await modeloEscribir(modelo, 'update', `/MD('${o.mdId}')`, { ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: new Date(), archivoMD: JSON.stringify(archivo) });
+        let quedo = false;
+        for (let k = 0; k < 5 && !quedo; k++) { if (k) await new Promise((r) => setTimeout(r, 1500)); await leer(); quedo = envio.some((x) => x.Name === nombre); }
+        if (!quedo) throw new Error('SAP recibió el archivo pero aún no aparece en la carpeta del envío. No se quitó nada; vuelve a abrir «Adjunto del envío» en un momento.');
+        const fallas = [];
+        for (const v of viejos) { if (v === nombre) continue; try { await spBorrarAdjunto(modelo, o.mdId, v); } catch (e) { fallas.push(v); } }
+        await leer();
+        window.__rmdStats.adjuntoEnvio = { codigo: o.codigo, version: o.version, nombre, quitados: viejos.filter((v) => !fallas.includes(v)), fallas, cuando: Date.now() };
+        toast(`✓ «${nombre}» quedó en el envío; el jefe lo ve en su bandeja.` + (viejos.length && !fallas.length ? ' Se quitaron los anteriores.' : '') + (fallas.length ? ` No se pudo quitar: ${fallas.join(', ')}.` : ''), !!fallas.length);
+        ocupado(false); pintar();
+      } catch (e) { await alFallar('No se adjuntó: ', e); }
+    }
+    try { await leer(); pintar(); } catch (e) { estado.textContent = 'No se pudieron leer los adjuntos: ' + ((e && e.message) || e); }
   }
 
   // ---- Recetas asociadas: eliminación múltiple y mismo puesto de trabajo ----

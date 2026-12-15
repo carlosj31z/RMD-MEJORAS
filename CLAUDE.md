@@ -756,6 +756,13 @@ cuenta). Escribir y responder siempre en **español**.
   con el arreglo. SharePoint sigue como segunda fuente. **La siguiente versión debe ser > 1.203.0.**
 - 2026-12-15, v1.205.0 (encima de la 1.204.0): «Seguimiento RMD» excluye de Ingresados los Cancelados e Inactivos de hoy (`SEG_NO_INGRESADO`
   en `==SEGDIA==`). Comentarios del cargador 1.10.0/1.11.0 reducidos a lo técnico. Prueba `qa_seguimiento_diario.mjs`. **La siguiente versión debe ser > 1.205.0.**
+- 2026-12-15, v1.206.0 (encima de la 1.205.0; pedido de Carlos): **adjuntar al envío a revisión mientras el jefe no aprueba.** La tarea del jefe
+  (usertask6 de `mif.rmd.AprobacionMd`, My Inbox → app Solicitud, `onPressMD`) lee los adjuntos de SharePoint en el momento (origen «Solicitud» +
+  «Configuracion», idMd = mdId); el workflow no lleva adjuntos. En «Producción Estatus», con 467 + proceso 457 + `wfInstanceId`, «Adjunto del envío»
+  (`marcarAdjuntoEnvio`, `abrirAdjuntoEnvio`, opción `adjuntoenvio`) lista, descarga, quita (`sharepointDelete` con origen Configuracion, como el
+  Reenvío) y sube (MERGE `/MD` solo con usuarioActualiza/fechaActualiza/`archivoMD`, como `onReEnviarRMD`; máx. 2 MB). Sin duplicados: nombre sin
+  choque (`nombreSinChoque`), se comprueba en SharePoint y luego se borran los anteriores marcados. Relee el MD antes de escribir. No toca estado,
+  destinatarios, `MD_ESTATUSPROCESO` ni el workflow. **La siguiente versión debe ser > 1.206.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
