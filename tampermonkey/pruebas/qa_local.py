@@ -1443,6 +1443,42 @@ with sync_playwright() as p:
               and any("FABRICACION" in t for t in opciones) and "P12(q)" in movido["t1"] and movido["t2"][-1].startswith("n:") and movido["marc"] == [movido["t2"][-1]]
               and quitado["t2"] == movido["t2"][:-1] and quitado["marc"] == [] and deshecho["t2"] == movido["t2"])
         return ok, json.dumps({"dup": dup, "esc": trasEsc, "marc": marc, "cajas": cajas, "bajado": bajado, "subido": subido, "porta": porta, "pegado": pegado, "arrastre": arrastre, "opciones": opciones, "movido": movido, "quitado": quitado, "deshecho": deshecho, "errores": errs[:3]}, ensure_ascii=False)[:2400]
+    @prueba("LN73 Procesos menores · duplicar dentro del mismo paso (v1.207.0, plantilla y Edición rápida): «⧉ Duplicar» en la fila copia el proceso menor justo debajo (id nuevo, mismo código, sin aviso de repetido); Ctrl+clic y Shift+clic marcan procesos menores de un solo paso; la barra los duplica debajo del último, los sube y baja dentro del paso y los quita; marcar un paso desmarca los procesos menores; Ctrl+Z deshace")
+    def _():
+        d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
+        html = pg.evaluate("async (d) => { const P = window.__rmdStats.plantilla, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { areas: ['SOLIDOS'] }); return P.html(await P.empacar(paq), null, 'Prueba'); }", d0)
+        e = PP_CTX.new_page(); e.set_viewport_size({"width": 1400, "height": 900}); errs = []; e.on("pageerror", lambda x: errs.append(str(x)[:200]))
+        e.set_content(html); e.wait_for_selector(".pp-doc", timeout=15000)
+        # paso de prueba con tres procesos menores (se arma en el estado y se repinta con Deshacer/rehacer de un cambio vacío)
+        PASO = """() => { const s = window.__pp.estado(); for (const e of s.W.estructuras) for (const l of [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])]) for (const p of l) { const v = (p.pm || []).filter((m) => !m.quitado && !m.insumo); if (v.length >= 1) return p.id; } return null; }"""
+        pid = e.evaluate(PASO)
+        PM = "(pid) => { const s = window.__pp.estado(); for (const e of s.W.estructuras) for (const l of [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])]) for (const p of l) if (p.id === pid) return (p.pm || []).filter((m) => !m.quitado).map((m) => [m.id, m.codigo || null, m.copiaDe || null]); return null; }"
+        if not pid: e.close(); return False, "la maqueta no tiene un paso con procesos menores"
+        antes = e.evaluate(PM, pid); a0 = antes[0][0]
+        e.evaluate("(id) => document.querySelector(`tr[data-id=\"${id}\"] [data-a=duplicar-pm]`).click()", a0); e.wait_for_timeout(150)
+        uno = e.evaluate(PM, pid)
+        rep = e.evaluate("(id) => { const r = document.querySelector(`tr[data-id=\"${id}\"]`); return r ? /repetido/i.test(r.innerText) : null; }", uno[1][0])
+        marc1 = e.evaluate("() => [...document.querySelectorAll('.pp-doc tr.pp-pm.marc')].map((r) => r.dataset.id)")
+        a1 = uno[1][0] if len(uno) > 1 else a0
+        e.keyboard.press("Escape"); e.wait_for_timeout(80)
+        clic = lambda sel, **k: e.click(sel, position={"x": 60, "y": 6}, **k)
+        clic(f"tr[data-id='{a0}']", modifiers=["Control"]); clic(f"tr[data-id='{a1}']", modifiers=["Shift"])
+        barra = e.evaluate("() => (document.querySelector('.pp-multi') || {}).innerText || ''")
+        marc2 = e.evaluate("() => [...document.querySelectorAll('.pp-doc tr.pp-pm.marc')].map((r) => r.dataset.id)")
+        e.click(".pp-multi [data-a=mp-duplicar]"); e.wait_for_timeout(150); dos = e.evaluate(PM, pid)
+        e.click(".pp-multi [data-a=mp-subir]"); e.wait_for_timeout(100); subido = e.evaluate(PM, pid)
+        e.click(".pp-multi [data-a=mp-quitar]"); e.wait_for_timeout(100); quitado = e.evaluate(PM, pid)
+        e.keyboard.press("Control+z"); e.wait_for_timeout(100); deshecho = e.evaluate(PM, pid)
+        clic(f"tr[data-id='{a0}']", modifiers=["Control"]); clic(f"tr[data-id='{pid}']", modifiers=["Control"])
+        trasPaso = e.evaluate("() => [document.querySelectorAll('.pp-doc tr.pp-pm.marc').length, document.querySelectorAll('.pp-doc tr.pp-paso.marc').length]")
+        e.close()
+        ids = lambda l: [x[0] for x in l]
+        c1 = uno[1] if len(uno) > 1 else [None, None, None]
+        ok = (not errs and len(uno) == len(antes) + 1 and c1[0].startswith("n:") and c1[1] == antes[0][1] and c1[2] == a0 and rep is False and marc1 == [c1[0]]
+              and "2 procesos menores marcados" in barra and set(marc2) == {a0, a1}
+              and len(dos) == len(uno) + 2 and ids(dos)[:2] == ids(uno)[:2] and all(x.startswith("n:") for x in ids(dos)[2:4]) and ids(dos)[4:] == ids(uno)[2:]
+              and ids(subido) != ids(dos) and len(quitado) == len(uno) and ids(deshecho) == ids(subido) and trasPaso == [0, 1])
+        return ok, json.dumps({"pid": pid, "antes": antes, "uno": uno, "rep": rep, "marc1": marc1, "barra": barra, "marc2": marc2, "dos": dos, "subido": subido, "quitado": quitado, "deshecho": deshecho, "trasPaso": trasPaso, "errores": errs[:3]}, ensure_ascii=False)
     @prueba("LN32 Importar el borrador a prueba de errores (v1.45): se reconoce por su contenido (da igual el nombre o la extensión del archivo), aguanta BOM, saltos de línea y atributos distintos, y cada daño (cortado, dañado, sin borrador, de otra plantilla, no es un borrador) se explica con su mensaje")
     def _():
         if not PP_GUARDADO: return False, "LN28 no dejó archivo"
