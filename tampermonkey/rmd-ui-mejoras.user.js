@@ -12846,7 +12846,7 @@
   // No se toca estado, destinatarios, MD_ESTATUSPROCESO ni wfInstanceId. Solo con 467 + proceso 457 + wfInstanceId (releído antes de escribir).
   // Sin duplicados: nombre sin choque, se comprueba en SharePoint y luego se borran los anteriores elegidos.
   const ADJ = { ORIGEN: 'Configuracion', MB: 2, MAL_NOMBRE: /[~#%&*{}\\:<>?/|"`´]/, abierto: false, hay: new Map(), cola: [], corriendo: 0, TTL: 120e3 };
-  // Cuántos adjuntos del envío (origen Configuracion) tiene cada MD: el clip solo sale si no tiene ninguno. 3 lecturas a la vez, vigencia 2 min.
+  // Cuántos adjuntos (envío + solicitud) tiene cada MD: el clip solo sale si no tiene ninguno. 3 lecturas a la vez, vigencia 2 min.
   function adjuntosConocidos(mdId) { const x = ADJ.hay.get(mdId); return x && Date.now() - x.t < ADJ.TTL ? x : null; }
   function pedirAdjuntos(modelo, mdId, alTerminar) {
     const x = ADJ.hay.get(mdId); if (x && (x.leyendo || Date.now() - x.t < ADJ.TTL)) return;
@@ -12855,8 +12855,8 @@
   function correrAdjuntos() {
     while (ADJ.corriendo < 3 && ADJ.cola.length) {
       const { modelo, mdId, alTerminar } = ADJ.cola.shift(); ADJ.corriendo++;
-      spAdjuntos(modelo, mdId, ADJ.ORIGEN)
-        .then((xs) => ADJ.hay.set(mdId, { n: xs.length, t: Date.now() }))
+      Promise.all([spAdjuntos(modelo, mdId, ADJ.ORIGEN), spAdjuntos(modelo, mdId, 'Solicitud')])
+        .then(([xs, ys]) => ADJ.hay.set(mdId, { n: xs.length + ys.length, t: Date.now() }))
         .catch(() => ADJ.hay.set(mdId, { n: null, t: Date.now() - ADJ.TTL + 30e3 }))
         .finally(() => { ADJ.corriendo--; try { alTerminar(); } catch (e) { /* fila ya no está */ } correrAdjuntos(); });
     }
@@ -12886,7 +12886,7 @@
     if (!ancla.classList.contains('rmd-adj-ancla')) { const a = document.createElement('span'); a.className = 'rmd-adj-ancla'; btn.replaceWith(a); a.appendChild(btn); ancla = a; }
     b = document.createElement('span'); b.className = 'rmd-adj-envio'; b.__md = o.mdId; b.innerHTML = ADJ_CLIP;
     b.setAttribute('role', 'button'); b.tabIndex = 0;
-    const tit = 'Aún puedes adjuntar el PDF: el envío no tiene documento y el jefe todavía no aprueba. Clic para adjuntarlo.';
+    const tit = 'Aún puedes adjuntar el PDF: el RMD no tiene documento adjunto y el jefe todavía no aprueba. Clic para adjuntarlo.';
     b.title = tit; b.setAttribute('aria-label', tit);
     const parar = (e) => { e.stopPropagation(); };
     ['mousedown', 'mouseup', 'touchstart', 'touchend', 'pointerdown', 'pointerup'].forEach((t) => b.addEventListener(t, parar));
@@ -12975,7 +12975,7 @@
       caja.append(btnAdj);
       w.cuerpo.append(caja);
     };
-    const leer = async () => { [envio, solicitud] = await Promise.all([spAdjuntos(modelo, o.mdId, ADJ.ORIGEN), spAdjuntos(modelo, o.mdId, 'Solicitud').catch(() => [])]); ADJ.hay.set(o.mdId, { n: envio.length, t: Date.now() }); };
+    const leer = async () => { [envio, solicitud] = await Promise.all([spAdjuntos(modelo, o.mdId, ADJ.ORIGEN), spAdjuntos(modelo, o.mdId, 'Solicitud').catch(() => [])]); ADJ.hay.set(o.mdId, { n: envio.length + solicitud.length, t: Date.now() }); };
     const sigueEnJefe = async () => {
       const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
       const [md] = await leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', o.mdId)], { $select: 'mdId,estadoIdRmd_iMaestraId,estadoIdProceso_iMaestraId,wfInstanceId' });
