@@ -777,6 +777,10 @@ cuenta). Escribir y responder siempre en **español**.
   comillas y guiones tipográficos → ' y -, prohibidos de SharePoint → -, quita lo que no es Latin-1) se aplica al subir con el clip y se muestra antes; ante un 500
   se relee la carpeta y se da un aviso en español. El límite de 2 MB se avisa al elegir el archivo. La ventana de Envío del portal avisa si el nombre trae esos caracteres
   (`attachChange` en `gestionarEnvioRevision`; puede ser la causa de los envíos a medias). **La siguiente versión debe ser > 1.210.0.**
+- 2026-12-15, v1.211.0 (encima de la 1.210.0): con el nombre de la 1.210.0 («… 9 por mil … LÍNEA 1 (1).pdf») el portal siguió dando 500 en 2202609689;
+  el mismo PDF subió bien como «ANEXO 1 RMD PROPUESTO SOLICARE 9 POR MIL INY 1000 mL ENV - LINEA 1.pdf». `nombreSeguro` deja ASCII simple: sin tildes
+  (NFD), ‰ → «POR MIL», % → «POR CIENTO», ° → o, comillas fuera, & → Y; solo letras, números, espacio y `. , ( ) -`; quita el « (n)» final de las copias.
+  **La siguiente versión debe ser > 1.211.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
