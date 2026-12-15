@@ -14,8 +14,8 @@ const subir = (nombre, texto, fecha = new Date().toISOString()) => carpeta.set(n
 let modo = 'ok', pedidos = [], ghPedidos = [], github = null, ghCaido = false, spCaido = false, ghCargador = null;
 const VC = (/^\/\/ @version\s+(\S+)/m.exec(CARGADOR) || [])[1];
 const almacen = new Map();
-function cargar({ pathname = '/cp.portal/ui5appruntime.html', conBody = true } = {}) {
-  const attrs = {}, oyentes = {}, inyectados = [];
+function cargar({ pathname = '/cp.portal/ui5appruntime.html', conBody = true, previos = {} } = {}) {
+  const attrs = { ...previos }, oyentes = {}, inyectados = [];
   const raiz = { setAttribute: (k, v) => { attrs[k] = String(v); }, getAttribute: (k) => (k in attrs ? attrs[k] : null), hasAttribute: (k) => k in attrs };
   const document = {
     documentElement: raiz, body: conBody ? {} : null, head: { appendChild: (s) => inyectados.push(s.textContent) },
@@ -167,11 +167,22 @@ ok(antes === 0 && c.inyectados.length === 1, '10. sin <body> todavía: inyecta e
   for (const [n, metodo, url, esperado] of casos) {
     const id = 'p' + n; c.enviar({ tipo: 'rmd-sp-pedido', id, metodo, url, cabeceras: { Accept: 'application/json', Cookie: 'x' }, cuerpo: metodo === 'POST' ? new Uint8Array([1, 2]) : null, binario: /^Excel/.test(n) });
     await pausa(5);
-    const r = c.mensajes.find((m) => m.id === id);
+    const r = c.mensajes.find((m) => m.id === id && m.tipo === 'rmd-sp-respuesta');
+    const acuse = c.mensajes.find((m) => m.id === id && m.tipo === 'rmd-sp-acuse');
     ok(r && r.estado === esperado, `11. puente, ${n}: ${r ? r.estado : 'sin respuesta'}`);
+    ok(r && r.cargador === VC, `11. 1.11.0: la respuesta va firmada con la versión del cargador (${n})`);
+    ok(esperado === 400 ? !acuse : !!(acuse && acuse.cargador === VC && c.mensajes.indexOf(acuse) < c.mensajes.indexOf(r)), `11. 1.11.0: acuse antes de la respuesta solo si lo atiende (${n})`);
     if (n === 'Excel de caracterización') ok(r && r.bytes && r.bytes.byteLength === 4, '11. puente: el Excel llega en bytes');
     if (r && r.estado === 200 && n === 'contextinfo') ok(!('Cookie' in JSON.parse(r.texto).cab), '11. puente: solo pasa las cabeceras permitidas');
   }
+}
+
+// 11b. v1.11.0: un cargador antiguo que corrió antes (marca menor, sin data-rmd-cargador-max) queda anotado para la página
+{
+  const v = cargar({ previos: { 'data-rmd-cargador': '1.7.0' } });
+  ok(v.attrs['data-rmd-cargador-viejo'] === '1.7.0' && v.attrs['data-rmd-cargador'] === VC, `11b. cargador viejo 1.7.0 anotado y la marca sube a ${VC} (${v.attrs['data-rmd-cargador-viejo']})`);
+  const w = cargar({ previos: { 'data-rmd-cargador': '1.9.0', 'data-rmd-cargador-max': '1.9.0' } });
+  ok(!('data-rmd-cargador-viejo' in w.attrs), '11b. un 1.8.1+ (con su marca max) no cuenta como cargador viejo');
 }
 
 // 12. GitHub (rama «publicado») como segunda fuente: gana la versión más alta; una fuente caída nunca baja de versión

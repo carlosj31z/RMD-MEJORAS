@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.10.0
+// @version      1.11.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama principal del repositorio en GitHub (lo fusionado).
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -54,9 +54,15 @@
 // v1.10.0 (2026-12-15, pedido de Carlos: «lo del github también debe tomarlo en cuenta para actualizarse el script sin necesidad de publicarlo»):
 // la fuente de GitHub (script y cargador) es la rama principal claude/rmd-automation-ingreso-vh53j1: lo que se fusiona llega a todos sin
 // avanzar «publicado». Volver atrás = fusionar una versión MAYOR con el arreglo (el cargador nunca baja de versión por sí solo).
+// v1.11.0 (2026-12-15, Carlos: «el cargador actual no funciona con SoftExpert, dice que debo tener la versión anterior; que no vuelva a pasar»):
+// con un cargador viejo (anterior al 1.8.1) todavía instalado en Tampermonkey, ese contesta «no permitido» al instante y la página, si SoftExpert
+// tardaba más de 2,5 s, lo tomaba como respuesta y pedía «el cargador 1.9.0 / 1.8.0». Ahora este cargador (a) avisa en el acto que atiende el
+// pedido (mensaje «rmd-sp-acuse» con su versión), así la página ignora el «no permitido» del viejo y espera la respuesta real; (b) firma cada
+// respuesta con su versión, y (c) anota en data-rmd-cargador-viejo la versión de un cargador antiguo que vea correr, para que la página diga
+// cuál hay que borrar en Tampermonkey en vez de pedir una versión que ya está instalada.
 (function () {
   'use strict';
-  const CARGADOR = '1.10.0';
+  const CARGADOR = '1.11.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras.user.js';
@@ -175,6 +181,9 @@
   }
 
   const subirMarca = () => {   // v1.8.1: la marca queda con la versión mayor entre los cargadores que corren
+    // v1.11.0: un valor menor que el nuestro y distinto de la marca de los 1.8.1+ lo escribió un cargador antiguo: se anota (el más bajo visto)
+    const vista = raiz.getAttribute('data-rmd-cargador'), viejo = raiz.getAttribute('data-rmd-cargador-viejo');
+    if (vista && comparar(vista, CARGADOR) < 0 && vista !== raiz.getAttribute('data-rmd-cargador-max') && (!viejo || comparar(vista, viejo) < 0)) raiz.setAttribute('data-rmd-cargador-viejo', vista);
     if (comparar(raiz.getAttribute('data-rmd-cargador-max'), CARGADOR) < 0) raiz.setAttribute('data-rmd-cargador-max', CARGADOR);
     const max = raiz.getAttribute('data-rmd-cargador-max');
     if (comparar(raiz.getAttribute('data-rmd-cargador'), max) < 0) raiz.setAttribute('data-rmd-cargador', max);
@@ -287,8 +296,9 @@
   window.addEventListener('message', (e) => {
     const d = e.data; if (e.origin !== location.origin || !d || d.tipo !== 'rmd-sp-pedido') return;
     if (comparar(raiz.getAttribute('data-rmd-cargador-max'), CARGADOR) > 0) return;   // v1.8.1: responde el cargador más nuevo   // (en el sandbox de Tampermonkey, window no es e.source)
-    const responder = (estado, texto, bytes) => window.postMessage({ tipo: 'rmd-sp-respuesta', id: d.id, estado, texto, bytes: bytes || null }, location.origin);
+    const responder = (estado, texto, bytes) => window.postMessage({ tipo: 'rmd-sp-respuesta', id: d.id, estado, texto, bytes: bytes || null, cargador: CARGADOR }, location.origin);
     if (!permitido(d.metodo, d.url, d.cabeceras, d)) { responder(400, 'pedido no permitido por el cargador'); return; }
+    window.postMessage({ tipo: 'rmd-sp-acuse', id: d.id, cargador: CARGADOR }, location.origin);   // v1.11.0: «lo atiendo yo» (ver cabecera)
     const cab = {}; Object.entries(d.cabeceras || {}).forEach(([k, v]) => { if (/^(Accept|Content-Type|X-RequestDigest|SOAPAction|X-Requested-With)$/i.test(k)) cab[k] = String(v); });
     if (d.archivo) Object.keys(cab).forEach((k) => { if (/^content-type$/i.test(k)) delete cab[k]; });   // el límite del multipart lo pone el navegador
     GM_xmlhttpRequest({
