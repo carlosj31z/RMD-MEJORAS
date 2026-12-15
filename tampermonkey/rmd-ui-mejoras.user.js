@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.202.0
+// @version      1.203.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,12 +19,13 @@
     }, 250);
     return;
   }
-  const VERSION = '1.202.0';                                                       // mantener igual a @version
+  const VERSION = '1.203.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
+  // v1.203.0: desde la rama principal (lo fusionado), ya no desde «publicado».
   // v1.188.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
-  const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
+  const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
   const CARGADOR_MIN = '1.9.0';                                   // el que necesitan las mejoras de esta versión (1.9.0: iniciar sesión y licencia Staff de SoftExpert)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
   const guardar = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
