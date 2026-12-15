@@ -51,15 +51,8 @@
 // el puente de un 1.8.1+ calla si hay otro más nuevo. La página (1.199.0) además espera la respuesta buena cuando un cargador viejo dice «no permitido».
 // v1.9.0: SoftExpert: leer la lista de licencias de acceso de la sesión (COLicenseKeyLogic/getMenuChangeKeyLogin) y cambiar a una licencia de esa
 // lista (COLicenseKeyLogic/changeLicense, sin cerrar otras sesiones). El inicio de sesión lo hace una ventana emergente del propio SoftExpert.
-// v1.10.0 (2026-12-15, pedido de Carlos: «lo del github también debe tomarlo en cuenta para actualizarse el script sin necesidad de publicarlo»):
-// la fuente de GitHub (script y cargador) es la rama principal claude/rmd-automation-ingreso-vh53j1: lo que se fusiona llega a todos sin
-// avanzar «publicado». Volver atrás = fusionar una versión MAYOR con el arreglo (el cargador nunca baja de versión por sí solo).
-// v1.11.0 (2026-12-15, Carlos: «el cargador actual no funciona con SoftExpert, dice que debo tener la versión anterior; que no vuelva a pasar»):
-// con un cargador viejo (anterior al 1.8.1) todavía instalado en Tampermonkey, ese contesta «no permitido» al instante y la página, si SoftExpert
-// tardaba más de 2,5 s, lo tomaba como respuesta y pedía «el cargador 1.9.0 / 1.8.0». Ahora este cargador (a) avisa en el acto que atiende el
-// pedido (mensaje «rmd-sp-acuse» con su versión), así la página ignora el «no permitido» del viejo y espera la respuesta real; (b) firma cada
-// respuesta con su versión, y (c) anota en data-rmd-cargador-viejo la versión de un cargador antiguo que vea correr, para que la página diga
-// cuál hay que borrar en Tampermonkey en vez de pedir una versión que ya está instalada.
+// v1.10.0: fuente GitHub = rama claude/rmd-automation-ingreso-vh53j1 (script y @updateURL/@downloadURL); nunca baja de versión.
+// v1.11.0: mensaje «rmd-sp-acuse» al recibir un pedido; respuestas firmadas con la versión; data-rmd-cargador-viejo = versión de un cargador < 1.8.1 activo.
 (function () {
   'use strict';
   const CARGADOR = '1.11.0';
