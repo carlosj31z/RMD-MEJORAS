@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.203.0
+// @version      1.204.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,14 +19,14 @@
     }, 250);
     return;
   }
-  const VERSION = '1.203.0';                                                       // mantener igual a @version
+  const VERSION = '1.204.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
   // v1.203.0: desde la rama principal (lo fusionado), ya no desde «publicado».
   // v1.188.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
   const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
-  const CARGADOR_MIN = '1.9.0';                                   // el que necesitan las mejoras de esta versión (1.9.0: iniciar sesión y licencia Staff de SoftExpert)
+  const CARGADOR_MIN = '1.11.0';                                  // el que necesitan las mejoras de esta versión (1.11.0: acuse del pedido, SoftExpert no falla con un cargador viejo al lado)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
   const guardar = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
   const OPC = [
@@ -7501,15 +7501,34 @@
 
   // Puente con el cargador: { tipo: 'rmd-sp-pedido', id, metodo, url, cabeceras, cuerpo (Uint8Array) } -> { tipo: 'rmd-sp-respuesta', id, estado, texto }
   let contSec = 0;
+  const spVersionCmp = (a, b) => { const A = String(a || '').split('.').map((x) => parseInt(x, 10) || 0), B = String(b || '').split('.').map((x) => parseInt(x, 10) || 0); for (let i = 0; i < 3; i++) if ((A[i] || 0) !== (B[i] || 0)) return (A[i] || 0) - (B[i] || 0); return 0; };
+  // v1.204.0: texto cuando un pedido llega «no permitido». Si el cargador instalado ya es suficiente, el que bloquea es OTRO cargador antiguo que sigue
+  // en Tampermonkey: se dice cuál borrar, nunca se pide instalar una versión menor que la que ya está.
+  function avisoCargadorNoPermite(necesita, para) {
+    const inst = html.getAttribute('data-rmd-cargador'), viejo = html.getAttribute('data-rmd-cargador-viejo');
+    if (inst && spVersionCmp(inst, necesita) >= 0) return `Tienes el cargador ${inst}, pero en Tampermonkey sigue instalado otro «cargador» más antiguo${viejo ? ` (${viejo})` : ''} que bloquea ${para}. Abre Tampermonkey › Panel de control, borra o desactiva el cargador antiguo (deja solo el ${inst}) y recarga el portal.`;
+    return `Para ${para} hace falta el cargador ${necesita} o superior de Tampermonkey${inst ? ` (este navegador tiene el ${inst})` : ''}: actualízalo (Mejoras de interfaz › Versión › actualizar el cargador) y recarga el portal.`;
+  }
   function spPedir(metodo, url, opciones = {}) {
     return new Promise((ok, mal) => {
       const id = `sp${Date.now()}-${++contSec}`;
       // v1.199.0: puede haber DOS cargadores instalados (uno viejo y otro nuevo) y los dos responden al mismo pedido. Un «no permitido» se guarda
       // y se espera un momento por la respuesta del otro; gana la que sí atendió el pedido.
-      let rechazo = null, tRechazo = null;
+      // v1.204.0: el cargador 1.11.0+ avisa al instante que atiende el pedido («rmd-sp-acuse») y firma su respuesta con su versión. Con ese acuse
+      // el «no permitido» de un cargador viejo se ignora (antes, si SoftExpert tardaba más de 2,5 s, ganaba el viejo y la ventana pedía «el cargador
+      // 1.9.0» a quien ya tenía el 1.10.0). Con un 1.8.1–1.10.0 (marca data-rmd-cargador-max, sin acuse) se espera hasta 20 s por la respuesta real.
+      let rechazo = null, tRechazo = null, acuse = null;
       const cerrar = (d) => { window.removeEventListener('message', fin); clearTimeout(t); clearTimeout(tRechazo); ok(d); };
-      const fin = (e) => { const d = e.data || {}; if (e.origin !== location.origin || d.tipo !== 'rmd-sp-respuesta' || d.id !== id) return;
-        if (d.estado === 400 && /no permitido/.test(d.texto || '')) { if (!rechazo) { rechazo = d; tRechazo = setTimeout(() => cerrar(rechazo), 2500); } return; }
+      const fin = (e) => { const d = e.data || {}; if (e.origin !== location.origin || d.id !== id) return;
+        if (d.tipo === 'rmd-sp-acuse') { acuse = d.cargador || '?'; clearTimeout(tRechazo); return; }
+        if (d.tipo !== 'rmd-sp-respuesta') return;
+        if (d.estado === 400 && /no permitido/.test(d.texto || '')) {
+          const max = html.getAttribute('data-rmd-cargador-max');
+          if (d.cargador && spVersionCmp(d.cargador, max) >= 0) { cerrar(d); return; }   // lo rechaza el cargador más nuevo: es definitivo
+          if (acuse) return;                                                                // otro cargador ya lo está atendiendo
+          if (!rechazo) { rechazo = d; tRechazo = setTimeout(() => cerrar(rechazo), max && spVersionCmp(max, '1.11.0') < 0 ? 20000 : 2500); }
+          return;
+        }
         cerrar(d); };
       const t = setTimeout(() => { window.removeEventListener('message', fin); mal(new Error('el cargador de Tampermonkey no respondió: actualízalo a la versión 1.1.0 o superior (carpeta MEJORAS DE INTERFAZ)')); }, opciones.espera || 90000);
       window.addEventListener('message', fin);
@@ -15492,7 +15511,7 @@
   const seSinSesion = () => Object.assign(new Error('No hay sesión de SoftExpert en este navegador.'), { sinSesion: true });
   async function sePedir(metodo, ruta, opciones = {}) {
     const r = await spPedir(metodo, SoftExpertN.SE_URL + ruta, { espera: 120000, ...opciones });
-    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw new Error(`el cargador de Tampermonkey de esta PC no permite este pedido a SoftExpert: hace falta el cargador ${SE_CARGADOR_ESCRIBE} (Mejoras de interfaz › Versión › actualizar el cargador). Si en Tampermonkey hay dos «cargador», desactiva o borra el más antiguo y recarga el portal`);
+    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_LICENCIA, 'este pedido a SoftExpert')), { noPermite: true });
     if (r.estado === 0) throw new Error(r.texto || 'sin conexión con SoftExpert');
     if (r.estado === 401 || r.estado === 403) throw seSinSesion();
     const texto = r.texto || '';
@@ -15537,7 +15556,7 @@
   // deja la sesión en la licencia Staff (las acciones de «Ejecución de la acción» solo salen con ella). Devuelve 'ya', 'cambiada' o 'sin-staff'.
   // Con un cargador anterior al 1.9.0 no se puede: 'sin-cargador' (la lectura de acciones sigue y avisa si no salen).
   async function seAsegurarStaff() {
-    let l; try { l = await seLicencias(); } catch (e) { if (/no permite este pedido/.test(e.message || '')) return 'sin-cargador'; throw e; }
+    let l; try { l = await seLicencias(); } catch (e) { if (e.noPermite) return 'sin-cargador'; throw e; }
     if (!l.staff) return 'sin-staff';
     if (l.actual && l.actual.id === l.staff.id) return 'ya';
     const t = await sePedir('POST', SoftExpertN.URL_CAMBIAR_LICENCIA, { cabeceras: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, cuerpo: SoftExpertN.cuerpoLicencia(l.staff.id), espera: 30000 });
@@ -15553,7 +15572,7 @@
     try { await seLicencias(); return true; }
     catch (e) {
       if (e.sinSesion) return false;
-      if (!/no permite este pedido/.test(e.message || '')) throw e;
+      if (!e.noPermite) throw e;
       try { await sePedir('GET', SoftExpertN.URL_LISTA, { espera: 60000 }); return true; } catch (x) { if (x.sinSesion) return false; throw x; }
     }
   }
@@ -15710,7 +15729,7 @@
       if (sinSesion) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p><b>Inicia sesión en SoftExpert</b></p><p class="rmd-nota">Se abre una ventana pequeña con el acceso de la empresa (ADMedifarma); si tu cuenta de Microsoft ya está abierta en este navegador entra sola y se cierra. Luego se pasa a la licencia Staff y se leen tus acciones, sin salir del portal.</p>${error ? `<p class="rmd-rg-falta">${esc(error)}</p>` : ''}<button type="button" class="rmd-btn primario" data-a="login" ${cargando ? 'disabled' : ''}>${cargando ? 'Esperando el inicio de sesión…' : 'Iniciar sesión'}</button></div>`; return; }
       if (error) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p class="rmd-rg-falta">${esc(error)}</p><button type="button" class="rmd-btn primario" data-a="leer">Reintentar</button></div>`; return; }
       if (!tareas) { v.cuerpo.innerHTML = '<div class="rmd-sev-vacio"><p class="rmd-progreso">Leyendo tus acciones de SoftExpert…</p></div>'; return; }
-      if (!tareas.length) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p><b>No tienes acciones pendientes de ejecución.</b></p><p class="rmd-nota">${licencia === 'sin-cargador' ? `Para pasar solo a la licencia Staff hace falta el cargador ${SE_CARGADOR_LICENCIA} (Mejoras de interfaz › Versión › actualizar el cargador). Mientras tanto, cámbiala en SoftExpert («Modificar licencia de acceso»).` : licencia === 'sin-staff' ? 'Tu usuario no tiene la licencia Staff en SoftExpert: sin ella no salen las acciones de «Ejecución de la acción».' : 'La sesión ya está con la licencia Staff.'}</p><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>`; return; }
+      if (!tareas.length) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p><b>No tienes acciones pendientes de ejecución.</b></p><p class="rmd-nota">${licencia === 'sin-cargador' ? `${esc(avisoCargadorNoPermite(SE_CARGADOR_LICENCIA, 'pasar solo a la licencia Staff'))} Mientras tanto, cámbiala en SoftExpert («Modificar licencia de acceso»).` : licencia === 'sin-staff' ? 'Tu usuario no tiene la licencia Staff en SoftExpert: sin ella no salen las acciones de «Ejecución de la acción».' : 'La sesión ya está con la licencia Staff.'}</p><button type="button" class="rmd-btn" data-a="leer">Actualizar</button></div>`; return; }
       if (!sel || !tarea()) sel = tareas[0].cdgenactivity;
       // v1.198.0: agrupadas por plan de acción (un CC puede tener varias acciones pendientes); el plan con la acción más urgente primero
       const grupos = []; tareas.forEach((t) => { let g = grupos.find((x) => x.plan === t.plan); if (!g) grupos.push(g = { plan: t.plan, nombre: t.planNombre, items: [] }); g.items.push(t); });
