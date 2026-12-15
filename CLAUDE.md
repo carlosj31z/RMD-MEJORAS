@@ -763,6 +763,9 @@ cuenta). Escribir y responder siempre en **español**.
   Reenvío) y sube (MERGE `/MD` solo con usuarioActualiza/fechaActualiza/`archivoMD`, como `onReEnviarRMD`; máx. 2 MB). Sin duplicados: nombre sin
   choque (`nombreSinChoque`), se comprueba en SharePoint y luego se borran los anteriores marcados. Relee el MD antes de escribir. No toca estado,
   destinatarios, `MD_ESTATUSPROCESO` ni el workflow. **La siguiente versión debe ser > 1.206.0.**
+- 2026-12-15, v1.207.0 (encima de la 1.206.0; pedido de Carlos: más minimalista, dentro del ícono de la tablilla): en vez del botón con texto, un clip verde
+  pequeño sobre el botón «Flujo de Aprobación» (`sap-icon://activity-2`, `onProdEstatus`) de la celda Producción Estatus (`botonFlujo`, `.rmd-adj-ancla`/`.rmd-adj-envio`);
+  el clic en el clip abre la misma ventana sin disparar el flujo del portal. **La siguiente versión debe ser > 1.207.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
