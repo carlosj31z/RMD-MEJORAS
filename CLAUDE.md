@@ -749,6 +749,16 @@ cuenta). Escribir y responder siempre en **español**.
   (como «Modificar licencia de acceso»; nunca cierra otras sesiones). El cargador 1.9.0 deja pasar solo esas dos formas. Probado en vivo en SoftExpert (SSO por GET
   entra solo; el parámetro `license` del SSO no elige la licencia, por eso se cambia después) y en el portal con SoftExpert emulado (View → Staff, 0 escrituras).
   `CARGADOR_MIN` = 1.9.0. Prueba `qa_softexpert_carga.mjs` (L1–L5, C25–C32). **La siguiente versión debe ser > 1.200.0.**
+- 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
+  457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
+  `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
+  tarea READY; cada reintento crea otro workflow (2202609679 v5, 2202609673 v4 ×3, 2202609638 v3 ×2; todos sin archivo en SharePoint, sospecha: adjunto
+  pesado, la ventana de envío no limita tamaño y el Reenvío sí: `MAXCANTARCHIVOS` = 2 MB). Ahora el FileUploader `frgOpenEnvio--fuEnvioRMD` lleva
+  `maximumFileSize` 2 MB con aviso (`gestionarEnvioRevision`) y en «Producción Estatus» un RMD Ingresado + 456 + DJEFPROD activo + sin `wfInstanceId`
+  muestra «Envío incompleto» con **Completar envío** (`envioIncompleto`, `workflowsDeEnvio`, `completarEnvio`): busca los workflows RUNNING del mismo código
+  iniciados hasta 10 min después de una fila 457 del MD, graba el más nuevo (MERGE estado 457 + wfInstanceId) y anula los repetidos (PATCH CANCELED), con
+  confirmación. Opción `enviocompleto`. Probado en el portal (DESKTOP-KJ339H3, navegador de la app, cortafuegos, 0 escrituras): 3 marcas, workflows bien
+  emparejados, MERGE interceptado con los datos correctos, archivo de 3 MB rechazado. **La siguiente versión debe ser > 1.202.0.**
 - 2026-12-13, v1.201.0 (encima de la 1.200.0; pedido de Carlos): **casilla Edit en un RMD Autorizado.** Con Edit marcado Producción ve la caja del dato
   (caso del paso 185928, proceso menor «Sin tipo de dato» con Edit). En las tablas de Pasos y Procesos Menores de «Configurar el RMD» de un Autorizado la casilla
   Edit queda habilitada; al cambiarla se confirma y se graba solo `edit` (+ usuario y fecha) con MERGE a `MD_ES_PASO` / `MD_ES_PASO_INSUMO_PASO`

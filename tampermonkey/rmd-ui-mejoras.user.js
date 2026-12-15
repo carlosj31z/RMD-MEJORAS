@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.201.0
+// @version      1.202.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.201.0';                                                       // mantener igual a @version
+  const VERSION = '1.202.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -42,6 +42,7 @@
     ['matrazreceta', 'Matraz de la receta', 'Junto a la carpeta amarilla, un matraz por RMD Ingresado o Autorizado: verde si su receta coincide con SAP, rojo si la receta cambió en SAP. Clic en el matraz: se ve qué es diferente a lo que tiene SAP y desde ahí se saca y mete la receta.'],
     ['fase', 'Columna «Fase»', 'Tomada de la 1.ª línea de Observaciones (F1 = Fase 1, F1R = Fase 1 R…).'],
     ['buscarequipo', 'Filtro «Equipo»', 'Muestra los master que tienen un equipo, instrumento, utensilio o agrupador.'],
+    ['enviocompleto', 'Envío a revisión completo', 'Al enviar un RMD a revisión, un adjunto de más de 2 MB no se acepta (como en el Reenvío). Si un envío quedó a medias (el jefe ya tiene la tarea pero el RMD sigue PENDIENTE), en «Producción Estatus» aparece «Completar envío».'],
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
@@ -775,6 +776,8 @@
   .rmd-chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   td.rmd-grip-td { position: relative; padding-left: 26px !important; }
   .rmd-revisor.rmd-revisor-inactivo { color: var(--rmd-ambar); }
+  .rmd-envio-inc { display: block; margin: 4px 0 2px 6px; font-size: 12px; line-height: 1.25; color: var(--rmd-ambar); white-space: normal; text-align: left; }
+  .rmd-envio-inc .rmd-btn { margin-top: 3px; }
   .rmd-revisor { display: inline-block; vertical-align: middle; margin: 2px 0 2px 6px; text-align: left; font-size: 12.5px; line-height: 1.25; color: var(--rmd-apagado); white-space: pre-line; }
   .sapMListTbl td.rmd-con-revisor > .sapMBtn { vertical-align: middle; }
   .rmd-borrar-recetas, .rmd-reasociar-recetas { margin: 0 8px; height: 30px; }
@@ -3462,7 +3465,7 @@
     try { const c = ctlExportar(); if (c && c.__rmdMenu) { const m = c.__rmdMenu; c.detachPress(m.nuestro, m.ctrl); c.attachPress(m.fnOrig, m.ctrl); delete c.__rmdMenu; } } catch (e) { /* sin UI5 */ }
     document.querySelectorAll('.rmd-exportar-menu').forEach((b) => b.classList.remove('rmd-exportar-menu'));
     html.classList.remove('rmd-vivo'); document.querySelectorAll('.rmd-selector-ancho, .rmd-raiz').forEach((d) => d.classList.remove('rmd-selector-ancho', 'rmd-raiz'));
-    document.querySelectorAll('.rmd-copia-grupo, .rmd-minusculas, .rmd-nuevo-paso-grupo, .rmd-exportar-op, .rmd-cuenta-verop, .rmd-documentos-citados, .rmd-status-rmd, .rmd-indicadores, .rmd-equipos-master, .rmd-buscar-equipo, .rmd-suspension, .rmd-menu, .rmd-orden-aviso, .rmd-receta-aviso, .rmd-reglas-aviso, .rmd-acu-aviso, .rmd-dep-aviso, .rmd-etq-aviso, .rmd-revisar-recetas, .rmd-nota-repetir, .rmd-token-mas, .rmd-cambiar-paso, .rmd-sel-panel, .rmd-ep-aviso, .rmd-rec-icono, .rmd-rec-detalle, .rmd-saludo, .rmd-paleta-fondo, .rmd-vivo-panel, .rmd-formula-orden, .rmd-grip-f, .rmd-revisor, .rmd-alerta-rec, .rmd-tz, .rmd-borrar-recetas, .rmd-reasociar-recetas, .rmd-aa, #rmd-filtro-bar, .rmd-estado, #rmd-asoc-panel, #rmd-aviso-asociar, #rmd-aviso-nomenclatura, #rmd-aviso-pendientes').forEach((e) => e.remove());
+    document.querySelectorAll('.rmd-copia-grupo, .rmd-minusculas, .rmd-nuevo-paso-grupo, .rmd-exportar-op, .rmd-cuenta-verop, .rmd-documentos-citados, .rmd-status-rmd, .rmd-indicadores, .rmd-equipos-master, .rmd-buscar-equipo, .rmd-suspension, .rmd-menu, .rmd-orden-aviso, .rmd-receta-aviso, .rmd-reglas-aviso, .rmd-acu-aviso, .rmd-dep-aviso, .rmd-etq-aviso, .rmd-revisar-recetas, .rmd-nota-repetir, .rmd-token-mas, .rmd-cambiar-paso, .rmd-sel-panel, .rmd-ep-aviso, .rmd-rec-icono, .rmd-rec-detalle, .rmd-saludo, .rmd-paleta-fondo, .rmd-vivo-panel, .rmd-formula-orden, .rmd-grip-f, .rmd-revisor, .rmd-envio-inc, .rmd-alerta-rec, .rmd-tz, .rmd-borrar-recetas, .rmd-reasociar-recetas, .rmd-aa, #rmd-filtro-bar, .rmd-estado, #rmd-asoc-panel, #rmd-aviso-asociar, #rmd-aviso-nomenclatura, #rmd-aviso-pendientes').forEach((e) => e.remove());
     try { restaurarObservaciones(); } catch (e) { /* ventana ya cerrada */ }
     document.querySelectorAll('.rmd-obs-barra').forEach((e) => e.remove()); document.querySelectorAll('.rmd-obs-celda').forEach((e) => e.classList.remove('rmd-obs-celda'));
     document.querySelectorAll('.rmd-th-filtro, .rmd-menu-filtro-col').forEach((e) => e.remove());
@@ -3541,7 +3544,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarEditAutorizado, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarEditAutorizado, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       try { f(); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
@@ -12686,13 +12689,121 @@
         + (!ds.length ? 'nadie: el RMD no tiene destinatarios activos.' : '')
         + (inactivos().length ? `\n⚠ ${inactivos().map((n) => n.completo).join(', ')} está desactivado en el portal: no podrá aprobar. Usa «Cambiar destinatario».` : '');
       let s = td.querySelector('.rmd-revisor');
-      if (!texto) { if (s) s.remove(); if (td.classList.contains('rmd-con-revisor')) td.classList.remove('rmd-con-revisor'); return; }
+      if (!texto) { if (s) s.remove(); if (td.classList.contains('rmd-con-revisor')) td.classList.remove('rmd-con-revisor'); marcarEnvioIncompleto(td, o); return; }
       if (!s) { s = document.createElement('span'); s.className = 'rmd-revisor'; td.appendChild(s); }
       if (!td.classList.contains('rmd-con-revisor')) td.classList.add('rmd-con-revisor');
       if (s.textContent !== texto) s.textContent = texto;
       if (s.title !== titulo) s.title = titulo;
       const hayInact = !!inactivos().length; if (s.classList.contains('rmd-revisor-inactivo') !== hayInact) s.classList.toggle('rmd-revisor-inactivo', hayInact);
+      marcarEnvioIncompleto(td, o);
     });
+  }
+
+  // ---- v1.202.0 Envío a revisión completo (pedido de Carlos, 2026-12-15) ----
+  // onConfirmEnviarRMD del portal (leído en vivo): 1) graba MD_ESTATUSPROCESO 457, 2) arranca el workflow mif.rmd.AprobacionMd, 3) en su respuesta
+  // desactiva los destinatarios anteriores y graba el jefe (DJEFPROD), 4) MERGE de /MD con estadoIdProceso 457 + wfInstanceId (+ archivoMD = el adjunto
+  // en base64). No hay try/catch: si falla el paso 4 el RMD queda PENDIENTE (456) sin wfInstanceId, con el jefe puesto y su tarea READY en la bandeja,
+  // y cada reintento crea otro workflow (14/12/2026: 2202609679, 2202609673 tres veces, 2202609638 dos veces). La ventana de envío no limita el
+  // adjunto (handleUploadComplete); el Reenvío sí (constante MAXCANTARCHIVOS = 2, en MB). En los envíos que fallaron no quedó ningún archivo.
+  const ENVIO = { P_PEND: 456, P_JEFE: 457, INGRESADO: 467, MB: 2, ocupado: new Set() };
+  const envioIncompleto = (o) => !!o && +o.estadoIdRmd_iMaestraId === ENVIO.INGRESADO && +o.estadoIdProceso_iMaestraId === ENVIO.P_PEND && !o.wfInstanceId
+    && ((o.destinatariosMD && o.destinatariosMD.results) || []).some((x) => x.activo !== false && String(x.tipo || '').startsWith('DJEFPROD'));
+  window.__rmdStats.envioIncompleto = envioIncompleto;   // pruebas
+  function marcarEnvioIncompleto(td, o) {
+    let b = td.querySelector('.rmd-envio-inc');
+    if (!on('enviocompleto') || !envioIncompleto(o)) { if (b) b.remove(); return; }
+    if (b && b.__md === o.mdId) return;
+    if (b) b.remove();
+    b = document.createElement('div'); b.className = 'rmd-envio-inc'; b.__md = o.mdId;
+    b.title = 'El envío a revisión se cortó antes de grabar el RMD: el jefe ya está asignado y tiene la tarea en su bandeja, pero el RMD sigue PENDIENTE y sin workflow. '
+      + '«Completar envío» graba lo que faltó (estado del proceso y workflow) y anula los workflows repetidos de los reintentos. No vuelvas a usar la flecha de Enviar: crearía otra tarea repetida.';
+    const t = document.createElement('span'); t.textContent = 'Envío incompleto: el jefe ya tiene la tarea, pero el RMD sigue PENDIENTE.';
+    const bt = botonModal('Completar envío', '', () => completarEnvio(o, bt));
+    b.addEventListener('click', (e) => e.stopPropagation());
+    b.append(t, document.createElement('br'), bt); td.appendChild(b);
+  }
+  const msDe = (v) => { if (v instanceof Date) return +v; const m = typeof v === 'string' && /\/Date\((-?\d+)/.exec(v); return m ? +m[1] : v ? Date.parse(v) : NaN; };
+  const wfUrl = (ctrl, ruta) => ctrl.getOwnerComponent().getManifestObject().resolveUri('bpmworkflowruntime/v1' + ruta);
+  async function wfJson(ctrl, ruta) {
+    const r = await fetch(wfUrl(ctrl, ruta), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`SAP Workflow no respondió (${r.status})`); return r.json();
+  }
+  async function wfToken(ctrl) {
+    const r = await fetch(wfUrl(ctrl, '/xsrf-token'), { credentials: 'same-origin', headers: { 'X-CSRF-Token': 'Fetch' } });
+    const t = r.headers.get('X-CSRF-Token'); if (!t) throw new Error('SAP Workflow no dio el token'); return t;
+  }
+  async function wfAnular(ctrl, token, id) {
+    const r = await fetch(wfUrl(ctrl, '/workflow-instances/' + encodeURIComponent(id)), { method: 'PATCH', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify({ status: 'CANCELED' }) });
+    if (!r.ok) throw new Error(`SAP Workflow no anuló el flujo (${r.status})`);
+  }
+  // Workflows en curso de este envío: los de mif.rmd.AprobacionMd con el mismo código, iniciados justo después de una fila 457 de este MD
+  // (el portal graba la fila y en seguida arranca el flujo). El más nuevo es el que vale; los demás son de reintentos.
+  async function workflowsDeEnvio(ctrl, modelo, md) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    const st = (await leerTodoDe(modelo, 'MD_ESTATUSPROCESO', [new F('mdId_mdId', 'EQ', md.mdId), new F('estadoIdProceso_iMaestraId', 'EQ', ENVIO.P_JEFE)], { $select: 'idProceso,fechaRegistro' }))
+      .map((x) => msDe(x.fechaRegistro)).filter((x) => !isNaN(x));
+    if (!st.length) return [];
+    const desde = Math.min(...st) - 60e3, lista = [];
+    for (let skip = 0; skip < 2000; skip += 100) {
+      const l = await wfJson(ctrl, `/workflow-instances?definitionId=mif.rmd.AprobacionMd&status=RUNNING&$orderby=startedAt%20desc&$top=100&$skip=${skip}`);
+      lista.push(...l); if (l.length < 100 || l.some((x) => Date.parse(x.startedAt) < desde)) break;
+    }
+    const cerca = (x) => { const t = Date.parse(x.startedAt); return st.some((s) => t - s >= -60e3 && t - s <= 10 * 60e3); };
+    const out = [];
+    for (const x of lista.filter(cerca)) {
+      const c = await wfJson(ctrl, `/workflow-instances/${encodeURIComponent(x.id)}/context`), bp = (c && c.bpRequestData) || {};
+      if (String(bp.codigo) === String(md.codigo)) out.push({ id: x.id, inicio: Date.parse(x.startedAt) });
+    }
+    return out.sort((a, b) => b.inicio - a.inicio);
+  }
+  window.__rmdStats.workflowsDeEnvio = workflowsDeEnvio;   // pruebas (solo lee)
+  async function completarEnvio(o, bt) {
+    if (ENVIO.ocupado.has(o.mdId)) return;
+    ENVIO.ocupado.add(o.mdId); const txt = bt.textContent; bt.disabled = true; bt.textContent = 'Buscando el workflow…';
+    try {
+      const ctrl = controladorPrincipal(), modelo = ctrl && ctrl.getView().getModel('mainModelv2'); if (!modelo) throw new Error('no encontré el modelo del portal');
+      const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+      const [md] = await leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', o.mdId)],
+        { $select: 'mdId,codigo,version,estadoIdRmd_iMaestraId,estadoIdProceso_iMaestraId,wfInstanceId,destinatariosMD', $expand: 'destinatariosMD' });
+      if (!envioIncompleto(md)) { toast('Este RMD ya no está a medio enviar. Se actualiza la lista.'); if (ctrl.onGetDataInitial) ctrl.onGetDataInitial(); return; }
+      const wfs = await workflowsDeEnvio(ctrl, modelo, md);
+      if (!wfs.length) throw new Error('no encontré en SAP Workflow un flujo en curso de este envío. Vuelve a enviarlo con la flecha de Enviar.');
+      const [vale, ...rep] = wfs, f = (t) => new Date(t).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const si = await confirmar(`¿Completar el envío de ${md.codigo} v${md.version}?`,
+        `Se graba el RMD como enviado al jefe, con el workflow del ${f(vale.inicio)} (el más reciente) como el que vale.`
+          + (rep.length ? ` Además se anulan ${rep.length} workflow(s) repetido(s) de los reintentos (${rep.map((r) => f(r.inicio)).join(', ')}), para que el jefe tenga una sola tarea.` : ''),
+        'Es lo que el portal debió grabar al final del envío: el estado del proceso y el número del workflow. No cambia el jefe ni el mensaje. Si se adjuntó un archivo, no se subió: hazlo llegar al jefe por otro medio.',
+        { si: 'Completar envío', no: 'Cancelar' });
+      if (!si) return;
+      bt.textContent = 'Grabando…';
+      const usuario = await usuarioPortal(modelo).catch(() => (((ctrl.getView().getModel('localModel').getProperty('/oInfoUsuario') || {}).data || {}).usuario));
+      await modeloEscribir(modelo, 'update', `/MD('${md.mdId}')`, { estadoIdProceso_iMaestraId: ENVIO.P_JEFE, wfInstanceId: vale.id, fechaActualiza: new Date(), ...(usuario ? { usuarioActualiza: usuario } : {}) });
+      let anulados = 0; const fallas = [];
+      if (rep.length) { const token = await wfToken(ctrl); for (const r of rep) { try { await wfAnular(ctrl, token, r.id); anulados++; } catch (e) { fallas.push((e && e.message) || String(e)); } } }
+      window.__rmdStats.envioCompletado = { codigo: md.codigo, version: md.version, wf: vale.id, anulados, fallas, cuando: Date.now() };
+      toast(`✓ ${md.codigo} v${md.version} quedó enviado al jefe.` + (anulados ? ` ${anulados} workflow(s) repetido(s) anulado(s).` : '')
+        + (fallas.length ? ` No se pudo anular ${fallas.length}: ${fallas[0]}` : ''), !!fallas.length);
+      if (ctrl.onGetDataInitial) ctrl.onGetDataInitial();
+    } catch (e) { toast('No se completó el envío: ' + ((e && e.message) || e), true); }
+    finally { ENVIO.ocupado.delete(o.mdId); if (bt.isConnected) { bt.disabled = false; bt.textContent = txt; } }
+  }
+  // Ventana de envío (fragmento frgOpenEnvio): adjunto de hasta 2 MB por archivo, como el Reenvío. El FileUploader ya trae maximumFileSize;
+  // con el límite, un archivo más pesado no llega a handleUploadComplete y se avisa.
+  function gestionarEnvioRevision() {
+    if (typeof sap === 'undefined' || !sap.ui || !sap.ui.core.Fragment || !sap.ui.core.Fragment.byId) return;
+    const fu = sap.ui.core.Fragment.byId('frgOpenEnvio', 'fuEnvioRMD'); if (!fu || !fu.setMaximumFileSize) return;
+    const quiere = on('enviocompleto') ? ENVIO.MB : 0;
+    if (fu.__rmdMB === quiere) return;
+    fu.__rmdMB = quiere; fu.setMaximumFileSize(quiere);   // 0 = sin límite, como el portal
+    if (!fu.__rmdExceso) {
+      fu.__rmdExceso = true;
+      fu.attachFileSizeExceed((e) => {
+        if (!fu.__rmdMB) return;
+        const mb = Number(e.getParameter('fileSize'));
+        toast(`«${e.getParameter('fileName')}»${isNaN(mb) ? '' : ` pesa ${mb.toFixed(1)} MB:`} el envío acepta hasta ${ENVIO.MB} MB por archivo, como el Reenvío. Con un archivo más pesado el envío queda a medias. Comprime el PDF o hazlo llegar por otro medio.`, true);
+      });
+    }
   }
 
   // ---- Recetas asociadas: eliminación múltiple y mismo puesto de trabajo ----
@@ -25175,7 +25286,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   // [nombre, ícono, claves de OPC]
   const GRUPOS_PANEL = [
     ['Uso diario', 'inicio', ['saludo', 'fiestas', 'titulo', 'enter', 'singuardar', 'sesion', 'orbes']],
-    ['Lista principal', 'lista', ['barrafiltros', 'fase', 'buscarequipo', 'revisor', 'historialcambios', 'listapausa', 'estadocolor', 'copiarcodigo', 'inactivovista']],
+    ['Lista principal', 'lista', ['barrafiltros', 'fase', 'buscarequipo', 'revisor', 'enviocompleto', 'historialcambios', 'listapausa', 'estadocolor', 'copiarcodigo', 'inactivovista']],
     ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
