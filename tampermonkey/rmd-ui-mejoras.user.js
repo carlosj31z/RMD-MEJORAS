@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.209.0
+// @version      1.210.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.209.0';                                                       // mantener igual a @version
+  const VERSION = '1.210.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -12831,6 +12831,11 @@
     fu.__rmdMB = quiere; fu.setMaximumFileSize(quiere);   // 0 = sin límite, como el portal
     if (!fu.__rmdExceso) {
       fu.__rmdExceso = true;
+      if (fu.attachChange) fu.attachChange((e) => {
+        if (!fu.__rmdMB) return;
+        const fl = (e.getParameter('files') || [])[0], n = (fl && fl.name) || e.getParameter('newValue') || '';
+        if (n && nombreRaro(n)) toast(`«${n}» tiene caracteres que SharePoint no acepta (por ejemplo ‰, comillas o guiones especiales). Con ese nombre el envío falla o queda a medias: cancela, guarda el PDF como «${nombreSeguro(n)}» y vuelve a elegirlo.`, true);
+      });
       fu.attachFileSizeExceed((e) => {
         if (!fu.__rmdMB) return;
         const mb = Number(e.getParameter('fileSize'));
@@ -12846,6 +12851,19 @@
   // No se toca estado, destinatarios, MD_ESTATUSPROCESO ni wfInstanceId. Solo con 467 + proceso 457 + wfInstanceId (releído antes de escribir).
   // Sin duplicados: nombre sin choque, se comprueba en SharePoint y luego se borran los anteriores elegidos.
   const ADJ = { ORIGEN: 'Configuracion', MB: 2, MAL_NOMBRE: /[~#%&*{}\\:<>?/|"`´]/, abierto: false, hay: new Map(), cola: [], corriendo: 0, TTL: 120e3 };
+  // El backend del portal responde 500 con nombres que traen caracteres fuera de Latin-1 (p. ej. «‰», 2202609689): se cambian por equivalentes.
+  const ADJ_EQUIV = [[/‰/g, ' por mil'], [/‱/g, ' por diez mil'], [/[‘’‚‛′`´]/g, "'"], [/[“”„″"]/g, "'"], [/[‐‑‒–—―−]/g, '-'], [/…/g, '...'], [/[•·]/g, '-']];
+  function nombreSeguro(nombre) {
+    let n = String(nombre || '').normalize('NFC');
+    ADJ_EQUIV.forEach(([rx, v]) => { n = n.replace(rx, v); });
+    n = n.replace(/[~#%&*{}\\:<>?/|]/g, '-');
+    n = [...n].filter((c) => { const k = c.codePointAt(0); return k >= 0x20 && k <= 0xFF && !(k >= 0x7F && k < 0xA0); }).join('');
+    n = n.replace(/\s+/g, ' ').trim(); if (n.startsWith('.')) n = 'documento' + n;
+    const i = n.lastIndexOf('.'), base = (i > 0 ? n.slice(0, i) : n).replace(/[ .]+$/, ''), ext = i > 0 ? n.slice(i) : '';
+    return (base || 'documento') + ext;
+  }
+  window.__rmdStats.nombreSeguro = nombreSeguro;   // pruebas
+  const nombreRaro = (n) => nombreSeguro(n) !== String(n || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   // Cuántos adjuntos (envío + solicitud) tiene cada MD: el clip solo sale si no tiene ninguno. 3 lecturas a la vez, vigencia 2 min.
   function adjuntosConocidos(mdId) { const x = ADJ.hay.get(mdId); return x && Date.now() - x.t < ADJ.TTL ? x : null; }
   function pedirAdjuntos(modelo, mdId, alTerminar) {
@@ -12954,11 +12972,16 @@
       const mostrar = () => {
         zona.textContent = ''; zona.classList.toggle('rmd-elegido', !!elegido);
         const b = document.createElement('b'), sm = document.createElement('small');
-        if (elegido) { b.textContent = elegido.name; sm.textContent = `${(elegido.size / 1e6).toFixed(2)} MB · clic para elegir otro`; }
+        if (elegido) { const ns = nombreSeguro(elegido.name); b.textContent = ns; sm.textContent = `${(elegido.size / 1e6).toFixed(2)} MB · clic para elegir otro` + (ns !== elegido.name ? ' · se sube con este nombre (sin caracteres que SharePoint no acepta)' : ''); }
         else { b.textContent = 'Elegir el PDF'; sm.textContent = `Haz clic aquí o arrastra el archivo · hasta ${ADJ.MB} MB`; }
         zona.append(b, sm); btnAdj.disabled = !elegido;
       };
-      const tomar = (fl) => { if (fl) { elegido = fl; mostrar(); } };
+      const tomar = (fl) => {
+        if (!fl) return;
+        if (fl.size / 1e6 > ADJ.MB) { toast(`«${fl.name}» pesa ${(fl.size / 1e6).toFixed(1)} MB: el envío acepta hasta ${ADJ.MB} MB por archivo. Comprime el PDF.`, true); return; }
+        if (!/\.pdf$/i.test(fl.name)) toast(`«${fl.name}» no es un PDF. Se puede adjuntar igual, pero revisa que sea el documento correcto.`, true);
+        elegido = fl; mostrar();
+      };
       zona.addEventListener('click', () => { if (!w.__ocupado) inp.click(); });
       zona.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!w.__ocupado) inp.click(); } });
       zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('rmd-sobre'); });
@@ -12999,12 +13022,11 @@
     async function subir(f, reemplazar) {
       if (w.__ocupado) return;
       if (!f) { toast('Elige el PDF.', true); return; }
-      if (ADJ.MAL_NOMBRE.test(f.name)) { toast('El nombre del archivo tiene caracteres que SharePoint no acepta (~ # % & * { } \\ : < > ? / | " ` ´). Cámbialo y vuelve a elegirlo.', true); return; }
       if (f.size / 1e6 > ADJ.MB) { toast(`«${f.name}» pesa ${(f.size / 1e6).toFixed(1)} MB: el envío acepta hasta ${ADJ.MB} MB por archivo, como el Reenvío. Comprime el PDF.`, true); return; }
-      const viejos = reemplazar ? envio.map((x) => x.Name) : [], nombre = nombreSinChoque(f.name, envio.map((x) => x.Name));
+      const viejos = reemplazar ? envio.map((x) => x.Name) : [], limpio = nombreSeguro(f.name), nombre = nombreSinChoque(limpio, envio.map((x) => x.Name));
       const si = await confirmar(`¿Adjuntar «${nombre}» al envío de ${o.codigo} v${o.version}?`,
         viejos.length ? `Cuando el nuevo ya esté en SharePoint se quita${viejos.length > 1 ? 'n' : ''}: ${viejos.join(', ')}. El jefe verá solo el nuevo.` : 'Se suma a lo que el jefe ya ve en su bandeja.',
-        'Se sube a la carpeta del envío como en el Reenvío. No cambia el estado, los destinatarios ni el workflow: el jefe sigue con la misma tarea.', { si: 'Adjuntar', no: 'Cancelar' });
+        (limpio !== f.name ? `El nombre original tenía caracteres que SharePoint no acepta; se sube como «${nombre}». ` : '') + 'Se sube a la carpeta del envío como en el Reenvío. No cambia el estado, los destinatarios ni el workflow: el jefe sigue con la misma tarea.', { si: 'Adjuntar', no: 'Cancelar' });
       if (!si) return;
       ocupado(true);
       try {
@@ -13022,7 +13044,16 @@
         window.__rmdStats.adjuntoEnvio = { codigo: o.codigo, version: o.version, nombre, quitados: viejos.filter((v) => !fallas.includes(v)), fallas, cuando: Date.now() };
         toast(`✓ «${nombre}» quedó en el envío; el jefe lo ve en su bandeja.` + (viejos.length && !fallas.length ? ' Se quitaron los anteriores.' : '') + (fallas.length ? ` No se pudo quitar: ${fallas.join(', ')}.` : ''), !!fallas.length);
         ocupado(false); pintar();
-      } catch (e) { await alFallar('No se adjuntó: ', e); }
+      } catch (e) {
+        const srv = /"code"\s*:\s*"5\d\d"|Internal Server Error|#TRANSIENT#/i.test((e && e.message) || '');
+        if (srv) {
+          let quedo = false; try { await leer(); quedo = envio.some((x) => x.Name === nombre); } catch (x) { /* sin lectura */ }
+          if (quedo) { toast(`✓ «${nombre}» quedó en el envío aunque el portal respondió con error. Revisa la lista.`); ocupado(false); pintar(); return; }
+          await alFallar('No se adjuntó: ', new Error('el servidor del portal rechazó el archivo (error 500) y no quedó nada en SharePoint. Prueba de nuevo en un momento; si se repite, guarda el PDF con un nombre más simple (sin símbolos) o con otro programa y vuelve a elegirlo.'));
+          return;
+        }
+        await alFallar('No se adjuntó: ', e);
+      }
     }
     try { await leer(); pintar(); } catch (e) { estado.textContent = 'No se pudieron leer los adjuntos: ' + ((e && e.message) || e); }
   }
