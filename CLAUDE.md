@@ -772,6 +772,11 @@ cuenta). Escribir y responder siempre en **español**.
 - 2026-12-15, v1.209.0 (encima de la 1.208.0; pedido de Carlos): el clip de «Adjunto del envío» sale solo si el RMD no tiene adjunto (envío y solicitud: origen Configuracion + Solicitud;
   `ADJ.hay`/`pedirAdjuntos`, 3 lecturas a la vez, vigencia 2 min) y la ventana elige el PDF con una zona propia en español (clic o arrastrar), sin «Choose file».
   **La siguiente versión debe ser > 1.209.0.**
+- 2026-12-15, v1.210.0 (encima de la 1.209.0; Carlos: error 500 al adjuntar con el clip en 2202609689): el backend del portal responde 500 (#TRANSIENT#)
+  con nombres que traen caracteres fuera de Latin-1 (el PDF tenía «‰»; en SharePoint no hay ningún adjunto con esos caracteres). `nombreSeguro` (NFC, ‰ → «por mil»,
+  comillas y guiones tipográficos → ' y -, prohibidos de SharePoint → -, quita lo que no es Latin-1) se aplica al subir con el clip y se muestra antes; ante un 500
+  se relee la carpeta y se da un aviso en español. El límite de 2 MB se avisa al elegir el archivo. La ventana de Envío del portal avisa si el nombre trae esos caracteres
+  (`attachChange` en `gestionarEnvioRevision`; puede ser la causa de los envíos a medias). **La siguiente versión debe ser > 1.210.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
