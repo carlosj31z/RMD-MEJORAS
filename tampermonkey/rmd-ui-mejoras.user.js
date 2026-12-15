@@ -12771,7 +12771,7 @@
       if (!wfs.length) throw new Error('no encontré en SAP Workflow un flujo en curso de este envío. Vuelve a enviarlo con la flecha de Enviar.');
       const [vale, ...rep] = wfs, f = (t) => new Date(t).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       const si = await confirmar(`¿Completar el envío de ${md.codigo} v${md.version}?`,
-        `Se graba el RMD como enviado al jefe con el workflow iniciado el ${f(vale.inicio)}.`
+        `Se graba el RMD como enviado al jefe, con el workflow del ${f(vale.inicio)} (el más reciente) como el que vale.`
           + (rep.length ? ` Además se anulan ${rep.length} workflow(s) repetido(s) de los reintentos (${rep.map((r) => f(r.inicio)).join(', ')}), para que el jefe tenga una sola tarea.` : ''),
         'Es lo que el portal debió grabar al final del envío: el estado del proceso y el número del workflow. No cambia el jefe ni el mensaje. Si se adjuntó un archivo, no se subió: hazlo llegar al jefe por otro medio.',
         { si: 'Completar envío', no: 'Cancelar' });
