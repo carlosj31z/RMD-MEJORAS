@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.9.0
-// @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama «publicado» del repositorio en GitHub.
+// @version      1.10.0
+// @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama principal del repositorio en GitHub (lo fusionado).
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
@@ -11,8 +11,8 @@
 // @connect      medifarmape.sharepoint.com
 // @connect      raw.githubusercontent.com
 // @connect      medifarmaperu.softexpert.app
-// @updateURL    https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js
-// @downloadURL  https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js
+// @updateURL    https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js
+// @downloadURL  https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js
 // ==/UserScript==
 
 // Lista la carpeta con la API REST de SharePoint (sesión del navegador), toma el .js de versión más alta (por el nombre; si el nombre no la trae, por su
@@ -51,13 +51,16 @@
 // el puente de un 1.8.1+ calla si hay otro más nuevo. La página (1.199.0) además espera la respuesta buena cuando un cargador viejo dice «no permitido».
 // v1.9.0: SoftExpert: leer la lista de licencias de acceso de la sesión (COLicenseKeyLogic/getMenuChangeKeyLogin) y cambiar a una licencia de esa
 // lista (COLicenseKeyLogic/changeLicense, sin cerrar otras sesiones). El inicio de sesión lo hace una ventana emergente del propio SoftExpert.
+// v1.10.0 (2026-12-15, pedido de Carlos: «lo del github también debe tomarlo en cuenta para actualizarse el script sin necesidad de publicarlo»):
+// la fuente de GitHub (script y cargador) es la rama principal claude/rmd-automation-ingreso-vh53j1: lo que se fusiona llega a todos sin
+// avanzar «publicado». Volver atrás = fusionar una versión MAYOR con el arreglo (el cargador nunca baja de versión por sí solo).
 (function () {
   'use strict';
-  const CARGADOR = '1.9.0';
+  const CARGADOR = '1.10.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
-  const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras.user.js';
-  const GITHUB_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/publicado/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // = @downloadURL
+  const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras.user.js';
+  const GITHUB_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // = @downloadURL
   const CADA = 10 * 60 * 1000;                                       // como máximo una revisión cada 10 min (valor compartido entre pestañas)
   const raiz = document.documentElement;
   const enApp = /ui5appruntime/.test(location.pathname);              // solo el marco de la app revisa la carpeta
@@ -97,7 +100,7 @@
     const fin = t.indexOf('// ==/UserScript=='), cab = fin > 0 ? t.slice(0, fin) : '';
     const v = (/^\/\/ @version\s+(\d+\.\d+\.\d+)\s*$/m.exec(cab) || [])[1], n = (/^\/\/ @name\s+(.+)$/m.exec(cab) || [])[1] || '';
     if (!v || !/mejoras de interfaz/i.test(n) || /cargador/i.test(n)) throw new Error('GitHub no devolvió el script');
-    return { nombre: 'GitHub (publicado)', clave: `github|${v}`, version: v, fecha: 0, github: true };
+    return { nombre: 'GitHub (rama principal)', clave: `github|${v}`, version: v, fecha: 0, github: true };
   }
 
   // v1.6.0: versión del cargador publicada en GitHub (solo la cabecera); si es mayor, la página ofrece instalarla con un clic (Tampermonkey además

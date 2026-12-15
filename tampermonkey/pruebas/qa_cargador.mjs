@@ -29,10 +29,10 @@ function cargar({ pathname = '/cp.portal/ui5appruntime.html', conBody = true } =
       if (modo === 'sin-sesion') return o.onload({ status: 403, responseText: '' });
       if (modo === 'login') return o.onload({ status: 200, responseText: '<html>Iniciar sesión</html>' });
       if (modo === 'red') return o.onerror({});
-      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js\?t=\d+$/.test(o.url)) {
+      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/claude\/rmd-automation-ingreso-vh53j1\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js\?t=\d+$/.test(o.url)) {
         return o.onload(ghCargador ? { status: 206, responseText: CARGADOR.replace(/^(\/\/ @version\s+)\S+/m, `$1${ghCargador}`).slice(0, 2048) } : { status: 404, responseText: '' });
       }
-      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\/tampermonkey\/rmd-ui-mejoras\.user\.js\?t=\d+$/.test(o.url)) {
+      if (/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/claude\/rmd-automation-ingreso-vh53j1\/tampermonkey\/rmd-ui-mejoras\.user\.js\?t=\d+$/.test(o.url)) {
         ghPedidos.push(o.headers && o.headers.Range ? 'cabecera' : 'completo');
         if (ghCaido) return o.onerror({});
         return o.onload(github ? { status: 200, responseText: github } : { status: 404, responseText: '' });
@@ -182,7 +182,7 @@ ok(antes === 0 && c.inyectados.length === 1, '10. sin <body> todavía: inyecta e
   github = conVersion(SCRIPT, '9.5.0');
   pedidos = []; ghPedidos = []; c.revisar(); await c.listo(); await pausa(5);
   ok(JSON.stringify(ghPedidos) === '["cabecera","completo"]', `12. versión nueva en GitHub: cabecera y luego el script completo (${ghPedidos})`);
-  ok(c.estado().ultima === '9.5.0' && c.estado().archivo === 'GitHub (publicado)' && bajadas().length === 0, `12. GitHub con 9.5.0: la toma sin bajar de SharePoint (${c.estado().archivo})`);
+  ok(c.estado().ultima === '9.5.0' && c.estado().archivo === 'GitHub (rama principal)' && bajadas().length === 0, `12. GitHub con 9.5.0: la toma sin bajar de SharePoint (${c.estado().archivo})`);
   c = cargar(); await pausa(20);
   ok(c.inyectados[0].includes("const VERSION = '9.5.0';"), '12. al recargar inyecta la 9.5.0 de GitHub');
   ghPedidos = []; c.revisar(); await c.listo(); await pausa(5);
@@ -217,12 +217,12 @@ ok(antes === 0 && c.inyectados.length === 1, '10. sin <body> todavía: inyecta e
 // 14. (v1.6.0) cargador más nuevo en GitHub: se avisa a la página con el enlace de instalación
 {
   ghCargador = null; const c = cargar(); c.revisar(); await c.listo(); await pausa(5);
-  ok(c.estado().cargadorNuevo === null && /RMD-MEJORAS\/publicado\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js$/.test(c.estado().cargadorUrl), `14. sin cargador nuevo: cargadorNuevo null, url ${c.estado().cargadorUrl}`);
+  ok(c.estado().cargadorNuevo === null && /RMD-MEJORAS\/claude\/rmd-automation-ingreso-vh53j1\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js$/.test(c.estado().cargadorUrl), `14. sin cargador nuevo: cargadorNuevo null, url ${c.estado().cargadorUrl}`);
   ghCargador = '9.9.0'; c.revisar(); await c.listo(); await pausa(5);
   ok(c.estado().cargadorNuevo === '9.9.0', `14. GitHub con el cargador 9.9.0: se avisa (${c.estado().cargadorNuevo})`);
   ghCargador = VC; c.revisar(); await c.listo(); await pausa(5);
   ok(c.estado().cargadorNuevo === null, '14. misma versión: sin aviso');
-  ok(/@updateURL\s+https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\//.test(CARGADOR) && /@downloadURL\s+https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/publicado\//.test(CARGADOR), '14. @updateURL y @downloadURL en GitHub (se actualiza solo sin sesión de SharePoint)');
+  ok(/@updateURL\s+https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/claude\/rmd-automation-ingreso-vh53j1\//.test(CARGADOR) && /@downloadURL\s+https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/claude\/rmd-automation-ingreso-vh53j1\//.test(CARGADOR), '14. @updateURL y @downloadURL en GitHub (se actualiza solo sin sesión de SharePoint)');
 }
 
 console.log(fallos.length ? `\n${fallos.length} falla(s)` : '\nTodo pasa.');
