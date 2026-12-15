@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.208.0
+// @version      1.209.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.208.0';                                                       // mantener igual a @version
+  const VERSION = '1.209.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -788,7 +788,11 @@
   @keyframes rmd-adj-latido { 0% { box-shadow: 0 0 0 0 rgba(37,111,58,.5); } 70% { box-shadow: 0 0 0 6px rgba(37,111,58,0); } 100% { box-shadow: 0 0 0 0 rgba(37,111,58,0); } }
   .rmd-adj-lista { margin: 6px 0 10px; padding: 0; list-style: none; } .rmd-adj-lista li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(128,128,128,.25); }
   .rmd-adj-lista li .rmd-adj-nom { flex: 1; word-break: break-all; } .rmd-adj-lista li small { color: var(--rmd-apagado); }
-  .rmd-adj-nuevo { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .rmd-adj-nuevo label { display: flex; gap: 6px; align-items: flex-start; }
+  .rmd-adj-nuevo { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; } .rmd-adj-nuevo label { display: flex; gap: 6px; align-items: flex-start; }
+  .rmd-adj-zona { border: 1.5px dashed rgba(128,128,128,.55); border-radius: 6px; padding: 14px 12px; text-align: center; cursor: pointer; }
+  .rmd-adj-zona:hover, .rmd-adj-zona:focus-visible, .rmd-adj-zona.rmd-sobre { border-color: var(--sapBrandColor, #0a6ed1); outline: none; }
+  .rmd-adj-zona b { display: block; margin-bottom: 2px; } .rmd-adj-zona small { color: var(--rmd-apagado); }
+  .rmd-adj-zona.rmd-elegido { border-style: solid; border-color: var(--sapPositiveColor, #256f3a); text-align: left; }
   .rmd-revisor { display: inline-block; vertical-align: middle; margin: 2px 0 2px 6px; text-align: left; font-size: 12.5px; line-height: 1.25; color: var(--rmd-apagado); white-space: pre-line; }
   .sapMListTbl td.rmd-con-revisor > .sapMBtn { vertical-align: middle; }
   .rmd-borrar-recetas, .rmd-reasociar-recetas { margin: 0 8px; height: 30px; }
@@ -12841,7 +12845,22 @@
   // fechaActualiza, archivoMD } con origen «Configuracion» (como onReEnviarRMD); quitar = sharepointDelete { codigoRM, Name, origen }.
   // No se toca estado, destinatarios, MD_ESTATUSPROCESO ni wfInstanceId. Solo con 467 + proceso 457 + wfInstanceId (releído antes de escribir).
   // Sin duplicados: nombre sin choque, se comprueba en SharePoint y luego se borran los anteriores elegidos.
-  const ADJ = { ORIGEN: 'Configuracion', MB: 2, MAL_NOMBRE: /[~#%&*{}\\:<>?/|"`´]/, abierto: false };
+  const ADJ = { ORIGEN: 'Configuracion', MB: 2, MAL_NOMBRE: /[~#%&*{}\\:<>?/|"`´]/, abierto: false, hay: new Map(), cola: [], corriendo: 0, TTL: 120e3 };
+  // Cuántos adjuntos del envío (origen Configuracion) tiene cada MD: el clip solo sale si no tiene ninguno. 3 lecturas a la vez, vigencia 2 min.
+  function adjuntosConocidos(mdId) { const x = ADJ.hay.get(mdId); return x && Date.now() - x.t < ADJ.TTL ? x : null; }
+  function pedirAdjuntos(modelo, mdId, alTerminar) {
+    const x = ADJ.hay.get(mdId); if (x && (x.leyendo || Date.now() - x.t < ADJ.TTL)) return;
+    ADJ.hay.set(mdId, { ...(x || {}), leyendo: true, t: (x && x.t) || 0 }); ADJ.cola.push({ modelo, mdId, alTerminar }); correrAdjuntos();
+  }
+  function correrAdjuntos() {
+    while (ADJ.corriendo < 3 && ADJ.cola.length) {
+      const { modelo, mdId, alTerminar } = ADJ.cola.shift(); ADJ.corriendo++;
+      spAdjuntos(modelo, mdId, ADJ.ORIGEN)
+        .then((xs) => ADJ.hay.set(mdId, { n: xs.length, t: Date.now() }))
+        .catch(() => ADJ.hay.set(mdId, { n: null, t: Date.now() - ADJ.TTL + 30e3 }))
+        .finally(() => { ADJ.corriendo--; try { alTerminar(); } catch (e) { /* fila ya no está */ } correrAdjuntos(); });
+    }
+  }
   const adjuntoEnvioPermitido = (o) => !!o && +o.estadoIdRmd_iMaestraId === ENVIO.INGRESADO && +o.estadoIdProceso_iMaestraId === ENVIO.P_JEFE && !!o.wfInstanceId;
   window.__rmdStats.adjuntoEnvioPermitido = adjuntoEnvioPermitido;   // pruebas
   // Marca sobre el botón «Flujo de Aprobación» (sap-icon://activity-2, press onProdEstatus) de la celda Producción Estatus.
@@ -12854,7 +12873,12 @@
   }
   function marcarAdjuntoEnvio(td, o) {
     let b = td.querySelector('.rmd-adj-envio');
-    const btn = on('adjuntoenvio') && adjuntoEnvioPermitido(o) ? botonFlujo(td) : null;
+    let btn = on('adjuntoenvio') && adjuntoEnvioPermitido(o) ? botonFlujo(td) : null;
+    if (btn) {
+      const k = adjuntosConocidos(o.mdId);
+      if (!k || k.leyendo) { const ctrl = controladorPrincipal(), modelo = ctrl && ctrl.getView().getModel('mainModelv2'); if (modelo) pedirAdjuntos(modelo, o.mdId, () => { if (td.isConnected) marcarAdjuntoEnvio(td, o); }); }
+      if (!k || k.n !== 0) btn = null;
+    }
     if (!btn) { if (b) { const a = b.parentElement; b.remove(); if (a && a.classList.contains('rmd-adj-ancla') && a.firstElementChild) a.replaceWith(a.firstElementChild); } return; }
     if (b && b.__md === o.mdId && b.parentElement && b.parentElement.contains(btn)) return;
     if (b) b.remove();
@@ -12862,7 +12886,7 @@
     if (!ancla.classList.contains('rmd-adj-ancla')) { const a = document.createElement('span'); a.className = 'rmd-adj-ancla'; btn.replaceWith(a); a.appendChild(btn); ancla = a; }
     b = document.createElement('span'); b.className = 'rmd-adj-envio'; b.__md = o.mdId; b.innerHTML = ADJ_CLIP;
     b.setAttribute('role', 'button'); b.tabIndex = 0;
-    const tit = 'Aún puedes adjuntar el PDF: el jefe todavía no aprueba. Clic para subir o cambiar el documento del envío.';
+    const tit = 'Aún puedes adjuntar el PDF: el envío no tiene documento y el jefe todavía no aprueba. Clic para adjuntarlo.';
     b.title = tit; b.setAttribute('aria-label', tit);
     const parar = (e) => { e.stopPropagation(); };
     ['mousedown', 'mouseup', 'touchstart', 'touchend', 'pointerdown', 'pointerup'].forEach((t) => b.addEventListener(t, parar));
@@ -12923,13 +12947,35 @@
       lista(envio.length ? 'Adjuntos del envío' : 'El envío no tiene adjuntos', envio, ADJ.ORIGEN, true);
       if (solicitud.length) lista('De la solicitud (el jefe también los ve; aquí no se cambian)', solicitud, 'Solicitud', false);
       const caja = document.createElement('div'); caja.className = 'rmd-adj-nuevo';
-      const inp = document.createElement('input'); inp.type = 'file';
-      const lb = document.createElement('label'), ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = envio.length > 0; ck.disabled = !envio.length;
-      lb.append(ck, document.createTextNode(envio.length ? ` Reemplazar ${envio.length === 1 ? 'el adjunto anterior' : `los ${envio.length} adjuntos anteriores`} (el jefe verá solo el nuevo)` : ' Reemplazar los adjuntos anteriores'));
-      caja.append(inp, lb, botonModal('Adjuntar', 'primario', () => subir(inp.files && inp.files[0], ck.checked)));
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,application/pdf'; inp.hidden = true;
+      let elegido = null;
+      const zona = document.createElement('div'); zona.className = 'rmd-adj-zona'; zona.tabIndex = 0; zona.setAttribute('role', 'button');
+      const btnAdj = botonModal('Adjuntar', 'primario', () => subir(elegido, !!(ck && ck.checked))); btnAdj.disabled = true;
+      const mostrar = () => {
+        zona.textContent = ''; zona.classList.toggle('rmd-elegido', !!elegido);
+        const b = document.createElement('b'), sm = document.createElement('small');
+        if (elegido) { b.textContent = elegido.name; sm.textContent = `${(elegido.size / 1e6).toFixed(2)} MB · clic para elegir otro`; }
+        else { b.textContent = 'Elegir el PDF'; sm.textContent = `Haz clic aquí o arrastra el archivo · hasta ${ADJ.MB} MB`; }
+        zona.append(b, sm); btnAdj.disabled = !elegido;
+      };
+      const tomar = (fl) => { if (fl) { elegido = fl; mostrar(); } };
+      zona.addEventListener('click', () => { if (!w.__ocupado) inp.click(); });
+      zona.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!w.__ocupado) inp.click(); } });
+      zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('rmd-sobre'); });
+      zona.addEventListener('dragleave', () => zona.classList.remove('rmd-sobre'));
+      zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('rmd-sobre'); if (!w.__ocupado) tomar(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+      inp.addEventListener('change', () => { tomar(inp.files && inp.files[0]); inp.value = ''; });
+      mostrar();
+      let ck = null; caja.append(inp, zona);
+      if (envio.length) {
+        const lb = document.createElement('label'); ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = true;
+        lb.append(ck, document.createTextNode(` Reemplazar ${envio.length === 1 ? 'el adjunto anterior' : `los ${envio.length} adjuntos anteriores`} (el jefe verá solo el nuevo)`));
+        caja.append(lb);
+      }
+      caja.append(btnAdj);
       w.cuerpo.append(caja);
     };
-    const leer = async () => { [envio, solicitud] = await Promise.all([spAdjuntos(modelo, o.mdId, ADJ.ORIGEN), spAdjuntos(modelo, o.mdId, 'Solicitud').catch(() => [])]); };
+    const leer = async () => { [envio, solicitud] = await Promise.all([spAdjuntos(modelo, o.mdId, ADJ.ORIGEN), spAdjuntos(modelo, o.mdId, 'Solicitud').catch(() => [])]); ADJ.hay.set(o.mdId, { n: envio.length, t: Date.now() }); };
     const sigueEnJefe = async () => {
       const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
       const [md] = await leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', o.mdId)], { $select: 'mdId,estadoIdRmd_iMaestraId,estadoIdProceso_iMaestraId,wfInstanceId' });
@@ -12952,7 +12998,7 @@
     }
     async function subir(f, reemplazar) {
       if (w.__ocupado) return;
-      if (!f) { toast('Elige un archivo.', true); return; }
+      if (!f) { toast('Elige el PDF.', true); return; }
       if (ADJ.MAL_NOMBRE.test(f.name)) { toast('El nombre del archivo tiene caracteres que SharePoint no acepta (~ # % & * { } \\ : < > ? / | " ` ´). Cámbialo y vuelve a elegirlo.', true); return; }
       if (f.size / 1e6 > ADJ.MB) { toast(`«${f.name}» pesa ${(f.size / 1e6).toFixed(1)} MB: el envío acepta hasta ${ADJ.MB} MB por archivo, como el Reenvío. Comprime el PDF.`, true); return; }
       const viejos = reemplazar ? envio.map((x) => x.Name) : [], nombre = nombreSinChoque(f.name, envio.map((x) => x.Name));

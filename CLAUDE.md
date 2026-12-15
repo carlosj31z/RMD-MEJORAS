@@ -769,6 +769,9 @@ cuenta). Escribir y responder siempre en **español**.
 - 2026-12-15, v1.208.0 (encima de la 1.207.0): **duplicar procesos menores dentro del mismo paso** en la plantilla para Producción y la Edición rápida
   (ventana con casillas `elegirPmDuplicar` desde «⧉ Duplicar» del proceso menor o del paso, sin Ctrl/Shift; `duplicarPm(ids, trasId)`; Ctrl/Shift+clic + barra `mp-*` siguen; copias con `copiaDe`, sin aviso de repetido; insumos fuera). Prueba `qa_local.py` LN73.
   **La siguiente versión debe ser > 1.208.0.**
+- 2026-12-15, v1.209.0 (encima de la 1.208.0; pedido de Carlos): el clip de «Adjunto del envío» sale solo si el envío no tiene adjunto (origen Configuracion;
+  `ADJ.hay`/`pedirAdjuntos`, 3 lecturas a la vez, vigencia 2 min) y la ventana elige el PDF con una zona propia en español (clic o arrastrar), sin «Choose file».
+  **La siguiente versión debe ser > 1.209.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
