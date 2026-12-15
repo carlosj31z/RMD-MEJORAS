@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.206.0
+// @version      1.207.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.206.0';                                                       // mantener igual a @version
+  const VERSION = '1.207.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -44,7 +44,7 @@
     ['fase', 'Columna «Fase»', 'Tomada de la 1.ª línea de Observaciones (F1 = Fase 1, F1R = Fase 1 R…).'],
     ['buscarequipo', 'Filtro «Equipo»', 'Muestra los master que tienen un equipo, instrumento, utensilio o agrupador.'],
     ['enviocompleto', 'Envío a revisión completo', 'Al enviar un RMD a revisión, un adjunto de más de 2 MB no se acepta (como en el Reenvío). Si un envío quedó a medias (el jefe ya tiene la tarea pero el RMD sigue PENDIENTE), en «Producción Estatus» aparece «Completar envío».'],
-    ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, «Adjunto del envío» deja subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
+    ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, el ícono «Flujo de Aprobación» lleva un clip verde: al hacer clic en el clip se puede subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
@@ -780,7 +780,12 @@
   .rmd-revisor.rmd-revisor-inactivo { color: var(--rmd-ambar); }
   .rmd-envio-inc { display: block; margin: 4px 0 2px 6px; font-size: 12px; line-height: 1.25; color: var(--rmd-ambar); white-space: normal; text-align: left; }
   .rmd-envio-inc .rmd-btn { margin-top: 3px; }
-  .rmd-adj-envio { display: block; margin: 3px 0 2px 6px; }
+  .rmd-adj-ancla { position: relative; display: inline-block; vertical-align: middle; }
+  .rmd-adj-envio { position: absolute; right: -3px; top: -3px; width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--sapList_Background, #fff); border-radius: 50%;
+    background: var(--sapPositiveColor, #256f3a); color: #fff; display: grid; place-items: center; cursor: pointer; z-index: 2; box-shadow: 0 0 0 0 rgba(37,111,58,.5); animation: rmd-adj-latido 2.4s ease-out 3; }
+  .rmd-adj-envio svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .rmd-adj-envio:hover, .rmd-adj-envio:focus-visible { transform: scale(1.15); outline: none; }
+  @keyframes rmd-adj-latido { 0% { box-shadow: 0 0 0 0 rgba(37,111,58,.5); } 70% { box-shadow: 0 0 0 6px rgba(37,111,58,0); } 100% { box-shadow: 0 0 0 0 rgba(37,111,58,0); } }
   .rmd-adj-lista { margin: 6px 0 10px; padding: 0; list-style: none; } .rmd-adj-lista li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(128,128,128,.25); }
   .rmd-adj-lista li .rmd-adj-nom { flex: 1; word-break: break-all; } .rmd-adj-lista li small { color: var(--rmd-apagado); }
   .rmd-adj-nuevo { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .rmd-adj-nuevo label { display: flex; gap: 6px; align-items: flex-start; }
@@ -12839,15 +12844,31 @@
   const ADJ = { ORIGEN: 'Configuracion', MB: 2, MAL_NOMBRE: /[~#%&*{}\\:<>?/|"`´]/, abierto: false };
   const adjuntoEnvioPermitido = (o) => !!o && +o.estadoIdRmd_iMaestraId === ENVIO.INGRESADO && +o.estadoIdProceso_iMaestraId === ENVIO.P_JEFE && !!o.wfInstanceId;
   window.__rmdStats.adjuntoEnvioPermitido = adjuntoEnvioPermitido;   // pruebas
+  // Marca sobre el botón «Flujo de Aprobación» (sap-icon://activity-2, press onProdEstatus) de la celda Producción Estatus.
+  const ADJ_CLIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>';
+  function botonFlujo(td) {
+    for (const el of td.querySelectorAll('.sapMBtn')) {
+      const c = sap.ui.getCore().byId(el.id); if (c && c.getIcon && c.getIcon() === 'sap-icon://activity-2') return el;
+    }
+    return null;
+  }
   function marcarAdjuntoEnvio(td, o) {
     let b = td.querySelector('.rmd-adj-envio');
-    if (!on('adjuntoenvio') || !adjuntoEnvioPermitido(o)) { if (b) b.remove(); return; }
-    if (b && b.__md === o.mdId) return;
+    const btn = on('adjuntoenvio') && adjuntoEnvioPermitido(o) ? botonFlujo(td) : null;
+    if (!btn) { if (b) { const a = b.parentElement; b.remove(); if (a && a.classList.contains('rmd-adj-ancla') && a.firstElementChild) a.replaceWith(a.firstElementChild); } return; }
+    if (b && b.__md === o.mdId && b.parentElement && b.parentElement.contains(btn)) return;
     if (b) b.remove();
-    b = botonModal('Adjunto del envío', '', (e) => { e.stopPropagation(); abrirAdjuntoEnvio(o); });
-    b.classList.add('rmd-adj-envio'); b.__md = o.mdId;
-    b.title = 'El jefe aún no aprueba: puedes subir o cambiar el documento del envío. Lo ve en su bandeja al abrir el RMD. No cambia el estado ni crea otra tarea.';
-    td.appendChild(b);
+    let ancla = btn.parentElement;
+    if (!ancla.classList.contains('rmd-adj-ancla')) { const a = document.createElement('span'); a.className = 'rmd-adj-ancla'; btn.replaceWith(a); a.appendChild(btn); ancla = a; }
+    b = document.createElement('span'); b.className = 'rmd-adj-envio'; b.__md = o.mdId; b.innerHTML = ADJ_CLIP;
+    b.setAttribute('role', 'button'); b.tabIndex = 0;
+    const tit = 'Aún puedes adjuntar el PDF: el jefe todavía no aprueba. Clic para subir o cambiar el documento del envío.';
+    b.title = tit; b.setAttribute('aria-label', tit);
+    const parar = (e) => { e.stopPropagation(); };
+    ['mousedown', 'mouseup', 'touchstart', 'touchend', 'pointerdown', 'pointerup'].forEach((t) => b.addEventListener(t, parar));
+    b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); abrirAdjuntoEnvio(o); });
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); abrirAdjuntoEnvio(o); } });
+    ancla.appendChild(b);
   }
   const spFuncion = (modelo, nombre, params) => conLectura(modelo, (m) => new Promise((ok, mal) => m.callFunction('/' + nombre, { method: 'GET', urlParameters: params,
     success: ok, error: (e) => mal(Object.assign(new Error(`SharePoint no respondió (${(e && e.statusCode) || 'sin código'})`), { statusCode: e && e.statusCode })) })));
@@ -12948,7 +12969,7 @@
         await modeloEscribir(modelo, 'update', `/MD('${o.mdId}')`, { ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: new Date(), archivoMD: JSON.stringify(archivo) });
         let quedo = false;
         for (let k = 0; k < 5 && !quedo; k++) { if (k) await new Promise((r) => setTimeout(r, 1500)); await leer(); quedo = envio.some((x) => x.Name === nombre); }
-        if (!quedo) throw new Error('SAP recibió el archivo pero aún no aparece en la carpeta del envío. No se quitó nada; vuelve a abrir «Adjunto del envío» en un momento.');
+        if (!quedo) throw new Error('SAP recibió el archivo pero aún no aparece en la carpeta del envío. No se quitó nada; vuelve a abrir el clip del «Flujo de Aprobación» en un momento.');
         const fallas = [];
         for (const v of viejos) { if (v === nombre) continue; try { await spBorrarAdjunto(modelo, o.mdId, v); } catch (e) { fallas.push(v); } }
         await leer();
