@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.211.0
+// @version      1.212.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.211.0';                                                       // mantener igual a @version
+  const VERSION = '1.212.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -86,7 +86,8 @@
     ['recetasvarias', 'Eliminar o sacar y meter varias recetas', 'Marca varias recetas y elimínalas de una vez, o sácalas y vuelve a meterlas para traer lo vigente en SAP.'],
     ['puestoreceta', 'Mismo puesto de trabajo', 'No deja asociar recetas de otro puesto de trabajo.'],
     ['editautorizado', 'Casilla Edit en Autorizados', 'En un RMD Autorizado, en las tablas de Pasos y de Procesos Menores de «Configurar el RMD», la casilla Edit se puede marcar o desmarcar: se graba solo esa casilla (no cambia ninguna palabra del paso) y luego se ofrece «Actualizar RMD en Línea» para que la orden en proceso deje de mostrar (o muestre) la caja del dato.'],
-    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación.'],
+    ['pasocaja', 'Mayúsculas distintas en «Editar Paso»', 'Al grabar un paso en «Editar Paso», un texto en minúsculas no se toma como el mismo paso que uno en MAYÚSCULAS: solo cuenta como repetido el de texto exacto.'],
+    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
     ['rutareceta', 'Hoja de ruta al asociar recetas', 'En «Asociar Recetas al RM» cada receta muestra su hoja de ruta y su contador.'],
@@ -3559,7 +3560,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarEditAutorizado, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       try { f(); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
@@ -13275,10 +13276,11 @@
       new Filtro('etiquetaId_etiquetaId', FO.EQ, destino.etiquetaId || null)];
     if (sinPasoId) f.push(new Filtro('pasoId', FO.NE, sinPasoId));
     const r = await leerTodoDe(modelo, 'PASO', f, { $select: 'pasoId,codigo,descripcion,activo,etiquetaId_etiquetaId' });
-    return r.filter((x) => x.activo !== false).sort((a, b) => (+a.codigo || 0) - (+b.codigo || 0))[0] || null;
+    const exacto = norm(texto);   // texto exacto: mayúsculas y minúsculas cuentan
+    return r.filter((x) => x.activo !== false && norm(x.descripcion) === exacto).sort((a, b) => (+a.codigo || 0) - (+b.codigo || 0))[0] || null;
   }
   // comparación normalizada (mayúsculas, tildes, espacios, signos finales)
-  const clavePaso = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9%°]+/g, ' ').trim();
+  const clavePaso = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9%°]+/g, ' ').trim();   // distingue mayúsculas
   async function pasoParecido(modelo, d, destino) {
     const clave = clavePaso(d.descripcion); if (clave.length < 4) return null;
     const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, FO = sap.ui.require('sap/ui/model/FilterOperator') || sap.ui.model.FilterOperator;
@@ -13590,14 +13592,30 @@
     }
     const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
     const modelo = v.getModel('mainModelv2'), porEstr = [new F('mdEstructuraId_mdEstructuraId', 'EQ', h.mdEstructuraId), new F('activo', 'EQ', true)];
-    const [srv, etq] = await Promise.all([leerTodoDe(modelo, 'MD_ES_PASO', porEstr, { $expand: 'pasoId' }), leerTodoDe(modelo, 'MD_ES_ETIQUETA', porEstr, { $expand: 'etiquetaId' }).catch(() => [])]);
+    const am = v.getModel('asociarDatos'), mdId = am && am.getData() && am.getData().mdId;
+    const [srv, etq, rec] = await Promise.all([leerTodoDe(modelo, 'MD_ES_PASO', porEstr, { $expand: 'pasoId' }), leerTodoDe(modelo, 'MD_ES_ETIQUETA', porEstr, { $expand: 'etiquetaId' }).catch(() => []),
+      mdId ? leerTodoDe(modelo, 'MD_RECETA', [new F('mdId_mdId', 'EQ', mdId)], { $select: 'mdRecetaId,activo' }).catch(() => null) : null]);
+    // sin receta asociada el portal no ofrece Puesto de trabajo: no se exige hasta asociarla
+    const sinReceta = Array.isArray(rec) && !rec.some((r) => r.activo !== false);
     const listas = new Map(etq.map((e) => [e.mdEsEtiquetaId, { orden: e.orden, nombre: norm((e.etiquetaId && e.etiquetaId.descripcion) || '') }]));
     const tablaPorId = new Map(enTabla.map((x) => [x.mdEstructuraPasoId, x]));
     const fa = srv.map((x) => notifFila(x, K, listas));
     const fd = srv.filter((x) => !quitar.has(x.mdEstructuraPasoId)).map((x) => { const t = tablaPorId.get(x.mdEstructuraPasoId);
       return notifFila(t ? { ...t, pasoId: typeof t.pasoId === 'object' && t.pasoId ? t.pasoId : x.pasoId } : x, K, listas); });
-    const A = revisarNotificaciones(fa, K.NOTIF), D = revisarNotificaciones(fd, K.NOTIF), err = (R) => R.problemas.filter((x) => x.nivel === 'error').length;
+    const A = revisarNotificaciones(fa, K.NOTIF), D = revisarNotificaciones(fd, K.NOTIF);
+    if (sinReceta) [A, D].forEach((R) => { R.problemas = R.problemas.filter((x) => x.tipo !== 'sin-puesto'); });
+    const err = (R) => R.problemas.filter((x) => x.nivel === 'error').length;
     if (!err(D)) return true;
+    // la Notificación se arma lista por lista (la ventana guarda una lista a la vez): si el cambio solo AGREGA pasos de
+    // Notificación sin tocar los que ya estaban, se guarda y se avisa lo que falta; el control completo queda para Registro y para autorizar
+    const esN = (f) => f.tipo != null && +f.tipo === +K.NOTIF, nA = new Map(fa.filter(esN).map((f) => [f.id, f])), nD = new Map(fd.filter(esN).map((f) => [f.id, f]));
+    const soloAgrega = nD.size > nA.size && [...nA].every(([id, a]) => { const d = nD.get(id); return d && d.clv === a.clv && (d.puesto || '') === (a.puesto || ''); });
+    if (soloAgrega) {
+      const falta = D.problemas.filter((x) => x.nivel === 'error').map((x) => x.texto);
+      window.__rmdStats.notif.parciales = (window.__rmdStats.notif.parciales || []).concat([{ modo, falta }]);
+      toast(`Se guarda la Notificación a medio configurar (${falta.length} pendiente${falta.length === 1 ? '' : 's'}): ${falta.slice(0, 2).join(' ')}${falta.length > 2 ? ' …' : ''} Complétala en las otras listas${sinReceta ? ' y elige el Puesto de trabajo al asociar la receta' : ''}: Registro no habilita el lote sin ella.`, true);
+      return true;
+    }
     // también si ya venía así de SAP (como la Edición rápida); solo pasa un cambio que la mejora (menos errores), para poder corregir lista por lista
     if (err(D) < err(A)) { toast(`La Notificación de este PROCEDIMIENTO sigue incompleta (${err(D)} problema${err(D) === 1 ? '' : 's'}), pero este cambio la mejora: se guarda. Termina de corregirla para que Registro deje habilitar el lote.`, true); return true; }
     D.problemas = D.problemas.filter((x) => x.nivel === 'error');
@@ -13738,6 +13756,69 @@
         };
         w.__rmdNotif = orig; reg.fFunction = w;
       });
+    });
+  }
+
+  // «Editar Paso» del portal (onGrabarPasoPadre) busca el paso repetido con tolower(descripcion) EQ: un texto en minúsculas encontraba el paso en
+  // MAYÚSCULAS y lo tomaba. La lectura de PASO con ese filtro y el texto que se está editando deja solo los de texto exacto (mayúsculas incluidas).
+  function parchearPasoCaja() {
+    if (typeof sap === 'undefined') return; const b = controladorPrincipal(), m = b && b.getView().getModel('mainModelv2'); if (!m || m.read.__rmdCaja) return;
+    const orig = m.read, limpia = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    const w = function (ruta, o) {
+      try {
+        if (on('pasocaja') && /^\/PASO$/.test(String(ruta)) && o && typeof o.success === 'function') {
+          const fl = []; const rec = (f) => { if (!f) return; if (Array.isArray(f)) f.forEach(rec); else if (f.aFilters) f.aFilters.forEach(rec); else fl.push(f); }; rec(o.filters);
+          const tl = fl.find((f) => f.sPath === 'tolower(descripcion)' && f.sOperator === 'EQ');
+          const lm = b.getView().getModel('localModel'), textos = tl && lm ? ['/pasoPadreSeleccionado/descripcion', '/pasoHijoSeleccionado/descripcion'].map((p) => limpia(lm.getProperty(p))).filter(Boolean) : [];
+          const buscado = tl ? String(tl.oValue1 || '').replace(/^'|'$/g, '').replace(/''/g, "'") : '', texto = textos.find((t) => t.toLowerCase() === limpia(buscado));
+          if (texto) { const s = o.success; o = { ...o, success: (d, r) => { if (d && Array.isArray(d.results)) d = { ...d, results: d.results.filter((x) => limpia(x.descripcion) === texto) }; s(d, r); } }; }
+        }
+      } catch (e) { /* lectura normal */ }
+      return orig.call(this, ruta, o);
+    };
+    w.__rmdCaja = true; m.read = w;
+  }
+  // Tabla de pasos de una lista (onChangeTipoDatoMd): las columnas Clave Modelo / Puesto solo salen si al abrir ya había un paso Notificación
+  // (/tipoDatoPasoMD) y el botón Fórmulas depende de formulaButton, calculado al cargar. Sin receta (onConsumirPuestoTrabajo no lee nada)
+  // /dataPuestoTrabajo queda vacía o con los puestos de otro RMD: se llena con los puestos de los pasos Notificación de este RMD.
+  // «Editar Paso»: el combo Clave Modelo se habilita con tipoDatoId === 447 (número) y el combo lo deja como texto.
+  const PUESTOS_SIN_RECETA = new Map();   // mdId -> { sinReceta: bool | null }
+  async function puestosSinReceta(lm, b) {
+    const md = (b.getView().getModel('asociarDatos') || { getData: () => null }).getData(); if (!md || !md.mdId) return;
+    let c = PUESTOS_SIN_RECETA.get(md.mdId);
+    if (!c) { c = { sinReceta: null }; PUESTOS_SIN_RECETA.set(md.mdId, c);
+      const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, modelo = b.getView().getModel('mainModelv2');
+      try { c.sinReceta = !(await leerTodoDe(modelo, 'MD_RECETA', [new F('mdId_mdId', 'EQ', md.mdId)], { $select: 'mdRecetaId,activo' })).some((r) => r.activo !== false); } catch (e) { PUESTOS_SIN_RECETA.delete(md.mdId); return; } }
+    if (!c.sinReceta) return;
+    const filas = [].concat((b.getView().getModel('aListPasoAssignResponsive') || { getData: () => [] }).getData() || [], (b.getView().getModel('listMdEsPaso') || { getData: () => [] }).getData() || []);
+    const pst = [...new Set(filas.filter((f) => f && +f.tipoDatoId_iMaestraId === 447 && f.puestoTrabajo && (!f.mdId_mdId || f.mdId_mdId === md.mdId)).map((f) => String(f.puestoTrabajo).trim().toUpperCase()))];
+    const ahora = (lm.getProperty('/dataPuestoTrabajo') || []).map((x) => String((x && x.Arbpl) || '').toUpperCase());
+    if (ahora.join('|') !== pst.join('|')) lm.setProperty('/dataPuestoTrabajo', pst.map((p) => ({ Arbpl: p, Ktext: p, Txt: p })));
+  }
+  function gestionarTipoPasos() {
+    if (!on('notifcompletas') || typeof sap === 'undefined') return;
+    const b = controladorPrincipal(), lm = b && b.getView().getModel('localModel'); if (!lm) return;
+    if (String(lm.getProperty('/pasoPadreSeleccionado/tipoDatoId_iMaestraId')) === '447' && lm.getProperty('/pasoPadreSeleccionado/tipoDatoId_iMaestraId') !== 447) lm.setProperty('/pasoPadreSeleccionado/tipoDatoId_iMaestraId', 447);
+    dialogos().forEach((d) => {
+      const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
+      const tabla = dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Table') && (x.getBindingInfo('items') || {}).model === 'aListPasoAssignResponsive')[0]; if (!tabla) return;
+      if (!d.__rmdPuestos) { d.__rmdPuestos = true; puestosSinReceta(lm, b).catch(() => {}); }
+      tabla.findAggregatedObjects(true, (x) => !!x.mEventRegistry).forEach((c) => ['change', 'selectionChange'].forEach((ev) => (c.mEventRegistry[ev] || []).forEach((reg) => {
+        const M = reg.oListener; if (!M || typeof M.onChangeTipoDatoMd !== 'function' || reg.fFunction !== M.onChangeTipoDatoMd) return;
+        const orig = reg.fFunction;
+        const w = function (e) {
+          const src = e && e.getSource && e.getSource(), r = orig.apply(this, arguments);
+          Promise.resolve(r).then(() => {
+            const ctx = src && src.getBindingContext('aListPasoAssignResponsive'), o = ctx && ctx.getObject(); if (!o) return;
+            const tipo = parseInt(src.getSelectedKey ? src.getSelectedKey() : o.tipoDatoId_iMaestraId, 10);
+            o.formulaButton = tipo === 445;
+            if (tipo === 447) { o.isEnabledCell = true; lm.setProperty('/tipoDatoPasoMD', true); puestosSinReceta(lm, b).catch(() => {}); }
+            ctx.getModel().refresh(true);
+          }).catch(() => {});
+          return r;
+        };
+        w.__rmdTipo = orig; reg.fFunction = w;
+      })));
     });
   }
 
@@ -20078,7 +20159,10 @@
     let TILDES = false;
     const tildes = (v) => { if (v !== undefined) TILDES = !!v; return TILDES; };
     const conTildes = (t) => String(t == null ? '' : t).normalize('NFC').toUpperCase().replace(/[^\p{L}\p{N}%°]+/gu, ' ').replace(/\s+/g, ' ').trim();
-    const claveTexto = (t) => (TILDES ? conTildes(t) : normalizar(t));
+    // igualTexto / exactos distinguen mayúsculas (un paso en minúsculas es otro paso)
+    const claveCaja = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9%°]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const conTildesCaja = (t) => String(t == null ? '' : t).normalize('NFC').replace(/[^\p{L}\p{N}%°]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    const claveTexto = (t) => (TILDES ? conTildesCaja(t) : claveCaja(t));
     const igualTexto = (a, b) => claveTexto(a) === claveTexto(b);
     // Regla de Carlos (2026-11-03): en los textos de los pasos ninguna palabra lleva tilde. Se marcan las que la llevan y «Quitar tildes» la saca
     // (la Ñ se conserva)
@@ -20207,7 +20291,7 @@
       const vocab = [...indice.keys()], N = filas.length, idf = (w) => Math.log(1 + N / ((indice.get(w) || []).length || 1));
       return {
         total: N,
-        exactos: (texto) => { const l = exacto.get(normalizar(texto)) || []; return TILDES ? l.filter((f) => conTildes(f.texto) === conTildes(texto)) : l; },
+        exactos: (texto) => { const l = exacto.get(normalizar(texto)) || [], k = claveTexto(texto); return l.filter((f) => claveTexto(f.texto) === k); },
         porCodigo: (c) => porCod.get(String(c)),
         // Similitud de frase (palabras + bigramas)
         parecidos(texto, op = {}) {
@@ -20232,7 +20316,7 @@
           cand.forEach((c, i) => { const f = filas[i]; if (!f || (soloEstr && estr && f.estr !== estr) || (soloEtq && etq && f.etq !== etq) || (caja && !mismaCaja(texto, f.texto))) return; if (c.k === quiere || (quiere >= 3 && c.k >= quiere - 1)) todos.push([i, c]); });
           todos.forEach(([i, c]) => { const f = filas[i]; const cob = c.s / suma, frase = f.n.includes(n) ? 0.12 : 0, sim = quiere >= 2 ? 0.2 * similitud(n, f.n) : 0, falta = c.k < quiere ? -0.25 : 0;
             const s = Math.min(1, 0.7 * cob + frase + sim + falta), extra = (estr && f.estr === estr ? 0.02 : 0) + (etq && f.etq === etq ? 0.04 : 0) - Math.min(0.05, f.n.length / 6000);
-            res.push({ f, s, orden: s + extra, igual: f.n === n && (!TILDES || conTildes(f.texto) === conTildes(texto)) }); });
+            res.push({ f, s, orden: s + extra, igual: f.n === n && claveTexto(f.texto) === claveTexto(texto) }); });
           if (/^\d+$/.test(n)) filas.forEach((f) => { if (soloEstr && estr && f.estr !== estr) return; const c = String(f.codigo); if (c.startsWith(n) && !res.some((y) => y.f === f)) res.push({ f, s: c === n ? 1 : 0.9, orden: c === n ? 2 : 0.9, igual: false }); });
           res.sort((a, b) => (b.igual - a.igual) || ((b.igual && a.igual) ? ((b.f.etq === etq) - (a.f.etq === etq)) : 0) || (b.orden - a.orden));
           res.total = res.length; return Object.assign(res.slice(0, max), { tokens: ts, total: res.length });
@@ -20369,7 +20453,7 @@
     const especReordenable = (e) => (e.espec || []).length > 1 && (e.espec || []).every((x) => !x.padre);
     // Pasos nuevos idénticos (mismo texto, misma sección y etiqueta de la lista): en SAP se crea uno solo y se usa en todos sus lugares.
     // id -> { clave, primero, padre (del primero, si es proceso menor), n }. La clave es la misma con la que el portal los junta al crearlos.
-    const claveNueva = (estr, etq, texto) => `${estr}|${etq || ''}|${String(texto || '').trim().replace(/\s+/g, ' ').toLowerCase()}`;
+    const claveNueva = (estr, etq, texto) => `${estr}|${etq || ''}|${String(texto || '').trim().replace(/\s+/g, ' ')}`;   // distingue mayúsculas
     function nuevosIguales(trabajo) {
       const grupos = new Map(), out = new Map(), vivos = (l) => (l || []).filter((x) => !x.quitado);
       const ver = (x, estr, etq, padre) => { if (!x.nuevo || !String(x.texto || '').trim()) return; const k = claveNueva(estr, etq, x.texto); let g = grupos.get(k); if (!g) grupos.set(k, (g = { clave: k, primero: x.id, padre: padre ? padre.id : null, ids: [] })); g.ids.push(x.id); };
@@ -20466,7 +20550,7 @@
             else if (r && r[0] === 'rango' && (num(x.vi) == null || num(x.vf) == null)) add(x.id, 'error', 'Indica el valor mínimo y el máximo del rango (✎ Editar).', 'rango'); }
         }
         if (x.nuevo && bus) {
-          const ex = bus.exactos(t).filter((f) => f.estr === estr && mismaCaja(t, f.texto) && (!x.caja || String(f.texto || '').replace(/\s+/g, ' ').trim() === String(t || '').replace(/\s+/g, ' ').trim())), aqui = ex.filter((f) => !etq || f.etq === etq);
+          const ex = bus.exactos(t).filter((f) => f.estr === estr && String(f.texto || '').replace(/\s+/g, ' ').trim() === String(t || '').replace(/\s+/g, ' ').trim()), aqui = ex.filter((f) => !etq || f.etq === etq);
           if (aqui.length) add(x.id, 'aviso', `Ya existe el paso ${aqui[0].codigo} con el mismo texto${etq ? ' en esta etiqueta' : ''}: conviene usarlo en vez de crear otro.`, 'existe', aqui[0].codigo);
           // v1.148.2 (Carlos): nunca se sugieren pasos de otra etiqueta
           else { const g = iguales.get(x.id);
@@ -20531,6 +20615,7 @@
         ['equipos', 'utensilios'].forEach((k) => { const vistos = new Set(); vivos(e[k]).forEach((x) => { const c = x.equipoId || x.utensilioId || x.agrupadorId; if (c && vistos.has(c)) add(x.id, 'aviso', 'Está repetido en esta lista.', 'dup'); vistos.add(c); }); });
       });
       if (ctx.dt) avisosDt(trabajo, add, numeros, ctx);
+      if (ctx.dt && !prod) avisosFx(trabajo, add, numeros);
       if (!prod) avisosNotif(trabajo, add, numeros);                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
       // v1.134.0 (pedido de Carlos): a Producción solo le llega lo que le sirve (errores, pasos que ya existen, repetidos, Calidad en Operaciones,
       // documentos vencidos, qué se anota en un paso nuevo, cantidades); Documentación Técnica ve el detalle completo al importar
@@ -20555,6 +20640,8 @@
       const nom = (c, v) => (c[3] === 'b' ? (v ? 'Sí' : 'No') : c[0] === 'tipo' ? ((tipos && tipos[v]) || v || '—') : v === '' ? '—' : v);
       const out = dtCampos(clase).filter((c) => dtValor(c, b.dt[c[0]]) !== dtValor(c, x.dt[c[0]])).map((c) => ({ k: c[0], campo: c[1], nombre: c[2], antes: nom(c, dtValor(c, b.dt[c[0]])), despues: nom(c, dtValor(c, x.dt[c[0]])) }));
       if (clase !== 'pm' && String(b.dt.dep || '') !== String(x.dt.dep || '')) out.push({ k: 'dep', campo: 'depende', nombre: 'Depende', antes: b.dt.depTxt || (b.dt.dep ? '(otro paso)' : '—'), despues: x.dt.depTxt || (x.dt.dep ? '(otro paso)' : '—') });
+      if (clase !== 'pm' && Array.isArray(x.dt.fx) && fxClave(b.dt.fx) !== fxClave(x.dt.fx)) { const t = (fx) => (fx || []).map((y) => (y.k === 'p' ? y.v || '?' : y.k === 'ct' ? 'CT' : y.k === 'op' ? FX_OPS[y.v] || y.v : y.v)).join(' ') || '—';
+        out.push({ k: 'fx', campo: 'formula', nombre: 'Fórmula', antes: t(b.dt.fx), despues: t(x.dt.fx) }); }
       return out;
     }
     // listas cuyos pasos no llevan predecesor (como la revisión de la tabla de Pasos del portal) y pasos condicionales o en paralelo
@@ -20768,6 +20855,85 @@
       }));
     }
     // avisos k «notif» de notifIncompletas: bloquean el ingreso (también si el RMD ya venía así de SAP) y el paso sugerido trae «Pasar a Notificación»
+    // ---- Fórmulas (tipo 445): términos en dt.fx = [{ k: 'p', id, v } | { k: 'op', v } | { k: 'c', v } | { k: 'ct' }] ----
+    const FX_OPS = { '+': '+', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')' }, FX_TIPOS_NUM = new Set([434, 438, 443, 445, 448, 450]), FX_RX_NUM = /\b\d{1,2}\.\d{1,2}\.\d{1,3}\b/g;
+    // filas vivas en el orden del RMD: id -> { x, pm, padre, pos, num }
+    function fxIndice(estructuras, numeros) {
+      const out = new Map(); let pos = 0; numeros = numeros || numerar(estructuras);
+      [...(estructuras || [])].sort(porOrden).forEach((e) => [e.pasos || [], ...[...(e.etiquetas || [])].sort(porOrden).map((t) => t.pasos || [])].forEach((l) => l.forEach((p) => {
+        if (p.quitado) return; const n = numeros.get(p.id) || ''; out.set(p.id, { x: p, pm: false, padre: null, pos: pos++, num: n });
+        let k = 0; (p.pm || []).forEach((m) => { if (m.quitado || m.insumo) return; k++; out.set(m.id, { x: m, pm: true, padre: p, pos: pos++, num: n ? `${n} · PM ${k}` : `PM ${k}`, numPadre: n }); });
+      })));
+      return out;
+    }
+    const fxTipoDe = (x) => +((x.dt && x.dt.tipo != null ? x.dt.tipo : x.tipo) || 0);
+    // evaluación de la fórmula del paso owner: { partes, avisos, errores, cita, corto, estado: vacia | error | aviso | ok | neutro }
+    function evaluarFx(owner, idx) {
+      const terms = (owner.dt && owner.dt.fx) || [], yo = idx.get(owner.id), partes = [], generales = []; let previo = null, abiertos = 0;
+      terms.forEach((t) => {
+        const p = { t, avisos: [], errores: [] }; let clase;
+        if (t.k === 'p') {
+          const f = t.id ? idx.get(t.id) : null; p.f = f; p.etq = f ? f.num || '(sin número)' : `cód. ${t.v || '?'}`; p.txt = f ? String(f.x.texto || '') : '';
+          if (!f) p.errores.push('ese paso ya no está en el RMD (se quitó o se cambió)');
+          else {
+            if (!FX_TIPOS_NUM.has(fxTipoDe(f.x))) p.errores.push('no registra un número (cambia su tipo de dato a uno numérico)');
+            if (f.x.id === owner.id) p.errores.push('es el mismo paso de la fórmula');
+            else if (yo && f.pos > yo.pos) p.errores.push('va después de la fórmula: al calcular aún no tiene valor');
+          }
+          clase = 'x';
+        } else if (t.k === 'ct') { p.etq = 'CT'; p.txt = 'cantidad teórica'; clase = 'x'; }
+        else if (t.k === 'op') { p.etq = FX_OPS[t.v] || t.v; clase = t.v === '(' || t.v === ')' ? t.v : 'b'; }
+        else { p.etq = String(t.v == null ? '' : t.v); clase = 'x'; if (!/^-?\d+([.,]\d+)?$/.test(p.etq.trim())) p.errores.push('no es un número'); }
+        if (clase === 'x' && (previo === 'x' || previo === ')')) p.errores.push('falta un signo antes');
+        if (clase === 'b' && (previo === null || previo === 'b' || previo === '(') && t.v !== '-') p.errores.push('signo sin término delante');
+        if (clase === '(') abiertos++;
+        if (clase === ')') { if (abiertos) abiertos--; else p.errores.push('cierra un paréntesis que no se abrió'); }
+        previo = clase; partes.push(p);
+      });
+      if (!terms.length) generales.push({ error: true, txt: 'La fórmula no tiene términos.' });
+      if (previo === 'b') generales.push({ error: true, txt: 'La fórmula termina en un signo.' });
+      if (abiertos) generales.push({ error: true, txt: 'Falta cerrar un paréntesis.' });
+      // pasos citados en la descripción, p. ej. «CANTIDAD OBTENIDA (kg) (4.5.2 + 4.5.3):»
+      const desc = String(owner.texto || ''), citados = desc.match(FX_RX_NUM) || []; let cita = null;
+      if (citados.length && terms.length) {
+        const usados = partes.filter((p) => p.t.k === 'p' && p.f && !p.f.pm && p.f.num).map((p) => p.f.num);
+        const pri = (x) => x.split('.')[0], eD = [...new Set(citados.map(pri))], eF = [...new Set(usados.map(pri))];
+        const corr = eD.length === 1 && eF.length === 1 && eD[0] !== eF[0], enRmd = (x) => (corr ? eF[0] + x.slice(eD[0].length) : x), cit = citados.map(enRmd);
+        const ini = desc.search(FX_RX_NUM), ult = citados[citados.length - 1], tramo = desc.slice(ini, desc.lastIndexOf(ult) + ult.length);
+        const faltan = cit.filter((x) => !usados.includes(x)), sobran = usados.filter((x) => !cit.includes(x));
+        cita = { ok: !faltan.length && !sobran.length, tramo, faltan, sobran, corr: corr ? `la descripción numera ${eD[0]}.x y aquí es ${eF[0]}.x` : '' };
+        if (!cita.ok) generales.push({ error: false, txt: `La descripción cita ${tramo}${faltan.length ? `: falta ${faltan.join(', ')}` : ''}${sobran.length ? `${faltan.length ? ';' : ':'} no cita ${sobran.join(', ')}` : ''}${cita.corr ? ` (${cita.corr})` : ''}.` });
+      }
+      const errores = partes.reduce((n, p) => n + p.errores.length, 0) + generales.filter((g) => g.error).length, avisosN = generales.filter((g) => !g.error).length;
+      const corto = partes.map((p) => p.etq).join(' ');
+      return { partes, generales, errores, avisos: avisosN, cita, corto, estado: !terms.length ? 'vacia' : errores ? 'error' : avisosN ? 'aviso' : cita && cita.ok ? 'ok' : 'neutro' };
+    }
+    // términos sugeridos por la descripción («(4.5.2 + 4.5.3)»): null si no cita pasos o alguno no está
+    function fxDeDescripcion(owner, idx) {
+      const desc = String(owner.texto || ''), citados = desc.match(FX_RX_NUM) || []; if (!citados.length) return null;
+      const porNum = new Map([...idx.values()].filter((f) => !f.pm && f.num).map((f) => [f.num, f]));
+      const yo = idx.get(owner.id), eY = yo && yo.num ? yo.num.split('.')[0] : '', eD = [...new Set(citados.map((x) => x.split('.')[0]))];
+      const mover = (x) => (porNum.has(x) || !eY || eD.length !== 1 ? x : eY + x.slice(eD[0].length));
+      const ini = desc.search(FX_RX_NUM), ult = citados[citados.length - 1], tramo = desc.slice(ini, desc.lastIndexOf(ult) + ult.length);
+      const tok = tramo.match(/\d{1,2}\.\d{1,2}\.\d{1,3}|[-+*/x×÷()]/gi) || [], out = [];
+      for (const s of tok) {
+        if (/\d/.test(s)) { const f = porNum.get(mover(s)); if (!f) return null; out.push({ k: 'p', id: f.x.id, v: f.x.codigo == null ? '' : String(f.x.codigo) }); }
+        else out.push({ k: 'op', v: { x: '*', X: '*', '×': '*', '÷': '/' }[s] || s });
+      }
+      if (citados.length > 1 && !out.some((t) => t.k === 'op')) for (let i = out.length - 1; i > 0; i--) out.splice(i, 0, { k: 'op', v: '+' });
+      return out;
+    }
+    const fxClave = (fx) => JSON.stringify((fx || []).map((t) => [t.k, t.k === 'p' ? t.id : t.k === 'ct' ? '' : String(t.v == null ? '' : t.v)]));
+    function avisosFx(trabajo, add, numeros) {
+      const idx = fxIndice(trabajo.estructuras, numeros);
+      idx.forEach((f) => {
+        const x = f.x; if (f.pm || fxTipoDe(x) !== 445) return;
+        if (!x.dt || !Array.isArray(x.dt.fx)) { if (String(x.id).startsWith('n:')) add(x.id, 'aviso', 'Paso «Fórmula» nuevo: configura su fórmula (botón «Fórmula» de su configuración); si no, queda sin términos.', 'fx'); return; }
+        const ev = evaluarFx(x, idx);
+        ev.partes.forEach((p) => { if (p.errores.length) add(x.id, 'error', `Fórmula, término ${p.etq}: ${p.errores.join('; ')}.`, 'fx'); });
+        ev.generales.forEach((g) => add(x.id, g.error ? 'error' : 'aviso', `Fórmula: ${g.txt}`, 'fx'));
+      });
+    }
     function avisosNotif(trabajo, add, numeros) {
       notifIncompletas(trabajo.estructuras).forEach((pr) => {
         const nom = NOTIF_NOMBRE[pr.clave] || pr.clave, pst = pr.puesto ? `el puesto ${pr.puesto}` : 'los pasos sin puesto de trabajo', reg = 'La app Registro no deja habilitar el lote («los pasos de Notificación están incorrectos»).';
@@ -21034,7 +21200,7 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -21296,17 +21462,17 @@
     // botón ✎ siempre visible junto a una cantidad de insumo
     const btCant = (a, id) => `<button type="button" class="pp-cant-ed" data-a="${a}" data-id="${esc(id)}" title="${a === 'editar-ins' ? 'Cambiar la cantidad de este insumo en el paso' : 'Cambiar la cantidad. El cambio se realiza en la Lista de Materiales (en el RMD no se edita)'}">✎</button>`;
     // un insumo de la receta va dentro del paso como un proceso menor más: se puede poner debajo de cualquier fila del paso
-    const btInsDebajo = () => (insumosReceta().length ? bt('agregar-ins', '＋ Insumo debajo', 'Agregar debajo de esta fila un insumo de la receta (va como un proceso menor del paso), con su cantidad', 'w') : '');
+    const btInsDebajo = () => (insumosReceta().length ? bt('agregar-ins', 'Insumo debajo', 'Agregar debajo de esta fila un insumo de la receta (va como un proceso menor del paso), con su cantidad', 'w') : '');
     const bt = (a, tx, tit, cl) => `<button type="button" data-a="${a}"${cl ? ` class="${cl}"` : ''} title="${tit}">${tx}</button>`;
-    const acciones = (clase, quitado, soloComentario, conPm, id) => `<span class="pp-acc">${quitado ? bt('restaurar', '↺ Volver a poner', 'Deshace el quitado', 'w') : soloComentario === 'insumo' ? bt('editar-ins', '✎ Cantidad', 'Cambiar la cantidad del insumo en este paso', 'w') + bt('agregar', '＋ Proceso menor debajo', 'Agregar un proceso menor debajo de este insumo', 'w') + btInsDebajo() + bt('subir', '↑ Subir', 'Subir una posición') + bt('bajar', '↓ Bajar', 'Bajar una posición') + bt('quitar', '✕ Quitar', 'Quitar este insumo del paso', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD') : soloComentario ? bt('comentar', 'Comentar', 'Comentario para el equipo RMD', 'w') :
-      bt('editar', '✎ Editar', 'Cambiar el texto', 'w') + (DT && (clase === 'paso' || clase === 'pm') ? bt('config', '⚙ Configuración', 'Tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color', 'w') : '') + (clase === 'paso' || clase === 'pm' ? bt('agregar', clase === 'pm' ? '＋ Proceso menor debajo' : '＋ Paso debajo', `Agregar ${clase === 'pm' ? 'un proceso menor' : 'un paso'} debajo de esta fila`, 'w') + (clase === 'pm' ? btInsDebajo() : '')
-        + (conPm ? bt('agregar-pm', '＋ Proceso menor', 'Agregar un proceso menor dentro de este paso', 'w') + (insumosReceta().length ? bt('agregar-ins', '＋ Insumo', 'Agregar dentro de este paso un insumo de la receta, con su cantidad', 'w') : '') : '') + bt('mover-a', '⇅ Mover a…', 'Elegir en qué posición de la lista va', 'w') + bt('subir', '↑ Subir', 'Subir una posición') + bt('bajar', '↓ Bajar', 'Bajar una posición') : '')
-      + (clase === 'paso' ? bt('duplicar', '⧉ Duplicar', 'Copia este paso, con sus procesos menores e insumos, justo debajo') + bt('copiar', 'Copiar', 'Copiar este paso para pegarlo en otra parte')
-        + bt('marcar', MARCADOS.has(id) ? '☐ Desmarcar' : '☑ Seleccionar', MARCADOS.has(id) ? 'Quitarlo de los pasos marcados' : 'Marcar varios pasos para moverlos, copiarlos o quitarlos juntos (también Ctrl+clic)', 'w')
+    const acciones = (clase, quitado, soloComentario, conPm, id) => `<span class="pp-acc">${quitado ? bt('restaurar', 'Volver a poner', 'Deshace el quitado', 'w') : soloComentario === 'insumo' ? bt('editar-ins', 'Cantidad', 'Cambiar la cantidad del insumo en este paso', 'w') + bt('agregar', 'Proceso menor debajo', 'Agregar un proceso menor debajo de este insumo', 'w') + btInsDebajo() + bt('subir', 'Subir', 'Subir una posición') + bt('bajar', 'Bajar', 'Bajar una posición') + bt('quitar', 'Quitar', 'Quitar este insumo del paso', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD') : soloComentario ? bt('comentar', 'Comentar', 'Comentario para el equipo RMD', 'w') :
+      bt('editar', 'Editar', 'Cambiar el texto', 'w') + (DT && (clase === 'paso' || clase === 'pm') ? bt('config', 'Configuración', 'Tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color', 'w') : '') + (clase === 'paso' || clase === 'pm' ? bt('agregar', clase === 'pm' ? 'Proceso menor debajo' : 'Paso debajo', `Agregar ${clase === 'pm' ? 'un proceso menor' : 'un paso'} debajo de esta fila`, 'w') + (clase === 'pm' ? btInsDebajo() : '')
+        + (conPm ? bt('agregar-pm', 'Proceso menor dentro', 'Agregar un proceso menor dentro de este paso', 'w') + (insumosReceta().length ? bt('agregar-ins', 'Insumo dentro', 'Agregar dentro de este paso un insumo de la receta, con su cantidad', 'w') : '') : '') + bt('mover-a', 'Mover a…', 'Elegir en qué posición de la lista va', 'w') + bt('subir', 'Subir', 'Subir una posición') + bt('bajar', 'Bajar', 'Bajar una posición') : '')
+      + (clase === 'paso' ? bt('duplicar', 'Duplicar', 'Copia este paso, con sus procesos menores e insumos, justo debajo') + bt('copiar', 'Copiar', 'Copiar este paso para pegarlo en otra parte')
+        + bt('marcar', MARCADOS.has(id) ? 'Desmarcar' : 'Seleccionar', MARCADOS.has(id) ? 'Quitarlo de los pasos marcados' : 'Marcar varios pasos para moverlos, copiarlos o quitarlos juntos (también Ctrl+clic)', 'w')
         + (PORTA ? bt('pegar', `Pegar debajo (${PORTA.length})`, 'Pegar debajo de esta fila los pasos copiados', 'w') : '') : '')
-      + (clase === 'pm' ? bt('duplicar-pm', '⧉ Duplicar', 'Elegir qué procesos menores de este paso se duplican (este ya va marcado) y dónde van las copias') : '')
-      + (clase === 'paso' && conPm ? bt('duplicar-pms', '⧉ Duplicar procesos menores', 'Elegir qué procesos menores de este paso se duplican y dónde van las copias', 'w') : '')
-      + bt('quitar', '✕ Quitar', 'Quitar esta fila', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD')}</span>`;
+      + (clase === 'pm' ? bt('duplicar-pm', 'Duplicar', 'Elegir qué procesos menores de este paso se duplican (este ya va marcado) y dónde van las copias') : '')
+      + (clase === 'paso' && conPm ? bt('duplicar-pms', 'Duplicar procesos menores', 'Elegir qué procesos menores de este paso se duplican y dónde van las copias', 'w') : '')
+      + bt('quitar', 'Quitar', 'Quitar esta fila', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD')}</span>`;
     function marcasDe(x, b) {
       const out = [];
       if (!b) out.push('<span class="pp-tag agr">Nuevo</span>'); else if (x.quitado) out.push('<span class="pp-tag qui">Quitado</span>');
@@ -21717,6 +21883,7 @@
     let IDXP = new Map(), NUMW = new Map();                              // id -> { p, lista, e, t } de los pasos vivos; numeración del borrador
     function indexarDt() {
       IDXP = new Map(); if (!DT) return; NUMW = PPN.numerar(W.estructuras, BASE.estructuras);
+      FXI = PPN.fxIndice ? PPN.fxIndice(W.estructuras, NUMW) : new Map();
       W.estructuras.forEach((e) => [[null, e.pasos || []], ...(e.etiquetas || []).map((t) => [t, t.pasos || []])].forEach(([t, l]) => l.forEach((p) => IDXP.set(p.id, { p, lista: l, e, t }))));
     }
     const dtCambiada = (x, b) => !!(b && x.dt && b.dt && PPN.dtCambios(b, x, esPmItem(x) ? 'pm' : 'paso').length);
@@ -21725,6 +21892,65 @@
       if (!d.dep) return d.depTxt && !d.depFijo ? d.depTxt : 'ninguno';
       const r = IDXP.get(d.dep); if (!r) return d.depTxt || '(paso de otra parte)';
       const n = NUMW.get(r.p.id); return `${n ? n + '.- ' : ''}${r.p.codigo || '(nuevo)'}${r.p.quitado ? ' (se quita)' : ''}`;
+    }
+    // ---- Fórmulas (tipo 445) en la Edición rápida: ver si está correcta y configurarla ----
+    let FXI = new Map();
+    const fxEvalDe = (x, fx) => PPN.evaluarFx(fx ? { ...x, dt: { ...(x.dt || {}), fx } } : x, FXI);
+    function htmlFx(x) {
+      if (!PPN.evaluarFx || !x.dt || +x.dt.tipo !== 445 || esPmItem(x)) return '';
+      if (!Array.isArray(x.dt.fx)) return `<button type="button" class="pp-dt-c pp-dt-btn pp-fx-chip vac" data-a="fx" data-id="${esc(x.id)}" title="Configurar la fórmula">Fórmula: sin configurar</button>`;
+      const ev = fxEvalDe(x), b = BI.get(x.id), cam = b && b.dt && PPN.fxClave(b.dt.fx) !== PPN.fxClave(x.dt.fx);
+      const est = { vacia: ['err', 'sin términos'], error: ['err', `${ev.errores} error${ev.errores > 1 ? 'es' : ''}`], aviso: ['avi', 'revisar'], ok: ['ok', 'correcta'], neutro: ['', ''] }[ev.estado];
+      const tit = [ev.corto ? `${ev.corto} = ${NUMW.get(x.id) || 'esta fórmula'}` : 'Sin términos'].concat(ev.partes.filter((p) => p.errores.length).map((p) => `${p.etq}: ${p.errores.join('; ')}`), ev.generales.map((g) => g.txt), ev.cita && ev.cita.ok ? [`Usa los pasos que cita la descripción (${ev.cita.tramo})`] : []).join('\n');
+      return `<button type="button" class="pp-dt-c pp-dt-btn pp-fx-chip ${est[0]}${cam ? ' cam' : ''}" data-a="fx" data-id="${esc(x.id)}" title="${esc(tit + '\n\nClic para configurar la fórmula')}">Fórmula: <b>${esc(ev.corto || '—')}</b>${est[1] ? `<span class="pp-fx-est">${esc(est[1])}</span>` : ''}</button>`;
+    }
+    function abrirFx(id) {
+      const f = encontrar(id); if (!f) return; indexarDt(); const x = f.item, yo = FXI.get(x.id);
+      let fx = JSON.parse(JSON.stringify((x.dt && x.dt.fx) || [])), sel = -1;
+      const cand = [...FXI.values()].filter((y) => y.x.id !== x.id && PPN.FX_TIPOS_NUM.has(+((y.x.dt && y.x.dt.tipo != null) ? y.x.dt.tipo : y.x.tipo)) && (!yo || y.pos < yo.pos)).reverse();
+      const sug = PPN.fxDeDescripcion(x, FXI);
+      const opcion = (y) => `<option value="${esc(y.x.id)}">${esc(`${y.num || '(sin número)'} · ${y.x.codigo || 'nuevo'} · ${String(y.x.texto || '').slice(0, 70)}`)}</option>`;
+      const pintar = (m) => {
+        const ev = fxEvalDe(x, fx), lista = $('.pp-fx-lista', m);
+        lista.innerHTML = fx.length ? ev.partes.map((p, i) => `<div class="pp-fx-t${i === sel ? ' sel' : ''}${p.errores.length ? ' err' : ''}" data-i="${i}"><span class="pp-fx-etq">${esc(p.etq)}</span><span class="pp-fx-txt">${esc(p.txt || (p.t.k === 'op' ? 'signo' : p.t.k === 'c' ? 'número' : ''))}${p.errores.length ? `<em>${esc(p.errores.join('; '))}</em>` : ''}</span><span class="pp-fx-acc">${p.t.k === 'p' && p.f && !PPN.FX_TIPOS_NUM.has(+((p.f.x.dt && p.f.x.dt.tipo != null) ? p.f.x.dt.tipo : p.f.x.tipo)) ? `<button type="button" data-f="anum" data-i="${i}" title="Cambia el tipo de dato de ese paso a «Números» con 3 decimales">Pasar a Números</button>` : ''}<button type="button" data-f="subir" data-i="${i}"${i ? '' : ' disabled'}>Subir</button><button type="button" data-f="bajar" data-i="${i}"${i < fx.length - 1 ? '' : ' disabled'}>Bajar</button><button type="button" class="pp-fx-quitar" data-f="quitar" data-i="${i}">Quitar</button></span></div>`).join('')
+          : '<p class="pp-nota">Sin términos. Agrega pasos, signos o números abajo.</p>';
+        const est = $('.pp-fx-res', m);
+        est.className = `pp-fx-res ${ev.estado}`;
+        est.innerHTML = `<b>${esc(ev.corto || '—')}</b> = ${esc(NUMW.get(x.id) || 'esta fórmula')} <span>${ev.estado === 'ok' ? 'Correcta: usa los pasos que cita la descripción.' : ev.estado === 'neutro' ? 'Sin errores.' : ev.estado === 'vacia' ? 'Sin términos.' : ev.estado === 'error' ? `${ev.errores} por corregir.` : ''}</span>${ev.generales.map((g) => `<div class="${g.error ? 'e' : 'a'}">${esc(g.txt)}</div>`).join('')}`;
+      };
+      const html = `<h3>Fórmula<span>${esc(`${NUMW.get(x.id) ? NUMW.get(x.id) + ' · ' : ''}${String(x.texto || '').slice(0, 110)}`)}</span></h3>
+        <div class="pp-fx-res"></div>
+        <div class="pp-fx-lista"></div>
+        <div class="pp-fx-agregar">
+          <label class="pp-campo">Paso o proceso menor (con número, antes de la fórmula)<select class="pp-fx-paso">${cand.length ? cand.map(opcion).join('') : '<option value="">No hay pasos numéricos antes de la fórmula</option>'}</select></label>
+          <div class="pp-fx-fila"><button type="button" data-f="paso"${cand.length ? '' : ' disabled'}>Agregar paso</button>${Object.entries(PPN.FX_OPS).map(([k, v]) => `<button type="button" class="pp-fx-op" data-f="op" data-v="${esc(k)}" title="Agregar «${esc(v)}»">${esc(v)}</button>`).join('')}<button type="button" data-f="ct" title="Cantidad teórica">CT</button>
+            <input type="text" class="pp-fx-num" inputmode="decimal" placeholder="Número" size="7"><button type="button" data-f="num">Agregar número</button></div>
+          <div class="pp-fx-fila">${sug ? `<button type="button" data-f="sug" title="${esc(sug.map((t) => (t.k === 'p' ? (FXI.get(t.id) || {}).num : PPN.FX_OPS[t.v])).join(' '))}">Usar lo que cita la descripción</button>` : ''}<button type="button" data-f="vaciar"${fx.length ? '' : ' disabled'}>Quitar todos</button></div>
+        </div>
+        <p class="pp-nota">Los términos nuevos se agregan después del marcado (clic en un término para marcarlo) o al final. Se graba en SAP con «Guardar en SAP…».</p>
+        <div class="pp-pie"><button type="button" data-f="cancelar">Cancelar</button><button type="button" class="primario" data-f="aceptar">Aceptar</button></div>`;
+      modal(html, (m, cerrar) => {
+        m.classList.add('pp-fx-modal'); pintar(m);
+        const meter = (t) => { const i = sel >= 0 ? sel + 1 : fx.length; fx.splice(i, 0, t); sel = i; pintar(m); };
+        m.addEventListener('click', (e) => {
+          const t = e.target.closest('[data-f]'), fila = e.target.closest('.pp-fx-t');
+          if (!t) { if (fila) { sel = +fila.dataset.i === sel ? -1 : +fila.dataset.i; pintar(m); } return; }
+          const a = t.dataset.f, i = +t.dataset.i;
+          if (a === 'cancelar') cerrar();
+          else if (a === 'aceptar') { const nuevo = fx; cambio(() => { const v = encontrar(id).item; v.dt = { ...(v.dt || dtInicial(v, false)), fx: nuevo }; }); cerrar(); }
+          else if (a === 'paso') { const v = $('.pp-fx-paso', m).value, y = FXI.get(v); if (y) meter({ k: 'p', id: y.x.id, v: y.x.codigo == null ? '' : String(y.x.codigo) }); }
+          else if (a === 'op') meter({ k: 'op', v: t.dataset.v });
+          else if (a === 'ct') meter({ k: 'ct' });
+          else if (a === 'num') { const inp = $('.pp-fx-num', m), v = inp.value.trim().replace(',', '.'); if (!/^-?\d+(\.\d+)?$/.test(v)) { inp.focus(); return; } meter({ k: 'c', v }); inp.value = ''; }
+          else if (a === 'sug') { fx = JSON.parse(JSON.stringify(sug)); sel = -1; pintar(m); }
+          else if (a === 'vaciar') { fx = []; sel = -1; pintar(m); }
+          else if (a === 'quitar') { fx.splice(i, 1); sel = -1; pintar(m); }
+          else if (a === 'anum') { const tid = fx[i] && fx[i].id; if (!tid) return; cambio(() => { const v = encontrar(tid).item, d0 = v.dt || dtInicial(v, esPmItem(v)); v.dt = { ...d0, tipo: 438, dec: d0.dec != null && d0.dec !== '' && String(d0.dec) !== '0' ? d0.dec : '3', edit: true }; v.tipo = 438; }); indexarDt(); pintar(m); }
+          else if (a === 'subir' && i > 0) { [fx[i - 1], fx[i]] = [fx[i], fx[i - 1]]; sel = i - 1; pintar(m); }
+          else if (a === 'bajar' && i < fx.length - 1) { [fx[i + 1], fx[i]] = [fx[i], fx[i + 1]]; sel = i + 1; pintar(m); }
+        });
+        $('.pp-fx-num', m).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); m.querySelector('[data-f="num"]').click(); } });
+      });
     }
     function htmlDt(x, b) {
       if (!DT || x.insumo || x.quitado) return '';
@@ -21741,6 +21967,7 @@
       if (!pm && +d.tipo === PPN.DT_NOTIF) out.push(chip('clv', `Clave: ${esc(d.clv || '—')}`, 'Clave Modelo'), chip('puesto', `Puesto: ${esc(d.puesto || '—')}`, 'Puesto de trabajo'));
       DT_FLAGS.forEach(([k, n]) => { if (d[k]) out.push(chip(k, esc(n))); else if (cam.has(k)) out.push(chip(k, `<s>${esc(n)}</s>`, 'Se desmarca')); });
       if (!pm && (x.rpor || x.vb)) out.push(`<span class="pp-dt-c">${[x.rpor ? 'R. Por' : '', x.vb ? 'V.B.' : ''].filter(Boolean).join(' + ')}</span>`);
+      { const fxh = htmlFx(x); if (fxh) out.push(fxh); }
       if (d.color) out.push(chip('color', `<i class="pp-dt-color" style="background:${esc(d.color)}"></i>${esc(d.color)}`, 'Color (Formato)')); else if (cam.has('color')) out.push(chip('color', '<s>Color</s>', 'Se quita el color'));
       return `<div class="pp-dt">${out.join('')}</div>`;
     }
@@ -21928,16 +22155,18 @@
     const TX_BARRA_MIN = () => (BARRA_MIN ? 'Mostrar barra' : 'Minimizar');
     function htmlBarraVista(r, n) {
       return `<header class="pp-barra pp-barra-vista${BARRA_MIN ? ' pp-barra-min' : ''}"><div class="pp-titulo"><b title="${esc(`RMD ${r.codigo} v${r.version} · ${r.descripcion}`)}">Edición rápida · RMD ${esc(r.codigo)} v${esc(r.version)}</b><span>${esc(r.descripcion)} · ${esc(r.etapa)} · ${esc(r.planta)} · ${esc(r.estado || '')}</span></div>
-        <div class="pp-botones"><button type="button" data-a="barra-min" title="Minimiza o muestra esta cabecera para dejar más espacio al RMD">${TX_BARRA_MIN()}</button><span class="pp-sucio" title="Hay una copia automática en este navegador; nada se escribe en SAP hasta «Guardar en SAP»">${sucio && n.total ? '● Sin guardar en SAP' : ''}</span>${htmlIrA()}
+        <div class="pp-botones pp-bot-pri"><span class="pp-sucio" title="Hay una copia automática en este navegador; nada se escribe en SAP hasta «Guardar en SAP»">${sucio && n.total ? 'Sin guardar en SAP' : ''}</span>
         <button type="button" data-a="deshacer" ${deshacer.length ? '' : 'disabled'} title="Deshacer el último cambio (Ctrl+Z)">Deshacer</button>
+        <button type="button" data-a="barra-min" class="pp-bot-sec" title="Minimiza o muestra esta cabecera para dejar más espacio al RMD">${TX_BARRA_MIN()}</button>
+        <button type="button" data-a="cerrar-vista" class="pp-bot-sec" title="Volver al portal (lo editado queda guardado en este navegador)">Cerrar</button>
+        <button type="button" data-a="sap" class="primario" title="Revisa los cambios con las reglas del portal, muestra cada escritura y pide confirmación antes de escribir en SAP (Ctrl+Enter)">Guardar en SAP…</button></div>
+        <div class="pp-botones pp-herr">${htmlIrA()}
         <label class="pp-detectar" title="Muestra y deja editar la configuración de cada paso: tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color"><input type="checkbox" id="pp-vista-dt"${DT ? ' checked' : ''}> Vista completa (DOC)</label>
         <label class="pp-detectar" title="Marca en rojo las palabras con tilde de los pasos (en los pasos ninguna palabra lleva tilde). Apagada por defecto"><input type="checkbox" id="pp-detectar"${PPN.detectarTildes() ? ' checked' : ''}> Detectar tildes</label>
         ${(() => { const nt = conTilde().length; return nt ? `<button type="button" data-a="quitar-tildes" class="pp-quitar-tildes">Quitar tildes (${nt})</button>` : ''; })()}
         ${(() => { const nm = enMayusculas().length; return nm ? `<button type="button" data-a="minusculas-todo" title="Pasa a minúsculas todos los pasos y procesos menores en MAYÚSCULAS de este RMD: mayúscula al iniciar cada oración, comas y signos tal cual, tildes donde corresponden, unidades (pH, mL) y códigos sin cambiar. Revisa el resultado antes de guardar">Todo en minúsculas (${nm})</button>` : ''; })()}
         <button type="button" data-a="ayuda" title="Cómo se usa esta página">Ayuda</button>
-        <button type="button" data-a="resumen" title="Copia en texto los cambios, errores y avisos para compartirlos o revisarlos más rápido">Copiar resumen</button>
-        <button type="button" data-a="cerrar-vista" title="Volver al portal (lo editado queda guardado en este navegador)">Cerrar</button>
-        <button type="button" data-a="sap" class="primario" title="Revisa los cambios con las reglas del portal, muestra cada escritura y pide confirmación antes de escribir en SAP (Ctrl+Enter)">Guardar en SAP…</button></div>
+        <button type="button" data-a="resumen" title="Copia en texto los cambios, errores y avisos para compartirlos o revisarlos más rápido">Copiar resumen</button></div>
         <div class="pp-resumen"><span class="pp-pend-btn">${n.total} cambio${n.total === 1 ? '' : 's'}</span>${(() => { const pr = erroresPropios().reduce((k, [, l]) => k + l.filter((x) => x.nivel === 'error').length, 0), her = n.errores - pr;   // v1.129.0: lo que ya venía de SAP aparte (no frena)
           return (pr ? `<button type="button" class="pp-pend-btn err" data-a="pendientes">✕ ${pr} por corregir</button>` : '') + (her > 0 ? `<button type="button" class="pp-pend-btn avi" data-a="pendientes" title="Errores que el RMD ya tenía en SAP: no frenan «Guardar en SAP»">${her} de SAP por revisar</button>` : ''); })()}${n.avisos ? `<span class="pp-pend-btn avi">${n.avisos} aviso${n.avisos === 1 ? '' : 's'}</span>` : ''}${n.nuevos ? `<span class="pp-pend-btn crea">★ ${n.nuevos} paso${n.nuevos === 1 ? '' : 's'} nuevo${n.nuevos === 1 ? '' : 's'}</span>` : ''}</div></header>`;
     }
@@ -22766,6 +22995,7 @@
       else if (a === 'editar-esp') editarEsp(id);
       else if (a === 'config') editarConfig(id);
       else if (a === 'dt-rapido') configRapida(id, b);
+      else if (a === 'fx') abrirFx(id);
       else if (a === 'dep-rapido') depRapido(id, b);
       else if (a === 'config-etq') editarConfigEtiqueta(b.dataset.id);
       else if (a === 'sap') guardarEnSap();
@@ -23132,6 +23362,63 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-obs-lista li small { display: block; color: var(--ap); } .pp-obs-lista li.anotado { opacity: .55; } .pp-obs-lista li.vacio { cursor: default; color: var(--ap); } .pp-obs-q { width: 100%; box-sizing: border-box; }
 @media print { .pp-obs { display: none; } }
 @media print { .pp-dt { display: none; } }
+/* menú de acciones y barra de la Edición rápida */
+/* acciones de la fila: menú sobrio en el margen, sin textos cortados */
+.pp-acc { left: calc(100% + 6px); top: -2px; width: 152px; grid-template-columns: 1fr 1fr; gap: 1px 2px; padding: 5px; border: 1px solid var(--bd); border-radius: 6px; box-shadow: 0 2px 10px rgba(30,40,50,.12); }
+.pp-acc::before { width: 8px; }
+.pp-acc button { height: auto; min-height: 25px; padding: 3px 7px; border: 0; border-radius: 4px; background: transparent; color: var(--tx); font: 12.5px/1.25 var(--fuente); white-space: normal; overflow-wrap: anywhere; }
+.pp-acc button:hover { background: #eaf2fb; color: var(--acento); border: 0; }
+.pp-acc button[data-a="editar"], .pp-acc button[data-a="editar-ins"], .pp-acc button[data-a="restaurar"] { color: var(--acento); font-weight: 600; }
+.pp-acc button.qui { color: var(--qui); } .pp-acc button.qui:hover { background: var(--qui-f); border: 0; }
+.pp-acc [data-a="mover-a"], .pp-acc [data-a="duplicar"], .pp-acc [data-a="duplicar"] + [data-a="copiar"], .pp-acc [data-a="duplicar-pm"], .pp-acc [data-a="quitar"], .pp-acc [data-a="quitar"] + [data-a="comentar"] { margin-top: 3px; box-shadow: 0 -1px 0 var(--bd2); border-radius: 0 0 4px 4px; }
+.pp-acc [data-a="duplicar-pm"] + [data-a="duplicar-pms"], .pp-acc [data-a="marcar"] { box-shadow: none; margin-top: 0; }
+/* cabecera de la Edición rápida: título y acciones principales arriba, herramientas abajo */
+.pp-barra-vista { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tit pri" "res herr"; align-items: center; gap: 6px 18px; padding: 8px 18px 7px; border-top: 3px solid var(--acento); }
+.pp-barra-vista > .pp-titulo { grid-area: tit; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pp-barra-vista > .pp-titulo b { flex: none; display: inline; font-size: 15px; white-space: nowrap; }
+.pp-barra-vista > .pp-titulo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.pp-barra-vista > .pp-bot-pri { grid-area: pri; flex-wrap: nowrap; gap: 6px; }
+.pp-barra-vista > .pp-herr { grid-area: herr; gap: 4px; }
+.pp-barra-vista > .pp-resumen { grid-area: res; grid-column: auto; min-width: 0; }
+.pp-barra-vista .pp-bot-pri button { height: 30px; padding: 0 14px; }
+.pp-barra-vista .pp-bot-pri .pp-bot-sec { border-color: transparent; background: transparent; color: var(--acento); }
+.pp-barra-vista .pp-bot-pri .pp-bot-sec:hover { background: #eaf2fb; border-color: transparent; }
+.pp-barra-vista .pp-herr button, .pp-barra-vista .pp-herr .pp-ir { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.pp-barra-vista .pp-herr button { border-color: transparent; background: transparent; color: var(--tx); }
+.pp-barra-vista .pp-herr button:hover:not(:disabled) { background: #eaf2fb; border-color: transparent; color: var(--acento); }
+.pp-barra-vista .pp-herr .pp-quitar-tildes { color: #a00000; }
+.pp-barra-vista .pp-detectar { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.pp-barra-vista .pp-detectar:hover { background: #eaf2fb; } .pp-barra-vista .pp-detectar input { margin: 0; accent-color: var(--acento); }
+.pp-barra-vista .pp-herr > :first-child { margin-right: 6px; }
+.pp-barra-vista .pp-sucio { margin-right: 4px; padding: 2px 8px; border-left: 3px solid var(--cam); background: var(--cam-f); font-size: 12px; white-space: nowrap; }
+.pp-barra-vista .pp-sucio:empty { display: none; }
+.pp-barra-vista .pp-pend-btn { border-radius: 4px; }
+.pp-barra-min.pp-barra-vista { grid-template-areas: "tit pri"; padding: 4px 14px; }
+.pp-barra-min .pp-herr { display: none !important; }
+@media (max-width: 1100px) { .pp-barra-vista { grid-template-areas: "tit tit" "pri pri" "res herr"; } .pp-barra-vista > .pp-bot-pri { justify-content: flex-start; } }
+/* panel de la fila elegida y lista de cambios */
+.pp-panel { border-color: var(--bd); box-shadow: 0 1px 4px rgba(30,40,50,.06); }
+.pp-panel-cab { background: #f7f9fb; } .pp-chips button { border-radius: 4px; } .pp-chips button.activo { font-weight: 600; }
+.pp-sel { padding: 9px 12px; } .pp-sel-tit { font-size: 12.5px; margin-bottom: 6px; }
+.pp-sel-f select, .pp-sel-f input { height: 26px; }
+.pp-mas { border-radius: 4px; font-weight: 600; }
+.pp-dt-c { border-radius: 4px; }
+.pp-t tr[data-id]:hover { outline-color: rgba(10,110,209,.35); }
+.pp-fx-chip { border-style: solid !important; } .pp-fx-chip b { font-weight: 600; } .pp-fx-chip.ok { border-color: var(--agr); color: var(--agr); background: var(--agr-f); } .pp-fx-chip.err { border-color: var(--qui); color: var(--qui); background: var(--qui-f); } .pp-fx-chip.avi { border-color: #e0c27a; color: var(--cam); background: var(--cam-f); }
+.pp-fx-est { margin-left: 6px; padding-left: 6px; border-left: 1px solid currentColor; font-size: 11px; }
+.pp-modal.pp-fx-modal { width: min(720px, 94vw); }
+.pp-fx-res { margin: 4px 0 10px; padding: 8px 10px; border: 1px solid var(--bd2); border-left: 3px solid var(--bd); border-radius: 4px; background: #f6f8fa; } .pp-fx-res b { font-size: 14px; } .pp-fx-res span { margin-left: 8px; color: var(--ap); }
+.pp-fx-res.ok { border-left-color: var(--agr); } .pp-fx-res.error, .pp-fx-res.vacia { border-left-color: var(--qui); } .pp-fx-res.aviso { border-left-color: #d4a21a; }
+.pp-fx-res .e { margin-top: 4px; color: var(--qui); } .pp-fx-res .a { margin-top: 4px; color: var(--cam); }
+.pp-fx-lista { max-height: 260px; overflow: auto; border: 1px solid var(--bd2); border-radius: 4px; }
+.pp-fx-lista .pp-nota { margin: 8px 10px; }
+.pp-fx-t { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-bottom: 1px solid var(--bd2); cursor: pointer; } .pp-fx-t:last-child { border-bottom: 0; } .pp-fx-t:hover { background: #f6f8fa; }
+.pp-fx-t.sel { background: #e8f1fb; box-shadow: inset 3px 0 0 var(--acento); } .pp-fx-t.err .pp-fx-etq { color: var(--qui); }
+.pp-fx-etq { flex: 0 0 120px; font-weight: 600; } .pp-fx-txt { flex: 1 1 auto; min-width: 0; color: var(--ap); font-size: 12.5px; } .pp-fx-txt em { display: block; color: var(--qui); font-style: normal; }
+.pp-fx-acc { flex: 0 0 auto; display: flex; gap: 4px; } .pp-fx-acc button { height: 24px; padding: 0 8px; border: 1px solid var(--bd2); border-radius: 4px; background: #fff; font: inherit; font-size: 12px; } .pp-fx-acc button:disabled { opacity: .4; } .pp-fx-acc .pp-fx-quitar { color: var(--qui); }
+.pp-fx-agregar { margin-top: 10px; } .pp-fx-agregar select { display: block; width: 100%; margin-top: 3px; padding: 5px 6px; border: 1px solid var(--bd); border-radius: 4px; font: inherit; font-weight: 400; }
+.pp-fx-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; } .pp-fx-fila button { height: 28px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; font: inherit; } .pp-fx-fila button:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
+.pp-fx-fila .pp-fx-op { min-width: 30px; padding: 0 6px; font-weight: 600; } .pp-fx-num { height: 28px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 4px; font: inherit; }
 @media (pointer: coarse) { .pp-acc { width: 168px; } .pp-acc button { height: 34px; font-size: 13px; } .pp-flujo li > button { min-height: 40px; } }
 @media print {
   @page { size: A4; margin: 10mm 9mm 12mm; }
@@ -23200,6 +23487,22 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const recPorId = new Map(recetas.filter(act).map((r) => [r.mdRecetaId, r.recetaId ? `${norm(r.recetaId.Matnr)} / ${norm(r.recetaId.Verid)}` : ''])), recMat = new Map(recetas.filter(act).map((r) => [r.mdRecetaId, r.recetaId ? norm(r.recetaId.Matnr) : '']));
     insumos.filter(act).sort((a, b) => (+a.ItemNo || 0) - (+b.ItemNo || 0)).forEach((i) => { const e = E.get(i.mdEstructuraId_mdEstructuraId); if (e) e.insumos.push({ id: i.estructuraRecetaInsumoId, receta: recPorId.get(i.mdRecetaId_mdRecetaId) || '', matnr: recMat.get(i.mdRecetaId_mdRecetaId) || '', comp: ppLimpio(i.Component), desc: ppLimpio(i.Maktx), txtadic: ppLimpio(i.Txtadic), aiPrio: ppNulo(i.AiPrio), cant: ppNulo(i.CompQty), um: ppNulo(i.CompUnit) }); });
     espec.filter(act).sort((a, b) => (+a.Merknr || +a.orden || 0) - (+b.Merknr || +b.orden || 0)).forEach((s) => { const e = E.get(s.mdEstructuraId_mdEstructuraId); if (e) e.espec.push({ id: s.mdEstructuraEspecificacionId, ensayo: ppLimpio(s.ensayoHijo), padre: ppLimpio(s.ensayoPadreSAP), grupoId: s.ensayoPadreId_iMaestraId == null ? null : s.ensayoPadreId_iMaestraId, grupo: ppLimpio(s.ensayoPadreId && s.ensayoPadreId.contenido) || ppLimpio(s.ensayoPadreSAP), especificacion: ppLimpio(s.especificacion), vi: ppNulo(s.valorInicial), vf: ppNulo(s.valorFinal), orden: s.orden }); });
+    // fórmulas (tipo 445): términos de MD_ES_FORMULA_PASO en dt.fx; un término de otra versión (copia) se busca por código si es único
+    { const duenos = [...P.values()].filter((x) => +x.tipo === 445);
+      const fp = duenos.length ? await leerPorIds(modelo, 'MD_ES_FORMULA_PASO', 'pasoPadreId_mdEstructuraPasoId', duenos.map((x) => x.id), { $select: 'mdFormulaPaso,pasoPadreId_mdEstructuraPasoId,orden,activo,esPaso,bFlagPM,valor,pasoFormulaId_mdEstructuraPasoId,pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId' }).catch(() => null) : [];
+      if (fp) {
+        const PMs = new Map(); P.forEach((p) => p.pm.forEach((m) => PMs.set(m.id, m)));
+        const unico = (M, c) => { const l = [...M.values()].filter((y) => String(y.codigo) === String(c)); return l.length === 1 ? l[0] : null; };
+        duenos.forEach((x) => { x.dt.fx = []; });
+        fp.filter(act).sort(orden).forEach((g) => {
+          const o = P.get(g.pasoPadreId_mdEstructuraPasoId); if (!o) return; const v = String(g.valor == null ? '' : g.valor).trim();
+          if (v === 'CT') o.dt.fx.push({ k: 'ct' });
+          else if (g.esPaso) { const M = g.bFlagPM ? PMs : P, pa = P.get(g.pasoFormulaId_mdEstructuraPasoId), f = (g.bFlagPM ? M.get(g.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId) || (pa && pa.pm.find((m) => String(m.codigo) === v)) : pa) || unico(M, v); o.dt.fx.push({ k: 'p', id: f ? f.id : null, v }); }
+          else if (/^[-+*/()]$/.test(v)) o.dt.fx.push({ k: 'op', v });
+          else o.dt.fx.push({ k: 'c', v });
+        });
+      }
+    }
     const out = { estructuras: [...E.values()].sort(orden) };
     out.estructuras.forEach((e) => e.etiquetas.sort(orden));
     // recetas asociadas y receta de cada insumo: fuera del JSON del archivo (no enumerables) para no cambiar el paquete
@@ -23522,7 +23825,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       try {
         const fs = [new F('tolower(descripcion)', FO.EQ, "'" + n.texto.toLowerCase().replace(/'/g, "''") + "'"), new F('estructuraId_estructuraId', 'EQ', n.estr)]; if (n.etq) fs.push(new F('etiquetaId_etiquetaId', 'EQ', n.etq));
         const r = await leerTodoDe(modelo, 'PASO', fs, { $select: 'pasoId,codigo,descripcion,etiquetaId_etiquetaId,fechaRegistro' });
-        n.existe = r.filter((x) => x.activo !== false).map((x) => String(x.codigo));
+        n.existe = r.filter((x) => x.activo !== false && String(x.descripcion || '').replace(/\s+/g, ' ').trim() === String(n.texto || '').replace(/\s+/g, ' ').trim()).map((x) => String(x.codigo));
       } catch (e) { n.error = e.message; }
     }));
     const tocados = new Set(cambiosP.map((c) => c.id)), conflictos = enSap.filter((c) => tocados.has(c.id) || (c.padre && tocados.has(c.padre)));
@@ -24809,11 +25112,11 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     an.actual.estructuras.forEach((e) => { estD.set(e.id, e); const rec = (l) => (l || []).forEach((p) => { idx.set(p.id, p); (p.pm || []).forEach((m) => idx.set(m.id, m)); }); rec(e.pasos); (e.etiquetas || []).forEach((t) => rec(t.pasos)); (e.equipos || []).forEach((q) => idx.set(q.id, q)); (e.utensilios || []).forEach((q) => idx.set(q.id, q)); });
     // v1.137.0: fórmulas del RMD de destino (MD_ES_FORMULA_PASO). El portal empareja cada término por fila + código del paso (valor): si el borrador
     // cambia el paso de una fila que usa una fórmula, el término se actualiza; los pasos que usa una fórmula quedan con tipo de dato numérico.
-    const FX_NUM = new Set([434, 438, 443, 445, 448, 450]), fxTerm = new Map(), fxOwner = new Map(), fxCambiado = new Set();
+    const FX_NUM = new Set([434, 438, 443, 445, 448, 450]), fxTerm = new Map(), fxOwner = new Map(), fxCambiado = new Set(), fxFilas = new Map();
     { const owners = []; idx.forEach((f) => { if (f && Array.isArray(f.pm) && +f.tipo === 445) owners.push(f.id); });
       const fp = owners.length ? await leerPorIds(modelo, 'MD_ES_FORMULA_PASO', 'pasoPadreId_mdEstructuraPasoId', owners, { $select: 'mdFormulaPaso,pasoPadreId_mdEstructuraPasoId,orden,activo,esPaso,bFlagPM,valor,pasoFormulaId_mdEstructuraPasoId,pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId' }).catch(() => null) : [];
       if (fp == null) avisos.push('No se pudieron leer las fórmulas del RMD de destino: revisa en SAP las fórmulas (p. ej. RENDIMIENTO) después del ingreso.');
-      (fp || []).filter((g) => g.activo !== false).forEach((g) => { const o = idx.get(g.pasoPadreId_mdEstructuraPasoId); if (!o) return; fxOwner.set(o.id, o);
+      (fp || []).filter((g) => g.activo !== false).forEach((g) => { const o = idx.get(g.pasoPadreId_mdEstructuraPasoId); if (!o) return; fxOwner.set(o.id, o); if (!fxFilas.has(o.id)) fxFilas.set(o.id, []); fxFilas.get(o.id).push(g);
         if (!g.esPaso) return; const id = g.bFlagPM ? g.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId : g.pasoFormulaId_mdEstructuraPasoId; if (!id) return;
         if (!fxTerm.has(id)) fxTerm.set(id, []); fxTerm.get(id).push({ g, owner: o, pm: !!g.bFlagPM }); }); }
     const fxNombre = (o) => `«${String((o && o.texto) || '').slice(0, 50)}»${o && o.codigo ? ' (' + o.codigo + ')' : ''}`;
@@ -24826,6 +25129,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         : `${quien} lo usa la fórmula ${usa}: queda con tipo de dato «${(datos.tipos || {})[nuevo] || nuevo}» y ${x.dt.dec} decimal(es)${t != null && t !== t0 ? ` (el borrador pedía «${(datos.tipos || {})[t] || t}»)` : ` (en SAP estaba como «${(datos.tipos || {})[t0] || t0}»: con texto la fórmula no puede usarlo)`}.`); };
     const nuevosIds = new Map(), D = (id) => (String(id).startsWith('n:') ? (nuevosIds.get(id) || (nuevosIds.set(id, ppUuid()), nuevosIds.get(id))) : mismo ? id : (an.mapa && an.mapa.get(id)) || null);
     const bEst = new Map(datos.arbol.estructuras.map((e) => [e.id, e]));
+    // fórmulas configuradas en el borrador (dt.fx distinto de la base): se reescriben enteras al final; sus términos de SAP no se acomodan aparte
+    const fxReescribir = []; { const fb = new Map(); datos.arbol.estructuras.forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => l.forEach((p) => fb.set(p.id, p))));
+      PPN.fxIndice(prop.trabajo.estructuras).forEach((f) => { const x = f.x; if (f.pm || !x.dt || +x.dt.tipo !== 445 || !Array.isArray(x.dt.fx)) return; const b0 = fb.get(x.id);
+        if (b0 && b0.dt && PPN.fxClave(b0.dt.fx) === PPN.fxClave(x.dt.fx)) return; fxReescribir.push(x); const oid = D(x.id); if (oid) fxTerm.forEach((ts, k) => { const r = ts.filter((y) => y.owner.id !== oid); if (r.length) fxTerm.set(k, r); else fxTerm.delete(k); }); }); }
     // v1.142.0 (pedido de Carlos): las fórmulas se acomodan al importar, como cuando se trabaja en el portal.
     // (1) Un paso que usa una fórmula (o la fórmula misma) y que el borrador quita y reemplaza por otro en el mismo lugar no se quita: se cambia el
     //     paso de esa fila (como «Cambiar paso» del portal) y la fórmula lo sigue usando con el código nuevo.
@@ -24934,7 +25241,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     for (const { x, L, tipoBase, pm } of buscarTexto) {
       const texto = String(x.texto || '').trim(), etqL = L.t ? L.t.etiquetaId : null;
       const f = [new F('tolower(descripcion)', FO.EQ, "'" + texto.toLowerCase().replace(/'/g, "''") + "'"), new F('estructuraId_estructuraId', 'EQ', L.e.estructuraId)]; if (etqL) f.push(new F('etiquetaId_etiquetaId', 'EQ', etqL));
-      const igualCaja = (p) => !x.caja || String(p.descripcion || '').replace(/\s+/g, ' ').trim() === texto.replace(/\s+/g, ' ');   // v1.165.0: «Todo en minúsculas»
+      const igualCaja = (p) => String(p.descripcion || '').replace(/\s+/g, ' ').trim() === texto.replace(/\s+/g, ' ');   // mayúsculas y minúsculas no son el mismo paso
       const r = (await lee(f)).filter((p) => p.activo !== false && +p.estadoId_iMaestraId !== 1 && vale(etqL, p.etiquetaId_etiquetaId) && igualCaja(p)).sort((a, b) => (+a.codigo || 0) - (+b.codigo || 0));
       if (r[0]) { porCodigo.set(String(r[0].codigo), r[0]); x.__codigo = String(r[0].codigo); continue; }
       // búsqueda normalizada en el catálogo
@@ -25069,7 +25376,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
           op(2, { lugar: lugar(L), accion: 'Cantidad', clase: 'pm', desc: `cantidad del insumo ${b0.comp || ''} — ${String(b0.mat || b0.texto || '').slice(0, 50)}: ${fila.cant == null ? '(vacía)' : ppNum(fila.cant)} → ${ppNum(x.cant)} ${b0.um || ''}`,
             ruta: `/MD_ES_PASO_INSUMO_PASO('${fila.id}')`, datos: { cantidadInsumo: cantSap(ppNum(x.cant)), ...fechaUsuario }, inv: { ruta: `/MD_ES_PASO_INSUMO_PASO('${fila.id}')`, datos: { cantidadInsumo: fila.cant == null ? null : cantSap(ppNum(fila.cant)), ...fechaUsuario } }, marca: { id: fila.id, tipo: 'cambiado' } });
         }
-        { const ks = dtc.map((c) => c.k).filter((k) => k !== 'dep');
+        { const ks = dtc.map((c) => c.k).filter((k) => k !== 'dep' && k !== 'fx');
           if (ks.length) { const w = ppDtEscritura(x.dt, ks, esPm), inv = ppDtEscritura(b0.dt, ks, esPm);
             op(2, { lugar: lugar(L), accion: 'Configuración', clase, desc: `configuración de ${quien(x, b0)}: ${ppDtTexto(x.dt, ks, datos.tipos)}`, ruta: `/${tabla}('${fila.id}')`, datos: { ...w, ...fechaUsuario }, inv: { ruta: `/${tabla}('${fila.id}')`, datos: { ...inv, ...fechaUsuario } }, marca: { id: fila.id, tipo: 'cambiado' } });
             verifDt.push({ x, esPm, claves: ks, id: fila.id }); }
@@ -25148,6 +25455,39 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `término de la fórmula ${fxNombre(y.owner)}: ${y.g.valor} → ${codVer(p)} — ${String(p.texto || '').slice(0, 40)} (el paso que cita su descripción)`, ruta: `/MD_ES_FORMULA_PASO('${y.g.mdFormulaPaso}')`,
           datos: { pasoFormulaId_mdEstructuraPasoId: did, valor: cod(p) }, valorItem: catNuevo.has(p.id) || nuevaFila ? p : null,
           inv: { ruta: `/MD_ES_FORMULA_PASO('${y.g.mdFormulaPaso}')`, datos: { pasoFormulaId_mdEstructuraPasoId: y.g.pasoFormulaId_mdEstructuraPasoId, valor: String(y.g.valor == null ? '' : y.g.valor) } }, marca: { id: y.owner.id, tipo: 'cambiado' } }); }); }
+    // fórmulas configuradas en el borrador, como onTxFormulaPaso del portal: una fila de MD_ES_FORMULA_PASO por término (orden desde 0; paso: esPaso,
+    // pasoFormulaId = fila del paso o paso padre del proceso menor, valor = código; proceso menor: bFlagPM + pasoFormulaIdPM; CT y signos: esPaso false).
+    // Las filas iguales se reusan (solo cambia el orden), las demás se crean y las que sobran quedan activo = false (como quitar un término en «Fórmulas»).
+    if (fxReescribir.length) {
+      let props = null; try { const t = modelo.getServiceMetadata().dataServices.schema.flatMap((sc) => sc.entityType || []).find((et) => et.name === 'MD_ES_FORMULA_PASO'); props = t ? new Set(t.property.map((pr) => pr.name)) : null; } catch (e) { /* sin metadatos */ }
+      const solo = (o) => (props ? Object.fromEntries(Object.entries(o).filter(([k]) => props.has(k))) : o), vs = (v) => String(v == null ? '' : v);
+      const idxW = PPN.fxIndice(prop.trabajo.estructuras), clave = (r) => [r.esPaso ? 1 : 0, r.bFlagPM ? 1 : 0, vs(r.valor), vs(r.pasoFormulaId_mdEstructuraPasoId), vs(r.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId)].join('|');
+      fxReescribir.forEach((x) => {
+        const oid = D(x.id); if (!oid) { avisos.push(`La fórmula ${fxNombre(x)} no se pudo ubicar en el RMD de destino: configúrala en «Fórmulas» del portal.`); return; }
+        const filas = (fxFilas.get(oid) || []).slice().sort((a, b) => (+a.orden || 0) - (+b.orden || 0)), malos = [];
+        const terms = x.dt.fx.map((t, i) => {
+          const r = { orden: i, esPaso: false, valor: '' }; let item = null;
+          if (t.k === 'p') { const f = t.id && idxW.get(t.id); if (!f) { malos.push(t.v || '?'); return { r }; } item = f.x; r.esPaso = true; r.valor = cod(f.x);
+            if (f.pm) { r.bFlagPM = true; r.pasoFormulaId_mdEstructuraPasoId = D(f.padre.id); r.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId = D(f.x.id); } else r.pasoFormulaId_mdEstructuraPasoId = D(f.x.id); }
+          else r.valor = t.k === 'ct' ? 'CT' : vs(t.v);
+          return { r, item: item && (catNuevo.has(item.id) || !cod(item)) ? item : null };
+        });
+        if (malos.length) { bloqueos.push(`La fórmula ${fxNombre(x)} usa ${malos.join(', ')}, que ya no está en el RMD: corrígela antes de guardar.`); return; }
+        const desc = x.dt.fx.map((t) => (t.k === 'p' ? (idxW.get(t.id) || {}).num || t.v : t.k === 'ct' ? 'CT' : PPN.FX_OPS[t.v] || t.v)).join(' '), libres = filas.slice(), ops0 = ops.length;
+        terms.forEach(({ r, item }) => {
+          const k = libres.findIndex((g) => !item && clave({ ...g, valor: g.valor }) === clave(r)), quienT = `término ${r.orden + 1} (${r.esPaso ? (r.bFlagPM ? 'proceso menor ' : 'paso ') + (r.valor || '(nuevo)') : r.valor})`;
+          if (k >= 0) { const g = libres.splice(k, 1)[0]; if (+g.orden !== r.orden) op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)} (${desc}): ${quienT}, orden ${g.orden} → ${r.orden}`,
+            ruta: `/MD_ES_FORMULA_PASO('${g.mdFormulaPaso}')`, datos: { orden: r.orden }, inv: { ruta: `/MD_ES_FORMULA_PASO('${g.mdFormulaPaso}')`, datos: { orden: g.orden } }, marca: { id: oid, tipo: 'cambiado' } }); return; }
+          const nid = ppUuid();
+          op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)} (${desc}): agregar ${quienT}`, ruta: '/MD_ES_FORMULA_PASO', tipo: 'create', valorItem: item,
+            datos: solo({ usuarioRegistro: usuario, fechaRegistro: ahora, activo: true, mdFormulaPaso: nid, ...r, mdId_mdId: dest.mdId, pasoPadreId_mdEstructuraPasoId: oid }),
+            inv: { ruta: `/MD_ES_FORMULA_PASO('${nid}')`, datos: { activo: false } }, marca: { id: oid, tipo: 'cambiado' } });
+        });
+        libres.forEach((g) => op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)} (${desc}): quitar el término ${vs(g.valor)}`, ruta: `/MD_ES_FORMULA_PASO('${g.mdFormulaPaso}')`,
+          datos: { activo: false }, inv: { ruta: `/MD_ES_FORMULA_PASO('${g.mdFormulaPaso}')`, datos: { activo: true } }, marca: { id: oid, tipo: 'cambiado' } }));
+        if (ops.length > ops0) op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)}: marcar el paso como modificado`, ruta: `/MD_ES_PASO('${oid}')`, datos: { ...fechaUsuario, flagModif: true }, inv: null, marca: { id: oid, tipo: 'cambiado' } });
+      });
+    }
     { let campos = []; try { const t = modelo.getServiceMetadata().dataServices.schema.flatMap((sc) => sc.entityType || []).find((et) => et.name === 'PASO'); campos = t ? t.property.map((pr) => pr.name) : []; } catch (e) { /* sin metadatos */ }
       const firma = Object.fromEntries(Object.entries(fechaUsuario).filter(([k]) => campos.includes(k)));
       editados.forEach((e) => op(0, { lugar: lugar(e.L), accion: 'Editar', clase: 'catalogo', desc: `corregir en el catálogo el texto del ${e.L.kind === 'pm' ? 'proceso menor' : 'paso'} ${e.codigo} (solo lo usa este RMD, en una fila; no se crea un paso nuevo): «${e.antes.slice(0, 70)}» → «${e.texto.slice(0, 90)}»`,
