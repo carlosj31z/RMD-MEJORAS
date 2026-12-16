@@ -15862,10 +15862,13 @@
       const u = absoluta(t.trim(), base); if (!u.startsWith(SE_URL)) return '';
       return /\.jnlp$/i.test(u) ? u : u.replace(/[?#].*$/, '') + '.jnlp';
     }
-    // descriptor .jnlp -> [{ url, nombre }] de cada «-arquivo=»
+    // descriptor .jnlp -> [{ url, nombre }] de cada «-arquivo=» (los <argument> vienen en base64)
+    const deB64 = (t) => { try { const b = atob(String(t).trim()); return new TextDecoder().decode(Uint8Array.from(b, (c) => c.charCodeAt(0))); } catch (e) { return ''; } };
     function archivosJnlp(xml, base) {
-      const out = [];
-      for (const m of String(xml || '').matchAll(/-arquivo=([^<\s"]+)/g)) {
+      const out = [], txt = String(xml || '');
+      const args = [...txt.matchAll(/<argument>([\s\S]*?)<\/argument>/g)].map((m) => { const a = xmlDes(m[1]).trim(); return /^-\w+=/.test(a) ? a : deB64(a); }).join('\n');
+      for (const m of (args + '\n' + txt).matchAll(/-arquivo=([^<\s"]+)/g)) {
+        if (out.some((x) => x.url === absoluta(m[1], base))) continue;
         const u = absoluta(m[1], base); if (!u.startsWith(SE_URL)) continue;
         out.push({ url: u, nombre: decodeURIComponent(u.replace(/[?#].*$/, '').split('/').pop() || '') });
       }
@@ -15982,7 +15985,7 @@
     const jnlp = SoftExpertN.urlJnlp(html2, u1); if (!jnlp) throw new Error('SoftExpert no preparó el archivo del documento');
     const desc = await sePedir('GET', jnlp.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
     const archivos = SoftExpertN.archivosJnlp(desc, jnlp); if (!archivos.length) throw new Error('SoftExpert no indicó el archivo del documento');
-    const a = archivos.find((x) => /\.(pdf|docx?|rtf|odt)(\.gz)?$/i.test(x.nombre)) || archivos[0];
+    const a = archivos.find((x) => /\.(pdf|docx?|rtf|odt|xlsx?|xlsm)(\.gz)?$/i.test(x.nombre)) || archivos[0];
     return { nombre: a.nombre.replace(/\.gz$/i, ''), bytes: await seGunzip(await seGetBinario(a.url)) };
   }
   // PDF de un código citado: { …, bytes (PDF) }; una sola búsqueda a la vez por código (el paso del mouse lo adelanta)

@@ -1,11 +1,11 @@
 ﻿# Ayudante de PDF de «RMD · mejoras de interfaz» (userscript 1.213.0+, cargador 1.12.0+).
 # Escucha SOLO en 127.0.0.1:47321. El portal (a través del cargador de Tampermonkey) le manda el Word de un documento citado que trajo de
-# SoftExpert; Word de esta PC (oculto, queda abierto para que sea rápido) lo abre en solo lectura, lo exporta a PDF y devuelve el PDF.
+# SoftExpert; Word (o Excel, para planillas) de esta PC, oculto y abierto para que sea rápido, lo abre en solo lectura, lo exporta a PDF y devuelve el PDF.
 # Los archivos intermedios van a %TEMP%\rmd-ayudante-pdf y se borran al terminar cada conversión. No guarda nada en Descargas.
 #   GET  /estado                     -> {"ok":true,"version":"1.0.0"}
-#   POST /convertir?nombre=<archivo> -> application/pdf (cuerpo: bytes del .doc/.docx/.rtf/.odt)
+#   POST /convertir?nombre=<archivo> -> application/pdf (cuerpo: bytes del .doc/.docx/.rtf/.odt/.xls/.xlsx)
 $ErrorActionPreference = 'Stop'
-$VERSION = '1.0.0'
+$VERSION = '1.1.0'
 $PUERTO = 47321
 $TMP = Join-Path $env:TEMP 'rmd-ayudante-pdf'
 New-Item -ItemType Directory -Force -Path $TMP | Out-Null
@@ -14,7 +14,7 @@ Get-ChildItem $TMP -File -ErrorAction SilentlyContinue | Remove-Item -Force -Err
 $escucha = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $PUERTO)
 try { $escucha.Start() } catch { exit 0 }   # ya hay otro ayudante en el puerto
 
-$script:word = $null
+$script:word = $null; $script:excel = $null
 function Obtener-Word {
   if ($script:word) { try { $null = $script:word.Documents.Count; return $script:word } catch { $script:word = $null } }
   $script:word = New-Object -ComObject Word.Application
@@ -23,26 +23,60 @@ function Obtener-Word {
   $script:word.ScreenUpdating = $false
   return $script:word
 }
+function Obtener-Excel {
+  if ($script:excel) { try { $null = $script:excel.Workbooks.Count; return $script:excel } catch { $script:excel = $null } }
+  $script:excel = New-Object -ComObject Excel.Application
+  $script:excel.Visible = $false
+  $script:excel.DisplayAlerts = $false
+  $script:excel.ScreenUpdating = $false
+  return $script:excel
+}
 
+# Vigilante: si una conversión pasa de 90 s (Word o Excel colgado), cierra los Word/Excel abiertos por automatización (/Automation, -Embedding);
+# la conversión termina con error y el ayudante sigue atendiendo. Nunca toca los Word/Excel que abrió el usuario.
+$MARCA = Join-Path $TMP 'convirtiendo.txt'
+$null = Start-Job -ArgumentList $MARCA, $PID -ScriptBlock {
+  param($marca, $padre)
+  while (Get-Process -Id $padre -ErrorAction SilentlyContinue) {
+    Start-Sleep -Seconds 5
+    if ((Test-Path $marca) -and ((Get-Date) - (Get-Item $marca).LastWriteTime).TotalSeconds -gt 90) {
+      Get-CimInstance Win32_Process -Filter "Name='WINWORD.EXE' OR Name='EXCEL.EXE'" | Where-Object { $_.CommandLine -match '/Automation|-Embedding' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+      Remove-Item $marca -Force -ErrorAction SilentlyContinue
+    }
+  }
+}
+
+$EXT_WORD = @('.doc', '.docx', '.rtf', '.odt', '.docm', '.dot', '.dotx')
+$EXT_EXCEL = @('.xls', '.xlsx', '.xlsm', '.ods', '.xlt', '.xltx')
 function Convertir([byte[]]$datos, [string]$nombre) {
   $ext = [System.IO.Path]::GetExtension($nombre).ToLower()
-  if ($ext -notin @('.doc', '.docx', '.rtf', '.odt', '.docm', '.dot', '.dotx')) {
+  if ($ext -notin ($EXT_WORD + $EXT_EXCEL)) {
     # sin extensión conocida: .doc si es OLE (D0 CF 11 E0), .docx si es zip (PK)
     if ($datos.Length -gt 4 -and $datos[0] -eq 0xD0 -and $datos[1] -eq 0xCF) { $ext = '.doc' } elseif ($datos.Length -gt 4 -and $datos[0] -eq 0x50 -and $datos[1] -eq 0x4B) { $ext = '.docx' } else { throw "tipo de archivo no soportado ($nombre)" }
   }
   $id = [guid]::NewGuid().ToString('N')
-  $entrada = Join-Path $TMP ($id + $ext); $salida = Join-Path $TMP ($id + '.pdf')
+  # Path.Combine: con la ruta de Join-Path, ExportAsFixedFormat de Word no termina
+  $entrada = [System.IO.Path]::Combine($TMP, $id + $ext); $salida = [System.IO.Path]::Combine($TMP, $id + '.pdf')
   [System.IO.File]::WriteAllBytes($entrada, $datos)
-  $doc = $null
+  Set-Content -Path $MARCA -Value $nombre
+  $doc = $null; $libro = $null
   try {
-    $w = Obtener-Word
-    # Open(FileName, ConfirmConversions, ReadOnly, AddToRecentFiles, PasswordDocument, PasswordTemplate, Revert, WritePasswordDocument, WritePasswordTemplate, Format, Encoding, Visible)
-    $doc = $w.Documents.Open($entrada, $false, $true, $false, '', '', $true, '', '', 0, [Type]::Missing, $false)
-    $doc.ExportAsFixedFormat($salida, 17)   # wdExportFormatPDF
+    if ($ext -in $EXT_EXCEL) {
+      $x = Obtener-Excel
+      # Open(FileName, UpdateLinks, ReadOnly)
+      $libro = $x.Workbooks.Open($entrada, 0, $true)
+      $libro.ExportAsFixedFormat(0, $salida)   # xlTypePDF
+    } else {
+      $w = Obtener-Word
+      # Open(FileName, ConfirmConversions, ReadOnly, AddToRecentFiles, PasswordDocument, PasswordTemplate, Revert, WritePasswordDocument, WritePasswordTemplate, Format, Encoding, Visible)
+      $doc = $w.Documents.Open($entrada, $false, $true, $false, '', '', $true, '', '', 0, [Type]::Missing, $false)
+      $doc.ExportAsFixedFormat($salida, 17)   # wdExportFormatPDF
+    }
     return [System.IO.File]::ReadAllBytes($salida)
   } finally {
     if ($doc) { try { $doc.Close(0) } catch { } ; try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($doc) } catch { } }
-    Remove-Item $entrada, $salida -Force -ErrorAction SilentlyContinue
+    if ($libro) { try { $libro.Close($false) } catch { } ; try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($libro) } catch { } }
+    Remove-Item $entrada, $salida, $MARCA -Force -ErrorAction SilentlyContinue
   }
 }
 

@@ -58,6 +58,8 @@ igual('J3', N.urlJnlp(`location.href = 'sesuite-file-net:${b64t}';`, B), 'https:
 igual('J4', N.urlJnlp(`sesuite-file-net:${Buffer.from('https://otro.com/x').toString('base64')}`, B), '');
 const jn = '<jnlp><application-desc><argument>-arquivo=/se/v52184/temp/0004507415446822027963504400.doc.gz</argument><argument>-watermark=Copia No Controlada</argument></application-desc></jnlp>';
 igual('J5', N.archivosJnlp(jn, 'https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0004507415446822027963504400.doc.gz', nombre: '0004507415446822027963504400.doc.gz' }]);
+const jn64 = `<jnlp><application-desc><argument>${Buffer.from('-arquivo=/se/v52184/temp/0001.doc.gz').toString('base64')}</argument><argument>${Buffer.from('-watermark=Copia No Controlada').toString('base64')}</argument></application-desc></jnlp>`;
+igual('J6', N.archivosJnlp(jn64, 'https://medifarmaperu.softexpert.app/se/v52184/temp/a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0001.doc.gz', nombre: '0001.doc.gz' }]);
 // -- tareas --
 const pag = `Ext.create('x', { store: { proxy: { extraParams: { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' } } } })`;
 igual('T1', N.parametrosGrid(pag), { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' });
