@@ -34,7 +34,7 @@ let err = ''; try { N.docsDeXml('<html>login</html>'); } catch (e) { err = e.mes
 igual('D8', /<urn:STATUS>2<\/urn:STATUS>/.test(N.sobreBuscar(2)) && /<urn:IDDOCUMENT>%<\/urn:IDDOCUMENT>/.test(N.sobreBuscar(2)), true);
 // -- v1.213.0: PDF de un documento citado --
 igual('P1', /<urn:IDDOCUMENT>IPRO-P123<\/urn:IDDOCUMENT><urn:STATUS>2<\/urn:STATUS>/.test(N.sobreBuscarCodigo('IPRO-P123', 2)), true);
-igual('P2', /<urn:downloadEletronicFile>.*<urn:IDDOCUMENT>A&amp;B<\/urn:IDDOCUMENT><urn:IDREVISION>05<\/urn:IDREVISION>.*<urn:FGCONVERTOPDF>1<\/urn:FGCONVERTOPDF>/.test(N.sobreDescargar('A&B', '05')), true);
+igual('P2', /<urn:downloadEletronicFile>.*<urn:iddocument>A&amp;B<\/urn:iddocument><urn:idrevision>05<\/urn:idrevision>.*<urn:fgconverttopdf>1<\/urn:fgconverttopdf>/.test(N.sobreDescargar('A&B', '05')), true);
 igual('P3', N.elegirDocumento([{ IDDOCUMENT: 'PDOC-2070', IDREVISION: '9' }, { IDDOCUMENT: 'pdoc-207', IDREVISION: '04' }, { IDDOCUMENT: 'PDOC-207', IDREVISION: '05' }], 'PDOC-207').IDREVISION, '05');
 igual('P4', N.elegirDocumento([{ IDDOCUMENT: 'PDOC-2070' }], 'PDOC-207'), null);
 const pdfXml = `<SOAP-ENV:Body><ns1:downloadEletronicFileResponse><return><item><NMFILE>PDOC-207.docx</NMFILE><BINFILE>UEsDBA==</BINFILE></item><item><NMFILE>PDOC-207.pdf</NMFILE><BINFILE>JVBE
@@ -43,6 +43,11 @@ igual('P5', N.archivosDeXml(pdfXml), { nombre: 'PDOC-207.pdf', b64: 'JVBERi0x' }
 err = ''; try { N.archivosDeXml('<ns1:downloadEletronicFileResponse><return><ERROR>Documento sin archivo</ERROR></return></ns1:downloadEletronicFileResponse>'); } catch (e) { err = e.message; } igual('P6', err, 'SoftExpert: Documento sin archivo');
 err = ''; try { N.archivosDeXml('<html>login</html>'); } catch (e) { err = e.message; } igual('P7', /sesión/.test(err), true);
 err = ''; try { N.archivosDeXml('<ns1:downloadEletronicFileResponse><return></return></ns1:downloadEletronicFileResponse>'); } catch (e) { err = e.message; } igual('P8', /no tiene un archivo/.test(err), true);
+igual('P9', N.urlVisorDeXml('<ns1:viewDocumentDataResponse><return><URL>https://medifarmaperu.softexpert.app/se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&amp;nrrev=00</URL><ELECTRONICFILE><item><FILENAME>Plantilla.doc</FILENAME></item></ELECTRONICFILE></return></ns1:viewDocumentDataResponse>'),
+  { url: 'https://medifarmaperu.softexpert.app/se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&nrrev=00', archivo: 'Plantilla.doc' });
+igual('P10', N.sinPermisoArchivo('SoftExpert: 0: El registro seleccionado no contiene archivo electrónico o usted no tiene permiso para visualizarlo.'), true);
+igual('P11', /<urn:viewDocumentData><urn:iddocument>PDOC-207<\/urn:iddocument><urn:idrevision><\/urn:idrevision>/.test(N.sobreVer('PDOC-207')), true);
+err = ''; try { N.urlVisorDeXml('<URL>https://otro.com/x</URL>'); } catch (e) { err = e.message; } igual('P12', /enlace/.test(err), true);
 // -- tareas --
 const pag = `Ext.create('x', { store: { proxy: { extraParams: { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' } } } })`;
 igual('T1', N.parametrosGrid(pag), { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' });

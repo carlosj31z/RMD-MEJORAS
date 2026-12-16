@@ -7049,7 +7049,7 @@
     if (b.disabled) return;
     const cod = b.dataset.doc, poner = (h) => { if (!estado) return; estado.hidden = !h; estado.innerHTML = h || ''; };
     b.disabled = true; poner(`Trayendo ${esc(cod)} de SoftExpert…`);
-    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: abierto en otra pestaña.`); }
+    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: ${d.visor ? `abierto con el visor de SoftExpert (SoftExpert no entrega el PDF a esta cuenta${d.archivo ? '; archivo ' + esc(d.archivo) : ''})` : 'abierto en otra pestaña'}.`); }
     catch (e) {
       poner(`<span class="rmd-vig-no">${esc(cod)}: ${esc(e.message)}</span>${e.sinSesion ? ' <button type="button" class="rmd-rg-link" data-a="se-login">Iniciar sesión en SoftExpert</button>' : ''}`);
       const bS = estado && estado.querySelector('[data-a=se-login]');
@@ -15832,8 +15832,21 @@
     const cuerpoLicencia = (id) => 'json=' + encodeURIComponent(`[{"outherLicenseKey":"${id}"}, {"logout":"undefined"}]`);
     // ---- v1.213.0: PDF de un documento (downloadEletronicFile, FGCONVERTOPDF=1: el PDF si existe, si no el archivo original) ----
     const sobreBuscarCodigo = (codigo, estado) => sobreSoap('searchDocument', `<urn:filters><urn:IDDOCUMENT>${xmlEsc(codigo)}</urn:IDDOCUMENT>${estado ? `<urn:STATUS>${+estado}</urn:STATUS>` : ''}</urn:filters>`);
-    const sobreDescargar = (id, rev) => sobreSoap('downloadEletronicFile', `<urn:IDDOCUMENT>${xmlEsc(id)}</urn:IDDOCUMENT><urn:IDREVISION>${xmlEsc(rev || '')}</urn:IDREVISION><urn:IDUSER></urn:IDUSER>`
-      + '<urn:FGCONVERTOPDF>1</urn:FGCONVERTOPDF><urn:IDCATEGORY></urn:IDCATEGORY><urn:FGWATERMARK></urn:FGWATERMARK><urn:NMFILE></urn:NMFILE><urn:FGFILELINK></urn:FGFILELINK>');
+    // nombres del WSDL: en minúscula y «fgconverttopdf» con doble t (en MAYÚSCULAS SoftExpert responde «Campo obligatorio. [IDDOCUMENT]»)
+    const sobreDescargar = (id, rev) => sobreSoap('downloadEletronicFile', `<urn:iddocument>${xmlEsc(id)}</urn:iddocument><urn:idrevision>${xmlEsc(rev || '')}</urn:idrevision><urn:iduser></urn:iduser>`
+      + '<urn:fgconverttopdf>1</urn:fgconverttopdf><urn:idcategory></urn:idcategory><urn:fgwatermark></urn:fgwatermark><urn:nmfile></urn:nmfile><urn:fgfilelink></urn:fgfilelink>');
+    // viewDocumentData -> URL del visor de SoftExpert (api_view_document.php?cddocument=…&nrrev=…)
+    const sobreVer = (id, rev) => sobreSoap('viewDocumentData', `<urn:iddocument>${xmlEsc(id)}</urn:iddocument><urn:idrevision>${xmlEsc(rev || '')}</urn:idrevision><urn:iduser></urn:iduser><urn:idcategory></urn:idcategory>`);
+    function urlVisorDeXml(xml) {
+      const t = String(xml || ''), falla = /<faultstring>([\s\S]*?)<\/faultstring>/.exec(t) || /<ERROR>([^<]+)<\/ERROR>/.exec(t);
+      if (falla && falla[1].trim()) throw new Error('SoftExpert: ' + xmlDes(falla[1]).trim());
+      const u = /<URL>([\s\S]*?)<\/URL>/.exec(t), url = u ? xmlDes(u[1]).trim() : '';
+      if (!url.startsWith(SE_URL)) throw new Error('SoftExpert no devolvió el enlace del documento');
+      const f = /<FILENAME>([\s\S]*?)<\/FILENAME>/.exec(t);
+      return { url, archivo: f ? xmlDes(f[1]).trim() : '' };
+    }
+    // SoftExpert no entrega el archivo por el servicio web (cuenta sin permiso de descarga o sin archivo electrónico)
+    const sinPermisoArchivo = (msg) => /no contiene archivo electr|no tiene permiso para visualizar/i.test(String(msg || ''));
     // el documento de SoftExpert que corresponde al código citado (mismo código normalizado; si hay varios, la revisión más alta)
     function elegirDocumento(items, codigo, normalizar) {
       const nrm = normalizar || ((c) => String(c || '').toUpperCase().replace(/\s+/g, '')), cod = nrm(codigo);
@@ -15852,7 +15865,7 @@
       if (!conDatos.length) throw new Error('SoftExpert no tiene un archivo electrónico para este documento');
       return conDatos.sort((a, b) => (/\.pdf$/i.test(b.nombre) ? 1 : 0) - (/\.pdf$/i.test(a.nombre) ? 1 : 0))[0];
     }
-    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
+    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
       urlEjecucion, rutaSe, datosDeFormulario, conDatosGenerales, erroresDatosGenerales, difDatosGenerales, urlGuardar, cuerpoForm, adjuntoDeHtml, urlSubir, URL_ADJUNTOS, cuerpoAdjuntos, adjuntosDe, resultadoSubida, urlBorrar, cuerpoBorrar };
   })();
   // ==SOFTEXPERT-FIN==
@@ -15912,7 +15925,15 @@
     }
     if (!doc) throw new Error(`${cod} no está vigente en SoftExpert (ni Homologado ni En revisión)`);
     // En revisión: la revisión que trae la consulta es la nueva; sin revisión, SoftExpert entrega la vigente
-    const a = SoftExpertN.archivosDeXml(await soap('downloadEletronicFile', SoftExpertN.sobreDescargar(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : '')));
+    let a;
+    try { a = SoftExpertN.archivosDeXml(await soap('downloadEletronicFile', SoftExpertN.sobreDescargar(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : ''))); }
+    catch (e) {
+      if (!SoftExpertN.sinPermisoArchivo(e.message)) throw e;
+      // sin el archivo por el servicio web: el visor de SoftExpert (abre el documento como desde SoftExpert)
+      const v = SoftExpertN.urlVisorDeXml(await soap('viewDocumentData', SoftExpertN.sobreVer(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : '')));
+      const r = { t: Date.now(), codigo: cod, id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, visor: v.url, archivo: v.archivo };
+      SE_PDF_CACHE.set(cod, r); return r;
+    }
     const bin = atob(a.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const esPdf = /\.pdf$/i.test(a.nombre) || (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46);
     const r = { t: Date.now(), codigo: cod, id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, nombre: a.nombre || `${cod}${esPdf ? '.pdf' : ''}`, bytes, esPdf };
@@ -15924,6 +15945,7 @@
     try { if (w) { w.document.title = cod; w.document.body.style.cssText = 'font:14px sans-serif;padding:24px;color:#32363a'; w.document.body.textContent = `Trayendo ${cod} de SoftExpert…`; } } catch (e) { /* pestaña sin acceso */ }
     try {
       const d = await seDocumentoPdf(cod);
+      if (d.visor) { if (w && !w.closed) w.location.href = d.visor; else window.open(d.visor, '_blank'); return d; }
       if (!d.esPdf) { if (w) w.close(); descargarArchivo(d.nombre, d.bytes); toast(`${cod}: SoftExpert no tiene el PDF, se descargó el archivo original (${d.nombre}).`); return d; }
       const url = URL.createObjectURL(new Blob([d.bytes], { type: 'application/pdf' }));
       if (w && !w.closed) w.location.href = url; else window.open(url, '_blank');
