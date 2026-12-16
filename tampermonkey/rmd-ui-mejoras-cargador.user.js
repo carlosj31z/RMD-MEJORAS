@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.11.0
+// @version      1.12.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama principal del repositorio en GitHub (lo fusionado).
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -11,6 +11,7 @@
 // @connect      medifarmape.sharepoint.com
 // @connect      raw.githubusercontent.com
 // @connect      medifarmaperu.softexpert.app
+// @connect      127.0.0.1
 // @updateURL    https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js
 // @downloadURL  https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js
 // ==/UserScript==
@@ -53,9 +54,11 @@
 // lista (COLicenseKeyLogic/changeLicense, sin cerrar otras sesiones). El inicio de sesión lo hace una ventana emergente del propio SoftExpert.
 // v1.10.0: fuente GitHub = rama claude/rmd-automation-ingreso-vh53j1 (script y @updateURL/@downloadURL); nunca baja de versión.
 // v1.11.0: mensaje «rmd-sp-acuse» al recibir un pedido; respuestas firmadas con la versión; data-rmd-cargador-viejo = versión de un cargador < 1.8.1 activo.
+// v1.12.0: SoftExpert, lectura del archivo de un documento (SOAP downloadEletronicFile, o la página del visor + .jnlp + archivo temporal) y el
+// ayudante local de PDF en 127.0.0.1:47321 (estado y convertir) para mostrar los documentos citados en PDF.
 (function () {
   'use strict';
-  const CARGADOR = '1.11.0';
+  const CARGADOR = '1.12.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras.user.js';
@@ -204,7 +207,7 @@
   const lecturaGeneral = (url) => { const m = API_SITIO.exec(url); if (!m) return false; const resto = url.slice(m[0].length); return !/['"]?\.\.\//.test(rutaCitada(resto) + '/') && LECTURA.some((re) => re.test(resto)); };
   // v1.7.0: SoftExpert, solo lectura (ver cabecera)
   const SE = 'https://medifarmaperu.softexpert.app/';
-  const SE_SOAP_LECTURA = ['urn:document#searchDocument', 'urn:document#searchCategory', 'urn:document#viewDocumentData'];
+  const SE_SOAP_LECTURA = ['urn:document#searchDocument', 'urn:document#searchCategory', 'urn:document#viewDocumentData', 'urn:document#downloadEletronicFile'];
   const SE_ADJ_MAX = 60 * 1024 * 1024;
   const seParams = (resto) => new URLSearchParams(resto.includes('?') ? resto.slice(resto.indexOf('?') + 1) : '');
   const soloValor = (q, k, v) => { const a = q.getAll(k); return a.length > 0 && a.every((x) => x === v); };
@@ -244,11 +247,24 @@
       const cuerpo = new URLSearchParams(typeof (d && d.cuerpo) === 'string' ? d.cuerpo : '');
       return [...cuerpo.keys()].length === 1 && /^\[\{"outherLicenseKey":"[0-9a-f]{32}"\}, \{"logout":"undefined"\}\]$/.test(cuerpo.get('json') || '');
     }
+    // v1.12.0: archivo de un documento como lo pide el visor de SoftExpert (solo lectura): página del visor, descriptor .jnlp y el archivo temporal
+    if (metodo === 'GET' && /^se\/(v\d+\/)?document\/dc_view_document\/api_view_document\.php\?cddocument=\d+(&nrrev=[A-Za-z0-9]*)?$/.test(resto)) return true;
+    if (metodo === 'GET' && /^se\/(v\d+\/)?generic\/gn_eletronicfile_view\/1\.1\/view_eletronic_file\.php\?/.test(resto)) return soloValor(q, 'resource', 'document') && soloValor(q, 'view', '1') && /^\d+$/.test(q.get('cddocument') || '');
+    if (metodo === 'GET' && /^se\/(v\d+\/)?generic\/gn_eletronicfile_view\/1\.1\/gn_select_files_list\.php\?/.test(resto)) return soloValor(q, 'resource', 'document') && soloValor(q, 'action', '1') && /^\d+$/.test(q.get('cdcomplexfilecont') || '');
+    if (metodo === 'GET' && /^se\/(v\d+\/)?temp\/[A-Za-z0-9_-]+(\.jnlp|\.[A-Za-z0-9]{2,5}(\.gz)?)$/.test(resto)) return true;
     // v1.8.0: lista de adjuntos de la acción (lectura)
     if (metodo === 'POST' && /^se\/(v\d+\/)?generic\/rest\/genAttachmentGrid\.php\?/.test(resto)) return true;
     return false;
   }
+  // v1.12.0: ayudante local de PDF (rmd-ayudante-pdf.ps1, solo 127.0.0.1): estado y convertir un Word a PDF con Word de la PC
+  const AYUDANTE = 'http://127.0.0.1:47321/';
+  const textoDe = (b) => { try { return b ? new TextDecoder().decode(new Uint8Array(b).slice(0, 2000)) : ''; } catch (e) { return ''; } };
+  function permitidoAyudante(metodo, url) {
+    const resto = url.slice(AYUDANTE.length);
+    return (metodo === 'GET' && resto === 'estado') || (metodo === 'POST' && /^convertir\?[A-Za-z0-9_.%=&+-]*$/.test(resto));
+  }
   function permitido(metodo, url, cab, d) {
+    if (typeof url === 'string' && url.startsWith(AYUDANTE)) return permitidoAyudante(metodo, url);
     if (typeof url === 'string' && url.startsWith(SE)) return permitidoSe(metodo, url, cab, d);
     if (metodo === 'GET' && typeof url === 'string' && lecturaGeneral(url)) return true;
     // v1.5.0: solo lectura de las tablas de especificaciones vigentes (lista de archivos o contenido de un archivo de esa carpeta, sin subcarpetas)
@@ -296,8 +312,9 @@
     if (d.archivo) Object.keys(cab).forEach((k) => { if (/^content-type$/i.test(k)) delete cab[k]; });   // el límite del multipart lo pone el navegador
     GM_xmlhttpRequest({
       method: d.metodo, url: d.url, headers: cab, timeout: 300000, data: d.archivo ? multipart(d) : d.cuerpo ? new Blob([d.cuerpo], { type: cab['Content-Type'] || 'application/octet-stream' }) : undefined,
-      responseType: d.binario && d.metodo === 'GET' ? 'arraybuffer' : undefined,
-      onload: (r) => (d.binario && d.metodo === 'GET' ? responder(r.status, r.status >= 200 && r.status < 300 ? '' : 'SharePoint respondió ' + r.status, r.response) : responder(r.status, r.responseText)), onerror: () => responder(0, d.url.startsWith(SE) ? 'sin conexión con SoftExpert' : 'sin conexión con SharePoint'), ontimeout: () => responder(0, d.url.startsWith(SE) ? 'SoftExpert no respondió a tiempo' : 'SharePoint no respondió a tiempo'),
+      responseType: d.binario && (d.metodo === 'GET' || d.url.startsWith(AYUDANTE)) ? 'arraybuffer' : undefined,
+      onload: (r) => (d.binario && (d.metodo === 'GET' || d.url.startsWith(AYUDANTE)) ? responder(r.status, r.status >= 200 && r.status < 300 ? '' : textoDe(r.response) || ('respondió ' + r.status), r.response) : responder(r.status, r.responseText)),
+      onerror: () => responder(0, d.url.startsWith(AYUDANTE) ? 'sin conexión con el ayudante de PDF' : d.url.startsWith(SE) ? 'sin conexión con SoftExpert' : 'sin conexión con SharePoint'), ontimeout: () => responder(0, d.url.startsWith(SE) ? 'SoftExpert no respondió a tiempo' : 'SharePoint no respondió a tiempo'),
     });
   });
   revisar(false).then(() => { if (!inyectada) { const q = GM_getValue('paquete', null); if (q && q.codigo) inyectar(q); } });

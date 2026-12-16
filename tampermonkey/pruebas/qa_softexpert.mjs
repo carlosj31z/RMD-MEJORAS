@@ -32,6 +32,44 @@ igual('D3', l.n, 3); igual('D4', l.estados, { Homologado: 2, 'En revisión': 1 }
 igual('D6', l.docs[0], ['PDOC-207', 'Buenas prácticas & documentación', '05', 'Homologado', 'PROCEDIMIENTO', '2026-10-01', '']);
 let err = ''; try { N.docsDeXml('<html>login</html>'); } catch (e) { err = e.message; } igual('D7', /sesión/.test(err), true);
 igual('D8', /<urn:STATUS>2<\/urn:STATUS>/.test(N.sobreBuscar(2)) && /<urn:IDDOCUMENT>%<\/urn:IDDOCUMENT>/.test(N.sobreBuscar(2)), true);
+// -- v1.213.0: PDF de un documento citado --
+igual('P1', /<urn:IDDOCUMENT>IPRO-P123<\/urn:IDDOCUMENT><urn:STATUS>2<\/urn:STATUS>/.test(N.sobreBuscarCodigo('IPRO-P123', 2)), true);
+igual('P2', /<urn:downloadEletronicFile>.*<urn:iddocument>A&amp;B<\/urn:iddocument><urn:idrevision>05<\/urn:idrevision>.*<urn:fgconverttopdf>1<\/urn:fgconverttopdf>/.test(N.sobreDescargar('A&B', '05')), true);
+igual('P3', N.elegirDocumento([{ IDDOCUMENT: 'PDOC-2070', IDREVISION: '9' }, { IDDOCUMENT: 'pdoc-207', IDREVISION: '04' }, { IDDOCUMENT: 'PDOC-207', IDREVISION: '05' }], 'PDOC-207').IDREVISION, '05');
+igual('P4', N.elegirDocumento([{ IDDOCUMENT: 'PDOC-2070' }], 'PDOC-207'), null);
+const pdfXml = `<SOAP-ENV:Body><ns1:downloadEletronicFileResponse><return><item><NMFILE>PDOC-207.docx</NMFILE><BINFILE>UEsDBA==</BINFILE></item><item><NMFILE>PDOC-207.pdf</NMFILE><BINFILE>JVBE
+Ri0x</BINFILE></item></return></ns1:downloadEletronicFileResponse></SOAP-ENV:Body>`;
+igual('P5', N.archivosDeXml(pdfXml), { nombre: 'PDOC-207.pdf', b64: 'JVBERi0x' });
+err = ''; try { N.archivosDeXml('<ns1:downloadEletronicFileResponse><return><ERROR>Documento sin archivo</ERROR></return></ns1:downloadEletronicFileResponse>'); } catch (e) { err = e.message; } igual('P6', err, 'SoftExpert: Documento sin archivo');
+err = ''; try { N.archivosDeXml('<html>login</html>'); } catch (e) { err = e.message; } igual('P7', /sesión/.test(err), true);
+err = ''; try { N.archivosDeXml('<ns1:downloadEletronicFileResponse><return></return></ns1:downloadEletronicFileResponse>'); } catch (e) { err = e.message; } igual('P8', /no tiene un archivo/.test(err), true);
+igual('P9', N.urlVisorDeXml('<ns1:viewDocumentDataResponse><return><URL>https://medifarmaperu.softexpert.app/se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&amp;nrrev=00</URL><ELECTRONICFILE><item><FILENAME>Plantilla.doc</FILENAME></item></ELECTRONICFILE></return></ns1:viewDocumentDataResponse>'),
+  { url: 'https://medifarmaperu.softexpert.app/se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&nrrev=00', archivo: 'Plantilla.doc' });
+igual('P10', N.sinPermisoArchivo('SoftExpert: 0: El registro seleccionado no contiene archivo electrónico o usted no tiene permiso para visualizarlo.'), true);
+igual('P11', /<urn:viewDocumentData><urn:iddocument>PDOC-207<\/urn:iddocument><urn:idrevision><\/urn:idrevision>/.test(N.sobreVer('PDOC-207')), true);
+err = ''; try { N.urlVisorDeXml('<URL>https://otro.com/x</URL>'); } catch (e) { err = e.message; } igual('P12', /enlace/.test(err), true);
+// -- visor de SoftExpert -> .jnlp -> archivo --
+const B = 'https://medifarmaperu.softexpert.app/se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&nrrev=00';
+igual('J1', N.urlVerArchivo(`<script>abrir('../../generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&amp;resource=document&amp;action=4&amp;cddocument=7517&amp;cdrevision=16577&amp;view=1')</script>`, B),
+  'https://medifarmaperu.softexpert.app/se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&resource=document&action=4&cddocument=7517&cdrevision=16577&view=1');
+igual('J2', N.urlVerArchivo('<html>sin visor</html>', B), '');
+const b64t = Buffer.from('https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a').toString('base64');
+igual('J3', N.urlJnlp(`location.href = 'sesuite-file-net:${b64t}';`, B), 'https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a.jnlp');
+igual('J4', N.urlJnlp(`sesuite-file-net:${Buffer.from('https://otro.com/x').toString('base64')}`, B), '');
+const jn = '<jnlp><application-desc><argument>-arquivo=/se/v52184/temp/0004507415446822027963504400.doc.gz</argument><argument>-watermark=Copia No Controlada</argument></application-desc></jnlp>';
+igual('J5', N.archivosJnlp(jn, 'https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0004507415446822027963504400.doc.gz', nombre: '0004507415446822027963504400.doc.gz' }]);
+const jn64 = `<jnlp><application-desc><argument>${Buffer.from('-arquivo=/se/v52184/temp/0001.doc.gz').toString('base64')}</argument><argument>${Buffer.from('-watermark=Copia No Controlada').toString('base64')}</argument></application-desc></jnlp>`;
+igual('J6', N.archivosJnlp(jn64, 'https://medifarmaperu.softexpert.app/se/v52184/temp/a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0001.doc.gz', nombre: '0001.doc.gz' }]);
+// -- varios archivos --
+const U1 = 'https://medifarmaperu.softexpert.app/se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&resource=document&action=4&cddocument=3281&cdrevision=17273&acessDoc=1&view=1&permission=2&charset=ISO-8859-1&apiviewlogged=1&selectFile=1&nrfiles=2&apiviewdocument=1';
+igual('M1', N.complejoDe('window.__p = {"cdcomplexfilecont":"23816","nrfiles":"2"}'), '23816');
+igual('M2', N.urlListaArchivos(U1, '23816'), 'https://medifarmaperu.softexpert.app/se/v52184/generic/gn_eletronicfile_view/1.1/gn_select_files_list.php?1=1&cddocument=3281&cdrevision=17273&action=1&cdprod=gn&permission=2&cdcomplexfilecont=23816&complex_ver=1.1&cdisosystem=21&resource=document&container_view=');
+const lista = N.archivosDeLista('<tbody><tr value="53784;2;Plantilla Formatos (Ficha T&eacute;cnica) version 5.doc;0;2"><td/></tr><tr class="x" value="53781;2;FACO-200 - VERIFICACI&#211;N DE DATOS.xlsx;0;2"></tr></tbody>');
+igual('M3', lista.map((x) => x.cdfile), ['53784', '53781']);
+igual('M4', N.elegirArchivo(lista, 'FACO-200').cdfile, '53781');
+igual('M5', N.elegirArchivo([{ cdfile: '7930', nombre: 'FPRO-201-00  Ficha.pdf' }, { cdfile: '321', nombre: 'FPRO-201-00 Etiqueta LIMPIO.xls' }], 'FPRO-201').cdfile, '321');
+const u2 = new URL(N.urlVerUno(U1, '53781'));
+igual('M6', [u2.searchParams.get('cdfile'), u2.searchParams.get('type_screen'), u2.searchParams.has('nrfiles'), u2.searchParams.has('selectFile'), u2.searchParams.get('cddocument')], ['53781', '2', false, false, '3281']);
 // -- tareas --
 const pag = `Ext.create('x', { store: { proxy: { extraParams: { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' } } } })`;
 igual('T1', N.parametrosGrid(pag), { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' });

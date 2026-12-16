@@ -789,6 +789,14 @@ cuenta). Escribir y responder siempre en **español**.
   `fxIndice`/`evaluarFx`/`fxDeDescripcion` (avisos k `fx`); `htmlFx`/`abrirFx`; ingreso como `onTxFormulaPaso` (orden desde 0, reusa filas iguales,
   crea las demás, `activo` false las sobrantes, `flagModif` del paso). Interfaz de la barra y menú de acciones de plantilla/Edición rápida.
   Pruebas `qa_formulas_edicion.mjs`, `qa_local.py` LN27/LN28/LN54 actualizadas. **La siguiente versión debe ser > 1.212.0.**
+- 2026-12-16, v1.213.0 (encima de la 1.212.0) + **cargador 1.12.0** + **ayudante de PDF 1.1.0** (`tampermonkey/ayudante-pdf/`), pedido de Carlos: **clic en un código de
+  «Documentos citados» = el documento de SoftExpert en PDF**, sin descargar nada. La cuenta no tiene permiso de `downloadEletronicFile` (SOAP; parámetros en minúscula,
+  `fgconverttopdf`), así que se sigue el camino del visor de SoftExpert: `searchDocument` → `viewDocumentData` (URL `api_view_document.php?cddocument=&nrrev=`) →
+  `view_eletronic_file.php` → `sesuite-file-net:<base64>` → `<temp>.jnlp` (argumentos en base64, `-arquivo=`) → archivo temporal `.gz`. Con varios archivos
+  (`cdcomplexfilecont`) se lista `gn_select_files_list.php` y se elige el del código (fuera «Plantilla…», Office antes que PDF; los PDF de SoftExpert vienen protegidos en
+  `.zip`). El Word/Excel lo convierte el **ayudante local** (`rmd-ayudante-pdf.ps1`, TCP 127.0.0.1:47321, Word/Excel ocultos por COM, vigilante de 90 s; se instala con
+  `instalar-ayudante-pdf.cmd`, sin administrador). Al pasar el mouse se prepara; caché de 30 min. Sin marca de agua (decisión de Carlos). Probado en DESKTOP-S08AU11
+  (solo lectura): PDOC-207 1,2–2,5 s, segunda vez 0,05 s; FACO-200 (.xlsx) y FPRO-201 (.xls) convertidos. **La siguiente versión debe ser > 1.213.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
