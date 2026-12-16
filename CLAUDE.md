@@ -781,6 +781,14 @@ cuenta). Escribir y responder siempre en **español**.
   el mismo PDF subió bien como «ANEXO 1 RMD PROPUESTO SOLICARE 9 POR MIL INY 1000 mL ENV - LINEA 1.pdf». `nombreSeguro` deja ASCII simple: sin tildes
   (NFD), ‰ → «POR MIL», % → «POR CIENTO», ° → o, comillas fuera, & → Y; solo letras, números, espacio y `. , ( ) -`; quita el « (n)» final de las copias.
   **La siguiente versión debe ser > 1.211.0.**
+- 2026-12-16, v1.212.0 (encima de la 1.211.0; caso SOLICARE 9‰ ACO 2202609690, master sin receta): **Notificación** (`notifRevisarAntes`): sin receta no
+  exige Puesto y deja guardar si solo se agregan pasos 447 (el portal valida al autorizar, `onSaveAsociarArticulos`); `gestionarTipoPasos` envuelve
+  `onChangeTipoDatoMd` (447 → `/tipoDatoPasoMD` true; 445 → `formulaButton`) y sin receta llena `/dataPuestoTrabajo` con los puestos 447 del RMD.
+  **Mayúsculas ≠ minúsculas**: `exactos`/`igualTexto`/`claveNueva` del núcleo, ingreso (`igualCaja`), importación (`n.existe`) y `parchearPasoCaja`
+  (lectura PASO `tolower(descripcion) EQ` de «Editar Paso», opción `pasocaja`). **Fórmulas en la Edición rápida**: `ppLeerArbol` → `dt.fx`; núcleo
+  `fxIndice`/`evaluarFx`/`fxDeDescripcion` (avisos k `fx`); `htmlFx`/`abrirFx`; ingreso como `onTxFormulaPaso` (orden desde 0, reusa filas iguales,
+  crea las demás, `activo` false las sobrantes, `flagModif` del paso). Interfaz de la barra y menú de acciones de plantilla/Edición rápida.
+  Pruebas `qa_formulas_edicion.mjs`, `qa_local.py` LN27/LN28/LN54 actualizadas. **La siguiente versión debe ser > 1.212.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su

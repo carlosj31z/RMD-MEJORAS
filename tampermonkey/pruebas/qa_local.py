@@ -900,7 +900,8 @@ with sync_playwright() as p:
         r = pg.evaluate("((d) => { const N = window.__rmdStats.plantilla.nucleo, base = d.arbol, W = JSON.parse(JSON.stringify(base));" + """
           const n0 = N.numerar(base.estructuras), numBase = ['E1', 'E2', 'E3', 'T1', 'P10', 'P13', 'T2', 'P21'].map((k) => k + '=' + (n0.get(k) || ''));
           const filas = N.desempacarPasos(window.__rmdStats.plantilla.paquete(d.md, base, d.cat, 'PRUEBA').catalogo), B = N.crearBuscador(filas);
-          const exacto = B.exactos('agitar durante 15 minutos').map((f) => f.codigo), parecidos = B.buscar('VERIFICAR LIMPIEZA EQUIPOS', { estr: 'S-PROC', etq: 'G-FAB' }).map((x) => x.f.codigo);
+          const exacto = B.exactos('AGITAR DURANTE 15 MINUTOS').map((f) => f.codigo).concat(B.exactos('agitar durante 15 minutos').map((f) => 'min:' + f.codigo)),   // v1.212.0: minúsculas no es el mismo paso
+          parecidos = B.buscar('VERIFICAR LIMPIEZA EQUIPOS', { estr: 'S-PROC', etq: 'G-FAB' }).map((x) => x.f.codigo);
           const parte = B.buscar('limp', { max: 5 }).map((x) => x.f.codigo), tipo = B.buscar('limpeza equipos', { max: 5 }).map((x) => x.f.codigo), codigoB = B.buscar('2010', { max: 3 }).map((x) => x.f.codigo), res = N.resaltar('Verificar la LIMPIEZA de equipos', ['limp']).filter((x) => x[1]).map((x) => x[0]), sim = B.parecidos('VERIFICAR LA LIMPIEZA DE LOS EQUIPOS Y ACCESORIOS', { max: 2 }).map((x) => x.f.codigo);
           const T1 = W.estructuras[2].etiquetas[0], T2 = W.estructuras[2].etiquetas[1];
           Object.assign(T1.pasos[1], { texto: 'VERIFICAR LA LIMPIEZA DE LOS EQUIPOS.', codigo: '2012', pasoId: null, nuevo: false, etqCat: 'G-DOC' });   // P11 → paso existente 2012
@@ -937,7 +938,7 @@ with sync_playwright() as p:
         e.set_content(html); e.wait_for_selector(".pp-doc", timeout=15000)
         nums = e.evaluate("() => [...document.querySelectorAll('.pp-c-num, .pp-c-guion')].map(x => x.textContent.trim()).filter(Boolean)")
         acc = lambda n, a: e.evaluate("([n, a]) => { const tr = [...document.querySelectorAll('tr.pp-paso')].find(tr => (tr.querySelector('.pp-c-num') || {}).textContent === n + '.-'); tr.querySelector('.pp-acc [data-a=' + a + ']').click(); }", [n, a])
-        acc("2.1.3", "editar"); e.wait_for_timeout(120); e.fill("#m-texto", "agitar durante 15 minutos."); e.wait_for_timeout(500); est1 = e.inner_text("#m-estado"); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
+        acc("2.1.3", "editar"); e.wait_for_timeout(120); e.fill("#m-texto", "AGITAR DURANTE 15 MINUTOS."); e.wait_for_timeout(500); est1 = e.inner_text("#m-estado"); e.click(".pp-modal [data-a=aceptar]"); e.wait_for_timeout(300)
         acc("2.1.1", "agregar"); e.wait_for_timeout(120); e.fill("#m-texto", "ENJUAGAR CON AGUA PURIFICADA."); e.wait_for_timeout(500); est2 = e.inner_text("#m-estado"); e.click(".pp-reg-op[data-reg=leer]"); e.click(".pp-modal [data-a=aceptar]")   # v1.134.0: qué anota Producción; e.wait_for_timeout(300)
         acc("2.1.5", "quitar"); e.wait_for_timeout(200); quitados1 = e.evaluate("document.querySelectorAll('.pp-paso.qui').length")
         e.click("[data-a=deshacer]"); e.wait_for_timeout(200); quitados2 = e.evaluate("document.querySelectorAll('.pp-paso.qui').length")
@@ -1379,7 +1380,7 @@ with sync_playwright() as p:
         N = pg.evaluate("""() => { const N = window.__rmdStats.plantilla.nucleo; return [N.claveNueva('E1', null, ' Velocidad  inicial:'), N.claveNueva('E1', null, 'VELOCIDAD INICIAL:'), N.claveNueva('E2', null, 'VELOCIDAD INICIAL:')]; }""")
         e.close()
         ok = (not errs and "· 2 lugares" in r["t1"] and r["t2"] == "★ Usa el mismo paso nuevo" and not r["a1"] and not r["a2"] and r["nuevos"] == 1
-              and N[0] == N[1] and N[1] != N[2])
+              and N[0] != N[1] and N[1] != N[2] and N[0] == N[0].strip())   # v1.212.0: «Velocidad inicial» y «VELOCIDAD INICIAL» son pasos distintos
         return ok, json.dumps({"r": r, "N": N, "errores": errs[:3]}, ensure_ascii=False)[:1500]
     @prueba("LN53 Borrador de Producción · insumo como proceso menor (v1.105.0): cada proceso menor e insumo de un paso tiene «＋ Insumo debajo»; el diálogo elige la posición dentro del paso (por defecto debajo de esa fila), la lista sale de la sección INSUMOS con la cantidad cambiada allí (✎) y propone lo que falta repartir; el insumo nuevo queda justo debajo")
     def _():
