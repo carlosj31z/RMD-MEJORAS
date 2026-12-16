@@ -250,6 +250,7 @@
     // v1.12.0: archivo de un documento como lo pide el visor de SoftExpert (solo lectura): página del visor, descriptor .jnlp y el archivo temporal
     if (metodo === 'GET' && /^se\/(v\d+\/)?document\/dc_view_document\/api_view_document\.php\?cddocument=\d+(&nrrev=[A-Za-z0-9]*)?$/.test(resto)) return true;
     if (metodo === 'GET' && /^se\/(v\d+\/)?generic\/gn_eletronicfile_view\/1\.1\/view_eletronic_file\.php\?/.test(resto)) return soloValor(q, 'resource', 'document') && soloValor(q, 'view', '1') && /^\d+$/.test(q.get('cddocument') || '');
+    if (metodo === 'GET' && /^se\/(v\d+\/)?generic\/gn_eletronicfile_view\/1\.1\/gn_select_files_list\.php\?/.test(resto)) return soloValor(q, 'resource', 'document') && soloValor(q, 'action', '1') && /^\d+$/.test(q.get('cdcomplexfilecont') || '');
     if (metodo === 'GET' && /^se\/(v\d+\/)?temp\/[A-Za-z0-9_-]+(\.jnlp|\.[A-Za-z0-9]{2,5}(\.gz)?)$/.test(resto)) return true;
     // v1.8.0: lista de adjuntos de la acción (lectura)
     if (metodo === 'POST' && /^se\/(v\d+\/)?generic\/rest\/genAttachmentGrid\.php\?/.test(resto)) return true;

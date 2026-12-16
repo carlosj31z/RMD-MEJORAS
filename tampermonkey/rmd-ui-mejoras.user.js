@@ -15874,6 +15874,25 @@
       }
       return out;
     }
+    // documentos con varios archivos (nrfiles > 1): cdcomplexfilecont de la página, lista y URL del archivo elegido
+    const complejoDe = (html) => { const m = /["']?cdcomplexfilecont["']?\s*[:=]\s*["']?(\d+)/.exec(String(html || '')); return m ? m[1] : ''; };
+    function urlListaArchivos(urlVer, cont) {
+      const q = new URL(urlVer).searchParams, p = new URLSearchParams({ 1: '1', cddocument: q.get('cddocument') || '', cdrevision: q.get('cdrevision') || '', action: '1', cdprod: 'gn', permission: '2', cdcomplexfilecont: cont, complex_ver: '1.1', cdisosystem: q.get('cdisosystem') || '21', resource: 'document', container_view: '' });
+      return urlVer.replace(/view_eletronic_file\.php\?.*$/, 'gn_select_files_list.php?') + p.toString();
+    }
+    // <tr value="cdfile;fgdigitalsigned;nmfile;…"> -> [{ cdfile, nombre }]
+    function archivosDeLista(html) {
+      const out = [];
+      for (const m of String(html || '').matchAll(/<tr[^>]*\svalue="([^"]+)"/g)) { const p = xmlDes(m[1]).split(';'); if (/^\d+$/.test(p[0] || '') && p[2]) out.push({ cdfile: p[0], nombre: p[2].trim() }); }
+      return out;
+    }
+    // el archivo que es el documento: fuera las «Plantilla…»; primero el que empieza con el código y los de Office (los PDF de SoftExpert vienen protegidos)
+    function elegirArchivo(lista, codigo) {
+      const cod = String(codigo || '').toUpperCase().replace(/\s+/g, '');
+      const puntos = (x) => (/^plantilla/i.test(x.nombre) ? -10 : 0) + (x.nombre.toUpperCase().replace(/\s+/g, '').startsWith(cod) ? 4 : 0) + (/\.(docx?|xlsx?|xlsm|rtf|odt)$/i.test(x.nombre) ? 2 : /\.pdf$/i.test(x.nombre) ? -1 : 0);
+      return [...(lista || [])].sort((a, b) => puntos(b) - puntos(a))[0] || null;
+    }
+    const urlVerUno = (urlVer, cdfile) => { const u = new URL(urlVer); ['selectFile', 'nrfiles', 'type_screen', 'cdfile'].forEach((k) => u.searchParams.delete(k)); u.searchParams.set('type_screen', '2'); u.searchParams.set('cdfile', String(cdfile)); return u.href; };
     // SoftExpert no entrega el archivo por el servicio web (cuenta sin permiso de descarga o sin archivo electrónico)
     const sinPermisoArchivo = (msg) => /no contiene archivo electr|no tiene permiso para visualizar/i.test(String(msg || ''));
     // el documento de SoftExpert que corresponde al código citado (mismo código normalizado; si hay varios, la revisión más alta)
@@ -15894,7 +15913,7 @@
       if (!conDatos.length) throw new Error('SoftExpert no tiene un archivo electrónico para este documento');
       return conDatos.sort((a, b) => (/\.pdf$/i.test(b.nombre) ? 1 : 0) - (/\.pdf$/i.test(a.nombre) ? 1 : 0))[0];
     }
-    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, urlVerArchivo, urlJnlp, archivosJnlp, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
+    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, urlVerArchivo, urlJnlp, archivosJnlp, complejoDe, urlListaArchivos, archivosDeLista, elegirArchivo, urlVerUno, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
       urlEjecucion, rutaSe, datosDeFormulario, conDatosGenerales, erroresDatosGenerales, difDatosGenerales, urlGuardar, cuerpoForm, adjuntoDeHtml, urlSubir, URL_ADJUNTOS, cuerpoAdjuntos, adjuntosDe, resultadoSubida, urlBorrar, cuerpoBorrar };
   })();
   // ==SOFTEXPERT-FIN==
@@ -15978,22 +15997,33 @@
     const v = SoftExpertN.urlVisorDeXml(await seSoapPdf('viewDocumentData', SoftExpertN.sobreVer(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : '')));
     return { id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, visor: v.url, archivo: v.archivo };
   }
-  async function seArchivoDelVisor(visor) {
-    const html1 = await sePedir('GET', visor.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
-    const u1 = SoftExpertN.urlVerArchivo(html1, visor); if (!u1) throw new Error('SoftExpert no mostró el archivo del documento (¿permiso para visualizarlo?)');
-    const html2 = await sePedir('GET', u1.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
-    const jnlp = SoftExpertN.urlJnlp(html2, u1); if (!jnlp) throw new Error('SoftExpert no preparó el archivo del documento');
+  async function seArchivoDelVisor(visor, cod) {
+    const N = SoftExpertN, ruta = (u) => u.slice(N.SE_URL.length);
+    const html1 = await sePedir('GET', ruta(visor), { espera: 60000 });
+    const u1 = N.urlVerArchivo(html1, visor); if (!u1) throw new Error('SoftExpert no mostró el archivo del documento (¿permiso para visualizarlo?)');
+    const html2 = await sePedir('GET', ruta(u1), { espera: 60000 });
+    let jnlp = N.urlJnlp(html2, u1), elegido = null;
+    if (!jnlp && N.complejoDe(html2)) {   // varios archivos: se elige el del documento
+      const lista = N.archivosDeLista(await sePedir('GET', ruta(N.urlListaArchivos(u1, N.complejoDe(html2))), { espera: 60000 }));
+      elegido = N.elegirArchivo(lista, cod); if (!elegido) throw new Error('SoftExpert no listó los archivos del documento');
+      const u2 = N.urlVerUno(u1, elegido.cdfile);
+      jnlp = N.urlJnlp(await sePedir('GET', ruta(u2), { espera: 60000 }), u2);
+    }
+    if (!jnlp) throw new Error('SoftExpert no preparó el archivo del documento');
     const desc = await sePedir('GET', jnlp.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
     const archivos = SoftExpertN.archivosJnlp(desc, jnlp); if (!archivos.length) throw new Error('SoftExpert no indicó el archivo del documento');
     const a = archivos.find((x) => /\.(pdf|docx?|rtf|odt|xlsx?|xlsm)(\.gz)?$/i.test(x.nombre)) || archivos[0];
-    return { nombre: a.nombre.replace(/\.gz$/i, ''), bytes: await seGunzip(await seGetBinario(a.url)) };
+    if (/\.zip$/i.test(a.nombre)) throw new Error(`este archivo${elegido ? ' («' + elegido.nombre + '»)' : ''} es un PDF protegido que solo abre el visor de SoftExpert`);
+    // el temporal se llama con números: la extensión real sale del nombre en la lista
+    const ext = elegido && /\.[A-Za-z0-9]{2,5}$/.exec(elegido.nombre);
+    return { nombre: ext ? a.nombre.replace(/\.[A-Za-z0-9]{2,5}(\.gz)?$/i, ext[0]) : a.nombre.replace(/\.gz$/i, ''), archivoSe: elegido ? elegido.nombre : '', bytes: await seGunzip(await seGetBinario(a.url)) };
   }
   // PDF de un código citado: { …, bytes (PDF) }; una sola búsqueda a la vez por código (el paso del mouse lo adelanta)
   function seDocumentoPdf(codigo) {
     const cod = Reglas.normalizarCodigo(codigo), g = SE_PDF_CACHE.get(cod);
     if (g && (g.promesa || Date.now() - g.t < SE_PDF_VIGENCIA)) return g.promesa || Promise.resolve(g.r);
     const promesa = (async () => {
-      const d = await seDocVigente(cod), a = await seArchivoDelVisor(d.visor);
+      const d = await seDocVigente(cod), a = await seArchivoDelVisor(d.visor, cod);
       const esPdf = a.bytes[0] === 0x25 && a.bytes[1] === 0x50 && a.bytes[2] === 0x44 && a.bytes[3] === 0x46;
       return { ...d, codigo: cod, nombre: a.nombre, bytes: esPdf ? a.bytes : await ayudantePdf(a.bytes, a.nombre) };
     })();

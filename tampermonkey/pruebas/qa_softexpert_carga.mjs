@@ -85,6 +85,8 @@ igual('C24h', P('GET', SE + 'se/v52184/temp/tys99zfh7a.jnlp'), true);
 igual('C24i', P('GET', SE + 'se/v52184/temp/0004507415446822027963504400.doc.gz'), true);
 igual('C24j', P('POST', SE + 'se/v52184/temp/x.doc.gz'), false);
 igual('C24k', P('GET', SE + 'se/v52184/temp/../ws/x.gz'), false);
+igual('C24l', P('GET', SE + 'se/v52184/generic/gn_eletronicfile_view/1.1/gn_select_files_list.php?1=1&cddocument=3281&cdrevision=17273&action=1&cdprod=gn&permission=2&cdcomplexfilecont=23816&complex_ver=1.1&cdisosystem=21&resource=document&container_view='), true);
+igual('C24m', P('GET', SE + 'se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&resource=document&action=4&cddocument=3281&cdrevision=17273&view=1&type_screen=2&cdfile=53781'), true);
 igual('C24b', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#downloadEletronicFile' }), true);
 igual('C24c', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#uploadEletronicFile' }), false);
 igual('C24d', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#deleteDocument' }), false);

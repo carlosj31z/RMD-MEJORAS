@@ -60,6 +60,16 @@ const jn = '<jnlp><application-desc><argument>-arquivo=/se/v52184/temp/000450741
 igual('J5', N.archivosJnlp(jn, 'https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0004507415446822027963504400.doc.gz', nombre: '0004507415446822027963504400.doc.gz' }]);
 const jn64 = `<jnlp><application-desc><argument>${Buffer.from('-arquivo=/se/v52184/temp/0001.doc.gz').toString('base64')}</argument><argument>${Buffer.from('-watermark=Copia No Controlada').toString('base64')}</argument></application-desc></jnlp>`;
 igual('J6', N.archivosJnlp(jn64, 'https://medifarmaperu.softexpert.app/se/v52184/temp/a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0001.doc.gz', nombre: '0001.doc.gz' }]);
+// -- varios archivos --
+const U1 = 'https://medifarmaperu.softexpert.app/se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&resource=document&action=4&cddocument=3281&cdrevision=17273&acessDoc=1&view=1&permission=2&charset=ISO-8859-1&apiviewlogged=1&selectFile=1&nrfiles=2&apiviewdocument=1';
+igual('M1', N.complejoDe('window.__p = {"cdcomplexfilecont":"23816","nrfiles":"2"}'), '23816');
+igual('M2', N.urlListaArchivos(U1, '23816'), 'https://medifarmaperu.softexpert.app/se/v52184/generic/gn_eletronicfile_view/1.1/gn_select_files_list.php?1=1&cddocument=3281&cdrevision=17273&action=1&cdprod=gn&permission=2&cdcomplexfilecont=23816&complex_ver=1.1&cdisosystem=21&resource=document&container_view=');
+const lista = N.archivosDeLista('<tbody><tr value="53784;2;Plantilla Formatos (Ficha T&eacute;cnica) version 5.doc;0;2"><td/></tr><tr class="x" value="53781;2;FACO-200 - VERIFICACI&#211;N DE DATOS.xlsx;0;2"></tr></tbody>');
+igual('M3', lista.map((x) => x.cdfile), ['53784', '53781']);
+igual('M4', N.elegirArchivo(lista, 'FACO-200').cdfile, '53781');
+igual('M5', N.elegirArchivo([{ cdfile: '7930', nombre: 'FPRO-201-00  Ficha.pdf' }, { cdfile: '321', nombre: 'FPRO-201-00 Etiqueta LIMPIO.xls' }], 'FPRO-201').cdfile, '321');
+const u2 = new URL(N.urlVerUno(U1, '53781'));
+igual('M6', [u2.searchParams.get('cdfile'), u2.searchParams.get('type_screen'), u2.searchParams.has('nrfiles'), u2.searchParams.has('selectFile'), u2.searchParams.get('cddocument')], ['53781', '2', false, false, '3281']);
 // -- tareas --
 const pag = `Ext.create('x', { store: { proxy: { extraParams: { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' } } } })`;
 igual('T1', N.parametrosGrid(pag), { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' });
