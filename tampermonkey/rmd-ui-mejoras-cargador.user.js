@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.11.0
+// @version      1.12.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama principal del repositorio en GitHub (lo fusionado).
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -53,9 +53,10 @@
 // lista (COLicenseKeyLogic/changeLicense, sin cerrar otras sesiones). El inicio de sesión lo hace una ventana emergente del propio SoftExpert.
 // v1.10.0: fuente GitHub = rama claude/rmd-automation-ingreso-vh53j1 (script y @updateURL/@downloadURL); nunca baja de versión.
 // v1.11.0: mensaje «rmd-sp-acuse» al recibir un pedido; respuestas firmadas con la versión; data-rmd-cargador-viejo = versión de un cargador < 1.8.1 activo.
+// v1.12.0: SoftExpert, lectura del archivo de un documento (SOAP downloadEletronicFile) para abrirlo en PDF.
 (function () {
   'use strict';
-  const CARGADOR = '1.11.0';
+  const CARGADOR = '1.12.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras.user.js';
@@ -204,7 +205,7 @@
   const lecturaGeneral = (url) => { const m = API_SITIO.exec(url); if (!m) return false; const resto = url.slice(m[0].length); return !/['"]?\.\.\//.test(rutaCitada(resto) + '/') && LECTURA.some((re) => re.test(resto)); };
   // v1.7.0: SoftExpert, solo lectura (ver cabecera)
   const SE = 'https://medifarmaperu.softexpert.app/';
-  const SE_SOAP_LECTURA = ['urn:document#searchDocument', 'urn:document#searchCategory', 'urn:document#viewDocumentData'];
+  const SE_SOAP_LECTURA = ['urn:document#searchDocument', 'urn:document#searchCategory', 'urn:document#viewDocumentData', 'urn:document#downloadEletronicFile'];
   const SE_ADJ_MAX = 60 * 1024 * 1024;
   const seParams = (resto) => new URLSearchParams(resto.includes('?') ? resto.slice(resto.indexOf('?') + 1) : '');
   const soloValor = (q, k, v) => { const a = q.getAll(k); return a.length > 0 && a.every((x) => x === v); };

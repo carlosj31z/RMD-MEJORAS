@@ -77,6 +77,10 @@ igual('C21', P('GET', SE + ug, {}), false);
 igual('C22', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#deleteDocument' }, {}), false);
 igual('C23', P('POST', SE + 'se/ws/tmc_ws.php', {}, { archivo: arch }), false);
 igual('C24', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#searchDocument' }, { archivo: arch }), false);
+// cargador 1.12.0: leer el archivo de un documento (abrir en PDF); nada más del SOAP de documentos
+igual('C24b', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#downloadEletronicFile' }), true);
+igual('C24c', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#uploadEletronicFile' }), false);
+igual('C24d', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#deleteDocument' }), false);
 // -- v1.200.0 + cargador 1.9.0: licencia de acceso e inicio de sesión --
 const STAFF = '2c9088ff532ce4fb01532cf2b5841241', VIEW = '2c9088ff532ce4fb01532cf373631246';
 const lic = N.licenciasDe({ success: true, results: [{ checked: false, text: 'Staff', id: STAFF }, { checked: true, text: 'View', id: VIEW }] });

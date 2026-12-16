@@ -32,6 +32,17 @@ igual('D3', l.n, 3); igual('D4', l.estados, { Homologado: 2, 'En revisión': 1 }
 igual('D6', l.docs[0], ['PDOC-207', 'Buenas prácticas & documentación', '05', 'Homologado', 'PROCEDIMIENTO', '2026-10-01', '']);
 let err = ''; try { N.docsDeXml('<html>login</html>'); } catch (e) { err = e.message; } igual('D7', /sesión/.test(err), true);
 igual('D8', /<urn:STATUS>2<\/urn:STATUS>/.test(N.sobreBuscar(2)) && /<urn:IDDOCUMENT>%<\/urn:IDDOCUMENT>/.test(N.sobreBuscar(2)), true);
+// -- v1.213.0: PDF de un documento citado --
+igual('P1', /<urn:IDDOCUMENT>IPRO-P123<\/urn:IDDOCUMENT><urn:STATUS>2<\/urn:STATUS>/.test(N.sobreBuscarCodigo('IPRO-P123', 2)), true);
+igual('P2', /<urn:downloadEletronicFile>.*<urn:IDDOCUMENT>A&amp;B<\/urn:IDDOCUMENT><urn:IDREVISION>05<\/urn:IDREVISION>.*<urn:FGCONVERTOPDF>1<\/urn:FGCONVERTOPDF>/.test(N.sobreDescargar('A&B', '05')), true);
+igual('P3', N.elegirDocumento([{ IDDOCUMENT: 'PDOC-2070', IDREVISION: '9' }, { IDDOCUMENT: 'pdoc-207', IDREVISION: '04' }, { IDDOCUMENT: 'PDOC-207', IDREVISION: '05' }], 'PDOC-207').IDREVISION, '05');
+igual('P4', N.elegirDocumento([{ IDDOCUMENT: 'PDOC-2070' }], 'PDOC-207'), null);
+const pdfXml = `<SOAP-ENV:Body><ns1:downloadEletronicFileResponse><return><item><NMFILE>PDOC-207.docx</NMFILE><BINFILE>UEsDBA==</BINFILE></item><item><NMFILE>PDOC-207.pdf</NMFILE><BINFILE>JVBE
+Ri0x</BINFILE></item></return></ns1:downloadEletronicFileResponse></SOAP-ENV:Body>`;
+igual('P5', N.archivosDeXml(pdfXml), { nombre: 'PDOC-207.pdf', b64: 'JVBERi0x' });
+err = ''; try { N.archivosDeXml('<ns1:downloadEletronicFileResponse><return><ERROR>Documento sin archivo</ERROR></return></ns1:downloadEletronicFileResponse>'); } catch (e) { err = e.message; } igual('P6', err, 'SoftExpert: Documento sin archivo');
+err = ''; try { N.archivosDeXml('<html>login</html>'); } catch (e) { err = e.message; } igual('P7', /sesión/.test(err), true);
+err = ''; try { N.archivosDeXml('<ns1:downloadEletronicFileResponse><return></return></ns1:downloadEletronicFileResponse>'); } catch (e) { err = e.message; } igual('P8', /no tiene un archivo/.test(err), true);
 // -- tareas --
 const pag = `Ext.create('x', { store: { proxy: { extraParams: { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' } } } })`;
 igual('T1', N.parametrosGrid(pag), { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' });

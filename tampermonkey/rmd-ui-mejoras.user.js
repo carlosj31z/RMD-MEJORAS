@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.212.0
+// @version      1.213.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,14 +19,14 @@
     }, 250);
     return;
   }
-  const VERSION = '1.212.0';                                                       // mantener igual a @version
+  const VERSION = '1.213.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
   // v1.203.0: desde la rama principal (lo fusionado), ya no desde «publicado».
   // v1.188.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
   const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
-  const CARGADOR_MIN = '1.11.0';                                  // el que necesitan las mejoras de esta versión (1.11.0: acuse del pedido, SoftExpert no falla con un cargador viejo al lado)
+  const CARGADOR_MIN = '1.12.0';                                  // el que necesitan las mejoras de esta versión (1.12.0: PDF de documentos de SoftExpert)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
   const guardar = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
   const OPC = [
@@ -110,7 +110,7 @@
     ['ultimaversion', 'Última versión de cada master', 'Excel de los Autorizados, Ingresados y Suspendidos (su última versión) con sus Observaciones y un resumen por producto.'],
     ['indicadores', 'Indicadores del mes', 'Excel del mes con sus tablas dinámicas.'],
     ['citastodos', 'Documentos citados en todos los master', 'Qué master citan cada instructivo, procedimiento o formato.'],
-    ['documentos', 'Documentos citados del RMD', 'Instructivos, procedimientos y formatos citados en el RMD abierto, en Excel.'],
+    ['documentos', 'Documentos citados del RMD', 'Instructivos, procedimientos y formatos citados en el RMD abierto, en Excel; clic en un código lo abre de SoftExpert en PDF.'],
     ['verop', 'Ver OP completo', 'Abre directamente con todas las OP asociadas, ordenadas por fecha de inicio, con filtro por columna y exportación a CSV.'],
     ['statusrmd', 'Enviar a Status RMD', 'Envía el maestro completo sin descargar archivos.'],
     ['contingencia', 'Contingencia a SharePoint', 'En el menú Exportar: el master de los RMD autorizados ayer (u hoy) a la carpeta de su versión anterior en 3.-CONTINGENCIA, y esa versión a OBSOLETO. Cada planta carga la suya (Planta 1 = Ate, Planta 2 = Lima). «Por código» carga o reemplaza masters en específico aunque ya esté la misma versión. Necesita el cargador 1.1.0; con el 1.4.0 confirma en la carpeta lo que encuentra el buscador de SharePoint.'],
@@ -7027,13 +7027,16 @@
     v.fondo.querySelector('h3').textContent = `Documentos citados — ${cabecera(dRaiz)}`;
     const nNo = vig ? docs.filter((x) => !RR.mapa.has(x.codigo)).length : 0;
     const celdaVig = (x) => { const i = RR.mapa.get(x.codigo); return i ? `<td class="rmd-vig-si" title="${esc([i.titulo, i.revision && 'Rev. ' + i.revision, i.estado, i.validez && 'Validez ' + i.validez].filter(Boolean).join(' · '))}">✓ Sí</td>` : '<td class="rmd-vig-no" title="No está en la lista de documentos vigentes">✗ No</td>'; };
-    const filasDocs = docs.map((x) => `<tr><td class="rmd-nowrap">${esc(x.codigo)}</td><td>${esc(Reglas.tipoDocumento(x.codigo))}</td>${vig ? celdaVig(x) : ''}<td>${x.citas}</td><td class="rmd-nota">${esc(x.lugares.slice(0, 3).map(lugarTexto).join('; '))}${x.lugares.length > 3 ? '…' : ''}</td></tr>`).join('');
+    // v1.213.0: el código abre el documento de SoftExpert en PDF con un clic
+    const filasDocs = docs.map((x) => `<tr><td class="rmd-nowrap"><button type="button" class="rmd-rg-link rmd-doc-pdf" data-doc="${esc(x.codigo)}" title="Abrir ${esc(x.codigo)} de SoftExpert en PDF (pestaña nueva)">${esc(x.codigo)}</button></td><td>${esc(Reglas.tipoDocumento(x.codigo))}</td>${vig ? celdaVig(x) : ''}<td>${x.citas}</td><td class="rmd-nota">${esc(x.lugares.slice(0, 3).map(lugarTexto).join('; '))}${x.lugares.length > 3 ? '…' : ''}</td></tr>`).join('');
     const lineaVig = vig ? `${nNo ? ` · <b class="rmd-vig-no">${nNo} no vigente(s)</b>` : docs.length ? ' · <span class="rmd-vig-si">todos vigentes</span>' : ''} según la lista «${esc(RR.vigentes.archivo)}» (cargada el ${esc(fechaHoraCorta(RR.vigentes.cargado))})`
       : on('reglasrev') ? ' · <button type="button" class="rmd-rg-link" data-a="vigentes">Carga la lista de documentos vigentes</button> para saber cuáles están vigentes' : '';
     v.cuerpo.innerHTML = `<p><b>${docs.length}</b> documentos citados (${r.citas.length} citas) en ${r.pasos} pasos y ${r.pms} procesos menores de ${r.listas.length} listas · ${r.segundos} s${lineaVig}.</p>
+      ${docs.length ? '<p class="rmd-nota">Clic en un código para abrirlo de SoftExpert en PDF.</p><p class="rmd-doc-pdf-estado rmd-nota" hidden></p>' : ''}
       ${docs.length ? `<table class="rmd-tabla"><thead><tr><th>Código</th><th>Tipo</th>${vig ? '<th>Vigente</th>' : ''}<th>Citas</th><th>Dónde</th></tr></thead><tbody>${filasDocs}</tbody></table>`
         : '<p>No se encontró ningún código de documento (ej. IPRO-P123, FPRO-250, POL-CAL-001, MCAL-200) en las descripciones de los pasos ni de los procesos menores.</p>'}`;
     const bL = v.cuerpo.querySelector('[data-a=vigentes]'); if (bL) bL.addEventListener('click', () => { v.cerrar(); abrirReglas('vigentes'); });
+    v.cuerpo.querySelectorAll('.rmd-doc-pdf').forEach((b) => b.addEventListener('click', () => abrirDocCitado(b, v.cuerpo.querySelector('.rmd-doc-pdf-estado'))));
     v.pie.innerHTML = '';
     const bX = botonModal('Descargar Excel', '', async () => {
       bX.disabled = true;
@@ -7041,6 +7044,17 @@
       catch (e) { toast('No se pudo armar el Excel: ' + e.message, true); } finally { bX.disabled = false; }
     });
     v.pie.append(bX, botonModal('Cerrar', 'primario', () => v.cerrar()));
+  }
+  async function abrirDocCitado(b, estado) {
+    if (b.disabled) return;
+    const cod = b.dataset.doc, poner = (h) => { if (!estado) return; estado.hidden = !h; estado.innerHTML = h || ''; };
+    b.disabled = true; poner(`Trayendo ${esc(cod)} de SoftExpert…`);
+    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: abierto en otra pestaña.`); }
+    catch (e) {
+      poner(`<span class="rmd-vig-no">${esc(cod)}: ${esc(e.message)}</span>${e.sinSesion ? ' <button type="button" class="rmd-rg-link" data-a="se-login">Iniciar sesión en SoftExpert</button>' : ''}`);
+      const bS = estado && estado.querySelector('[data-a=se-login]');
+      if (bS) bS.addEventListener('click', () => seIniciarSesion().then(() => poner(`Sesión de SoftExpert lista: vuelve a hacer clic en ${esc(cod)}.`), (x) => poner(`<span class="rmd-vig-no">${esc(x.message)}</span>`)));
+    } finally { b.disabled = false; }
   }
   function armarCitasExcel(dRaiz, r) {
     const rmd = r.rmd || (/\d{6,}/.exec(cabecera(dRaiz)) || ['rmd'])[0], hoy = new Date(), dd = (n) => String(n).padStart(2, '0'), docs = agruparCitas(r.citas);
@@ -7084,7 +7098,7 @@
     const dRaiz = dialogos()[0]; if (!dRaiz || !/^\d{6,}\s*-/.test(cabecera(dRaiz))) return;
     const hdr = dRaiz.querySelector('.sapMListHdr'); if (!hdr || hdr.querySelector('.rmd-documentos-citados')) return;
     const b = botonIcono(ICONO_DOCUMENTOS, 'Documentos citados', 'rmd-documentos-citados', () => mostrarDocumentosCitados(dRaiz, b));
-    b.title = 'Documentos (instructivos, procedimientos y formatos) citados en todos los pasos y procesos menores del RMD, con dónde aparece cada uno y descarga a Excel. Se lee en segundos.';
+    b.title = 'Documentos (instructivos, procedimientos y formatos) citados en todos los pasos y procesos menores del RMD, con dónde aparece cada uno, descarga a Excel y clic en el código para abrirlo de SoftExpert en PDF.';
     const ref = hdr.querySelector('.sapMTBSpacer') || hdr.firstElementChild;
     if (ref) ref.insertAdjacentElement('afterend', b); else hdr.appendChild(b);
   }
@@ -15816,7 +15830,29 @@
       return { lista, actual: lista.find((x) => x.actual) || null, staff: lista.find((x) => /^staff\b/i.test(x.texto.trim())) || null };
     }
     const cuerpoLicencia = (id) => 'json=' + encodeURIComponent(`[{"outherLicenseKey":"${id}"}, {"logout":"undefined"}]`);
-    return { URL_LOGIN, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
+    // ---- v1.213.0: PDF de un documento (downloadEletronicFile, FGCONVERTOPDF=1: el PDF si existe, si no el archivo original) ----
+    const sobreBuscarCodigo = (codigo, estado) => sobreSoap('searchDocument', `<urn:filters><urn:IDDOCUMENT>${xmlEsc(codigo)}</urn:IDDOCUMENT>${estado ? `<urn:STATUS>${+estado}</urn:STATUS>` : ''}</urn:filters>`);
+    const sobreDescargar = (id, rev) => sobreSoap('downloadEletronicFile', `<urn:IDDOCUMENT>${xmlEsc(id)}</urn:IDDOCUMENT><urn:IDREVISION>${xmlEsc(rev || '')}</urn:IDREVISION><urn:IDUSER></urn:IDUSER>`
+      + '<urn:FGCONVERTOPDF>1</urn:FGCONVERTOPDF><urn:IDCATEGORY></urn:IDCATEGORY><urn:FGWATERMARK></urn:FGWATERMARK><urn:NMFILE></urn:NMFILE><urn:FGFILELINK></urn:FGFILELINK>');
+    // el documento de SoftExpert que corresponde al código citado (mismo código normalizado; si hay varios, la revisión más alta)
+    function elegirDocumento(items, codigo, normalizar) {
+      const nrm = normalizar || ((c) => String(c || '').toUpperCase().replace(/\s+/g, '')), cod = nrm(codigo);
+      const rev = (d) => { const n = parseInt(String(d.IDREVISION || '').replace(/\D/g, ''), 10); return Number.isFinite(n) ? n : -1; };
+      return (items || []).filter((d) => nrm(d.IDDOCUMENT) === cod).sort((a, b) => rev(b) - rev(a))[0] || null;
+    }
+    // respuesta de downloadEletronicFile -> { nombre, b64 } (varios archivos: el PDF primero)
+    function archivosDeXml(xml) {
+      const t = String(xml || ''), falla = /<faultstring>([\s\S]*?)<\/faultstring>/.exec(t) || /<ERROR>([^<]+)<\/ERROR>/.exec(t);
+      if (falla && falla[1].trim()) throw new Error('SoftExpert: ' + xmlDes(falla[1]).trim());
+      if (!/downloadEletronicFileResponse/.test(t)) throw new Error('SoftExpert no devolvió el archivo del documento (¿sesión iniciada en SoftExpert?)');
+      const out = [];
+      for (const m of t.matchAll(/<NMFILE>([\s\S]*?)<\/NMFILE>[\s\S]*?<BINFILE>([\s\S]*?)<\/BINFILE>/g)) out.push({ nombre: xmlDes(m[1]).trim(), b64: m[2].replace(/[^A-Za-z0-9+/=]/g, '') });
+      if (!out.length) { const b = /<BINFILE>([\s\S]*?)<\/BINFILE>/.exec(t); if (b) out.push({ nombre: '', b64: b[1].replace(/[^A-Za-z0-9+/=]/g, '') }); }
+      const conDatos = out.filter((x) => x.b64);
+      if (!conDatos.length) throw new Error('SoftExpert no tiene un archivo electrónico para este documento');
+      return conDatos.sort((a, b) => (/\.pdf$/i.test(b.nombre) ? 1 : 0) - (/\.pdf$/i.test(a.nombre) ? 1 : 0))[0];
+    }
+    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
       urlEjecucion, rutaSe, datosDeFormulario, conDatosGenerales, erroresDatosGenerales, difDatosGenerales, urlGuardar, cuerpoForm, adjuntoDeHtml, urlSubir, URL_ADJUNTOS, cuerpoAdjuntos, adjuntosDe, resultadoSubida, urlBorrar, cuerpoBorrar };
   })();
   // ==SOFTEXPERT-FIN==
@@ -15862,6 +15898,42 @@
       finally { SEVIG.revisado = Date.now(); SEVIG.promesa = null; refrescarVentanaReglas(); }
     })();
     return SEVIG.promesa;
+  }
+  // -- v1.213.0: abrir en PDF un documento citado, con un clic (cargador 1.12.0: downloadEletronicFile) --
+  const SE_CARGADOR_PDF = '1.12.0', SE_PDF_CACHE = new Map(), SE_PDF_VIGENCIA = 10 * 60 * 1000;
+  async function seDocumentoPdf(codigo) {
+    const cod = Reglas.normalizarCodigo(codigo), guardado = SE_PDF_CACHE.get(cod);
+    if (guardado && Date.now() - guardado.t < SE_PDF_VIGENCIA) return guardado;
+    const soap = async (op, sobre) => { try { return await seSoap(op, sobre); } catch (e) { if (e.noPermite) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_PDF, 'abrir documentos de SoftExpert')), { noPermite: true }); throw e; } };
+    let doc = null, estado = 0;
+    for (const e of [2, 3]) {   // vigente: Homologado; si no, En revisión
+      doc = SoftExpertN.elegirDocumento(SoftExpertN.docsDeXml(await soap('searchDocument', SoftExpertN.sobreBuscarCodigo(cod, e))), cod, Reglas.normalizarCodigo);
+      if (doc) { estado = e; break; }
+    }
+    if (!doc) throw new Error(`${cod} no está vigente en SoftExpert (ni Homologado ni En revisión)`);
+    // En revisión: la revisión que trae la consulta es la nueva; sin revisión, SoftExpert entrega la vigente
+    const a = SoftExpertN.archivosDeXml(await soap('downloadEletronicFile', SoftExpertN.sobreDescargar(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : '')));
+    const bin = atob(a.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const esPdf = /\.pdf$/i.test(a.nombre) || (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46);
+    const r = { t: Date.now(), codigo: cod, id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, nombre: a.nombre || `${cod}${esPdf ? '.pdf' : ''}`, bytes, esPdf };
+    SE_PDF_CACHE.set(cod, r); return r;
+  }
+  // debe llamarse desde un clic: la pestaña se abre antes de esperar a SoftExpert (si no, el navegador la bloquea)
+  async function seAbrirDocumento(codigo) {
+    const cod = Reglas.normalizarCodigo(codigo), w = window.open('', '_blank');
+    try { if (w) { w.document.title = cod; w.document.body.style.cssText = 'font:14px sans-serif;padding:24px;color:#32363a'; w.document.body.textContent = `Trayendo ${cod} de SoftExpert…`; } } catch (e) { /* pestaña sin acceso */ }
+    try {
+      const d = await seDocumentoPdf(cod);
+      if (!d.esPdf) { if (w) w.close(); descargarArchivo(d.nombre, d.bytes); toast(`${cod}: SoftExpert no tiene el PDF, se descargó el archivo original (${d.nombre}).`); return d; }
+      const url = URL.createObjectURL(new Blob([d.bytes], { type: 'application/pdf' }));
+      if (w && !w.closed) w.location.href = url; else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), SE_PDF_VIGENCIA);
+      if (d.enRevision) toast(`${cod} está En revisión en SoftExpert: se abrió la revisión que entrega SoftExpert.`);
+      return d;
+    } catch (e) {
+      try { if (w) w.close(); } catch (x) { }
+      throw e;
+    }
   }
   // -- v1.200.0: licencia Staff y su inicio de sesión sin salir del portal (cargador 1.9.0) --
   const SE_CARGADOR_LICENCIA = '1.9.0';
@@ -16015,7 +16087,7 @@
     const nombres = [...orden, ...Object.keys(r.archivos).filter((k) => !orden.includes(k))];
     return { bytes: await Xlsx.zip(nombres.map((k) => ({ nombre: k, datos: r.archivos[k] }))), paginas: r.paginas };
   }
-  window.__rmdStats.softexpert = { N: SoftExpertN, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, pdf: sePdfRmd, abrir: () => abrirEvidenciasSe(), rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas, leerAccion: seLeerAccion, adjuntos: seAdjuntos, guardar: seGuardarDatos, subir: seSubirAdjunto, borrar: seBorrarAdjunto, licencias: seLicencias, asegurarStaff: seAsegurarStaff, sesionViva: seSesionViva, iniciarSesion: seIniciarSesion };   // pruebas
+  window.__rmdStats.softexpert = { N: SoftExpertN, documentoPdf: seDocumentoPdf, abrirDocumento: seAbrirDocumento, sincronizarVigentes: seVigSincronizar, estadoVigentes: SEVIG, tareas: seLeerTareas, fasc: seFascXlsx, pdf: sePdfRmd, abrir: () => abrirEvidenciasSe(), rmd: seRmdPorCodigo, imagenRecetas: seImagenRecetas, leerAccion: seLeerAccion, adjuntos: seAdjuntos, guardar: seGuardarDatos, subir: seSubirAdjunto, borrar: seBorrarAdjunto, licencias: seLicencias, asegurarStaff: seAsegurarStaff, sesionViva: seSesionViva, iniciarSesion: seIniciarSesion };   // pruebas
   // -- Ventana «Evidencias SoftExpert» --
   // v1.197.0: maestro-detalle. A la izquierda tus acciones (la más urgente primero); a la derecha la acción elegida en 3 pasos, en el orden de SoftExpert:
   // 1) Datos generales para copiar (inicio, fin, % y Resultado), 2) la evidencia (PDF del RMD o FASC-205-03) y 3) abrir la acción para cargarla.
