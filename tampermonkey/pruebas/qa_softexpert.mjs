@@ -48,6 +48,16 @@ igual('P9', N.urlVisorDeXml('<ns1:viewDocumentDataResponse><return><URL>https://
 igual('P10', N.sinPermisoArchivo('SoftExpert: 0: El registro seleccionado no contiene archivo electrónico o usted no tiene permiso para visualizarlo.'), true);
 igual('P11', /<urn:viewDocumentData><urn:iddocument>PDOC-207<\/urn:iddocument><urn:idrevision><\/urn:idrevision>/.test(N.sobreVer('PDOC-207')), true);
 err = ''; try { N.urlVisorDeXml('<URL>https://otro.com/x</URL>'); } catch (e) { err = e.message; } igual('P12', /enlace/.test(err), true);
+// -- visor de SoftExpert -> .jnlp -> archivo --
+const B = 'https://medifarmaperu.softexpert.app/se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&nrrev=00';
+igual('J1', N.urlVerArchivo(`<script>abrir('../../generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&amp;resource=document&amp;action=4&amp;cddocument=7517&amp;cdrevision=16577&amp;view=1')</script>`, B),
+  'https://medifarmaperu.softexpert.app/se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&resource=document&action=4&cddocument=7517&cdrevision=16577&view=1');
+igual('J2', N.urlVerArchivo('<html>sin visor</html>', B), '');
+const b64t = Buffer.from('https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a').toString('base64');
+igual('J3', N.urlJnlp(`location.href = 'sesuite-file-net:${b64t}';`, B), 'https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a.jnlp');
+igual('J4', N.urlJnlp(`sesuite-file-net:${Buffer.from('https://otro.com/x').toString('base64')}`, B), '');
+const jn = '<jnlp><application-desc><argument>-arquivo=/se/v52184/temp/0004507415446822027963504400.doc.gz</argument><argument>-watermark=Copia No Controlada</argument></application-desc></jnlp>';
+igual('J5', N.archivosJnlp(jn, 'https://medifarmaperu.softexpert.app/se/v52184/temp/tys99zfh7a.jnlp'), [{ url: 'https://medifarmaperu.softexpert.app/se/v52184/temp/0004507415446822027963504400.doc.gz', nombre: '0004507415446822027963504400.doc.gz' }]);
 // -- tareas --
 const pag = `Ext.create('x', { store: { proxy: { extraParams: { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' } } } })`;
 igual('T1', N.parametrosGrid(pag), { gridobject: 'G1', sqlExtGrid: 'abc==', cdFields: 'c1,c2', fields: 'f1,f2' });

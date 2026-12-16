@@ -78,6 +78,13 @@ igual('C22', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#delet
 igual('C23', P('POST', SE + 'se/ws/tmc_ws.php', {}, { archivo: arch }), false);
 igual('C24', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#searchDocument' }, { archivo: arch }), false);
 // cargador 1.12.0: leer el archivo de un documento (abrir en PDF); nada más del SOAP de documentos
+igual('C24e', P('GET', SE + 'se/v52184/document/dc_view_document/api_view_document.php?cddocument=7517&nrrev=00'), true);
+igual('C24f', P('GET', SE + 'se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?cdisosystem=21&resource=document&action=4&cddocument=7517&cdrevision=16577&view=1'), true);
+igual('C24g', P('GET', SE + 'se/v52184/generic/gn_eletronicfile_view/1.1/view_eletronic_file.php?resource=document&action=4&cddocument=7517'), false);
+igual('C24h', P('GET', SE + 'se/v52184/temp/tys99zfh7a.jnlp'), true);
+igual('C24i', P('GET', SE + 'se/v52184/temp/0004507415446822027963504400.doc.gz'), true);
+igual('C24j', P('POST', SE + 'se/v52184/temp/x.doc.gz'), false);
+igual('C24k', P('GET', SE + 'se/v52184/temp/../ws/x.gz'), false);
 igual('C24b', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#downloadEletronicFile' }), true);
 igual('C24c', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#uploadEletronicFile' }), false);
 igual('C24d', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#deleteDocument' }), false);

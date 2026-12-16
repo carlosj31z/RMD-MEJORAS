@@ -7036,7 +7036,12 @@
       ${docs.length ? `<table class="rmd-tabla"><thead><tr><th>Código</th><th>Tipo</th>${vig ? '<th>Vigente</th>' : ''}<th>Citas</th><th>Dónde</th></tr></thead><tbody>${filasDocs}</tbody></table>`
         : '<p>No se encontró ningún código de documento (ej. IPRO-P123, FPRO-250, POL-CAL-001, MCAL-200) en las descripciones de los pasos ni de los procesos menores.</p>'}`;
     const bL = v.cuerpo.querySelector('[data-a=vigentes]'); if (bL) bL.addEventListener('click', () => { v.cerrar(); abrirReglas('vigentes'); });
-    v.cuerpo.querySelectorAll('.rmd-doc-pdf').forEach((b) => b.addEventListener('click', () => abrirDocCitado(b, v.cuerpo.querySelector('.rmd-doc-pdf-estado'))));
+    v.cuerpo.querySelectorAll('.rmd-doc-pdf').forEach((b) => {
+      b.addEventListener('click', () => abrirDocCitado(b, v.cuerpo.querySelector('.rmd-doc-pdf-estado')));
+      // al pasar el mouse se prepara el PDF: el clic lo encuentra listo
+      b.addEventListener('mouseenter', () => { clearTimeout(b.__rmdPrep); b.__rmdPrep = setTimeout(() => seDocumentoPdf(b.dataset.doc).catch(() => { }), 250); });
+      b.addEventListener('mouseleave', () => clearTimeout(b.__rmdPrep));
+    });
     v.pie.innerHTML = '';
     const bX = botonModal('Descargar Excel', '', async () => {
       bX.disabled = true;
@@ -7049,7 +7054,7 @@
     if (b.disabled) return;
     const cod = b.dataset.doc, poner = (h) => { if (!estado) return; estado.hidden = !h; estado.innerHTML = h || ''; };
     b.disabled = true; poner(`Trayendo ${esc(cod)} de SoftExpert…`);
-    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: ${d.visor ? `abierto con el visor de SoftExpert (SoftExpert no entrega el PDF a esta cuenta${d.archivo ? '; archivo ' + esc(d.archivo) : ''})` : 'abierto en otra pestaña'}.`); }
+    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: abierto en PDF en otra pestaña.`); }
     catch (e) {
       poner(`<span class="rmd-vig-no">${esc(cod)}: ${esc(e.message)}</span>${e.sinSesion ? ' <button type="button" class="rmd-rg-link" data-a="se-login">Iniciar sesión en SoftExpert</button>' : ''}`);
       const bS = estado && estado.querySelector('[data-a=se-login]');
@@ -15845,6 +15850,27 @@
       const f = /<FILENAME>([\s\S]*?)<\/FILENAME>/.exec(t);
       return { url, archivo: f ? xmlDes(f[1]).trim() : '' };
     }
+    // página del visor (api_view_document.php) -> URL de view_eletronic_file.php; su página -> descriptor .jnlp (sesuite-file-net:<base64 de la URL temporal>)
+    const absoluta = (u, base) => { try { return new URL(xmlDes(u), base || SE_URL).href; } catch (e) { return ''; } };
+    function urlVerArchivo(html, base) {
+      const m = /["'(]([^"'()\s]*view_eletronic_file\.php\?[^"'()\s]+)/.exec(String(html || '')); if (!m) return '';
+      const u = absoluta(m[1], base); return u.startsWith(SE_URL) ? u : '';
+    }
+    function urlJnlp(html, base) {
+      const m = /sesuite-file-net:([A-Za-z0-9+/=_-]+)/.exec(String(html || '')); if (!m) return '';
+      let t = ''; try { t = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return ''; }
+      const u = absoluta(t.trim(), base); if (!u.startsWith(SE_URL)) return '';
+      return /\.jnlp$/i.test(u) ? u : u.replace(/[?#].*$/, '') + '.jnlp';
+    }
+    // descriptor .jnlp -> [{ url, nombre }] de cada «-arquivo=»
+    function archivosJnlp(xml, base) {
+      const out = [];
+      for (const m of String(xml || '').matchAll(/-arquivo=([^<\s"]+)/g)) {
+        const u = absoluta(m[1], base); if (!u.startsWith(SE_URL)) continue;
+        out.push({ url: u, nombre: decodeURIComponent(u.replace(/[?#].*$/, '').split('/').pop() || '') });
+      }
+      return out;
+    }
     // SoftExpert no entrega el archivo por el servicio web (cuenta sin permiso de descarga o sin archivo electrónico)
     const sinPermisoArchivo = (msg) => /no contiene archivo electr|no tiene permiso para visualizar/i.test(String(msg || ''));
     // el documento de SoftExpert que corresponde al código citado (mismo código normalizado; si hay varios, la revisión más alta)
@@ -15865,7 +15891,7 @@
       if (!conDatos.length) throw new Error('SoftExpert no tiene un archivo electrónico para este documento');
       return conDatos.sort((a, b) => (/\.pdf$/i.test(b.nombre) ? 1 : 0) - (/\.pdf$/i.test(a.nombre) ? 1 : 0))[0];
     }
-    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
+    return { URL_LOGIN, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, urlVerArchivo, urlJnlp, archivosJnlp, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
       urlEjecucion, rutaSe, datosDeFormulario, conDatosGenerales, erroresDatosGenerales, difDatosGenerales, urlGuardar, cuerpoForm, adjuntoDeHtml, urlSubir, URL_ADJUNTOS, cuerpoAdjuntos, adjuntosDe, resultadoSubida, urlBorrar, cuerpoBorrar };
   })();
   // ==SOFTEXPERT-FIN==
@@ -15913,44 +15939,75 @@
     return SEVIG.promesa;
   }
   // -- v1.213.0: abrir en PDF un documento citado, con un clic (cargador 1.12.0: downloadEletronicFile) --
-  const SE_CARGADOR_PDF = '1.12.0', SE_PDF_CACHE = new Map(), SE_PDF_VIGENCIA = 10 * 60 * 1000;
-  async function seDocumentoPdf(codigo) {
-    const cod = Reglas.normalizarCodigo(codigo), guardado = SE_PDF_CACHE.get(cod);
-    if (guardado && Date.now() - guardado.t < SE_PDF_VIGENCIA) return guardado;
-    const soap = async (op, sobre) => { try { return await seSoap(op, sobre); } catch (e) { if (e.noPermite) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_PDF, 'abrir documentos de SoftExpert')), { noPermite: true }); throw e; } };
+  // Camino: searchDocument (Homologado, si no En revisión) → viewDocumentData (URL del visor) → página del visor → view_eletronic_file.php →
+  // descriptor .jnlp (el mismo que usa la aplicación de escritorio de SoftExpert) → archivo temporal (.doc.gz…) → Word de la PC lo exporta a PDF
+  // (ayudante local rmd-ayudante-pdf.ps1 en 127.0.0.1:47321) → pestaña con el PDF. Nada pasa por Descargas. downloadEletronicFile no se usa:
+  // la cuenta no tiene permiso de descarga por servicio web.
+  const SE_CARGADOR_PDF = '1.12.0', SE_PDF_CACHE = new Map(), SE_PDF_VIGENCIA = 30 * 60 * 1000, AYUDANTE_PDF = 'http://127.0.0.1:47321/';
+  const seSoapPdf = async (op, sobre) => { try { return await seSoap(op, sobre); } catch (e) { if (e.noPermite) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_PDF, 'abrir documentos de SoftExpert')), { noPermite: true }); throw e; } };
+  async function seGetBinario(url) {
+    const r = await spPedir('GET', url, { binario: true, espera: 120000 });
+    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_PDF, 'abrir documentos de SoftExpert')), { noPermite: true });
+    if (r.estado === 401 || r.estado === 403) throw seSinSesion();
+    if (r.estado < 200 || r.estado >= 300 || !r.bytes) throw new Error(`SoftExpert respondió ${r.estado || 'sin conexión'} al traer el archivo`);
+    return new Uint8Array(r.bytes);
+  }
+  async function seGunzip(u8) {
+    if (!(u8[0] === 0x1f && u8[1] === 0x8b)) return u8;
+    return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  }
+  async function ayudantePdf(bytes, nombre) {
+    const r = await spPedir('POST', `${AYUDANTE_PDF}convertir?nombre=${encodeURIComponent(nombre.replace(/[^A-Za-z0-9_.-]/g, '_')).slice(0, 120)}`, { cuerpo: bytes, binario: true, cabeceras: { 'Content-Type': 'application/octet-stream' }, espera: 120000 });
+    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_PDF, 'convertir documentos a PDF')), { noPermite: true });
+    if (r.estado === 0) throw Object.assign(new Error('El ayudante de PDF no está activo en esta PC. Ejecútalo una vez con «instalar-ayudante-pdf.cmd» (carpeta MEJORAS DE INTERFAZ / repositorio, tampermonkey/ayudante-pdf) y vuelve a hacer clic.'), { sinAyudante: true });
+    if (r.estado < 200 || r.estado >= 300 || !r.bytes) throw new Error('Word no pudo convertir el documento a PDF: ' + (r.texto || r.estado));
+    return new Uint8Array(r.bytes);
+  }
+  // documento vigente de SoftExpert para un código (con la URL de su visor); se recuerda
+  async function seDocVigente(cod) {
     let doc = null, estado = 0;
     for (const e of [2, 3]) {   // vigente: Homologado; si no, En revisión
-      doc = SoftExpertN.elegirDocumento(SoftExpertN.docsDeXml(await soap('searchDocument', SoftExpertN.sobreBuscarCodigo(cod, e))), cod, Reglas.normalizarCodigo);
+      doc = SoftExpertN.elegirDocumento(SoftExpertN.docsDeXml(await seSoapPdf('searchDocument', SoftExpertN.sobreBuscarCodigo(cod, e))), cod, Reglas.normalizarCodigo);
       if (doc) { estado = e; break; }
     }
     if (!doc) throw new Error(`${cod} no está vigente en SoftExpert (ni Homologado ni En revisión)`);
-    // En revisión: la revisión que trae la consulta es la nueva; sin revisión, SoftExpert entrega la vigente
-    let a;
-    try { a = SoftExpertN.archivosDeXml(await soap('downloadEletronicFile', SoftExpertN.sobreDescargar(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : ''))); }
-    catch (e) {
-      if (!SoftExpertN.sinPermisoArchivo(e.message)) throw e;
-      // sin el archivo por el servicio web: el visor de SoftExpert (abre el documento como desde SoftExpert)
-      const v = SoftExpertN.urlVisorDeXml(await soap('viewDocumentData', SoftExpertN.sobreVer(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : '')));
-      const r = { t: Date.now(), codigo: cod, id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, visor: v.url, archivo: v.archivo };
-      SE_PDF_CACHE.set(cod, r); return r;
-    }
-    const bin = atob(a.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const esPdf = /\.pdf$/i.test(a.nombre) || (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46);
-    const r = { t: Date.now(), codigo: cod, id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, nombre: a.nombre || `${cod}${esPdf ? '.pdf' : ''}`, bytes, esPdf };
-    SE_PDF_CACHE.set(cod, r); return r;
+    // En revisión: la revisión de la consulta es la nueva; sin revisión, SoftExpert da la vigente
+    const v = SoftExpertN.urlVisorDeXml(await seSoapPdf('viewDocumentData', SoftExpertN.sobreVer(doc.IDDOCUMENT, estado === 2 ? doc.IDREVISION : '')));
+    return { id: doc.IDDOCUMENT, titulo: doc.NMTITLE || '', revision: doc.IDREVISION || '', enRevision: estado === 3, visor: v.url, archivo: v.archivo };
   }
-  // debe llamarse desde un clic: la pestaña se abre antes de esperar a SoftExpert (si no, el navegador la bloquea)
+  async function seArchivoDelVisor(visor) {
+    const html1 = await sePedir('GET', visor.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
+    const u1 = SoftExpertN.urlVerArchivo(html1, visor); if (!u1) throw new Error('SoftExpert no mostró el archivo del documento (¿permiso para visualizarlo?)');
+    const html2 = await sePedir('GET', u1.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
+    const jnlp = SoftExpertN.urlJnlp(html2, u1); if (!jnlp) throw new Error('SoftExpert no preparó el archivo del documento');
+    const desc = await sePedir('GET', jnlp.slice(SoftExpertN.SE_URL.length), { espera: 60000 });
+    const archivos = SoftExpertN.archivosJnlp(desc, jnlp); if (!archivos.length) throw new Error('SoftExpert no indicó el archivo del documento');
+    const a = archivos.find((x) => /\.(pdf|docx?|rtf|odt)(\.gz)?$/i.test(x.nombre)) || archivos[0];
+    return { nombre: a.nombre.replace(/\.gz$/i, ''), bytes: await seGunzip(await seGetBinario(a.url)) };
+  }
+  // PDF de un código citado: { …, bytes (PDF) }; una sola búsqueda a la vez por código (el paso del mouse lo adelanta)
+  function seDocumentoPdf(codigo) {
+    const cod = Reglas.normalizarCodigo(codigo), g = SE_PDF_CACHE.get(cod);
+    if (g && (g.promesa || Date.now() - g.t < SE_PDF_VIGENCIA)) return g.promesa || Promise.resolve(g.r);
+    const promesa = (async () => {
+      const d = await seDocVigente(cod), a = await seArchivoDelVisor(d.visor);
+      const esPdf = a.bytes[0] === 0x25 && a.bytes[1] === 0x50 && a.bytes[2] === 0x44 && a.bytes[3] === 0x46;
+      return { ...d, codigo: cod, nombre: a.nombre, bytes: esPdf ? a.bytes : await ayudantePdf(a.bytes, a.nombre) };
+    })();
+    SE_PDF_CACHE.set(cod, { promesa });
+    promesa.then((r) => SE_PDF_CACHE.set(cod, { t: Date.now(), r }), () => SE_PDF_CACHE.delete(cod));
+    return promesa;
+  }
+  // debe llamarse desde un clic: la pestaña se abre antes de esperar (si no, el navegador la bloquea)
   async function seAbrirDocumento(codigo) {
     const cod = Reglas.normalizarCodigo(codigo), w = window.open('', '_blank');
-    try { if (w) { w.document.title = cod; w.document.body.style.cssText = 'font:14px sans-serif;padding:24px;color:#32363a'; w.document.body.textContent = `Trayendo ${cod} de SoftExpert…`; } } catch (e) { /* pestaña sin acceso */ }
+    try { if (w) { w.document.title = cod; w.document.body.style.cssText = 'font:14px sans-serif;padding:24px;color:#32363a'; w.document.body.textContent = `Preparando ${cod} en PDF…`; } } catch (e) { /* pestaña sin acceso */ }
     try {
       const d = await seDocumentoPdf(cod);
-      if (d.visor) { if (w && !w.closed) w.location.href = d.visor; else window.open(d.visor, '_blank'); return d; }
-      if (!d.esPdf) { if (w) w.close(); descargarArchivo(d.nombre, d.bytes); toast(`${cod}: SoftExpert no tiene el PDF, se descargó el archivo original (${d.nombre}).`); return d; }
       const url = URL.createObjectURL(new Blob([d.bytes], { type: 'application/pdf' }));
       if (w && !w.closed) w.location.href = url; else window.open(url, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), SE_PDF_VIGENCIA);
-      if (d.enRevision) toast(`${cod} está En revisión en SoftExpert: se abrió la revisión que entrega SoftExpert.`);
+      if (d.enRevision) toast(`${cod} está En revisión en SoftExpert: se muestra la revisión que entrega SoftExpert.`);
       return d;
     } catch (e) {
       try { if (w) w.close(); } catch (x) { }
