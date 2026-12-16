@@ -20396,7 +20396,7 @@
           if (vals.length) out.push({ ...base0, comentario: '', accion: 'valores', texto: x.texto, campos: vals });
           if (!ok.has(vivos.indexOf(x)) && vivos.includes(x)) { const prev = anterior(i); out.push({ ...base0, comentario: '', accion: 'mover', texto: x.texto, numeroAntes: clase === 'pm' ? `proceso menor ${posB.get(x.id) + 1}` : (nB.get(x.id) || ''), trasDe: prev ? { id: prev.id, texto: prev.texto } : null }); }
           if (clase === 'paso' && (!!x.rpor !== !!b0.rpor || !!x.vb !== !!b0.vb)) out.push({ ...base0, comentario: '', accion: 'casillas', texto: x.texto, campos: [['rpor', 'Realizado por'], ['vb', 'Visto bueno']].filter(([k]) => !!x[k] !== !!b0[k]).map(([k, n]) => ({ campo: n, antes: b0[k] ? 'Sí' : 'No', despues: x[k] ? 'Sí' : 'No' })) });
-          { const dtc = x.insumo ? [] : dtCambios(b0, x, clase, opc.tipos); if (dtc.length) out.push({ ...base0, comentario: '', accion: 'config', texto: x.texto, campos: dtc.map((c) => ({ campo: c.nombre, antes: c.antes, despues: c.despues })), dt: dtc }); }
+          { const dtc = x.insumo ? [] : dtCambios(b0, x, clase, opc.tipos, nB, nW); if (dtc.length) out.push({ ...base0, comentario: '', accion: 'config', texto: x.texto, campos: dtc.map((c) => ({ campo: c.nombre, antes: c.antes, despues: c.despues })), dt: dtc }); }
           if (x.comentario) out.push({ ...base0, accion: 'comentario', texto: x.texto });
           if (clase === 'paso') lista(ctx, x.pm || [], b0.pm || [], 'pm', { id: x.id, numero });
         });
@@ -20635,13 +20635,14 @@
     const dtCampos = (clase) => DT_CAMPOS.filter((c) => (clase === 'pm' ? c[5] : c[4]));
     const dtValor = (c, v) => (c[3] === 'b' ? !!v : v == null || v === '' ? '' : String(v).trim());
     // diferencias de configuración entre la base y lo editado: [{ k, campo, nombre, antes, despues }] (vacío si alguno no trae dt)
-    function dtCambios(b, x, clase, tipos) {
+    // numB / numW: número (4.5.x) de cada fila en la base y en lo editado, para mostrar los términos de la fórmula
+    function dtCambios(b, x, clase, tipos, numB, numW) {
       if (!b || !x || !b.dt || !x.dt) return [];
       const nom = (c, v) => (c[3] === 'b' ? (v ? 'Sí' : 'No') : c[0] === 'tipo' ? ((tipos && tipos[v]) || v || '—') : v === '' ? '—' : v);
       const out = dtCampos(clase).filter((c) => dtValor(c, b.dt[c[0]]) !== dtValor(c, x.dt[c[0]])).map((c) => ({ k: c[0], campo: c[1], nombre: c[2], antes: nom(c, dtValor(c, b.dt[c[0]])), despues: nom(c, dtValor(c, x.dt[c[0]])) }));
       if (clase !== 'pm' && String(b.dt.dep || '') !== String(x.dt.dep || '')) out.push({ k: 'dep', campo: 'depende', nombre: 'Depende', antes: b.dt.depTxt || (b.dt.dep ? '(otro paso)' : '—'), despues: x.dt.depTxt || (x.dt.dep ? '(otro paso)' : '—') });
-      if (clase !== 'pm' && Array.isArray(x.dt.fx) && fxClave(b.dt.fx) !== fxClave(x.dt.fx)) { const t = (fx) => (fx || []).map((y) => (y.k === 'p' ? y.v || '?' : y.k === 'ct' ? 'CT' : y.k === 'op' ? FX_OPS[y.v] || y.v : y.v)).join(' ') || '—';
-        out.push({ k: 'fx', campo: 'formula', nombre: 'Fórmula', antes: t(b.dt.fx), despues: t(x.dt.fx) }); }
+      if (clase !== 'pm' && Array.isArray(x.dt.fx) && fxClave(b.dt.fx) !== fxClave(x.dt.fx)) { const t = (fx, nn) => (fx || []).map((y) => (y.k === 'p' ? (nn && y.id && nn.get(y.id)) || y.v || '?' : y.k === 'ct' ? 'CT' : y.k === 'op' ? FX_OPS[y.v] || y.v : y.v)).join(' ') || '—';
+        out.push({ k: 'fx', campo: 'formula', nombre: 'Fórmula', antes: t(b.dt.fx, numB), despues: t(x.dt.fx, numW) }); }
       return out;
     }
     // listas cuyos pasos no llevan predecesor (como la revisión de la tabla de Pasos del portal) y pasos condicionales o en paralelo
@@ -23309,13 +23310,14 @@ tr.pp-soltar-antes > td { box-shadow: inset 0 3px 0 var(--acento) !important; } 
 button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor: pointer; border-style: dashed; } .pp-dt-c.pp-dt-btn:hover { border-color: var(--acento); color: var(--acento); }
 .pp-dt-pop { position: absolute; z-index: 60; width: 330px; padding: 10px 12px; background: #fff; border: 1px solid var(--bd); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.18); font: 12.5px var(--fuente); }
 .pp-dt-pop .pp-campo { margin: 6px 0; } .pp-dt-pop .pp-pie { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; } .pp-dt-pop .pp-cfg-av:empty { display: none; }
-.pp-vista .pp-doc { position: relative; padding-left: 120px; } .pp-vista tr.pp-paso { position: relative; }
-.pp-dep-izq { position: absolute; left: -112px; top: 3px; width: 98px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; border: 1px dashed var(--bd); border-radius: 9px; background: #f6f8fa; color: var(--mov); font: 11px/16px var(--fuente); text-align: left; cursor: pointer; }
+.pp-vista .pp-doc { position: relative; padding-left: 120px; } .pp-vista tr.pp-paso { position: relative; } .pp-vista .pp-t { position: relative; }
+.pp-dep-izq { position: absolute; left: auto; right: calc(100% + 16px); top: 3px; width: 98px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; border: 1px dashed var(--bd); border-radius: 9px; background: #f6f8fa; color: var(--mov); font: 11px/16px var(--fuente); text-align: left; cursor: pointer; }
 .pp-dep-izq:hover { border-color: var(--acento); } .pp-dep-izq.cam { border-style: solid; border-color: #e0c27a; background: var(--cam-f); } .pp-dep-izq.falta { border-color: var(--cam); color: var(--cam); } .pp-dep-izq.mal { border: 1px solid var(--qui); color: var(--qui); background: var(--qui-f); } .pp-dep-izq.no { color: var(--ap); cursor: default; }
 .pp-dep-pop { width: 520px; } .pp-dep-rapidos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .pp-dep-rapidos button { padding: 4px 10px; border: 1px solid var(--bd); border-radius: 6px; background: #fff; cursor: pointer; } .pp-dep-rapidos button.primario { background: var(--acento); color: #fff; border-color: var(--acento); } .pp-dep-rapidos button.act { outline: 2px solid var(--agr); }
 .pp-dep-q { width: 100%; padding: 6px 8px; border: 1px solid var(--bd); border-radius: 6px; } .pp-dep-lista { max-height: 300px; overflow: auto; margin-top: 6px; } .pp-dep-g { margin: 6px 0 2px; font-weight: 700; color: var(--ap); font-size: 11.5px; }
 .pp-dep-op { display: flex; gap: 6px; align-items: baseline; width: 100%; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; background: none; text-align: left; cursor: pointer; } .pp-dep-op:hover { border-color: var(--acento); } .pp-dep-op.act { background: var(--agr-f); border-color: var(--agr); } .pp-dep-op.sug { border-color: var(--mov); }
 .pp-dep-op b { flex: 0 0 52px; } .pp-dep-op .cod { flex: 0 0 52px; color: var(--ap); } .pp-dep-op .tx { flex: 1 1 auto; } .pp-dep-op .tp { flex: 0 0 auto; font-size: 11px; color: var(--mov); } .pp-dep-op .tp.sin { color: var(--ap); }
+.pp-cuadro .pp-dep-izq { right: calc(100% + 28px); }
 @media print { .pp-dep-izq { display: none !important; } }
 #pp-sel-cfg { flex: 0 0 auto; border-bottom: 1px solid var(--bd2); } #pp-sel-cfg:empty { display: none; }
 .pp-sel { padding: 7px 10px; font-size: 12.5px; } .pp-sel-tit { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ap); margin-bottom: 4px; } .pp-sel-tit b { color: var(--tx); }
@@ -25275,7 +25277,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     }
     // pasos y procesos menores de otra etiqueta que su lista, para revisarlos en la ventana del ingreso: los que el borrador pide (se pasan a la
     // etiqueta de la lista) y los que ya están así en SAP y el borrador no toca (solo se informan)
-    const numW = PPN.numerar(prop.trabajo.estructuras, datos.arbol.estructuras), otraEtiqueta = [];
+    const numW = PPN.numerar(prop.trabajo.estructuras, datos.arbol.estructuras), numBase = PPN.numerar(datos.arbol.estructuras), otraEtiqueta = [];
     deOtra.forEach(({ c, x, L, pm }) => { const nv = catNuevo.get(x.id); if (!nv && !x.__codigo) return; const padre = pm ? (L.pmDe || L.padre) : null;
       otraEtiqueta.push({ clase: pm ? 'pm' : 'paso', lugar: `${L.e.nombre}${L.t ? ' › ' + L.t.nombre : ''}`, numero: numW.get(padre ? padre.id : x.id) || '', padre: padre ? `${padre.codigo || '(nuevo)'} — ${String(padre.texto || '').slice(0, 70)}` : '',
         codigo: String(c.codigo), texto: String(x.texto || c.descripcion || ''), etiqueta: nomEtq.get(c.etiquetaId_etiquetaId) || 'sin etiqueta', que: nv ? 'nuevo' : 'usa', reemplazo: nv ? '' : String(x.__codigo) }); });
@@ -25358,7 +25360,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
               datos: { valor: cod(x) }, valorItem: catNuevo.has(x.id) ? x : null, inv: { ruta: `/MD_ES_FORMULA_PASO('${y.g.mdFormulaPaso}')`, datos: { valor: String(y.g.valor == null ? '' : y.g.valor) } }, marca: { id: y.owner.id, tipo: 'cambiado' } }); });
         }
         if (!(esPm && b0.insumo)) fxTipo(x, fila, esPm, quien(x, b0));
-        const dtc = !(esPm && b0.insumo) ? PPN.dtCambios(b0, x, clase) : [], dtTipo = dtc.some((c) => c.k === 'tipo');
+        const dtc = !(esPm && b0.insumo) ? PPN.dtCambios(b0, x, clase, null, numBase, numW) : [], dtTipo = dtc.some((c) => c.k === 'tipo');
         if (!esPm && (!!x.rpor !== !!b0.rpor || !!x.vb !== !!b0.vb)) {
           const t0 = +fila.tipo, nuevoTipo = x.rpor && x.vb ? 441 : x.rpor ? 439 : x.vb ? 440 : ([439, 440, 441].includes(t0) ? PP_SIN_TIPO : null), cambiaTipo = !dtTipo && nuevoTipo && [PP_SIN_TIPO, 439, 440, 441, 432].includes(t0) && nuevoTipo !== t0 ? nuevoTipo : null;
           const nom = `${x.rpor ? 'Realizado por' : ''}${x.rpor && x.vb ? ' y ' : ''}${x.vb ? 'Visto bueno' : ''}` || 'sin firmas';

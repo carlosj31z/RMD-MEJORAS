@@ -93,6 +93,9 @@ const fxDe = (tr, id) => { let r = null; tr.estructuras[0].etiquetas.forEach((t)
   r4.dt.fx = [{ k: 'p', id: 'r2', v: '181147' }, { k: 'op', v: '+' }, { k: 'p', id: 'r3', v: '5218' }];
   const dc = PPN.dtCambios(fxDe(b, 'r4'), r4, 'paso');
   ok('dtCambios trae «Fórmula»', dc.some((c) => c.k === 'fx' && c.antes === '181147' && c.despues === '181147 + 5218'), JSON.stringify(dc));
+  const nb = PPN.numerar(numerado(b).estructuras), nw = PPN.numerar(tr.estructuras);
+  const dn = PPN.dtCambios(fxDe(b, 'r4'), r4, 'paso', null, nb, nw).find((c) => c.k === 'fx');
+  ok('«Cambios por guardar» muestra la fórmula con su numeración', dn && dn.antes === '1.5.2' && dn.despues === '1.5.2 + 1.5.3', JSON.stringify(dn));
 }
 // ingreso: 4.5.4 = 4.5.2 + 4.5.3 pasa a (4.5.2 + 4.5.3) * 100 / CT
 { const d2 = { ...datos, arbol: arbol() }; const lee = (tr) => { tr.estructuras[0].etiquetas.forEach((t) => t.pasos.forEach((p) => { if (+p.tipo === 445) p.dt.fx = BD.MD_ES_FORMULA_PASO.filter((g) => g.pasoPadreId_mdEstructuraPasoId === p.id).map((g) => (g.esPaso ? { k: 'p', id: g.bFlagPM ? g.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId : g.pasoFormulaId_mdEstructuraPasoId, v: g.valor } : { k: 'op', v: g.valor })); })); return tr; };
