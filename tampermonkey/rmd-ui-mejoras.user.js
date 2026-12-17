@@ -13514,8 +13514,26 @@
     d.querySelectorAll('textarea, input').forEach((el) => { const c = typeof sap !== 'undefined' ? ctlDe(el) : null; if (c && /descripcion/i.test(rutaDe(c, 'value'))) xs.push(el); });
     return [...new Set(xs.filter(Boolean))];
   }
+  // Autorizado libre: el portal deja la Descripción con editable = localModel>/oEditableNoOP (false si hay OP asociadas); solo ese control se desenlaza
+  function textoPasoEditable(d, si) {
+    if (typeof sap === 'undefined') return;
+    camposTextoPaso(d).forEach((el) => {
+      const c = ctlDe(el); if (!c || !c.setEditable) return;
+      if (si && !c.__rmdEditLibre) {
+        const bi = c.getBindingInfo('editable');
+        c.__rmdEditLibre = bi ? { parts: (bi.parts || []).map((p) => ({ path: p.path, model: p.model })), formatter: bi.formatter } : { fijo: c.getEditable() };
+        if (bi) c.unbindProperty('editable', true);
+        c.setEditable(true);
+      } else if (!si && c.__rmdEditLibre) {
+        const g = c.__rmdEditLibre; delete c.__rmdEditLibre;
+        if (g.parts) c.bindProperty('editable', g.parts.length === 1 ? { path: g.parts[0].path, model: g.parts[0].model, formatter: g.formatter } : { parts: g.parts, formatter: g.formatter });
+        else c.setEditable(g.fijo);
+      }
+    });
+  }
   function bloquearTextoPasoAutorizado(d, b) {
     const libre = autorizadoLibre(b), aut = rmdAbiertoAutorizado(b) && !libre;
+    textoPasoEditable(d, libre);
     if (!aut) {   // la misma ventana se reutiliza en otro RMD: se deja como estaba
       d.querySelectorAll('.rmd-bloq-aut').forEach((el) => { el.readOnly = false; el.removeAttribute('aria-readonly'); el.classList.remove('rmd-bloq-aut'); el.removeAttribute('title'); });
       d.querySelectorAll('.rmd-ep-autorizado').forEach((x) => x.remove());
@@ -13548,7 +13566,7 @@
     const reg = bG && ((bG.mEventRegistry || {}).press || [])[0], M = reg && reg.oListener;
     if (!M || typeof M.onGrabarPasoPadre !== 'function' || (reg.fFunction !== M.onGrabarPasoPadre && !reg.fFunction.__rmdGrabar)) return;
     const autorizado = bloquearTextoPasoAutorizado(d);
-    if (on('editarpaso') && !autorizado) { avisoUsoAlAbrir(d, bG); vigilarDuplicadoAlEditar(d, bG, M); }
+    if (on('editarpaso') && !autorizado && !rmdAbiertoAutorizado()) { avisoUsoAlAbrir(d, bG); vigilarDuplicadoAlEditar(d, bG, M); }
     if (reg.fFunction.__rmdGrabar) return;
     const orig = reg.fFunction;
     const w = async function (e) {
