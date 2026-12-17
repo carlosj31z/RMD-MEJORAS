@@ -68,6 +68,11 @@ const lista = N.archivosDeLista('<tbody><tr value="53784;2;Plantilla Formatos (F
 igual('M3', lista.map((x) => x.cdfile), ['53784', '53781']);
 igual('M4', N.elegirArchivo(lista, 'FACO-200').cdfile, '53781');
 igual('M5', N.elegirArchivo([{ cdfile: '7930', nombre: 'FPRO-201-00  Ficha.pdf' }, { cdfile: '321', nombre: 'FPRO-201-00 Etiqueta LIMPIO.xls' }], 'FPRO-201').cdfile, '321');
+igual('T1', N.nombreArchivoDoc('PDOC-207', '123456.doc'), 'PDOC-207.doc');
+igual('T2', N.nombreArchivoDoc('FACO-200', 'FACO-200-01 Registro.xlsx'), 'FACO-200-01 Registro.xlsx');
+igual('T3', N.tipoArchivo('x.DOCX'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+igual('T4', N.tipoArchivo('x.xls'), 'application/vnd.ms-excel');
+igual('T5', N.tipoArchivo('x'), 'application/octet-stream');
 const u2 = new URL(N.urlVerUno(U1, '53781'));
 igual('M6', [u2.searchParams.get('cdfile'), u2.searchParams.get('type_screen'), u2.searchParams.has('nrfiles'), u2.searchParams.has('selectFile'), u2.searchParams.get('cddocument')], ['53781', '2', false, false, '3281']);
 // -- tareas --

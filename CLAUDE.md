@@ -797,6 +797,10 @@ cuenta). Escribir y responder siempre en **español**.
   `.zip`). El Word/Excel lo convierte el **ayudante local** (`rmd-ayudante-pdf.ps1`, TCP 127.0.0.1:47321, Word/Excel ocultos por COM, vigilante de 90 s; se instala con
   `instalar-ayudante-pdf.cmd`, sin administrador). Al pasar el mouse se prepara; caché de 30 min. Sin marca de agua (decisión de Carlos). Probado en DESKTOP-S08AU11
   (solo lectura): PDOC-207 1,2–2,5 s, segunda vez 0,05 s; FACO-200 (.xlsx) y FPRO-201 (.xls) convertidos. **La siguiente versión debe ser > 1.213.0.**
+- 2026-12-17, v1.215.0 + **cargador 1.13.0** (encima de la 1.213.0; la 1.214.0 es del PR #202): **regla de Carlos: todo con scripts de Tampermonkey, nada de
+  ejecutables (.cmd/.ps1) que el cortafuegos pueda detectar.** Se retira el ayudante de PDF (`tampermonkey/ayudante-pdf/` borrado; el cargador ya no tiene
+  `@connect 127.0.0.1`). Clic en un código de «Documentos citados»: si SoftExpert entrega un PDF se abre en otra pestaña; si es Word/Excel se entrega **tal
+  cual** (`nombreArchivoDoc`, `tipoArchivo`). `CARGADOR_MIN` sigue en 1.12.0. **La siguiente versión debe ser > 1.215.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
