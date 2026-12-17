@@ -114,6 +114,7 @@ const fxDe = (tr, id) => { let r = null; tr.estructuras[0].etiquetas.forEach((t)
   ok('término paso: esPaso + pasoFormulaId', c3 && c3.datos.esPaso === true && c3.datos.pasoFormulaId_mdEstructuraPasoId === 'r3' && !c3.datos.bFlagPM);
   ok('CT y signos: esPaso false', cct && cct.datos.esPaso === false && cp && cp.datos.esPaso === false && cp.datos.pasoFormulaId_mdEstructuraPasoId === undefined);
   ok('el paso queda flagModif', plan.ops.some((o) => o.ruta === "/MD_ES_PASO('r4')" && o.datos.flagModif === true));
+  ok('«Deshacer ingreso» devuelve flagModif a como estaba', plan.ops.some((o) => o.ruta === "/MD_ES_PASO('r4')" && o.inv && o.inv.datos.flagModif === false));
   ok('el término viejo 9999 de 4.5.4 no se corrige aparte', !fx.some((o) => /FX8/.test(o.ruta) && o.datos.valor === '5218'));
   r4.dt.fx = [{ k: 'p', id: 'r2', v: '181147' }];
   const p2 = await mod.ppPlanEscritura(d2, { trabajo: tr }, an(tr), modelo, 'PRUEBA'), fx2 = p2.ops.filter((o) => o.accion === 'Fórmula' && /CANTIDAD OBTENIDA/.test(o.desc) && o.ruta.startsWith('/MD_ES_FORMULA'));

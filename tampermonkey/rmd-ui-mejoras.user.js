@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.215.0
+// @version      1.216.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.215.0';                                                       // mantener igual a @version
+  const VERSION = '1.216.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -13756,8 +13756,12 @@
     if (!on('notifcompletas') || typeof sap === 'undefined') return;
     dialogos().forEach((d) => {
       const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
-      const tabla = dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Table') && (x.getBindingInfo('items') || {}).model === 'aListPasoAssignResponsive')[0]; if (!tabla) return;
+      // corre en cada cambio del DOM (también al arrastrar): recorrer el diálogo una sola vez
+      if (dlg.__rmdNotifListo) return;
+      const tabla = tablaPasosDe(dlg); if (!tabla) return;
+      let envueltos = 0;
       dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Button')).forEach((bt) => {
+        const r0 = bt.mEventRegistry && (bt.mEventRegistry.press || [])[0]; if (r0 && r0.fFunction && r0.fFunction.__rmdNotif) { envueltos++; return; }
         const reg = bt.mEventRegistry && (bt.mEventRegistry.press || [])[0], M = reg && reg.oListener, ic = bt.getIcon ? bt.getIcon() : '';
         if (!M || !reg.fFunction || reg.fFunction.__rmdNotif) return;
         const modo = ic === 'sap-icon://save' && typeof M.onSavePasosResponsive === 'function' ? 'guardar'
@@ -13773,9 +13777,17 @@
             .catch((err) => { toast('No se pudo revisar los pasos de Notificación: ' + ((err && err.message) || err) + '. Se sigue con el portal.', true); portal(); });
           return undefined;
         };
-        w.__rmdNotif = orig; reg.fFunction = w;
+        w.__rmdNotif = orig; reg.fFunction = w; envueltos++;
       });
+      if (envueltos) dlg.__rmdNotifListo = true;
     });
+  }
+  // tabla de pasos de la lista (modelo aListPasoAssignResponsive), buscada una vez por diálogo
+  function tablaPasosDe(dlg) {
+    if (dlg.__rmdTablaPasos !== undefined && (!dlg.__rmdTablaPasos || !dlg.__rmdTablaPasos.bIsDestroyed)) return dlg.__rmdTablaPasos;
+    const t = dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Table') && (x.getBindingInfo('items') || {}).model === 'aListPasoAssignResponsive')[0] || null;
+    if (t) dlg.__rmdTablaPasos = t;
+    return t;
   }
 
   // «Editar Paso» del portal (onGrabarPasoPadre) busca el paso repetido con tolower(descripcion) EQ: un texto en minúsculas encontraba el paso en
@@ -13820,9 +13832,15 @@
     if (String(lm.getProperty('/pasoPadreSeleccionado/tipoDatoId_iMaestraId')) === '447' && lm.getProperty('/pasoPadreSeleccionado/tipoDatoId_iMaestraId') !== 447) lm.setProperty('/pasoPadreSeleccionado/tipoDatoId_iMaestraId', 447);
     dialogos().forEach((d) => {
       const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
-      const tabla = dlg.findAggregatedObjects(true, (x) => x.isA && x.isA('sap.m.Table') && (x.getBindingInfo('items') || {}).model === 'aListPasoAssignResponsive')[0]; if (!tabla) return;
+      const tabla = tablaPasosDe(dlg); if (!tabla) return;
       if (!d.__rmdPuestos) { d.__rmdPuestos = true; puestosSinReceta(lm, b).catch(() => {}); }
-      tabla.findAggregatedObjects(true, (x) => !!x.mEventRegistry).forEach((c) => ['change', 'selectionChange'].forEach((ev) => (c.mEventRegistry[ev] || []).forEach((reg) => {
+      // corre en cada cambio del DOM (también al arrastrar): solo se recorre la plantilla una vez y las filas cuando cambian
+      const items = tabla.getItems(), clave = items.length + ':' + (items[0] ? items[0].getId() : '') + ':' + (items.length ? items[items.length - 1].getId() : '');
+      const tpl = (tabla.getBindingInfo('items') || {}).template, raices = [];
+      if (tpl && tabla.__rmdTipoTpl !== tpl) { tabla.__rmdTipoTpl = tpl; raices.push(tpl); }
+      if (tabla.__rmdTipoClave !== clave) { tabla.__rmdTipoClave = clave; raices.push(...items); }
+      if (!raices.length) return;
+      raices.flatMap((r) => [r, ...r.findAggregatedObjects(true, (x) => !!x.mEventRegistry)]).filter((x) => x && x.mEventRegistry).forEach((c) => ['change', 'selectionChange'].forEach((ev) => (c.mEventRegistry[ev] || []).forEach((reg) => {
         const M = reg.oListener; if (!M || typeof M.onChangeTipoDatoMd !== 'function' || reg.fFunction !== M.onChangeTipoDatoMd) return;
         const orig = reg.fFunction;
         const w = function (e) {
@@ -25490,7 +25508,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (bloqueos.length) return { ops, bloqueos, avisos, manual, finales, nuevos: [], resumen: {} };
     const cfgPorPaso = new Map(); { const ids = new Set(); listas.forEach((L) => { if (L.kind !== 'paso') return; const bId = new Set(L.b.map((y) => y.id)); L.w.filter((x) => !x.quitado && !bId.has(x.id) && !catNuevo.has(x.id)).forEach((x) => { const p = catDe(x); if (p) ids.add(p.pasoId); }); }); for (const id of [...ids].slice(0, 60)) cfgPorPaso.set(id, await configDe(id)); }
     // predecesores de las listas modificadas
-    const rowsMd = new Map(), leerRowsMd = async () => { if (rowsMd.size) return; (await leerTodoDe(modelo, 'MD_ES_PASO', [new F('mdId_mdId', 'EQ', dest.mdId)], { $select: 'mdEstructuraPasoId,orden,depende,dependeMdEstructuraPasoId,mdEstructuraPasoIdDepende,tipoDatoId_iMaestraId,activo' })).filter((p) => p.activo !== false).forEach((p) => rowsMd.set(p.mdEstructuraPasoId, p)); };
+    const rowsMd = new Map(), leerRowsMd = async () => { if (rowsMd.size) return; (await leerTodoDe(modelo, 'MD_ES_PASO', [new F('mdId_mdId', 'EQ', dest.mdId)], { $select: 'mdEstructuraPasoId,orden,depende,dependeMdEstructuraPasoId,mdEstructuraPasoIdDepende,tipoDatoId_iMaestraId,flagModif,activo' })).filter((p) => p.activo !== false).forEach((p) => rowsMd.set(p.mdEstructuraPasoId, p)); };
     // v1.136.0: insumos agregados en un paso = «Agregar Insumo» del portal (onAsignInsumoToPaso): fila de MD_ES_PASO_INSUMO_PASO con el insumo de la receta
     // del RMD (MD_ES_RE_INSUMO) y su cantidad; luego, como onSaveCantidadRm, la receta guarda en cantidadRm la suma de lo usado en los pasos
     const hayIns = prop.trabajo.estructuras.some((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].some((l) => l.some((p) => (p.pm || []).some((m) => m.insumo))));
@@ -25649,6 +25667,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (fxReescribir.length) {
       let props = null; try { const t = modelo.getServiceMetadata().dataServices.schema.flatMap((sc) => sc.entityType || []).find((et) => et.name === 'MD_ES_FORMULA_PASO'); props = t ? new Set(t.property.map((pr) => pr.name)) : null; } catch (e) { /* sin metadatos */ }
       const solo = (o) => (props ? Object.fromEntries(Object.entries(o).filter(([k]) => props.has(k))) : o), vs = (v) => String(v == null ? '' : v);
+      try { await leerRowsMd(); } catch (e) { /* sin flagModif previo: se deshace a false */ }
       const idxW = PPN.fxIndice(prop.trabajo.estructuras), clave = (r) => [r.esPaso ? 1 : 0, r.bFlagPM ? 1 : 0, vs(r.valor), vs(r.pasoFormulaId_mdEstructuraPasoId), vs(r.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId)].join('|');
       fxReescribir.forEach((x) => {
         const oid = D(x.id); if (!oid) { avisos.push(`La fórmula ${fxNombre(x)} no se pudo ubicar en el RMD de destino: configúrala en «Fórmulas» del portal.`); return; }
@@ -25673,7 +25692,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         });
         libres.forEach((g) => op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)} (${desc}): quitar el término ${vs(g.valor)}`, ruta: `/MD_ES_FORMULA_PASO('${g.mdFormulaPaso}')`,
           datos: { activo: false }, inv: { ruta: `/MD_ES_FORMULA_PASO('${g.mdFormulaPaso}')`, datos: { activo: true } }, marca: { id: oid, tipo: 'cambiado' } }));
-        if (ops.length > ops0) op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)}: marcar el paso como modificado`, ruta: `/MD_ES_PASO('${oid}')`, datos: { ...fechaUsuario, flagModif: true }, inv: null, marca: { id: oid, tipo: 'cambiado' } });
+        if (ops.length > ops0) op(4, { lugar: 'Fórmulas', accion: 'Fórmula', clase: 'paso', desc: `fórmula ${fxNombre(x)}: marcar el paso como modificado`, ruta: `/MD_ES_PASO('${oid}')`, datos: { ...fechaUsuario, flagModif: true }, inv: { ruta: `/MD_ES_PASO('${oid}')`, datos: { flagModif: !!(rowsMd.get(oid) || {}).flagModif } }, marca: { id: oid, tipo: 'cambiado' } });
       });
     }
     { let campos = []; try { const t = modelo.getServiceMetadata().dataServices.schema.flatMap((sc) => sc.entityType || []).find((et) => et.name === 'PASO'); campos = t ? t.property.map((pr) => pr.name) : []; } catch (e) { /* sin metadatos */ }
