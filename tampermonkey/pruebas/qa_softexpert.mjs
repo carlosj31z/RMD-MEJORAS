@@ -68,6 +68,7 @@ const lista = N.archivosDeLista('<tbody><tr value="53784;2;Plantilla Formatos (F
 igual('M3', lista.map((x) => x.cdfile), ['53784', '53781']);
 igual('M4', N.elegirArchivo(lista, 'FACO-200').cdfile, '53781');
 igual('M5', N.elegirArchivo([{ cdfile: '7930', nombre: 'FPRO-201-00  Ficha.pdf' }, { cdfile: '321', nombre: 'FPRO-201-00 Etiqueta LIMPIO.xls' }], 'FPRO-201').cdfile, '321');
+igual('M7', N.archivosDeLista('<tr valueJoinEspecific=""value="53781;;FACO-200 - X.xlsx;0;2"></tr>').map((x) => x.cdfile).join(), '53781');
 igual('T1', N.nombreArchivoDoc('PDOC-207', '123456.doc'), 'PDOC-207.doc');
 igual('T2', N.nombreArchivoDoc('FACO-200', 'FACO-200-01 Registro.xlsx'), 'FACO-200-01 Registro.xlsx');
 igual('T3', N.tipoArchivo('x.DOCX'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');

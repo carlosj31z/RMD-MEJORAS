@@ -7054,7 +7054,7 @@
     if (b.disabled) return;
     const cod = b.dataset.doc, poner = (h) => { if (!estado) return; estado.hidden = !h; estado.innerHTML = h || ''; };
     b.disabled = true; poner(`Trayendo ${esc(cod)} de SoftExpert…`);
-    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: ${d.pdf ? 'abierto en PDF en otra pestaña' : `archivo «${esc(SoftExpertN.nombreArchivoDoc(cod, d.nombre))}» tal cual lo entrega SoftExpert (ábrelo desde las descargas del navegador)`}.`); }
+    try { const d = await seAbrirDocumento(cod); poner(`${esc(cod)}${d.titulo ? ' · ' + esc(d.titulo) : ''}${d.revision ? ' · rev. ' + esc(d.revision) : ''}: ${d.urlPdf ? `<a href="${d.urlPdf}" target="_blank" rel="noopener">abrir el PDF</a>` : d.pdf ? 'abierto en PDF en otra pestaña' : `archivo «${esc(SoftExpertN.nombreArchivoDoc(cod, d.nombre))}» tal cual lo entrega SoftExpert (ábrelo desde las descargas del navegador)`}.`); }
     catch (e) {
       poner(`<span class="rmd-vig-no">${esc(cod)}: ${esc(e.message)}</span>${e.sinSesion ? ' <button type="button" class="rmd-rg-link" data-a="se-login">Iniciar sesión en SoftExpert</button>' : ''}`);
       const bS = estado && estado.querySelector('[data-a=se-login]');
@@ -15883,7 +15883,7 @@
     // <tr value="cdfile;fgdigitalsigned;nmfile;…"> -> [{ cdfile, nombre }]
     function archivosDeLista(html) {
       const out = [];
-      for (const m of String(html || '').matchAll(/<tr[^>]*\svalue="([^"]+)"/g)) { const p = xmlDes(m[1]).split(';'); if (/^\d+$/.test(p[0] || '') && p[2]) out.push({ cdfile: p[0], nombre: p[2].trim() }); }
+      for (const m of String(html || '').matchAll(/<tr[^>]*[\s"']value="([^"]+)"/g)) { const p = xmlDes(m[1]).split(';'); if (/^\d+$/.test(p[0] || '') && p[2]) out.push({ cdfile: p[0], nombre: p[2].trim() }); }
       return out;
     }
     // el archivo que es el documento: fuera las «Plantilla…»; primero el que empieza con el código y los de Office (los PDF de SoftExpert vienen protegidos)
@@ -16028,9 +16028,9 @@
     promesa.then((r) => SE_PDF_CACHE.set(cod, { t: Date.now(), r }), () => SE_PDF_CACHE.delete(cod));
     return promesa;
   }
-  // debe llamarse desde un clic: la pestaña se abre antes de esperar (si no, el navegador la bloquea)
   async function seAbrirDocumento(codigo) {
-    const cod = Reglas.normalizarCodigo(codigo), w = window.open('', '_blank');
+    // la pestaña se abre antes de esperar (si no, el navegador la bloquea) solo si ya se sabe que es PDF
+    const cod = Reglas.normalizarCodigo(codigo), g = SE_PDF_CACHE.get(cod), w = g && g.r && g.r.pdf ? window.open('', '_blank') : null;
     try { if (w) { w.document.title = cod; w.document.body.style.cssText = 'font:14px sans-serif;padding:24px;color:#32363a'; w.document.body.textContent = `Trayendo ${cod} de SoftExpert…`; } } catch (e) { /* pestaña sin acceso */ }
     try {
       const d = await seDocumentoPdf(cod);
@@ -16040,7 +16040,7 @@
         return d;
       }
       const url = URL.createObjectURL(new Blob([d.bytes], { type: 'application/pdf' }));
-      if (w && !w.closed) w.location.href = url; else window.open(url, '_blank');
+      if (w && !w.closed) w.location.href = url; else if (!window.open(url, '_blank')) d.urlPdf = url;
       setTimeout(() => URL.revokeObjectURL(url), SE_PDF_VIGENCIA);
       if (d.enRevision) toast(`${cod} está En revisión en SoftExpert: se muestra la revisión que entrega SoftExpert.`);
       return d;
