@@ -801,6 +801,11 @@ cuenta). Escribir y responder siempre en **español**.
   ejecutables (.cmd/.ps1) que el cortafuegos pueda detectar.** Se retira el ayudante de PDF (`tampermonkey/ayudante-pdf/` borrado; el cargador ya no tiene
   `@connect 127.0.0.1`). Clic en un código de «Documentos citados»: si SoftExpert entrega un PDF se abre en otra pestaña; si es Word/Excel se entrega **tal
   cual** (`nombreArchivoDoc`, `tipoArchivo`). `CARGADOR_MIN` sigue en 1.12.0. **La siguiente versión debe ser > 1.215.0.**
+- 2026-12-17, v1.216.0 (encima de la 1.215.0 e incluyéndola; antes 1.214.0 del PR #202): **arrastrar pasos en Configurar el RMD costaba** (Carlos, tras la 1.212.0).
+  `gestionarTipoPasos` y `gestionarNotifPasos` corren en cada cambio del DOM (también durante el arrastre) y recorrían toda la tabla de pasos cada vez. Ahora la
+  tabla se busca una vez por diálogo (`tablaPasosDe`), los botones Guardar/Eliminar se envuelven una vez (`__rmdNotifListo`) y los combos de tipo de dato solo se
+  recorren en la plantilla de la tabla (una vez) y en las filas cuando cambian (535 → 53 ms medido en el portal con FABRICACION de 2202609013). «Deshacer ingreso»
+  de una fórmula devuelve `flagModif` del paso a su valor previo. **La siguiente versión debe ser > 1.216.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
