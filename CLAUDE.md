@@ -30,8 +30,10 @@ cuenta). Escribir y responder siempre en **español**.
 - **Publicar = fusionar**: desde el cargador 1.10.0 el script se toma de la rama principal
   `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **No subir a SharePoint.**
   (Lo que dice «Versiones y publicación» sobre `publicado`/SharePoint es historia.)
-- **Pruebas del script: en el Chrome de pruebas (9222) o en el navegador interno de la app de Claude**,
-  en la PC de Carlos que esté encendida, inyectando la versión nueva, con cortafuegos y solo lectura.
+- **Pruebas del script sin depender de una PC**: SAP abre sin VPN; desde la nube,
+  `tampermonkey/pruebas/portal_nube.py` abre el portal en un Chromium propio (9222), entra, pone el cortafuegos e
+  inyecta la versión nueva (pasos en `docs/pruebas_portal_nube.md`). Si no se puede (o la mejora usa SharePoint/SoftExpert):
+  Chrome de pruebas (9222) o navegador interno de la app de Claude en la PC de Carlos que esté encendida. Siempre solo lectura primero.
 - **Nada de ejecutables .cmd/.ps1** para el equipo: todo va en los scripts de Tampermonkey.
 - **OK escrito de Carlos antes de cada fusión** (llega a todos) y antes de escribir en SAP.
 
