@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const src = readFileSync(new URL('../rmd-ui-mejoras.user.js', import.meta.url), 'utf8');
 const corte = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
-const codigo = corte('  const CAMPOS_REGISTRADO', '  window.__rmdStats.filaRegistrada') + corte('  const NOTIF_TIPO', '  window.__rmdStats.planEnLineaPuro');
+const codigo = corte('  const CAMPOS_REGISTRADO', '  window.__rmdStats.filaRegistrada') + corte('  const pasoFirmado', '\n  const NOTIF_TIPO') + corte('  const NOTIF_TIPO', '  window.__rmdStats.planEnLineaPuro');
 const { planEnLineaPuro, filaRegistrada } = new Function('OP_CERRADA', 'crypto', codigo + '; return { planEnLineaPuro, filaRegistrada };')(478, { randomUUID: () => 'id' + Math.random().toString(36).slice(2) });
 let n = 0; const t = (nom, f) => { f(); n++; console.log('ok', nom); };
 const P = (id, codigo) => ({ pasoId: id, codigo, descripcion: 'TEXTO ' + codigo });
@@ -61,5 +61,12 @@ t('paso nuevo antes de uno registrado se omite', () => {
   const pl = planEnLineaPuro(maestro, [o], {});
   assert.ok(!pl.crear.some((x) => x.datos.mdEstructuraPasoIdDepende === 'C'));
   assert.ok(pl.omitidos.some((x) => /su paso no está en la OP/.test(x.motivo)));
+});
+t('proceso menor nuevo bajo paso abierto pero no firmado', () => {
+  const m = { ...maestro, pms: [...maestro.pms, { mdEstructuraPasoInsumoPasoId: 'm4', mdEstructuraPasoInsumoPasoIdAct: 'm4', pasoId_mdEstructuraPasoId: 'A', orden: 3, pasoHijoId_pasoId: 'h4', pasoHijoId: P('h4', 14) }] };
+  let pl = planEnLineaPuro(m, [op(475, { A: { realizadoPorUser: 'JCHAMPAL', contModif: 1, flagEditado2: true } })], {});
+  assert.ok(pl.crear.some((x) => x.datos.mdEstructuraPasoInsumoPasoIdAct === 'm4' && x.datos.pasoId_rmdEstructuraPasoId === 'oA'));
+  pl = planEnLineaPuro(m, [op(475, { A: { realizadoPor: 'X' } })], {});
+  assert.ok(!pl.crear.some((x) => x.datos.mdEstructuraPasoInsumoPasoIdAct === 'm4') && pl.omitidos.some((x) => /firmó/.test(x.motivo)));
 });
 console.log(`${n} pruebas OK`);

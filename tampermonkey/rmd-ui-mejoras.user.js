@@ -13859,6 +13859,8 @@
   // una fila de la OP cuenta como registrada si Producción ya tocó algo (también realizadoPorUser / firstFechaActualiza / contModif sin realizadoPor)
   const filaRegistrada = (x) => !!x && (CAMPOS_REGISTRADO.some((k) => x[k] != null && x[k] !== '' && x[k] !== false) || (+x.contModif || 0) > 0);
   window.__rmdStats.filaRegistrada = filaRegistrada;   // pruebas
+  // paso padre firmado (Realizado por / V°B°): no se le agregan procesos menores; solo abierto por el operario (realizadoPorUser, contModif) sí
+  const pasoFirmado = (x) => !!x && ['realizadoPor', 'vistoBueno', 'vistoBuenoId_rmdUsuarioId', 'vistoBuenoPaso', 'verifCheck', 'verifCheckId_rmdUsuarioId'].some((k) => x[k] != null && x[k] !== '' && x[k] !== false);
   const NOTIF_TIPO = 447;
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
   // Núcleo puro (pruebas sin portal): maestro { estr, pasos, pms } y por OP { rmd, estr, pasos, pms } -> acciones
@@ -13925,7 +13927,7 @@
           if (m.estructuraRecetaInsumoId_estructuraRecetaInsumoId) { plan.omitidos.push({ donde, motivo: 'va ligado a un insumo de la receta: no se agrega' }); continue; }
           const padreOp = porEnlace.get(enlaceP(padreMd)), padreNuevo = nuevosP.get(enlaceP(padreMd));
           if (!padreOp && !padreNuevo) { plan.omitidos.push({ donde, motivo: 'su paso no está en la OP' }); continue; }
-          if (padreOp && filaRegistrada(padreOp)) { plan.omitidos.push({ donde, motivo: 'su paso ya se registró en la OP' }); continue; }
+          if (padreOp && pasoFirmado(padreOp)) { plan.omitidos.push({ donde, motivo: 'su paso ya se firmó en la OP' }); continue; }
           if (padreOp && pmsF.some((x) => x.pasoId_rmdEstructuraPasoId === padreOp.rmdEstructuraPasoId && +x.orden >= +m.orden && filaRegistrada(x))) { plan.omitidos.push({ donde, motivo: 'quedaría antes de un proceso menor ya registrado' }); continue; }
           plan.crear.push({ tabla: 'RMD_ES_PASO_INSUMO_PASO', donde, ahora: txt(m.pasoHijoId), datos: {
             usuarioRegistro: usuario, fechaRegistro: ahora, activo: true, rmdEstructuraPasoInsumoPasoId: nuevoId(), rmdEstructuraId_rmdEstructuraId: padreOp ? padreOp.rmdEstructuraId_rmdEstructuraId : padreNuevo.estr,
