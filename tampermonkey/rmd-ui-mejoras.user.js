@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.218.0
+// @version      1.219.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.218.0';                                                       // mantener igual a @version
+  const VERSION = '1.219.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -56,6 +56,8 @@
     ['ancho', 'Ventanas a medida', 'Las ventanas del RMD toman el tamaño que necesita su contenido.'],
     ['columnas', 'Columnas ordenadas', 'Anchos ajustados en las ventanas del RMD y un orden más claro en la lista principal.'],
     ['ocultar', 'Ocultar columnas poco usadas', 'Estado Mov., Imagen, Formato (salvo en procesos menores), PM OP y Gen PP.'],
+    ['plegarvacias', 'Plegar columnas vacías', 'En Pasos y Procesos menores, Val. Inicial, Val. Final, Margen, Decimal, Clave Modelo y Puesto se pliegan si ninguna fila los usa; vuelven solos cuando un paso los necesita (Rango, tipos numéricos, Notificación).'],
+    ['celdasvacias', 'Campos vacíos discretos', 'En esas columnas, los campos vacíos que el tipo de dato no usa se ven en blanco; aparecen al pasar el ratón o al hacer clic.'],
     ['estado', 'Estado del RMD en la cabecera', 'Muestra si el RMD está Ingresado, Autorizado, Suspendido…'],
     ['inactivovista', 'INACTIVO (solo a la vista)', 'Desde la 1.178.0 solo se ve INACTIVO lo que en SAP está realmente en estado Inactivo (996); un Suspendido se ve Suspendido aunque haya estado en la lista de inactivos. No escribe nada en SAP.'],
     ['pmtitulo', 'Título completo del proceso menor', 'Muestra la descripción completa del paso mayor.'],
@@ -352,6 +354,11 @@
   @keyframes rmdPulso { 0%, 100% { box-shadow: 0 0 0 1px rgba(255,138,138,.95); background: rgba(255,138,138,.16); } 50% { box-shadow: 0 0 0 1px rgba(255,138,138,.25); background: transparent; } }
   html.rmd-puesto td.rmd-sin-puesto .sapMInputBase, html.rmd-puesto td.rmd-sin-puesto .sapMComboBoxBase { animation: rmdPulso 2.4s ease-in-out infinite; border-radius: 3px; }
   @media (prefers-reduced-motion: reduce) { html.rmd-puesto td.rmd-sin-puesto .sapMInputBase, html.rmd-puesto td.rmd-sin-puesto .sapMComboBoxBase { animation: none; box-shadow: 0 0 0 1px rgba(255,138,138,.9); } }
+  html.rmd-celdas-vacias .rmd-g tr:not(:hover) > td.rmd-celda-vacia:not(:focus-within) .sapMInputBaseContentWrapper, html.rmd-celdas-vacias .rmd-g tr:not(:hover) > td.rmd-celda-vacia:not(:focus-within) .sapMSlt { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+  html.rmd-celdas-vacias .rmd-g tr:not(:hover) > td.rmd-celda-vacia:not(:focus-within) .sapMSltArrow, html.rmd-celdas-vacias .rmd-g tr:not(:hover) > td.rmd-celda-vacia:not(:focus-within) .sapMInputBaseIconContainer { visibility: hidden; }
+  #rmd-filtro-bar .rmd-vacias { background: none; border: 0; padding: 0 4px; font: inherit; color: var(--sapLinkColor, #4db1ff); cursor: pointer; }
+  #rmd-filtro-bar .rmd-vacias:hover { text-decoration: underline; }
+  #rmd-filtro-bar .rmd-vacias[hidden] { display: none; }
   html.rmd-reglas td.rmd-marcar    { outline: 2px dashed #ffb02e; outline-offset: -3px; background: rgba(255,176,46,.18) !important; }
   html.rmd-reglas td.rmd-desmarcar { outline: 2px solid #ff4d4d; outline-offset: -3px; background: rgba(255,77,77,.20) !important; }
   html.rmd-reglas td.rmd-falta     { outline: 2px solid #ff4d4d; outline-offset: -3px; }
@@ -1694,7 +1701,7 @@
   addEventListener('resize', () => requestAnimationFrame(encajarTodo));
   function aplicarClases() {
     [['ancho', 'rmd-ui'], ['columnas', 'rmd-cols'], ['sintipo', 'rmd-sintipo'],
-      ['puesto', 'rmd-puesto'], ['reglas', 'rmd-reglas'], ['pasosvacios', 'rmd-vacios'], ['estadocolor', 'rmd-estcolor'], ['textosportal', 'rmd-textos']].forEach(([k, c]) => html.classList.toggle(c, !!on(k)));
+      ['puesto', 'rmd-puesto'], ['reglas', 'rmd-reglas'], ['pasosvacios', 'rmd-vacios'], ['estadocolor', 'rmd-estcolor'], ['textosportal', 'rmd-textos'], ['celdasvacias', 'rmd-celdas-vacias']].forEach(([k, c]) => html.classList.toggle(c, !!on(k)));
   }
 
   // ---- 3. Reglas: tipo de dato -> casillas ------------------------------------------------------
@@ -1867,6 +1874,83 @@
   const OCULTAS = ['ESTADO MOV.', 'IMAGEN', 'FORMATO', 'PM OP', 'GEN PP'];
   // «Formato» (matraz de Fórmula): visible solo en procesos menores.
   const columnaOculta = (n, tabla, esPM) => on('ocultar') && OCULTAS.includes(n) && !(n === 'PM OP' && tabla.dataset.rmdPmop === '1') && !(n === 'FORMATO' && esPM);
+  // Columnas que el script deja sin dibujar (visible = false en UI5): no se crean sus controles en pantalla. Se devuelven al apagar
+  // la opción, en la vista móvil y con las mejoras apagadas.
+  const COL_SIN_DIBUJAR = new Set();
+  const nombreColumna = (c) => { const h = c && c.getHeader && c.getHeader(); return NORM(h && h.getText ? h.getText() : ''); };
+  function restaurarColumnas(ctl) {
+    const tablas = new Set();
+    [...COL_SIN_DIBUJAR].forEach((c) => {
+      const p = c.getParent && c.getParent(); if (ctl && p !== ctl) return;
+      COL_SIN_DIBUJAR.delete(c);
+      if (c.bIsDestroyed || !p) return;
+      if (!c.getVisible()) { c.setVisible(true); tablas.add(p); }
+    });
+    tablas.forEach((t) => { try { t.invalidate(); } catch (e) { /* tabla ya cerrada */ } });
+    return tablas.size > 0;
+  }
+  // Columnas plegables: campo del modelo y tipos de dato (texto normalizado) que las piden
+  const PLEGABLES = {
+    'VAL. INICIAL': { campo: 'valorInicial', pide: (t) => t === 'RANGO' },
+    'VAL. FINAL': { campo: 'valorFinal', pide: (t) => t === 'RANGO' },
+    'MARGEN': { campo: 'margen', pide: (t) => t === 'RANGO' },
+    'DECIMAL': { campo: 'decimales', pide: (t) => NUMERICOS.has(t) },
+    'DECIM.': { campo: 'decimales', pide: (t) => NUMERICOS.has(t) },
+    'CLAVE MODELO': { campo: 'clvModelo', pide: (t) => t === 'NOTIFICACION' },
+    'PUESTO TRABAJO': { campo: 'puestoTrabajo', pide: (t) => t === 'NOTIFICACION' },
+  };
+  const valorVacio = (v) => v == null || String(v).trim() === '';
+  // filas = [{ t: tipo de dato normalizado, o: objeto del modelo }]; con una fila sin objeto no se pliega nada
+  function columnasVaciasPlegables(filas, nombres) {
+    if (!filas.length || filas.some((f) => !f.o)) return [];
+    return nombres.filter((n) => PLEGABLES[n] && !filas.some((f) => !valorVacio(f.o[PLEGABLES[n].campo]) || PLEGABLES[n].pide(f.t)));
+  }
+  // Qué columnas de Pasos / Procesos menores se dibujan. Devuelve true si cambió algo: la tabla se redibuja y se vuelve a ajustar.
+  function columnasUI5(d, tabla, nombres, filas, esPM) {
+    const ctl = typeof sap !== 'undefined' && sap.ui.getCore().byId(String(tabla.id).replace(/-listUl$/, ''));
+    if (!ctl || !ctl.getColumns) return false;
+    if (html.classList.contains('rmd-movil')) { d.__rmdPlegables = []; return restaurarColumnas(ctl); }
+    const cols = ctl.getColumns().filter((c) => !(c.isBound && c.isBound('visible')));
+    const b = ctl.getBinding && ctl.getBinding('items'), total = b && b.getLength ? b.getLength() : filas.length;
+    const iTipo = nombres.indexOf('TIPO DATO');
+    const info = total === filas.length ? filas.map((tr) => ({ t: iTipo >= 0 ? SIN_ACENTOS((inputDe(celda(tr, iTipo)) || {}).value || '') : '', o: objetoDeFila(tr) })) : [];
+    const leido = info.length > 0 && info.every((f) => f.o);
+    const quiero = new Set();
+    if (on('ocultar')) {
+      // sin el modelo de todas las filas, PM OP queda a cargo de la revisión en pantalla (se muestra si está marcada)
+      const pmop = !leido || info.some((f) => f.o.pmop === true);
+      OCULTAS.forEach((n) => { if ((n === 'PM OP' && pmop) || (n === 'FORMATO' && esPM)) return; quiero.add(n); });
+    }
+    const plegables = on('plegarvacias') && iTipo >= 0 ? columnasVaciasPlegables(info, cols.map(nombreColumna)) : [];
+    d.__rmdPlegables = plegables;
+    if (!d.__rmdVerVacias) plegables.forEach((n) => quiero.add(n));
+    let cambio = false;
+    cols.forEach((c) => {
+      const ocultar = quiero.has(nombreColumna(c));
+      if (ocultar && c.getVisible()) { c.setVisible(false); COL_SIN_DIBUJAR.add(c); cambio = true; }
+      else if (!ocultar && COL_SIN_DIBUJAR.has(c)) { COL_SIN_DIBUJAR.delete(c); if (!c.getVisible()) { c.setVisible(true); cambio = true; } }
+    });
+    if (cambio) ctl.invalidate();
+    return cambio;
+  }
+  // Botón de texto en la barra del filtro para ver u ocultar las columnas vacías plegadas
+  function pintarBotonVacias(d) {
+    const barra = d.querySelector('#rmd-filtro-bar'); if (!barra) return;
+    let b = barra.querySelector('.rmd-vacias');
+    const pleg = d.__rmdPlegables || [], ver = !!d.__rmdVerVacias;
+    if (!on('plegarvacias') || !pleg.length) { if (b) b.hidden = true; return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'rmd-vacias';
+      b.addEventListener('click', () => { d.__rmdVerVacias = !d.__rmdVerVacias; const t = d.querySelector('table.sapMListTbl'); if (t) ajustarTabla(t); });
+      const cuenta = barra.querySelector('.rmd-cuenta'); if (cuenta) cuenta.after(b); else barra.appendChild(b);
+    }
+    b.hidden = false;
+    const n = pleg.length, lista = pleg.map((x) => x.charAt(0) + x.slice(1).toLowerCase()).join(', ');
+    const txt = ver ? 'Plegar columnas vacías' : (n === 1 ? 'Mostrar la columna vacía' : `Mostrar las ${n} columnas vacías`);
+    if (b.textContent !== txt) b.textContent = txt;
+    const tit = ver ? 'Vuelve a plegar las columnas que ninguna fila usa' : `Plegadas porque ninguna fila las usa: ${lista}`;
+    if (b.title !== tit) b.title = tit;
+  }
   const TIP = {
     'ESTADO CC': 'Estado CC: el paso queda sujeto al estado de Control de Calidad',
     'PM OP': 'PM OP: paso opcional según la OP (no debe marcarse en ningún paso)', 'GEN PP': 'Gen PP: genera producto en proceso',
@@ -2139,6 +2223,7 @@
     const esEspec = nombres.includes('ESPECIFICACIONES') && nombres.includes('TIPO DATO') && !nombres.includes('DEPENDE');
     const esEquipos = /idTblEquipmentEstructure/.test(tabla.id) || nombres.includes('CÓDIGO DE REFERENCIA') || nombres.includes('CODIGO DE REFERENCIA');   // EQUIPOS / INSTRUMENTOS / MATERIALES
     const filas = filasPrincipales(tabla);
+    if ((esPasos || esPM) && columnasUI5(d, tabla, nombres, filas, esPM)) return;   // la tabla se redibuja y vuelve a pasar por aquí
 
     // tamaño del diálogo; se conserva mientras la tabla se redibuja sin filas
     const grande = esPasos && (filas.length > 12 || (filas.length === 0 && d.classList.contains('rmd-pasos')));
@@ -2250,6 +2335,13 @@
         tdP.classList.toggle('rmd-sin-puesto', !!falta);
         if (falta) ip.title = 'Falta asignar el Puesto de Trabajo';
       }
+      // campos vacíos que el tipo de dato no usa: se ven en blanco (aparecen al pasar el ratón o al hacer clic)
+      Object.keys(PLEGABLES).forEach((n) => {
+        const td = celda(tr, nombres.indexOf(n)); if (!td) return;
+        const inp = inputDe(td), lbl = !inp && td.querySelector('.sapMSltLabel');
+        const v = inp ? inp.value : lbl ? lbl.textContent : '';
+        td.classList.toggle('rmd-celda-vacia', !!on('celdasvacias') && !norm(v) && !PLEGABLES[n].pide(t) && !td.classList.contains('rmd-sin-puesto'));
+      });
       // Reglas de casillas
       [...tr.querySelectorAll('td.rmd-marcar,td.rmd-desmarcar,td.rmd-falta')].forEach(limpiarMarcas);
       if (!on('reglas') || !tdTipo) return;
@@ -2341,6 +2433,7 @@
     else if (esPM) { const bar = d.querySelector('#rmd-filtro-bar'); if (bar) bar.remove(); }
     if (esEquipos && reglasDeEstructura()) filtroLocal(tabla, false, 'equipos');
     else if (esEquipos) { const bar = d.querySelector('#rmd-filtro-bar'); if (bar) bar.remove(); }
+    if (esPasos || esPM) pintarBotonVacias(d);
     actualizarBarra(d, tabla);
     if (esEspec) sincronizarEspec(d, tabla);
     if (esEspec) instalarVigentes(d);
@@ -3477,6 +3570,7 @@
   window.__rmdStats.encajar = { uno: encajarEnPantalla, todo: encajarTodo };   // pruebas
   // Al desactivar las mejoras se retira todo lo añadido
   function limpiezaTotal() {
+    restaurarColumnas();
     quitarHojasTabla(); document.querySelectorAll('details.rmd-agr').forEach((x) => x.remove());
     try { quitarVistaMovil(); } catch (e) { /* sin UI5 */ }
     try { const c = ctlExportar(); if (c && c.__rmdMenu) { const m = c.__rmdMenu; c.detachPress(m.nuestro, m.ctrl); c.attachPress(m.fnOrig, m.ctrl); delete c.__rmdMenu; } } catch (e) { /* sin UI5 */ }
@@ -26531,7 +26625,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   const GRUPOS_PANEL = [
     ['Uso diario', 'inicio', ['saludo', 'fiestas', 'titulo', 'enter', 'singuardar', 'sesion', 'orbes']],
     ['Lista principal', 'lista', ['barrafiltros', 'fase', 'buscarequipo', 'revisor', 'enviocompleto', 'historialcambios', 'listapausa', 'estadocolor', 'copiarcodigo', 'inactivovista']],
-    ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
+    ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'plegarvacias', 'celdasvacias', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
     ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas', 'editautorizado']],
