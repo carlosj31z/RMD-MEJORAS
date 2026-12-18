@@ -19,7 +19,7 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
 
 ## 2. Estado al 2026-12-18
 
-- Userscript **1.218.0** fusionado (PR #205, b1cfe08). **La siguiente versión debe ser > 1.218.0.**
+- Userscript **1.218.0** fusionado (PR #205, b1cfe08). **En curso: 1.219.0** en la rama `claude/configurar-rmd-ordenado-1219` ([configurar-rmd-ordenado-1219](configurar-rmd-ordenado-1219.md)). **La siguiente versión debe ser > 1.219.0.**
 - Últimos: 1.217.0 editar/agregar pasos en RMD Autorizado sin OP cerrada y llevarlos a las OP
   ([editar-autorizado-op](editar-autorizado-op.md)); 1.218.0 no deja el usuario de quien actualiza en las filas de la OP.
 - 1.215.0 + cargador 1.13.0: ayudante de PDF retirado (era un ejecutable). 1.216.0: arrastre de pasos más rápido.
@@ -32,6 +32,7 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
   - Preguntas de predecesores (KMORENOM) sin respuesta ([notas-predecesor](notas-predecesor.md)).
   - Caracterización ATE (P1): no poner Motivo hasta que Carlos lo diga ([caracterizacion-motivo](caracterizacion-motivo.md)).
   - Linaje por código repetido: el userscript ya lo trata (1.190.0) pero vigilar casos nuevos.
+  - Decisiones de Carlos pendientes de la revisión del 18/12: avisar o no la homologación que solo cambia puntuación (coma antes de «VIGENTES»); bloquear o no la edición de RMD Inactivos (996) y Suspendidos; cerrar los PR antiguos #22, #70 y #132 y qué hacer con el #93 ([configurar-rmd-ordenado-1219](configurar-rmd-ordenado-1219.md)).
 
 ## 3. Reglas de Carlos para trabajar (las vigentes)
 
@@ -117,6 +118,7 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
 - [chatbot-configuraciones](chatbot-configuraciones.md): Chatbot de configuraciones RMD (status-rmd /chatbot + ejecutor GitHub Actions): decisiones de Carlos
 - [chrome-pruebas-nube](chrome-pruebas-nube.md): Trabajar el portal RMD desde la nube (sin PC): que funciona y que no
 - [clindess-aco-revision](clindess-aco-revision.md): CLINDESS 100mg OVU ACO 2202608950 (T2 CJA x2MM) y 2202608976 (T7) homologados con LOROPHYN (2026-11-25)
+- [configurar-rmd-ordenado-1219](configurar-rmd-ordenado-1219.md): v1.219.0 Configurar el RMD más limpio y rápido; revisión general del 18/12 y cómo seguir
 - [controles-de-cambios-seccion](controles-de-cambios-seccion.md): Pestaña «Controles de Cambios» en Configuración Maestra (v1.100.0+): fuente, filtros, vínculo CC↔RMD y carpeta de evidencias
 - [cuadre-ultima-version-portal](cuadre-ultima-version-portal.md): Reglas con las que status-rmd cuadra con «RMD última versión de cada master» del portal y láminas del PPT de jefatura (PR #128-#141)
 - [duplicar-procesos-menores](duplicar-procesos-menores.md): Userscript 1.208.0 (PR #196): duplicar procesos menores dentro del mismo paso en plantilla y Edicion rapida
