@@ -26,7 +26,7 @@ cuenta). Escribir y responder siempre en **español**.
 - **Memoria completa del proyecto: `docs/memoria/`** (copia de todo lo que Claude sabía en la cuenta
   de Carlos al 2026-12-18). Empieza por `docs/memoria/README.md`: estado actual, reglas vigentes,
   PCs, cómo probar y un archivo por tema. Si algo de este CLAUDE.md lo contradice, manda lo más reciente.
-- **Estado al 2026-12-18: userscript 1.218.0 fusionado (PR #205). La siguiente versión debe ser > 1.218.0.**
+- **Estado al 2026-12-18: userscript 1.218.0 fusionado (PR #205). En curso: 1.219.0 en la rama `claude/configurar-rmd-ordenado-1219` (Configurar el RMD más limpio y rápido, más pruebas y documentación al día), probada en el portal en solo lectura; falta el OK de Carlos para fusionar. La siguiente versión debe ser > 1.219.0.** Detalle y cómo seguir: `docs/memoria/configurar-rmd-ordenado-1219.md`.
 - **Publicar = fusionar**: desde el cargador 1.10.0 el script se toma de la rama principal
   `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **No subir a SharePoint.**
   (Lo que dice «Versiones y publicación» sobre `publicado`/SharePoint es historia.)
@@ -81,6 +81,8 @@ cuenta). Escribir y responder siempre en **español**.
 
 - La versión va en `// @version` y en `const VERSION` (deben ser iguales),
   formato `x.y.z`.
+- La línea `// INCLUYE:`, `src/rmd_automation/versiones.py`, el chequeo `version-script.yml` y `rmd-automation interfaz
+  nueva-version` (citados en `docs/reglas_y_acuerdos.md` 1.3 y `docs/memoria/versiones-no-pisar.md`) vienen del PR #93, que sigue sin fusionar: hoy no existen en la rama principal.
 - El cargador descarga el `.js` de **versión más alta** de la carpeta de
   SharePoint **MEJORAS DE INTERFAZ**. Subir un archivo ahí llega a **todos los
   usuarios**: es un paso que no se deshace con un clic.
