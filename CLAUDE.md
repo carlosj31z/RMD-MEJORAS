@@ -813,6 +813,11 @@ cuenta). Escribir y responder siempre en **español**.
   de filas con `flagModif`: el envoltorio (`envolverEnLinea`, `leerPlanEnLinea`, `planEnLineaPuro`) además cambia `pasoId_pasoId`/`pasoHijoId_pasoId` de las filas
   de la OP sin registrar y crea las filas que faltan (POST `RMD_ES_PASO`/`RMD_ES_PASO_INSUMO_PASO` como `setEstructurasRmd` de Registro); omite registradas,
   447 (lapso), insumos y lo que quedaría antes de algo registrado. Prueba `qa_autorizado_libre.mjs`. **La siguiente versión debe ser > 1.217.0.**
+- 2026-12-18, v1.218.0 (encima de la 1.217.0; Carlos vio su usuario en procesos menores de la OP tras «Actualizar RMD en Línea»): el servidor pone
+  `usuarioActualiza`/`fechaActualiza` en cada fila de la OP que se escribe (también la actualización del propio portal) y Registro lo muestra como si ese
+  usuario la hubiera llenado. El envoltorio guarda esos campos de las filas de las OP abiertas antes (`usuariosOp`) y los devuelve después
+  (`devolverUsuariosOp`, solo filas que quedaron con el usuario de la sesión; tras el portal, `vigilarUsuariosOp` cada 4 s durante 3 min). El plan ya no
+  manda usuario/fecha. **La siguiente versión debe ser > 1.218.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su
