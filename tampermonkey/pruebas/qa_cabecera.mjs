@@ -21,11 +21,12 @@ ok(/\}\)\(\);?\s*$/.test(src), 'script: termina en el cierre de la función prin
 const vc = meta(car, 'version'), dl = meta(car, 'downloadURL');
 ok(/^\d+\.\d+\.\d+$/.test(vc || '') && constante(car, 'CARGADOR') === vc, `cargador: @version ${vc} igual a CARGADOR`);
 ok(meta(car, 'updateURL') === dl, 'cargador: @updateURL y @downloadURL iguales');
-ok(/^https:\/\/medifarmape\.sharepoint\.com\/.+\/rmd-ui-mejoras-cargador\.user\.js$/.test(dl || '') && !/\s/.test(dl || ''), 'cargador: @downloadURL a rmd-ui-mejoras-cargador.user.js en SharePoint, sin espacios');
+const URL_CARGADOR_GH = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js';
+ok(dl === URL_CARGADOR_GH, 'cargador: @downloadURL en la rama principal de GitHub');
 ok(meta(car, 'run-at') === 'document-start', 'cargador: @run-at document-start (marca su presencia antes que la copia directa)');
 const grants = metas(car, 'grant');
 ok(['GM_xmlhttpRequest', 'GM_getValue', 'GM_setValue'].every((g) => grants.includes(g)) && grants.length === 3, `cargador: @grant ${grants.join(', ')}`);
-ok(JSON.stringify(metas(car, 'connect')) === JSON.stringify(['medifarmape.sharepoint.com']), 'cargador: @connect solo medifarmape.sharepoint.com');
+ok(JSON.stringify(metas(car, 'connect')) === JSON.stringify(['medifarmape.sharepoint.com', 'raw.githubusercontent.com', 'medifarmaperu.softexpert.app']), 'cargador: @connect SharePoint, GitHub (raw) y SoftExpert');
 ok(JSON.stringify(metas(car, 'match')) === JSON.stringify(metas(src, 'match')), 'cargador: mismo @match que el script');
 ok(!/cargador/i.test(meta(src, 'name')) && /cargador/i.test(meta(car, 'name')), 'nombres: el cargador se distingue y se excluye a sí mismo');
 
@@ -33,7 +34,7 @@ ok(!/cargador/i.test(meta(src, 'name')) && /cargador/i.test(meta(car, 'name')), 
 const carpeta = constante(car, 'CARPETA'), sitio = constante(car, 'SITIO');
 ok(!!carpeta && constante(src, 'CARPETA_SP') === carpeta, 'CARPETA_SP del script igual a CARPETA del cargador');
 ok(sitio && carpeta.startsWith(new URL(sitio).pathname + '/'), 'la carpeta está dentro del SITIO del cargador');
-ok(dl === 'https://medifarmape.sharepoint.com' + encodeURI(carpeta) + '/rmd-ui-mejoras-cargador.user.js', '@downloadURL del cargador = carpeta + rmd-ui-mejoras-cargador.user.js');
+ok(/^https:\/\/raw\.githubusercontent\.com\/carlosj31z\/RMD-MEJORAS\/[^/\s]+(\/[^/\s]+)*\/tampermonkey\/rmd-ui-mejoras-cargador\.user\.js$/.test(dl || '') && !/\s/.test(dl || ''), '@downloadURL del cargador: tampermonkey/rmd-ui-mejoras-cargador.user.js del repo, sin espacios');
 ok(constante(src, 'URL_CARGADOR') === dl, 'URL_CARGADOR del script igual a @downloadURL del cargador');
 console.log(fallos.length ? `\n${fallos.length} falla(s)` : '\nTodo pasa.');
 process.exit(fallos.length ? 1 : 0);

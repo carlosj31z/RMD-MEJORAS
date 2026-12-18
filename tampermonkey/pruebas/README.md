@@ -1,5 +1,9 @@
 # Pruebas del userscript (contra el portal real)
 
+Sin Chrome de pruebas (navegador de la app de Claude o consola): `inyectar_navegador_app.js` pone el cortafuegos e inyecta el script; ver `docs/pruebas_portal_nube.md` › 4.
+
+`qa_columnas_vacias.mjs` (v1.219.0, sin portal): qué columnas de Pasos / Procesos menores se pliegan según los datos y el tipo de dato (`node tampermonkey/pruebas/qa_columnas_vacias.mjs`).
+
 `qa_estricto.py` abre una pestaña propia en el Chrome ya autenticado (puerto 9222) y comprueba, con medidas de pantalla y del DOM, que:
 
 | Bloque | Qué verifica |
