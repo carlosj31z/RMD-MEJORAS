@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.216.0
+// @version      1.217.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.216.0';                                                       // mantener igual a @version
+  const VERSION = '1.217.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -85,6 +85,7 @@
     ['recetas', 'Recetas frente a SAP', 'Avisa si la lista de materiales de una receta asociada cambió en SAP.'],
     ['recetasvarias', 'Eliminar o sacar y meter varias recetas', 'Marca varias recetas y elimínalas de una vez, o sácalas y vuelve a meterlas para traer lo vigente en SAP.'],
     ['puestoreceta', 'Mismo puesto de trabajo', 'No deja asociar recetas de otro puesto de trabajo.'],
+    ['editarautorizado', 'Editar y agregar pasos en Autorizados sin OP cerrada', 'En un RMD Autorizado que no tiene ninguna OP cerrada se puede corregir el texto de cualquier paso o proceso menor («Editar Paso»: usa o crea un paso solo para este RMD, sin tocar otros RMD) y agregar pasos y procesos menores. «Actualizar RMD en Línea» lleva los textos nuevos y los pasos agregados a las OP no cerradas, sin tocar lo que Producción ya registró.'],
     ['editautorizado', 'Casilla Edit en Autorizados', 'En un RMD Autorizado, en las tablas de Pasos y de Procesos Menores de «Configurar el RMD», la casilla Edit se puede marcar o desmarcar: se graba solo esa casilla (no cambia ninguna palabra del paso) y luego se ofrece «Actualizar RMD en Línea» para que la orden en proceso deje de mostrar (o muestre) la caja del dato.'],
     ['pasocaja', 'Mayúsculas distintas en «Editar Paso»', 'Al grabar un paso en «Editar Paso», un texto en minúsculas no se toma como el mismo paso que uno en MAYÚSCULAS: solo cuenta como repetido el de texto exacto.'],
     ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
@@ -3560,7 +3561,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarPestanas, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       try { f(); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
@@ -13513,11 +13514,36 @@
     d.querySelectorAll('textarea, input').forEach((el) => { const c = typeof sap !== 'undefined' ? ctlDe(el) : null; if (c && /descripcion/i.test(rutaDe(c, 'value'))) xs.push(el); });
     return [...new Set(xs.filter(Boolean))];
   }
+  // Autorizado libre: el portal deja la Descripción con editable = localModel>/oEditableNoOP (false si hay OP asociadas); solo ese control se desenlaza
+  function textoPasoEditable(d, si) {
+    if (typeof sap === 'undefined') return;
+    camposTextoPaso(d).forEach((el) => {
+      const c = ctlDe(el); if (!c || !c.setEditable) return;
+      if (si && !c.__rmdEditLibre) {
+        const bi = c.getBindingInfo('editable');
+        c.__rmdEditLibre = bi ? { parts: (bi.parts || []).map((p) => ({ path: p.path, model: p.model })), formatter: bi.formatter } : { fijo: c.getEditable() };
+        if (bi) c.unbindProperty('editable', true);
+        c.setEditable(true);
+      } else if (!si && c.__rmdEditLibre) {
+        const g = c.__rmdEditLibre; delete c.__rmdEditLibre;
+        if (g.parts) c.bindProperty('editable', g.parts.length === 1 ? { path: g.parts[0].path, model: g.parts[0].model, formatter: g.formatter } : { parts: g.parts, formatter: g.formatter });
+        else c.setEditable(g.fijo);
+      }
+    });
+  }
   function bloquearTextoPasoAutorizado(d, b) {
-    const aut = rmdAbiertoAutorizado(b);
+    const libre = autorizadoLibre(b), aut = rmdAbiertoAutorizado(b) && !libre;
+    textoPasoEditable(d, libre);
     if (!aut) {   // la misma ventana se reutiliza en otro RMD: se deja como estaba
       d.querySelectorAll('.rmd-bloq-aut').forEach((el) => { el.readOnly = false; el.removeAttribute('aria-readonly'); el.classList.remove('rmd-bloq-aut'); el.removeAttribute('title'); });
-      d.querySelectorAll('.rmd-ep-autorizado').forEach((x) => x.remove()); return false;
+      d.querySelectorAll('.rmd-ep-autorizado').forEach((x) => x.remove());
+      if (!libre) d.querySelectorAll('.rmd-ep-autlibre').forEach((x) => x.remove());
+      else if (!d.querySelector('.rmd-ep-autlibre')) {
+        const a = document.createElement('div'); a.className = 'rmd-ep-aviso rmd-ep-autlibre'; a.setAttribute('role', 'status');
+        a.innerHTML = '<b>RMD Autorizado sin OP cerradas:</b> puedes corregir el texto. Al grabar, esta fila usa un paso con el texto nuevo <b>solo en este RMD</b> (otros RMD no cambian). «Actualizar RMD en Línea» lo lleva a las OP en proceso donde ese paso aún no se registró.';
+        const sec = d.querySelector('.sapMDialogSection'); if (sec) sec.prepend(a);
+      }
+      return false;
     }
     camposTextoPaso(d).forEach((el) => {
       if (!el.readOnly) el.readOnly = true;
@@ -13527,7 +13553,8 @@
     d.querySelectorAll('.rmd-ep-aviso, .rmd-ep-dup, .rmd-ep-etq').forEach((x) => x.remove());
     if (!d.querySelector('.rmd-ep-autorizado')) {
       const a = document.createElement('div'); a.className = 'rmd-ep-autorizado'; a.setAttribute('role', 'status');
-      a.innerHTML = '<b>RMD Autorizado:</b> no se puede cambiar ninguna palabra de este paso (tampoco de los procesos menores). Haz el cambio en una versión nueva.';
+      const cerr = autorizadoCerradas(b);
+      a.innerHTML = '<b>RMD Autorizado:</b> no se puede cambiar ninguna palabra de este paso (tampoco de los procesos menores)' + (cerr && cerr.length ? ` porque tiene ${cerr.length === 1 ? 'una OP cerrada' : cerr.length + ' OP cerradas'} (${esc(cerr.slice(0, 5).map((x) => x.ordenSAP || x.lote).join(', '))})` : '') + '. Haz el cambio en una versión nueva.';
       const sec = d.querySelector('.sapMDialogSection'); if (sec) sec.prepend(a);
     }
     return true;
@@ -13539,7 +13566,7 @@
     const reg = bG && ((bG.mEventRegistry || {}).press || [])[0], M = reg && reg.oListener;
     if (!M || typeof M.onGrabarPasoPadre !== 'function' || (reg.fFunction !== M.onGrabarPasoPadre && !reg.fFunction.__rmdGrabar)) return;
     const autorizado = bloquearTextoPasoAutorizado(d);
-    if (on('editarpaso') && !autorizado) { avisoUsoAlAbrir(d, bG); vigilarDuplicadoAlEditar(d, bG, M); }
+    if (on('editarpaso') && !autorizado && !rmdAbiertoAutorizado()) { avisoUsoAlAbrir(d, bG); vigilarDuplicadoAlEditar(d, bG, M); }
     if (reg.fFunction.__rmdGrabar) return;
     const orig = reg.fFunction;
     const w = async function (e) {
@@ -13553,6 +13580,7 @@
         const dd = lm.getProperty(ruta), nn = lm.getProperty(ruta + 'BackUp');
         // RMD Autorizado: el texto no cambia; se devuelve el texto guardado y no se graba
         if (dd && nn && rmdAbiertoAutorizado(b) && String(dd.descripcion == null ? '' : dd.descripcion) !== String(nn.descripcion == null ? '' : nn.descripcion)) {
+          if (autorizadoLibre(b)) return grabarTextoAutorizado(M, b, comp, dd, nn, lm, ruta);
           lm.setProperty(ruta + '/descripcion', nn.descripcion); toast(AVISO_AUTORIZADO + ' No se grabó el texto.', true); return undefined;
         }
         if (!on('editarpaso')) return portal();
@@ -13749,6 +13777,307 @@
         });
       });
     });
+  }
+  // ---- v1.217.0 (pedido de Carlos): editar y agregar pasos en un RMD Autorizado que no tiene ninguna OP cerrada ----
+  // Sin OP cerrada (RMD.estadoIdRmd 478) se corrige el texto de un paso o proceso menor del Autorizado (la fila pasa a un PASO con el texto nuevo, el que
+  // exista o uno nuevo, solo en este RMD; nunca se edita PASO.descripcion porque cambiaría otros RMD y OP cerradas) y se agregan pasos y procesos menores
+  // (el portal deshabilita esos botones con 465 o mdTieneOpsAsociadas). «Actualizar RMD en Línea» del portal solo copia rangos, decimales, tipo y orden de
+  // las filas con flagModif: se envuelve para llevar además, a cada OP no cerrada, el paso del catálogo (pasoId_pasoId / pasoHijoId_pasoId) y las filas que
+  // falten (mismo armado que setEstructurasRmd de Registro), sin tocar filas que Producción ya registró.
+  // Enlaces: RMD_ES_PASO.mdEstructuraPasoIdDepende = MD_ES_PASO.mdEstructuraPasoIdDepende (= su id); RMD_ES_PASO_INSUMO_PASO.mdEstructuraPasoInsumoPasoIdAct =
+  // MD_ES_PASO_INSUMO_PASO.mdEstructuraPasoInsumoPasoIdAct; RMD_ESTRUCTURA = MD_ESTRUCTURA por orden + estructuraId (+ fracción).
+  const OP_CERRADA = 478, OP_VIGENCIA = 60000;
+  const AUT_LIBRE = { cache: new Map(), pend: new Map() };   // mdId -> { t, ops, cerradas }
+  window.__rmdStats.autLibre = { cache: AUT_LIBRE.cache };   // pruebas
+  async function opsDelMd(modelo, mdId) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    const r = await leerTodoDe(modelo, 'RMD', [new F('mdId_mdId', 'EQ', mdId), new F('estadoIdRmd_iMaestraId', 'NE', null)],
+      { $select: 'rmdId,ordenSAP,lote,estadoIdRmd_iMaestraId,activo' });
+    return r.filter((x) => x.activo !== false && x.estadoIdRmd_iMaestraId != null);
+  }
+  function estadoOpsMd(modelo, mdId, fresco) {
+    const c = AUT_LIBRE.cache.get(mdId);
+    if (c && !fresco && Date.now() - c.t < OP_VIGENCIA) return Promise.resolve(c);
+    if (AUT_LIBRE.pend.has(mdId) && !fresco) return AUT_LIBRE.pend.get(mdId);
+    const p = opsDelMd(modelo, mdId).then((ops) => {
+      const v = { t: Date.now(), ops, cerradas: ops.filter((x) => +x.estadoIdRmd_iMaestraId === OP_CERRADA) };
+      AUT_LIBRE.cache.set(mdId, v); return v;
+    }).finally(() => AUT_LIBRE.pend.delete(mdId));
+    AUT_LIBRE.pend.set(mdId, p); return p;
+  }
+  const mdAbierto = (b) => { try { const c = b || controladorPrincipal(), a = c && c.getView().getModel('asociarDatos'); return (a && a.getData()) || null; } catch (e) { return null; } };
+  // true solo si se sabe (lectura de hace menos de 1 min) que el Autorizado abierto no tiene ninguna OP cerrada
+  function autorizadoLibre(b) {
+    if (typeof sap === 'undefined' || !on('editarautorizado') || !rmdAbiertoAutorizado(b)) return false;
+    const md = mdAbierto(b), c = md && AUT_LIBRE.cache.get(md.mdId);
+    return !!c && Date.now() - c.t < OP_VIGENCIA * 3 && !c.cerradas.length;
+  }
+  const autorizadoCerradas = (b) => { const md = mdAbierto(b), c = md && AUT_LIBRE.cache.get(md.mdId); return c ? c.cerradas : null; };
+  window.__rmdStats.autorizadoLibre = () => autorizadoLibre();   // pruebas
+  // «Editar Paso» con el texto cambiado en un Autorizado libre: la fila pasa a otro PASO solo en este RMD (como «solo para este RMD» de la 1.x de Editar paso)
+  async function grabarTextoAutorizado(M, b, comp, dd, nn, lm, ruta) {
+    const modelo = b.getView().getModel('mainModelv2'), md = mdAbierto(b);
+    const est = await estadoOpsMd(modelo, md.mdId, true).catch(() => null);
+    if (!est || est.cerradas.length) {
+      lm.setProperty(ruta + '/descripcion', nn.descripcion);
+      toast(est ? `Este RMD tiene ${est.cerradas.length === 1 ? 'una OP cerrada' : est.cerradas.length + ' OP cerradas'}: no se puede cambiar el texto. Haz el cambio en una versión nueva.` : 'No se pudo comprobar si el RMD tiene OP cerradas: no se grabó el texto.', true);
+      return undefined;
+    }
+    const texto = norm(dd.descripcion);
+    if (!texto) { toast('El texto del paso no puede quedar vacío.', true); return undefined; }
+    const li = await listaDeEdicion(modelo, lm, comp).catch(() => null);
+    const dup = await pasoIgualEn(modelo, texto, li || { estructuraId: dd.estructuraId_estructuraId, etiquetaId: dd.etiquetaId_etiquetaId }, dd.pasoId).catch(() => null);
+    const abiertas = est.ops.length;
+    const ok = await confirmar('¿Corregir el texto en este RMD Autorizado?', `«${norm(nn.descripcion).slice(0, 110)}» pasará a «${texto.slice(0, 110)}».`,
+      `${dup ? `Se usará el paso ${dup.codigo}, que ya tiene ese texto.` : 'Se creará un paso nuevo con ese texto.'} Solo cambia en este RMD; los demás RMD no cambian.${abiertas ? ` Para que llegue a ${abiertas === 1 ? 'su OP' : 'sus ' + abiertas + ' OP'} pulsa luego «Actualizar RMD en Línea».` : ''}`, { si: 'Grabar' });
+    if (!ok) return undefined;
+    const uso = await usoDelPaso(modelo, dd.pasoId, md.mdId).catch(() => ({ bloquean: [], abiertos: [], enEste: true }));
+    if (!dup && !validarComoGrabar(b, lm, { ...dd, descripcion: texto }, nn, uso, md)) return undefined;
+    const fila = comp === 'pasoHijo' ? (lm.getProperty('/listMdEsPasoInsumoPaso') || {}).mdEstructuraPasoInsumoPasoId : (lm.getProperty('/listMdEsPasoPadre') || {}).mdEstructuraPasoId;
+    sap.ui.core.BusyIndicator.show(0);
+    try {
+      const cod = await nuevoPasoSoloEste(M, b, comp, { ...dd, descripcion: texto }, dup, li);
+      if (fila) await modeloEscribir(modelo, 'update', `/${comp === 'pasoHijo' ? 'MD_ES_PASO_INSUMO_PASO' : 'MD_ES_PASO'}('${fila}')`, { flagModif: true }).catch(() => {});
+      textosRmd.delete(md.mdId);
+      window.__rmdStats.autLibre.ultimo = { comp, fila, codigo: cod, cuando: Date.now() };
+      if (abiertas) ofrecerEnLineaAut(`El texto quedó grabado en este RMD (paso ${cod}).`); else toast(`Listo: esta fila usa ahora el paso ${cod}, solo en este RMD.`);
+    } catch (e) { toast('No se pudo cambiar el texto: ' + ((e && e.message) || e), true); }
+    finally { sap.ui.core.BusyIndicator.hide(); }
+    return undefined;
+  }
+  function ofrecerEnLineaAut(txt) {
+    const w = ventana('Cambio grabado en el RMD Autorizado');
+    w.cuerpo.innerHTML = `<p>${esc(txt)} Para que llegue a las OP en proceso pulsa «Actualizar RMD en Línea» (puedes hacer otros cambios antes y actualizar al final).</p>`;
+    w.pie.append(botonModal('Después', '', () => w.cerrar()), botonModal('Actualizar RMD en Línea', 'primario', () => {
+      w.cerrar(); const bt = botonEnLinea();
+      if (bt && bt.getEnabled && bt.getEnabled()) bt.firePress(); else toast('No encontré el botón «Actualizar RMD en Línea» abierto: púlsalo en la barra de «Configurar el RMD».', true);
+    }));
+  }
+  // ---- plan de «Actualizar RMD en Línea» extendido (solo lectura) ----
+  const CAMPOS_REGISTRADO = ['realizadoPor', 'realizadoPorUser', 'vistoBueno', 'vistoBuenoId_rmdUsuarioId', 'vistoBuenoPaso', 'texto', 'cantidad', 'fecha', 'hora', 'fechaHora',
+    'verifCheck', 'verifCheckId_rmdUsuarioId', 'multiCheck', 'multiCheckUser', 'rango', 'datoFijo', 'firstFechaActualiza', 'flagEditado', 'flagEditado2'];
+  // una fila de la OP cuenta como registrada si Producción ya tocó algo (también realizadoPorUser / firstFechaActualiza / contModif sin realizadoPor)
+  const filaRegistrada = (x) => !!x && (CAMPOS_REGISTRADO.some((k) => x[k] != null && x[k] !== '' && x[k] !== false) || (+x.contModif || 0) > 0);
+  window.__rmdStats.filaRegistrada = filaRegistrada;   // pruebas
+  // paso padre firmado (Realizado por / V°B°): no se le agregan procesos menores; solo abierto por el operario (realizadoPorUser, contModif) sí
+  const pasoFirmado = (x) => !!x && ['realizadoPor', 'vistoBueno', 'vistoBuenoId_rmdUsuarioId', 'vistoBuenoPaso', 'verifCheck', 'verifCheckId_rmdUsuarioId'].some((k) => x[k] != null && x[k] !== '' && x[k] !== false);
+  const NOTIF_TIPO = 447;
+  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+  // Núcleo puro (pruebas sin portal): maestro { estr, pasos, pms } y por OP { rmd, estr, pasos, pms } -> acciones
+  function planEnLineaPuro(maestro, ops, ctx = {}) {
+    const usuario = ctx.usuario || null, ahora = ctx.ahora || new Date(), nuevoId = ctx.uuid || uuid;
+    const txt = (p) => (p && p.descripcion) || '';
+    const plan = { crear: [], actualizar: [], omitidos: [], ops: [] };
+    const mdEstr = new Map(maestro.estr.map((e) => [e.mdEstructuraId, e]));
+    const mdPaso = new Map(maestro.pasos.map((p) => [p.mdEstructuraPasoId, p]));
+    const enlaceP = (p) => p.mdEstructuraPasoIdDepende || p.mdEstructuraPasoId, enlacePm = (p) => p.mdEstructuraPasoInsumoPasoIdAct || p.mdEstructuraPasoInsumoPasoId;
+    const pasosAct = maestro.pasos.filter((p) => p.activo !== false), pmsAct = maestro.pms.filter((p) => p.activo !== false);
+    for (const op of ops) {
+      const nom = `OP ${op.rmd.ordenSAP || ''}${op.rmd.lote ? ' (lote ' + op.rmd.lote + ')' : ''}`.trim();
+      if (+op.rmd.estadoIdRmd_iMaestraId === OP_CERRADA) { plan.ops.push({ nom, cerrada: true }); continue; }
+      plan.ops.push({ nom, cerrada: false });
+      const fracs = [...new Set(op.estr.filter((e) => e.activo !== false).map((e) => +e.fraccion || 1))].sort((a, b) => a - b);
+      for (const fr of fracs) {
+        const nomF = fracs.length > 1 ? `${nom} fracción ${fr}` : nom;
+        const estrF = op.estr.filter((e) => e.activo !== false && (+e.fraccion || 1) === fr);
+        const estrDe = (mdEstrId) => {
+          const m = mdEstr.get(mdEstrId); if (!m) return null;
+          const xs = estrF.filter((e) => e.estructuraId_estructuraId === m.estructuraId_estructuraId);
+          return (xs.find((e) => +e.orden === +m.orden) || (xs.length === 1 ? xs[0] : null));
+        };
+        const pasosF = op.pasos.filter((x) => (+x.fraccion || 1) === fr && x.activo !== false), pmsF = op.pms.filter((x) => (+x.fraccion || 1) === fr && x.activo !== false);
+        const porEnlace = new Map(pasosF.filter((x) => x.mdEstructuraPasoIdDepende).map((x) => [x.mdEstructuraPasoIdDepende, x]));
+        const pmPorEnlace = new Map(pmsF.filter((x) => x.mdEstructuraPasoInsumoPasoIdAct).map((x) => [x.mdEstructuraPasoInsumoPasoIdAct, x]));
+        const nuevosP = new Map();   // enlace del maestro -> rmdEstructuraPasoId creado en este plan
+        for (const p of pasosAct) {
+          const o = porEnlace.get(enlaceP(p)), donde = `${nomF}: paso ${p.orden} «${txt(p.pasoId).slice(0, 70)}»`;
+          if (o) {
+            const cambio = {};
+            if (o.pasoId_pasoId !== p.pasoId_pasoId) cambio.pasoId_pasoId = p.pasoId_pasoId;
+            if (!Object.keys(cambio).length) continue;
+            if (filaRegistrada(o)) { plan.omitidos.push({ donde, motivo: 'ya registrado en la OP: se deja como está' }); continue; }
+            if (+o.orden !== +p.orden) cambio.orden = p.orden;
+            plan.actualizar.push({ tabla: 'RMD_ES_PASO', id: o.rmdEstructuraPasoId, datos: { ...cambio, ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: ahora }, donde, antes: txt(o.pasoId), ahora: txt(p.pasoId) });
+            continue;
+          }
+          const e = estrDe(p.mdEstructuraId_mdEstructuraId);
+          if (!e) { plan.omitidos.push({ donde, motivo: 'su estructura no está en la OP' }); continue; }
+          if (+p.tipoDatoId_iMaestraId === NOTIF_TIPO) { plan.omitidos.push({ donde, motivo: 'paso de Notificación: en la OP necesita su lapso, no se agrega' }); continue; }
+          const despues = pasosF.filter((x) => x.rmdEstructuraId_rmdEstructuraId === e.rmdEstructuraId && +x.orden >= +p.orden && filaRegistrada(x));
+          if (despues.length) { plan.omitidos.push({ donde, motivo: `quedaría antes de ${despues.length === 1 ? 'un paso ya registrado' : despues.length + ' pasos ya registrados'}` }); continue; }
+          const id = nuevoId(); nuevosP.set(enlaceP(p), { id, estr: e.rmdEstructuraId });
+          plan.crear.push({ tabla: 'RMD_ES_PASO', donde, ahora: txt(p.pasoId), datos: {
+            usuarioRegistro: usuario, fechaRegistro: ahora, activo: true, rmdEstructuraPasoId: id, rmdEstructuraId_rmdEstructuraId: e.rmdEstructuraId, rmdId_rmdId: op.rmd.rmdId,
+            pasoId_pasoId: p.pasoId_pasoId, orden: p.orden, valorInicial: p.valorInicial, valorFinal: p.valorFinal, margen: p.margen, decimales: p.decimales,
+            mdEstructuraPasoIdDepende: enlaceP(p), depende: p.depende, dependeRmdEstructuraPasoId: p.dependeMdEstructuraPasoId, estadoCC: p.estadoCC, estadoMov: p.estadoMov,
+            pmop: p.pmop, genpp: p.genpp, tab: p.tab, edit: p.edit, rpor: p.rpor, vb: p.vb, formato: p.formato, imagen: false, colorHex: p.colorHex, colorRgb: p.colorRgb,
+            tipoDatoId_iMaestraId: p.tipoDatoId_iMaestraId, puestoTrabajo: p.puestoTrabajo, clvModelo: p.clvModelo, automatico: p.automatico, aplica: true, fraccion: fr } });
+        }
+        for (const m of pmsAct) {
+          const o = pmPorEnlace.get(enlacePm(m)), padreMd = mdPaso.get(m.pasoId_mdEstructuraPasoId);
+          const donde = `${nomF}: proceso menor ${padreMd ? padreMd.orden + '.' : ''}${m.orden} «${txt(m.pasoHijoId).slice(0, 70)}»`;
+          if (o) {
+            if (o.pasoHijoId_pasoId === m.pasoHijoId_pasoId) continue;
+            if (filaRegistrada(o)) { plan.omitidos.push({ donde, motivo: 'ya registrado en la OP: se deja como está' }); continue; }
+            const cambio = { pasoHijoId_pasoId: m.pasoHijoId_pasoId }; if (+o.orden !== +m.orden) cambio.orden = m.orden;
+            plan.actualizar.push({ tabla: 'RMD_ES_PASO_INSUMO_PASO', id: o.rmdEstructuraPasoInsumoPasoId, datos: { ...cambio, ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: ahora }, donde, antes: txt(o.pasoHijoId), ahora: txt(m.pasoHijoId) });
+            continue;
+          }
+          if (!padreMd || padreMd.activo === false) { plan.omitidos.push({ donde, motivo: 'su paso no está activo en el RMD' }); continue; }
+          if (m.estructuraRecetaInsumoId_estructuraRecetaInsumoId) { plan.omitidos.push({ donde, motivo: 'va ligado a un insumo de la receta: no se agrega' }); continue; }
+          const padreOp = porEnlace.get(enlaceP(padreMd)), padreNuevo = nuevosP.get(enlaceP(padreMd));
+          if (!padreOp && !padreNuevo) { plan.omitidos.push({ donde, motivo: 'su paso no está en la OP' }); continue; }
+          if (padreOp && pasoFirmado(padreOp)) { plan.omitidos.push({ donde, motivo: 'su paso ya se firmó en la OP' }); continue; }
+          if (padreOp && pmsF.some((x) => x.pasoId_rmdEstructuraPasoId === padreOp.rmdEstructuraPasoId && +x.orden >= +m.orden && filaRegistrada(x))) { plan.omitidos.push({ donde, motivo: 'quedaría antes de un proceso menor ya registrado' }); continue; }
+          plan.crear.push({ tabla: 'RMD_ES_PASO_INSUMO_PASO', donde, ahora: txt(m.pasoHijoId), datos: {
+            usuarioRegistro: usuario, fechaRegistro: ahora, activo: true, rmdEstructuraPasoInsumoPasoId: nuevoId(), rmdEstructuraId_rmdEstructuraId: padreOp ? padreOp.rmdEstructuraId_rmdEstructuraId : padreNuevo.estr,
+            rmdId_rmdId: op.rmd.rmdId, pasoId_rmdEstructuraPasoId: padreOp ? padreOp.rmdEstructuraPasoId : padreNuevo.id, pasoHijoId_pasoId: m.pasoHijoId_pasoId || null,
+            tipoDatoId_iMaestraId: m.tipoDatoId_iMaestraId, rmdEstructuraRecetaInsumoId_rmdEstructuraRecetaInsumoId: null, mdEstructuraPasoInsumoPasoIdAct: enlacePm(m),
+            etiquetaId_etiquetaId: m.etiquetaId_etiquetaId, orden: m.orden, valorInicial: m.valorInicial, valorFinal: m.valorFinal, margen: m.margen, cantidadInsumo: m.cantidadInsumo,
+            decimales: m.decimales, estadoCC: m.estadoCC, estadoMov: m.estadoMov, genpp: m.genpp, edit: m.edit, tab: m.tab, aplica: true, fraccion: fr,
+            Component: m.Component, Matnr: m.Matnr, Maktx: m.Maktx, CompUnit: m.CompUnit } });
+        }
+      }
+    }
+    // los pasos antes que sus procesos menores
+    plan.crear.sort((a, b) => (a.tabla === 'RMD_ES_PASO' ? 0 : 1) - (b.tabla === 'RMD_ES_PASO' ? 0 : 1));
+    return plan;
+  }
+  window.__rmdStats.planEnLineaPuro = planEnLineaPuro;   // pruebas
+  async function leerPlanEnLinea(modelo, mdId) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, porMd = [new F('mdId_mdId', 'EQ', mdId)];
+    const ops = await opsDelMd(modelo, mdId);
+    const [estr, pasos, pms] = await Promise.all([
+      leerTodoDe(modelo, 'MD_ESTRUCTURA', porMd, { $select: 'mdEstructuraId,estructuraId_estructuraId,orden,activo' }),
+      leerTodoDe(modelo, 'MD_ES_PASO', porMd, { $expand: 'pasoId' }),
+      leerTodoDe(modelo, 'MD_ES_PASO_INSUMO_PASO', porMd, { $expand: 'pasoHijoId' })]);
+    const datosOp = [];
+    for (const r of ops) {
+      if (+r.estadoIdRmd_iMaestraId === OP_CERRADA) { datosOp.push({ rmd: r, estr: [], pasos: [], pms: [] }); continue; }
+      const porRmd = [new F('rmdId_rmdId', 'EQ', r.rmdId)];
+      const [e, p, m] = await Promise.all([
+        leerTodoDe(modelo, 'RMD_ESTRUCTURA', porRmd, { $select: 'rmdEstructuraId,estructuraId_estructuraId,orden,fraccion,activo' }),
+        leerTodoDe(modelo, 'RMD_ES_PASO', porRmd, { $expand: 'pasoId' }),
+        leerTodoDe(modelo, 'RMD_ES_PASO_INSUMO_PASO', porRmd, { $expand: 'pasoHijoId' })]);
+      datosOp.push({ rmd: r, estr: e, pasos: p, pms: m });
+    }
+    const usuario = await usuarioPortal(modelo).catch(() => null);
+    const plan = planEnLineaPuro({ estr, pasos, pms }, datosOp, { usuario });
+    plan.flagModif = pasos.some((x) => x.flagModif === true) || pms.some((x) => x.flagModif === true);
+    return plan;
+  }
+  window.__rmdStats.leerPlanEnLinea = (mdId) => leerPlanEnLinea(controladorPrincipal().getView().getModel('mainModelv2'), mdId || mdAbierto().mdId);   // pruebas (solo lectura)
+  function ventanaPlanEnLinea(plan) {
+    return new Promise((ok) => {
+      const w = ventana('Actualizar RMD en Línea: textos y pasos nuevos', { cancelar: () => { w.cerrar(); ok(null); } });
+      const abiertas = plan.ops.filter((x) => !x.cerrada), cerr = plan.ops.filter((x) => x.cerrada);
+      const li = (xs, f) => `<ul>${xs.slice(0, 40).map((x) => `<li>${f(x)}</li>`).join('')}${xs.length > 40 ? `<li>… y ${xs.length - 40} más</li>` : ''}</ul>`;
+      let h = `<p>Además de lo que el portal ya actualiza (rangos, decimales, tipo, orden), se llevará a ${abiertas.length === 1 ? 'la OP' : 'las ' + abiertas.length + ' OP'} no cerradas (${esc(abiertas.map((x) => x.nom).join(', '))}):</p>`;
+      if (plan.actualizar.length) h += `<p><b>Texto corregido (${plan.actualizar.length})</b></p>` + li(plan.actualizar, (x) => `${esc(x.donde.split(':')[0])}: «${esc(x.antes.slice(0, 80))}» → «${esc(x.ahora.slice(0, 80))}»`);
+      if (plan.crear.length) h += `<p><b>Pasos o procesos menores que se agregan (${plan.crear.length})</b></p>` + li(plan.crear, (x) => esc(x.donde));
+      if (plan.omitidos.length) h += `<p><b>No se tocan (${plan.omitidos.length})</b></p>` + li(plan.omitidos, (x) => `${esc(x.donde)}: ${esc(x.motivo)}`);
+      if (cerr.length) h += `<p class="rmd-nota">OP cerradas que no cambian: ${esc(cerr.map((x) => x.nom).join(', '))}.</p>`;
+      h += '<p class="rmd-nota">Las filas que Producción ya registró no se tocan. Si un operario tiene la OP abierta, que la vuelva a cargar para ver los cambios.</p>';
+      w.cuerpo.innerHTML = h;
+      w.pie.append(botonModal('Cancelar', '', () => { w.cerrar(); ok(null); }), botonModal('Actualizar las OP', 'primario', () => { w.cerrar(); ok(true); }));
+    });
+  }
+  async function aplicarPlanEnLinea(modelo, plan) {
+    const hechos = [], errores = [];
+    for (const c of plan.crear) {
+      try { await modeloEscribir(modelo, 'create', '/' + c.tabla, c.datos); hechos.push(c); }
+      catch (e) { errores.push({ donde: c.donde, error: (e && e.message) || String(e) }); if (c.tabla === 'RMD_ES_PASO') plan.crear.filter((x) => x.datos.pasoId_rmdEstructuraPasoId === c.datos.rmdEstructuraPasoId).forEach((x) => { x.saltar = true; }); }
+    }
+    for (const u of plan.actualizar) {
+      try { await modeloEscribir(modelo, 'update', `/${u.tabla}('${u.id}')`, u.datos); hechos.push(u); }
+      catch (e) { errores.push({ donde: u.donde, error: (e && e.message) || String(e) }); }
+    }
+    window.__rmdStats.autLibre.aplicado = { hechos: hechos.length, errores, cuando: Date.now() };
+    return { hechos, errores };
+  }
+  // envoltorio del botón «Actualizar RMD en Línea» (onGenerarActualizarEnLinea)
+  function envolverEnLinea() {
+    const bt = botonEnLinea(), reg = bt && ((bt.mEventRegistry || {}).press || [])[0];
+    if (!reg || reg.fFunction.__rmdEnLinea) return;
+    const orig = reg.fFunction;
+    const w = async function (...args) {
+      const yo = this, portal = () => orig.apply(yo, args);
+      const b = controladorPrincipal(), md = mdAbierto(b);
+      if (!on('editarautorizado') || !b || !md || String(md.estadoIdRmd_iMaestraId) !== ID_AUTORIZADO) return portal();
+      const modelo = b.getView().getModel('mainModelv2');
+      let plan; sap.ui.core.BusyIndicator.show(0);
+      try { plan = await leerPlanEnLinea(modelo, md.mdId); }
+      catch (e) { toast('No se pudo revisar los textos y pasos nuevos para las OP: ' + ((e && e.message) || e) + '. Sigue la actualización del portal.', true); return portal(); }
+      finally { sap.ui.core.BusyIndicator.hide(); }
+      window.__rmdStats.autLibre.plan = { crear: plan.crear.length, actualizar: plan.actualizar.length, omitidos: plan.omitidos.map((x) => x.donde + ': ' + x.motivo) };
+      if (!plan.crear.length && !plan.actualizar.length) {
+        if (plan.omitidos.length) toast(`${plan.omitidos.length} cambio${plan.omitidos.length === 1 ? '' : 's'} no se lleva${plan.omitidos.length === 1 ? '' : 'n'} a las OP (ya registrado${plan.omitidos.length === 1 ? '' : 's'} u otro motivo): ${plan.omitidos[0].donde}: ${plan.omitidos[0].motivo}.`, true);
+        return portal();
+      }
+      if (!(await ventanaPlanEnLinea(plan))) return undefined;
+      sap.ui.core.BusyIndicator.show(0);
+      let r;
+      try { plan = await leerPlanEnLinea(modelo, md.mdId); r = await aplicarPlanEnLinea(modelo, plan); }   // se relee justo antes de escribir
+      catch (e) { toast('No se pudo actualizar las OP: ' + ((e && e.message) || e), true); return undefined; }
+      finally { sap.ui.core.BusyIndicator.hide(); }
+      const msj = `OP actualizadas: ${r.hechos.filter((x) => x.antes != null).length} texto(s) corregido(s) y ${r.hechos.filter((x) => x.antes == null).length} fila(s) agregada(s).` + (r.errores.length ? ` ${r.errores.length} no se pudieron: ${r.errores[0].donde} (${r.errores[0].error.slice(0, 120)}).` : '');
+      toast(msj, !!r.errores.length);
+      if (plan.flagModif) return portal();   // el portal lleva rangos, decimales, tipo y orden de las filas marcadas
+      return undefined;
+    };
+    w.__rmdEnLinea = true; reg.fFunction = w;
+  }
+  // botones «Agregar paso» y «Agregar proceso menor» (el portal los deshabilita con 465 o con OP asociadas)
+  const BOTONES_AGREGAR = ['onAddPasosResponsive', 'onGetPasosEtiquetaPM'];
+  function habilitarAgregarAutorizado(libre) {
+    dialogos().forEach((d) => {
+      const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
+      dlg.findAggregatedObjects(true, (x) => {
+        if (!x.getBindingInfo || !x.setEnabled) return false;
+        const bi = x.getBindingInfo('enabled'); if (!bi || !(bi.parts || []).some((p) => /mdTieneOpsAsociadas/.test(p.path || ''))) return false;
+        const reg = ((x.mEventRegistry || {}).press || [])[0], L = reg && reg.oListener;
+        return !!L && BOTONES_AGREGAR.some((n) => L[n] && (L[n] === reg.fFunction || L[n].__rmdAgregar === reg.fFunction || reg.fFunction.name === n));
+      }).forEach((x) => {
+        if (libre) {
+          if (!x.getEnabled()) x.setEnabled(true);
+          if (!x.__rmdAutLibre) { x.__rmdAutLibre = true; x.addStyleClass && x.addStyleClass('rmd-aut-libre'); envolverAsignar(((x.mEventRegistry.press || [])[0] || {}).oListener); }
+        } else if (x.__rmdAutLibre) { delete x.__rmdAutLibre; x.removeStyleClass && x.removeStyleClass('rmd-aut-libre'); const bi = x.getBindingInfo('enabled'); if (bi && bi.binding) bi.binding.checkUpdate(true); }
+      });
+    });
+  }
+  // antes de grabar el paso o proceso menor agregado se vuelve a comprobar que no haya OP cerrada
+  function envolverAsignar(M) {
+    if (!M) return;
+    ['onAsignPasoToEstructura', 'onAsignPasoToPaso'].forEach((n) => {
+      const f = M[n]; if (typeof f !== 'function' || f.__rmdAutAsignar) return;
+      const w = async function (...args) {
+        const b = controladorPrincipal(), md = mdAbierto(b);
+        if (b && md && String(md.estadoIdRmd_iMaestraId) === ID_AUTORIZADO) {
+          const est = await estadoOpsMd(b.getView().getModel('mainModelv2'), md.mdId, true).catch(() => null);
+          if (!est || est.cerradas.length) {
+            const t = est ? 'Este RMD Autorizado tiene una OP cerrada: no se pueden agregar pasos. Hazlo en una versión nueva.' : 'No se pudo comprobar si el RMD tiene OP cerradas: no se agregó nada.';
+            toast(t, true); sap.ui.core.BusyIndicator.hide(); throw new Error(t);
+          }
+          const r = await f.apply(this, args);
+          window.__rmdStats.autLibre.agregado = { n, cuando: Date.now() };
+          if (est.ops.length) setTimeout(() => ofrecerEnLineaAut('Lo agregado quedó grabado en este RMD.'), 800);
+          return r;
+        }
+        return f.apply(this, args);
+      };
+      w.__rmdAutAsignar = true; M[n] = w;
+    });
+  }
+  function gestionarAutorizadoLibre() {
+    if (typeof sap === 'undefined' || !on('editarautorizado')) return;
+    envolverEnLinea();
+    if (!rmdAbiertoAutorizado()) return;
+    const b = controladorPrincipal(), md = mdAbierto(b); if (!b || !md || !md.mdId) return;
+    const c = AUT_LIBRE.cache.get(md.mdId);
+    if (!c || Date.now() - c.t >= OP_VIGENCIA) {
+      if (!AUT_LIBRE.pend.has(md.mdId)) estadoOpsMd(b.getView().getModel('mainModelv2'), md.mdId).then(() => { try { gestionarEdicionPasos(); habilitarAgregarAutorizado(autorizadoLibre()); } catch (e) { /* siguiente pasada */ } }, () => {});
+    }
+    habilitarAgregarAutorizado(autorizadoLibre(b));
   }
   // Guardar (onSavePasosResponsive, también con parámetro: «procesoCuadro») y Eliminar (onDeletePasosResponsive) de la ventana de pasos de una lista
   // (tabla enlazada al modelo aListPasoAssignResponsive; la de procesos menores usa otro modelo y no lleva Notificación): se envuelve su manejador

@@ -806,6 +806,13 @@ cuenta). Escribir y responder siempre en **español**.
   tabla se busca una vez por diálogo (`tablaPasosDe`), los botones Guardar/Eliminar se envuelven una vez (`__rmdNotifListo`) y los combos de tipo de dato solo se
   recorren en la plantilla de la tabla (una vez) y en las filas cuando cambian (535 → 53 ms medido en el portal con FABRICACION de 2202609013). «Deshacer ingreso»
   de una fórmula devuelve `flagModif` del paso a su valor previo. **La siguiente versión debe ser > 1.216.0.**
+- 2026-12-17, v1.217.0 (encima de la 1.216.0; pedido de Carlos tras corregir a mano NISTAZINC ACO 2202608869 v5): **editar y agregar pasos en un RMD Autorizado
+  sin ninguna OP cerrada** (RMD estado 478; opción `editarautorizado`, `autorizadoLibre`, `opsDelMd`). «Editar Paso» con texto cambiado → `grabarTextoAutorizado`
+  (`nuevoPasoSoloEste`, nunca `PASO.descripcion` en sitio, + `flagModif` en la fila); botones Agregar (`onAddPasosResponsive`/`onGetPasosEtiquetaPM`, deshabilitados
+  por `mdTieneOpsAsociadas`) habilitados y `onAsignPasoToEstructura`/`onAsignPasoToPaso` revalidan. «Actualizar RMD en Línea» del portal solo copia configuración
+  de filas con `flagModif`: el envoltorio (`envolverEnLinea`, `leerPlanEnLinea`, `planEnLineaPuro`) además cambia `pasoId_pasoId`/`pasoHijoId_pasoId` de las filas
+  de la OP sin registrar y crea las filas que faltan (POST `RMD_ES_PASO`/`RMD_ES_PASO_INSUMO_PASO` como `setEstructurasRmd` de Registro); omite registradas,
+  447 (lapso), insumos y lo que quedaría antes de algo registrado. Prueba `qa_autorizado_libre.mjs`. **La siguiente versión debe ser > 1.217.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su

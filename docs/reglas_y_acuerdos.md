@@ -124,6 +124,9 @@ arbitrarios en SAP.
 - **En un RMD Autorizado no se edita ninguna palabra** de sus pasos ni procesos menores (1.115.0).
   Excepción (Carlos, 13/12/2026, 1.201.0): la casilla **Edit** sí se marca o desmarca en un Autorizado (solo esa casilla, con confirmación) y luego
   «Actualizar RMD en Línea», para que Producción deje de ver (o vea) la caja del dato.
+  Excepción (Carlos, 17/12/2026, 1.217.0): **si el Autorizado no tiene ninguna OP cerrada** se corrige el texto de cualquier paso o proceso menor
+  (la fila pasa a un paso con el texto nuevo solo en este RMD; nunca se edita el catálogo) y se agregan pasos y procesos menores. «Actualizar RMD en
+  Línea» los lleva a las OP no cerradas, sin tocar filas que Producción ya registró. Con una sola OP cerrada, sigue la regla: versión nueva.
 - **Un paso no lleva saltos de línea**, solo espacios.
 - Homologación: se cambia el paso por el **código vigente del maestro**, no se edita el texto
   (`docs/homologacion_rmd.md`, `src/rmd_automation/datos/homologacion_pasos.csv`). Todo ingreso
