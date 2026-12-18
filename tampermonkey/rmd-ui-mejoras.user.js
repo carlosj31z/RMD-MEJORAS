@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.217.0
+// @version      1.218.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.217.0';                                                       // mantener igual a @version
+  const VERSION = '1.218.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -13854,6 +13854,7 @@
     }));
   }
   // ---- plan de «Actualizar RMD en Línea» extendido (solo lectura) ----
+  // en las filas de la OP no se escribe usuarioActualiza/fechaActualiza: Registro lo muestra como si el usuario hubiera llenado la fila
   const CAMPOS_REGISTRADO = ['realizadoPor', 'realizadoPorUser', 'vistoBueno', 'vistoBuenoId_rmdUsuarioId', 'vistoBuenoPaso', 'texto', 'cantidad', 'fecha', 'hora', 'fechaHora',
     'verifCheck', 'verifCheckId_rmdUsuarioId', 'multiCheck', 'multiCheckUser', 'rango', 'datoFijo', 'firstFechaActualiza', 'flagEditado', 'flagEditado2'];
   // una fila de la OP cuenta como registrada si Producción ya tocó algo (también realizadoPorUser / firstFechaActualiza / contModif sin realizadoPor)
@@ -13897,7 +13898,7 @@
             if (!Object.keys(cambio).length) continue;
             if (filaRegistrada(o)) { plan.omitidos.push({ donde, motivo: 'ya registrado en la OP: se deja como está' }); continue; }
             if (+o.orden !== +p.orden) cambio.orden = p.orden;
-            plan.actualizar.push({ tabla: 'RMD_ES_PASO', id: o.rmdEstructuraPasoId, datos: { ...cambio, ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: ahora }, donde, antes: txt(o.pasoId), ahora: txt(p.pasoId) });
+            plan.actualizar.push({ tabla: 'RMD_ES_PASO', id: o.rmdEstructuraPasoId, datos: { ...cambio }, donde, antes: txt(o.pasoId), ahora: txt(p.pasoId) });
             continue;
           }
           const e = estrDe(p.mdEstructuraId_mdEstructuraId);
@@ -13920,7 +13921,7 @@
             if (o.pasoHijoId_pasoId === m.pasoHijoId_pasoId) continue;
             if (filaRegistrada(o)) { plan.omitidos.push({ donde, motivo: 'ya registrado en la OP: se deja como está' }); continue; }
             const cambio = { pasoHijoId_pasoId: m.pasoHijoId_pasoId }; if (+o.orden !== +m.orden) cambio.orden = m.orden;
-            plan.actualizar.push({ tabla: 'RMD_ES_PASO_INSUMO_PASO', id: o.rmdEstructuraPasoInsumoPasoId, datos: { ...cambio, ...(usuario ? { usuarioActualiza: usuario } : {}), fechaActualiza: ahora }, donde, antes: txt(o.pasoHijoId), ahora: txt(m.pasoHijoId) });
+            plan.actualizar.push({ tabla: 'RMD_ES_PASO_INSUMO_PASO', id: o.rmdEstructuraPasoInsumoPasoId, datos: { ...cambio }, donde, antes: txt(o.pasoHijoId), ahora: txt(m.pasoHijoId) });
             continue;
           }
           if (!padreMd || padreMd.activo === false) { plan.omitidos.push({ donde, motivo: 'su paso no está activo en el RMD' }); continue; }
@@ -13996,6 +13997,35 @@
     return { hechos, errores };
   }
   // envoltorio del botón «Actualizar RMD en Línea» (onGenerarActualizarEnLinea)
+  // El servidor pone usuarioActualiza/fechaActualiza en cada fila de la OP que se escribe y Registro lo muestra como si ese usuario la hubiera
+  // llenado: se guardan antes y se devuelven después (solo filas que quedaron con el usuario de esta sesión).
+  const OP_TABLAS_USR = [['RMD_ES_PASO', 'rmdEstructuraPasoId'], ['RMD_ES_PASO_INSUMO_PASO', 'rmdEstructuraPasoInsumoPasoId']];
+  async function usuariosOp(modelo, mdId) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, snap = new Map();
+    const ops = (await opsDelMd(modelo, mdId)).filter((r) => +r.estadoIdRmd_iMaestraId !== OP_CERRADA);
+    for (const r of ops) for (const [t, k] of OP_TABLAS_USR) {
+      const filas = await leerTodoDe(modelo, t, [new F('rmdId_rmdId', 'EQ', r.rmdId)], { $select: `${k},usuarioActualiza,fechaActualiza` });
+      filas.forEach((x) => snap.set(x[k], { t, u: x.usuarioActualiza == null ? null : x.usuarioActualiza, f: x.fechaActualiza == null ? null : x.fechaActualiza }));
+    }
+    return snap;
+  }
+  window.__rmdStats.usuariosOp = (mdId) => usuariosOp(controladorPrincipal().getView().getModel('mainModelv2'), mdId || mdAbierto().mdId);   // pruebas (solo lectura)
+  async function devolverUsuariosOp(modelo, mdId, snap, yo) {
+    if (!snap || !yo) return 0;
+    const ahora = await usuariosOp(modelo, mdId); let n = 0;
+    for (const [id, x] of ahora) {
+      const antes = snap.get(id); if (!antes || x.u === antes.u || String(x.u || '').toUpperCase() !== String(yo).toUpperCase()) continue;
+      try { await modeloEscribir(modelo, 'update', `/${x.t}('${id}')`, { usuarioActualiza: antes.u, fechaActualiza: antes.f }); n++; } catch (e) { /* se reintenta en la siguiente vuelta */ }
+    }
+    window.__rmdStats.autLibre.usuariosDevueltos = (window.__rmdStats.autLibre.usuariosDevueltos || 0) + n;
+    return n;
+  }
+  // tras «Actualizar RMD en Línea» del portal (confirmación propia, sin promesa útil) se revisa cada 4 s durante 3 min
+  function vigilarUsuariosOp(modelo, mdId, snap, yo) {
+    const fin = Date.now() + 180000;
+    const vuelta = () => devolverUsuariosOp(modelo, mdId, snap, yo).catch(() => 0).then(() => { if (Date.now() < fin) setTimeout(vuelta, 4000); });
+    setTimeout(vuelta, 4000);
+  }
   function envolverEnLinea() {
     const bt = botonEnLinea(), reg = bt && ((bt.mEventRegistry || {}).press || [])[0];
     if (!reg || reg.fFunction.__rmdEnLinea) return;
@@ -14005,24 +14035,26 @@
       const b = controladorPrincipal(), md = mdAbierto(b);
       if (!on('editarautorizado') || !b || !md || String(md.estadoIdRmd_iMaestraId) !== ID_AUTORIZADO) return portal();
       const modelo = b.getView().getModel('mainModelv2');
-      let plan; sap.ui.core.BusyIndicator.show(0);
+      let plan, snap = null, usr = null; sap.ui.core.BusyIndicator.show(0);
+      try { [snap, usr] = await Promise.all([usuariosOp(modelo, md.mdId), usuarioPortal(modelo)]); } catch (e) { snap = null; }
+      const portalSinUsuario = () => { const r = portal(); if (snap && usr) vigilarUsuariosOp(modelo, md.mdId, snap, usr); return r; };
       try { plan = await leerPlanEnLinea(modelo, md.mdId); }
-      catch (e) { toast('No se pudo revisar los textos y pasos nuevos para las OP: ' + ((e && e.message) || e) + '. Sigue la actualización del portal.', true); return portal(); }
+      catch (e) { sap.ui.core.BusyIndicator.hide(); toast('No se pudo revisar los textos y pasos nuevos para las OP: ' + ((e && e.message) || e) + '. Sigue la actualización del portal.', true); return portalSinUsuario(); }
       finally { sap.ui.core.BusyIndicator.hide(); }
       window.__rmdStats.autLibre.plan = { crear: plan.crear.length, actualizar: plan.actualizar.length, omitidos: plan.omitidos.map((x) => x.donde + ': ' + x.motivo) };
       if (!plan.crear.length && !plan.actualizar.length) {
         if (plan.omitidos.length) toast(`${plan.omitidos.length} cambio${plan.omitidos.length === 1 ? '' : 's'} no se lleva${plan.omitidos.length === 1 ? '' : 'n'} a las OP (ya registrado${plan.omitidos.length === 1 ? '' : 's'} u otro motivo): ${plan.omitidos[0].donde}: ${plan.omitidos[0].motivo}.`, true);
-        return portal();
+        return portalSinUsuario();
       }
       if (!(await ventanaPlanEnLinea(plan))) return undefined;
       sap.ui.core.BusyIndicator.show(0);
       let r;
-      try { plan = await leerPlanEnLinea(modelo, md.mdId); r = await aplicarPlanEnLinea(modelo, plan); }   // se relee justo antes de escribir
+      try { plan = await leerPlanEnLinea(modelo, md.mdId); r = await aplicarPlanEnLinea(modelo, plan); await devolverUsuariosOp(modelo, md.mdId, snap, usr).catch(() => 0); }   // se relee justo antes de escribir
       catch (e) { toast('No se pudo actualizar las OP: ' + ((e && e.message) || e), true); return undefined; }
       finally { sap.ui.core.BusyIndicator.hide(); }
       const msj = `OP actualizadas: ${r.hechos.filter((x) => x.antes != null).length} texto(s) corregido(s) y ${r.hechos.filter((x) => x.antes == null).length} fila(s) agregada(s).` + (r.errores.length ? ` ${r.errores.length} no se pudieron: ${r.errores[0].donde} (${r.errores[0].error.slice(0, 120)}).` : '');
       toast(msj, !!r.errores.length);
-      if (plan.flagModif) return portal();   // el portal lleva rangos, decimales, tipo y orden de las filas marcadas
+      if (plan.flagModif) return portalSinUsuario();   // el portal lleva rangos, decimales, tipo y orden de las filas marcadas
       return undefined;
     };
     w.__rmdEnLinea = true; reg.fFunction = w;
