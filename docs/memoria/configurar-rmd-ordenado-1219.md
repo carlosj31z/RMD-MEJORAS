@@ -14,6 +14,12 @@ description: v1.219.0 Configurar el RMD más limpio y rápido (columnas vacías 
   609 px, filas 45 px, botón mostrar/plegar, paso cambiado a Rango en pantalla → vuelven Val. Inicial/Final/Margen con sus avisos y se pliegan al
   volver; interruptores y «Mejoras activas» devuelven las 22 columnas; Procesos menores (Formato visible). 0 escrituras, 0 errores.
   Local: pytest 78/78, qa_local.py 88/88, qa_*.mjs 40/41 (falla solo qa_homologacion.mjs «mayúsculas», pendiente de decisión).
+- Medición 2026-12-18 de la apertura de Pasos con la 1.219.0 (navegador de la app, 1920×945, cortafuegos, 0 escrituras; 2202609013 PROCEDIMIENTO ›
+  FABRICACION, 37 pasos; script del commit b38acc5 con SHA-256 comprobado). Desde el clic en el lápiz hasta filas sin indicador de carga / hasta
+  800 ms sin cambios en el DOM. Sin script: filas 1,42 / 1,38 / 1,65 s, quieta 1,66 / 1,61 / 1,83 s, 24 columnas, ~1 325 controles, Descripción
+  222 px. Con 1.219.0: filas 1,41 / 1,30 / 1,01 s, quieta 2,54 (1.ª vez) / 1,92 / 1,57 s, 16 columnas, ~939 controles, Descripción 609 px.
+  Las filas salen igual o antes; la 1.ª apertura con script se asienta ~0,9 s después de verse (revisión del script). El tiempo lo sigue poniendo el portal.
+  En Windows clonar con `core.autocrlf false`: con CRLF fallan qa_reglas_planta.mjs y qa_repetidos.mjs (buscan `'\n  }\n'`); qa_local.py necesita `PYTHONUTF8=1`.
 - Revisión general del 18/12 (hallazgos): (1) desde la 1.182.0 el borrador y la Edición rápida no avisan la homologación que solo cambia puntuación
   (`mismoTexto` usa `normalizar`, que borra la puntuación; p. ej. «IPRO-I200, VIGENTES.»), el ingreso Python sí la aplica: CONSULTA a Carlos;
   (2) la línea `// INCLUYE:`, `versiones.py`, `version-script.yml` e `interfaz nueva-version` son del PR #93 sin fusionar; (3) el RMD de pruebas
