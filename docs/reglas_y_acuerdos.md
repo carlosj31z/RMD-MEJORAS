@@ -63,11 +63,14 @@ Detalle: `CLAUDE.md` › «Cómo se prueba», `tampermonkey/pruebas/README.md`.
 - **Cada versión nueva es mayor que la más alta publicada o en curso** y **incluye todo
   lo de las versiones menores pendientes** (el cargador solo toma la más alta). Si dos
   trabajos usan el mismo número, se unifican en una versión mayor.
-- Publicar = llega a **todos los usuarios**. Dos vías: rama **`publicado`** de GitHub
-  (`git push origin <commit fusionado>:publicado`, avance rápido, nunca forzar) o
-  SharePoint «MEJORAS DE INTERFAZ» (archivo `<versión>.js`, **nunca sobrescribir ni borrar**).
-- Regla de Carlos: **al terminar una versión, siempre publicar el último script**, pero
-  solo después de la prueba en el portal (1.1).
+- **Desde el 14-15/12/2026 (cargador 1.10.0+): FUSIONAR en la rama principal
+  `claude/rmd-automation-ingreso-vh53j1` = LLEGA A TODAS LAS PCs.** El cargador toma el script directo
+  de esa rama en GitHub; ya no hace falta «publicar». **NO subir más a SharePoint** (la 1.203.0 y el
+  cargador 1.10.0 se subieron ahí «por última vez»). La rama `publicado` quedó solo para cargadores
+  viejos. Volver atrás = fusionar una versión MAYOR con el arreglo. Por eso el OK escrito de Carlos
+  antes de fusionar es obligatorio.
+- Historia (ya no se usa): antes se publicaba en la rama `publicado` o en SharePoint «MEJORAS DE
+  INTERFAZ» (archivo `<versión>.js`, nunca sobrescribir ni borrar).
 - **OK escrito de Carlos por cada PR y por cada versión publicada**, en el mismo hilo.
   Los hilos fusionan sus propios PR al terminar (regla del 2026-11-02), siempre que exista ese OK.
 - Carlos prefiere **un PR general** cuando hay varios trabajos en paralelo. Cada PR dice qué
@@ -79,6 +82,22 @@ Detalle: `CLAUDE.md` › «Cómo se prueba», `tampermonkey/pruebas/README.md`.
   («vX (fecha, pedido de Carlos: «…»): …»). Si hace falta, una línea técnica breve (qué función, qué campo, qué condición).
 
 Detalle: `CLAUDE.md` › «Versiones y publicación del userscript».
+
+### 1.3.1 Todo con Tampermonkey, nada de ejecutables (Carlos, 17/12/2026)
+
+Todas las mejoras van dentro de los scripts de Tampermonkey (userscript y cargador).
+**Nada de ejecutables `.cmd`/`.ps1`/instaladores** para las PCs del equipo: el cortafuegos los
+detecta. (Por eso se retiró el ayudante de PDF en la 1.215.0.)
+
+### 1.3.2 Dónde se prueba (Carlos, 13/12 y 18/12/2026)
+
+- Las pruebas del script en el portal se hacen en el **Chrome de pruebas** (puerto 9222, inyectando
+  la última versión, regla del 10/12/2026) **o en el navegador interno de la app de Claude** de la PC
+  de Carlos, con su sesión iniciada por él.
+- Se usa **la PC de Carlos que esté encendida** (en la app de Claude: la que aparezca conectada). Ya
+  no hay una PC fija de pruebas.
+- Antes de inyectar, poner el cortafuegos (abortar POST/MERGE/PUT/DELETE salvo el login). Ojo: abrir
+  «Configurar el RMD» de un Ingresado ya escribe (correcciones automáticas de predecesores).
 
 ### 1.4 No sabotaje (regla firme)
 

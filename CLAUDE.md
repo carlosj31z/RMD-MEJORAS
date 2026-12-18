@@ -23,6 +23,18 @@ cuenta). Escribir y responder siempre en **español**.
 
 ## Empieza aquí (si llegas nuevo, sobre todo desde otra cuenta)
 
+- **Memoria completa del proyecto: `docs/memoria/`** (copia de todo lo que Claude sabía en la cuenta
+  de Carlos al 2026-12-18). Empieza por `docs/memoria/README.md`: estado actual, reglas vigentes,
+  PCs, cómo probar y un archivo por tema. Si algo de este CLAUDE.md lo contradice, manda lo más reciente.
+- **Estado al 2026-12-18: userscript 1.218.0 fusionado (PR #205). La siguiente versión debe ser > 1.218.0.**
+- **Publicar = fusionar**: desde el cargador 1.10.0 el script se toma de la rama principal
+  `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **No subir a SharePoint.**
+  (Lo que dice «Versiones y publicación» sobre `publicado`/SharePoint es historia.)
+- **Pruebas del script: en el Chrome de pruebas (9222) o en el navegador interno de la app de Claude**,
+  en la PC de Carlos que esté encendida, inyectando la versión nueva, con cortafuegos y solo lectura.
+- **Nada de ejecutables .cmd/.ps1** para el equipo: todo va en los scripts de Tampermonkey.
+- **OK escrito de Carlos antes de cada fusión** (llega a todos) y antes de escribir en SAP.
+
 - **Todas las reglas y acuerdos de Carlos están en `docs/reglas_y_acuerdos.md`.** Léelo antes de
   modificar el sistema o tocar un RMD.
 - **REGLA OBLIGATORIA: todo cambio del userscript o de lo que toca el portal se prueba SIEMPRE
