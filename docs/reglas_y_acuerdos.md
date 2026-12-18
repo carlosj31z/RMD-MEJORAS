@@ -91,11 +91,12 @@ detecta. (Por eso se retiró el ayudante de PDF en la 1.215.0.)
 
 ### 1.3.2 Dónde se prueba (Carlos, 13/12 y 18/12/2026)
 
-- Las pruebas del script en el portal se hacen en el **Chrome de pruebas** (puerto 9222, inyectando
-  la última versión, regla del 10/12/2026) **o en el navegador interno de la app de Claude** de la PC
-  de Carlos, con su sesión iniciada por él.
-- Se usa **la PC de Carlos que esté encendida** (en la app de Claude: la que aparezca conectada). Ya
-  no hay una PC fija de pruebas.
+- **Las pruebas no dependen de una PC**: SAP abre sin VPN, así que primero se prueba **desde la nube**
+  con `tampermonkey/pruebas/portal_nube.py` (Chromium propio en el 9222, entra con `RMD_USERNAME`/`RMD_PASSWORD`
+  del entorno de la nube, cortafuegos e inyección). Pasos: `docs/pruebas_portal_nube.md`.
+- Si la nube no sirve (falta el entorno, o la mejora usa SharePoint/SoftExpert), se prueba en el **Chrome de
+  pruebas** (puerto 9222, inyectando la última versión, regla del 10/12/2026) **o en el navegador interno de la
+  app de Claude** de la PC de Carlos que esté encendida, con su sesión iniciada por él.
 - Antes de inyectar, poner el cortafuegos (abortar POST/MERGE/PUT/DELETE salvo el login). Ojo: abrir
   «Configurar el RMD» de un Ingresado ya escribe (correcciones automáticas de predecesores).
 

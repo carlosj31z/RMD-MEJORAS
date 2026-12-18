@@ -40,8 +40,9 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
    La rama `publicado` es solo para cargadores viejos.
 2. **OK escrito de Carlos por cada PR antes de fusionar** y antes de cualquier escritura en SAP, SharePoint o SoftExpert.
    Un supuesto nunca se escribe en SAP. Lo que no esté claro = CONSULTA, y se sigue con lo demás.
-3. **Pruebas del script: en el Chrome de pruebas (puerto 9222) o en el navegador interno de la app de Claude**, en la PC
-   de Carlos que esté encendida. Siempre **inyectar la última versión** del userscript, poner antes el **cortafuegos**
+3. **Pruebas del script: sin depender de una PC, desde la nube** (SAP abre sin VPN) con
+   `tampermonkey/pruebas/portal_nube.py` (ver `docs/pruebas_portal_nube.md`); si no se puede, en el Chrome de pruebas
+   (puerto 9222) o en el navegador interno de la app de Claude, en la PC de Carlos que esté encendida. Siempre **inyectar la última versión** del userscript, poner antes el **cortafuegos**
    y probar **primero en solo lectura**. RMD de pruebas: **2202609013** (Fabricación; Carlos permite probar escritura
    ahí revirtiendo). Si no se pudo probar en el portal, decirlo en el PR.
 4. **Todo con scripts de Tampermonkey; nada de ejecutables `.cmd`/`.ps1`** (el cortafuegos de la empresa los detecta).
