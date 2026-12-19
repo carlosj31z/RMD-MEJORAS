@@ -27,9 +27,11 @@ cuenta). Escribir y responder siempre en **español**.
   de Carlos al 2026-12-18). Empieza por `docs/memoria/README.md`: estado actual, reglas vigentes,
   PCs, cómo probar y un archivo por tema. Si algo de este CLAUDE.md lo contradice, manda lo más reciente.
 - **Estado al 2026-12-19: userscript 1.221.0 + cargador 1.14.0 fusionados (PR #209, con OK escrito de Carlos; incluye la 1.219.0 del PR #208 y la 1.220.0): Configurar el RMD más limpio y rápido, borrar adjuntos de SoftExpert y panel de «Evidencias SoftExpert» con buscador, filtros, RMD sugeridos y vista previa del PDF. Encima: **1.222.0 fusionada** (PR #210, OK escrito de Carlos): el filtro «Fase» se cambia por una búsqueda en Observaciones. La siguiente versión debe ser > 1.222.0.** Detalle y cómo seguir: `docs/memoria/configurar-rmd-ordenado-1219.md`.
-- **Publicar = fusionar**: desde el cargador 1.10.0 el script se toma de la rama principal
-  `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **No subir a SharePoint.**
-  (Lo que dice «Versiones y publicación» sobre `publicado`/SharePoint es historia.)
+- **Publicar = fusionar + subir a SharePoint**: desde el cargador 1.10.0 el script se toma de la rama principal
+  `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **Regla de Carlos (19/12/2026): después de
+  cada fusión se sube SIEMPRE también a SharePoint «MEJORAS DE INTERFAZ»** (script `<versión>.js` con
+  `rmd-automation interfaz publicar --subir`; el cargador se reemplaza si cambió su versión). Detalle: `docs/reglas_y_acuerdos.md` › 1.3.
+  (Lo que dice «Versiones y publicación» sobre `publicado` es historia.)
 - **Pruebas del script sin depender de una PC**: SAP abre sin VPN; desde la nube,
   `tampermonkey/pruebas/portal_nube.py` abre el portal en un Chromium propio (9222), entra, pone el cortafuegos e
   inyecta la versión nueva (pasos en `docs/pruebas_portal_nube.md`). Si no se puede (o la mejora usa SharePoint/SoftExpert):
@@ -108,7 +110,7 @@ cuenta). Escribir y responder siempre en **español**.
   **Nunca sobrescribir ni borrar** archivos existentes; siempre una versión nueva.
   `rmd-automation interfaz publicar` sin `--subir` solo simula; con `--subir` sube.
 - Regla de Carlos: **al terminar una versión, SIEMPRE subir el último script a
-  SharePoint**. (Igual hace falta su sesión iniciada en el Chrome de pruebas.)
+  SharePoint** (vuelve a valer desde el 19/12/2026, después de fusionar). Hace falta su sesión iniciada en el Chrome de pruebas.
 - Cada versión nueva debe **incluir todo lo de las versiones menores
   pendientes**; si no, las tapa (el cargador solo toma la más alta).
 - Con varios trabajos en paralelo, ponerse de acuerdo en cuál es la versión más
