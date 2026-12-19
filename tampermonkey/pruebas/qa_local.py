@@ -1801,7 +1801,7 @@ with sync_playwright() as p:
       t1[2].dt = dt(443, { dec: '1', edit: true, dep: 'P10', depTxt: '2001' }); t1[3].dt = dt(436, { edit: true, dep: 'P12', depTxt: '2003' });
       d.arbol.estructuras[2].etiquetas[1].pasos.forEach((p) => { p.dt = dt(+p.tipo); }); d.arbol.estructuras[0].pasos[0].dt = dt(446);
       d.cat.tipos = { 433: 'Texto', 436: 'Fecha y Hora', 438: 'Números', 443: 'Rango', 446: 'Sin tipo de dato', 447: 'Notificación' }; return d; }"""
-    @prueba("LN57 Vista simple de ingreso (v1.123.0): se abre DENTRO del portal a pantalla completa con la vista completa de Documentación Técnica (tipo de dato, decimales, Depende, casillas por paso y Conforme / Proceso menor por etiqueta); ⚙ Configuración cambia tipo, decimales, Clave Modelo, Puesto, color y Depende con sus reglas en vivo; «Copiar resumen» resume cambios y errores; «Guardar en SAP» entrega el borrador al portal; las escrituras siguen el Guardar de la tabla de Pasos del portal (Clave Modelo / Puesto solo en Notificación, color en formato + colorHex + colorRgb); Cerrar quita la vista sin tocar las ventanas del portal")
+    @prueba("LN57 Vista simple de ingreso (v1.123.0): se abre DENTRO del portal a pantalla completa con la vista completa de Documentación Técnica (tipo de dato, decimales, Depende, casillas por paso y Conforme / Proceso menor por etiqueta); ⚙ Configuración cambia tipo, decimales, Clave Modelo, Puesto, color y Depende con sus reglas en vivo; «Copiar resumen» resume cambios y errores; «Guardar en SAP» no entrega con errores propios (muestra qué corregir) y, corregidos, entrega el borrador al portal; las escrituras siguen el Guardar de la tabla de Pasos del portal (Clave Modelo / Puesto solo en Notificación, color en formato + colorHex + colorRgb); Cerrar quita la vista sin tocar las ventanas del portal")
     def _():
         d0 = pg.evaluate("(" + PP_DT_JS + ")((" + PP_DATOS_JS + ")())")
         r = pg.evaluate("""async (d) => { const P = window.__rmdStats.plantilla, N = P.nucleo, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { areas: ['SOLIDOS'] });
@@ -1834,6 +1834,15 @@ with sync_playwright() as p:
         fr.evaluate("() => [...document.querySelectorAll('.pp-etq-tit [data-a=config-etq]')][0].click()"); fr.wait_for_selector("#c-conf"); fr.uncheck("#c-conf"); fr.click(".pp-modal [data-a=aceptar]"); fr.wait_for_timeout(250)
         st = fr.evaluate("""() => { const s = window.__pp.estado(), p = window.__pp.encontrar('P13').item; return { dt: p.dt, edit: p.edit, contar: s.contar, tags: [...document.querySelectorAll('tr[data-id=P13] .pp-tag')].map((t) => t.textContent),
           chips: [...document.querySelectorAll('tr[data-id=P13] .pp-dt-c, tr[data-id=P13] .pp-dep-izq')].map((t) => t.textContent + (t.classList.contains('cam') ? '*' : '')), cm: s.CMB.filter((c) => c.accion === 'config').length, resumen: window.__pp.textoResumen() }; }""")
+        fr.click("[data-a=sap]"); pg.wait_for_timeout(250)
+        bloqueo = {"guardada": pg.evaluate("() => window.__vistaGuardada"), "pend": fr.evaluate("""() => { const m = document.querySelector('.pp-modal'); return m && { titulo: (m.querySelector('h3') || {}).textContent || '', n: m.querySelectorAll('.pp-pend .pp-cmb').length }; }""")}
+        fr.click(".pp-modal [data-a=cancelar]"); fr.wait_for_timeout(150)
+        # Notificación de FMENFA01 completa (INICIO y FIN en SETPRE, PROCESO y SETPOST): sin errores propios
+        fr.click("[data-a=pasar-notif][data-id=P10]"); fr.wait_for_timeout(200)
+        for num, clv in (("2.1.2", "PROCESO"), ("2.1.3", "PROCESO"), ("2.2.1", "SETPOST"), ("2.2.2", "SETPOST")):
+            fr.evaluate("() => " + fila(num) + ".querySelector('[data-a=config]').click()"); fr.wait_for_selector("#c-tipo")
+            fr.select_option("#c-tipo", "447"); fr.fill("#c-clv", clv); fr.fill("#c-puesto", "FMENFA01"); fr.click(".pp-modal [data-a=aceptar]"); fr.wait_for_timeout(150)
+        sin_err = fr.evaluate("() => window.__pp.estado().contar.errores")
         fr.click("[data-a=sap]"); pg.wait_for_timeout(200)
         g = pg.evaluate("() => window.__vistaGuardada && { vista: window.__vistaGuardada.vista, dtP13: window.__vistaGuardada.trabajo.estructuras[2].etiquetas[0].pasos[3].dt, conf: window.__vistaGuardada.trabajo.estructuras[2].etiquetas[0].conforme }")
         pg.evaluate("() => window.__rmdStats.vista && window.__rmdStats.vista.cerrar()"); pg.wait_for_timeout(150)
@@ -1850,8 +1859,9 @@ with sync_playwright() as p:
               and st["dt"]["tipo"] == 447 and st["dt"]["clv"] == "SETPRE" and st["dt"]["puesto"] == "FMENFA01" and st["dt"]["dep"] == "P11" and st["dt"]["depFijo"] and st["dt"]["color"] == "#152cc1" and st["edit"]
               and "Configuración" in st["tags"] and any(c.startswith("Notificación") and c.endswith("*") for c in st["chips"]) and any(c[:1] in "↳⚠✕" and c[1:].strip().startswith("2.1.2") and c.endswith("*") for c in st["chips"]) and st["cm"] == 2
               and "CAMBIOS" in st["resumen"] and "Configuración" in st["resumen"] and "Tipo de dato: Fecha y Hora → Notificación" in st["resumen"]
+              and bloqueo["guardada"] is None and bool(bloqueo["pend"]) and bloqueo["pend"]["titulo"].startswith("Hay cosas por corregir") and bloqueo["pend"]["n"] >= 1 and sin_err == 0
               and g and g["vista"] == "dt" and g["dtP13"]["tipo"] == 447 and g["conf"] is False and not queda["vista"] and not queda["emb"])
-        return ok, json.dumps({ "r": {k: r[k] for k in ("avSin", "ventanas", "fondo")}, "resumen": st["resumen"][:900], "av": avs, "v": v, "av1": av1, "av2": av2, "notif": notif, "sigue": sigue, "edit": st["edit"], "st": {k: st[k] for k in ("dt", "tags", "chips", "cm")}, "g": g, "queda": queda }, ensure_ascii=False)[:2400]
+        return ok, json.dumps({ "r": {k: r[k] for k in ("avSin", "ventanas", "fondo")}, "resumen": st["resumen"][:900], "av": avs, "v": v, "av1": av1, "av2": av2, "notif": notif, "sigue": sigue, "edit": st["edit"], "st": {k: st[k] for k in ("dt", "tags", "chips", "cm")}, "bloqueo": bloqueo, "sin_err": sin_err, "g": g, "queda": queda }, ensure_ascii=False)[:2400]
 
     @prueba("LN67 Volver al portal tras el ingreso rápido (v1.152.0, pedido de Carlos): al terminar el ingreso desde la Edición rápida (también la abierta tras importar un borrador) se cierra la vista y las ventanas del ingreso y queda el portal como estaba (sin volver a cargar la Edición rápida); se borra la copia del borrador del navegador; el botón dice «Volver al portal»")
     def _():
@@ -1920,7 +1930,7 @@ with sync_playwright() as p:
         d0 = pg.evaluate("(" + PP_DT_JS + ")((" + PP_DATOS_JS + ")())")
         r = pg.evaluate("""async (d) => { const P = window.__rmdStats.plantilla, N = P.nucleo;
           const W = JSON.parse(JSON.stringify(d.arbol)), q = W.estructuras[2].etiquetas[0].pasos; q[3].dt.dep = ''; q[3].dt.tipo = 433;
-          const falta = (w) => [...N.avisos(w, { base: d.arbol.estructuras, dt: true }).values()].flat().filter((a) => /Falta el predecesor/.test(a.texto)).length;
+          const falta = (w) => [...N.avisos(w, { base: d.arbol.estructuras, dt: true }).values()].flat().filter((a) => /Falta el predecesor|sin predecesor en medio de la lista/.test(a.texto)).length;
           const normal = falta(W); const W2 = JSON.parse(JSON.stringify(W)); W2.estructuras[2].etiquetas[0].nombre = 'RENDIMIENTO'; const rend = falta(W2);
           const W3 = JSON.parse(JSON.stringify(W2)); W3.estructuras[2].etiquetas[0].pasos[3].dt.dep = 'P12';
           const conDep = [...N.avisos(W3, { base: d.arbol.estructuras, dt: true }).values()].flat().filter((a) => /no llevan predecesor/.test(a.texto)).length;

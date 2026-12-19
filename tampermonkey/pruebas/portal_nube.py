@@ -89,9 +89,11 @@ def main() -> None:
             print("ATENCIÓN: sin cortafuegos, las acciones escriben en SAP.", flush=True)
         if args.inyectar:
             fr = next(f for f in pg.frames if "ui5appruntime" in f.url)
-            fr.evaluate(SCRIPT.read_text(encoding="utf-8"))
-            ver = fr.evaluate("() => (document.querySelector('[data-rmd-version]') || {}).dataset?.rmdVersion || ''")
-            print(f"Inyectado {SCRIPT.name} {ver}".rstrip(), flush=True)
+            fuente = SCRIPT.read_text(encoding="utf-8")
+            fr.evaluate(fuente)
+            m = re.search(r"^// @version\s+(\S+)", fuente, re.M)
+            arranco = fr.evaluate("() => !!window.__rmdUiMejoras")
+            print(f"Inyectado {SCRIPT.name} {m.group(1) if m else '(sin @version)'}: {'arrancó' if arranco else 'NO arrancó (window.__rmdUiMejoras vacío)'}", flush=True)
         print("Listo. Conecta las pruebas a este navegador; Ctrl+C para cerrar.", flush=True)
         try:
             while True:

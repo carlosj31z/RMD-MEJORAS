@@ -60,6 +60,7 @@ Detalle: `CLAUDE.md` › «Cómo se prueba», `tampermonkey/pruebas/README.md`.
 
 - La versión va en `// @version` y en `const VERSION` (iguales, formato `x.y.z`), con la
   línea `// INCLUYE:` debajo. Subir versión con `rmd-automation interfaz nueva-version`.
+  (La línea `// INCLUYE:`, `src/rmd_automation/versiones.py`, el chequeo `version-script.yml` e `interfaz nueva-version` vienen del PR #93, que sigue sin fusionar: hoy no existen en la rama principal.)
 - **Cada versión nueva es mayor que la más alta publicada o en curso** y **incluye todo
   lo de las versiones menores pendientes** (el cargador solo toma la más alta). Si dos
   trabajos usan el mismo número, se unifican en una versión mayor.

@@ -72,3 +72,20 @@ Notas:
   cortafuegos se frenan y se ven en la salida como `CORTAFUEGOS: ...`.
 - Anotar en el PR que la prueba fue «en la nube, solo lectura» y con qué RMD.
 - El repo es público: no crear workflows de GitHub que ejecuten scripts arbitrarios en SAP.
+
+## 4. Navegador de la app de Claude (PC de Carlos)
+
+Cuando la nube no llega al portal (el proxy rechaza el host o el entorno no tiene `RMD_USERNAME`/`RMD_PASSWORD`), se prueba en
+el navegador propio de la app de Claude en la PC de Carlos, que no tiene Tampermonkey:
+
+1. Abrir el portal en una pestaña propia del navegador de la app. Carlos inicia sesión él mismo (o en la tarjeta de inicio de
+   sesión de la app); nunca se pide ni se escribe la clave en el chat.
+2. Cuando la app Configuración muestre «Ir», ejecutar en la página (marco superior) el contenido de
+   `tampermonkey/pruebas/inyectar_navegador_app.js`: pone el cortafuegos en la página y en todos sus marcos (solo GET/HEAD/OPTIONS;
+   `$batch` solo si no lleva escrituras; también en marcos nuevos como `rmd-vista-marco`) e inyecta el script de la rama principal
+   en `ui5appruntime` y en la página. Opciones: `window.__rmdInyectar = { url, sha256, sinScript, sinCortafuegos }` antes de ejecutarlo.
+3. Comprobar `arrancoEnApp` y `arrancoEnPagina` en el resultado y, durante la prueba, lo frenado en `window.__cortafuegosRMD.log`.
+4. Probar primero en solo lectura (RMD de pruebas 2202609013). Si el panel del navegador es angosto, simular una pantalla de
+   1920×945 y volver al tamaño normal al terminar.
+5. Al terminar, `location.reload()`: quita el script y el cortafuegos sin cerrar la sesión (navegar al mismo enlace con `#` no
+   recarga la página).
