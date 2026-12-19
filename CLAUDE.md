@@ -26,7 +26,7 @@ cuenta). Escribir y responder siempre en **español**.
 - **Memoria completa del proyecto: `docs/memoria/`** (copia de todo lo que Claude sabía en la cuenta
   de Carlos al 2026-12-18). Empieza por `docs/memoria/README.md`: estado actual, reglas vigentes,
   PCs, cómo probar y un archivo por tema. Si algo de este CLAUDE.md lo contradice, manda lo más reciente.
-- **Estado al 2026-12-19: userscript 1.221.0 + cargador 1.14.0 fusionados (PR #209, con OK escrito de Carlos; incluye la 1.219.0 del PR #208 y la 1.220.0): Configurar el RMD más limpio y rápido, borrar adjuntos de SoftExpert y panel de «Evidencias SoftExpert» con buscador, filtros, RMD sugeridos y vista previa del PDF. La siguiente versión debe ser > 1.221.0.** Detalle y cómo seguir: `docs/memoria/configurar-rmd-ordenado-1219.md`.
+- **Estado al 2026-12-19: userscript 1.221.0 + cargador 1.14.0 fusionados (PR #209, con OK escrito de Carlos; incluye la 1.219.0 del PR #208 y la 1.220.0): Configurar el RMD más limpio y rápido, borrar adjuntos de SoftExpert y panel de «Evidencias SoftExpert» con buscador, filtros, RMD sugeridos y vista previa del PDF. En curso: **1.222.0** en la rama `claude/filtro-observaciones-1222` (el filtro «Fase» se cambia por una búsqueda en Observaciones); falta el OK de Carlos para fusionar. La siguiente versión debe ser > 1.222.0.** Detalle y cómo seguir: `docs/memoria/configurar-rmd-ordenado-1219.md`.
 - **Publicar = fusionar**: desde el cargador 1.10.0 el script se toma de la rama principal
   `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **No subir a SharePoint.**
   (Lo que dice «Versiones y publicación» sobre `publicado`/SharePoint es historia.)
@@ -849,6 +849,13 @@ cuenta). Escribir y responder siempre en **español**.
   producto. **Vista previa del PDF** preparado o elegido de la PC dentro de la ventana (iframe con blob, «Ver en grande»), antes de subirlo. Probado en el portal
   (Chrome de pruebas, SoftExpert emulado con 14 acciones `__rmdMuchas`, SAP real en solo lectura): FRAMYCORT sugiere 2202608338 v4 y su PDF se ve; 0 escrituras.
   Pruebas `qa_softexpert.mjs` S1–S11. **La siguiente versión debe ser > 1.221.0.**
+- 2026-12-19, v1.222.0 (encima de la 1.221.0; pedido de Carlos): **el filtro «Fase» de la lista principal se cambia por una búsqueda en Observaciones.** La última
+  opción del Select, «Buscar en Observaciones…», cambia el control a un campo (palabra clave: CC, NC, DES o lo que sea) con el botón «Fase» para volver; la etiqueta
+  pasa a «Observaciones» y el modo se recuerda (`rmdFiltroObsModo`). «Ir» o Enter: `leerListaConObs` lee `/MD` con los filtros del portal + `tolower(observacion)`
+  Contains de la palabra más larga (con comillas, como el buscador de descripción) y deja las que tienen todas las palabras sin tildes (`cumpleObs`); se combina con
+  «Equipo»; aviso «N RMD con «x» en Observaciones». «Restablecer» borra la palabra. Misma opción `fase`. Probado en el portal en solo lectura (Chrome de pruebas,
+  cortafuegos): «26-294» → 8 RMD, los 8 con 26-294 en Observaciones al releer SAP (4 aplicado, 4 «Se suspende por»); «suspende» → 5 399; 0 escrituras.
+  **La siguiente versión debe ser > 1.222.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su

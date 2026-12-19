@@ -19,7 +19,7 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
 
 ## 2. Estado al 2026-12-18
 
-- Userscript **1.221.0 + cargador 1.14.0** fusionados (PR #209, 19/12/2026): incluye la 1.219.0 ([configurar-rmd-ordenado-1219](configurar-rmd-ordenado-1219.md)), la 1.220.0 (borrar adjuntos de SoftExpert) y la 1.221.0 (buscador, filtros, RMD sugeridos y vista previa en «Evidencias SoftExpert»). **La siguiente versión debe ser > 1.221.0.**
+- Userscript **1.221.0 + cargador 1.14.0** fusionados (PR #209, 19/12/2026): incluye la 1.219.0 ([configurar-rmd-ordenado-1219](configurar-rmd-ordenado-1219.md)), la 1.220.0 (borrar adjuntos de SoftExpert) y la 1.221.0 (buscador, filtros, RMD sugeridos y vista previa en «Evidencias SoftExpert»). En curso: **1.222.0** en `claude/filtro-observaciones-1222` (filtro «Fase» ↔ búsqueda en Observaciones), falta el OK para fusionar. **La siguiente versión debe ser > 1.222.0.**
 - Últimos: 1.217.0 editar/agregar pasos en RMD Autorizado sin OP cerrada y llevarlos a las OP
   ([editar-autorizado-op](editar-autorizado-op.md)); 1.218.0 no deja el usuario de quien actualiza en las filas de la OP.
 - 1.215.0 + cargador 1.13.0: ayudante de PDF retirado (era un ejecutable). 1.216.0: arrastre de pasos más rápido.
