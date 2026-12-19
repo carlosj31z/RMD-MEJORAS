@@ -125,7 +125,8 @@ arbitrarios en SAP.
 
 - **No cambiar las dimensiones de las ventanas del portal.** Única excepción:
   «Contingencia a SharePoint» puede ocupar toda la pantalla.
-- **Botones solo con texto**, sin íconos genéricos ni emoji (no debe parecer hecho por IA).
+- **Botones solo con texto**, sin íconos genéricos ni emoji (no debe parecer hecho por IA). Excepción pedida por Carlos (19/12/2026, 1.223.0): el ícono
+  pequeño que cambia el filtro entre «Fase» y «Observaciones» en la barra de filtros (con su texto de ayuda).
 - Aspecto coherente con SAP Fiori 3 y con status-rmd (1.167.0): colores fijos (rojo bloquea,
   ámbar revisar, gris informa).
 - La Edición rápida está en el menú de cada fila, debajo de «Configurar el RMD». Al terminar un
