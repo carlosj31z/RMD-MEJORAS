@@ -1,4 +1,4 @@
-// Prueba en el portal de la carga en SoftExpert (v1.198.0; v1.200.0: inicio de sesión y licencia con __rmdSinSesion = true / __rmdLicencia = 'View' antes de pegar) SIN escribir: cortafuegos del portal + SoftExpert emulado (las escrituras se registran
+// Prueba en el portal de la carga en SoftExpert (v1.198.0; v1.220.0: attachmentcode con la forma real, base64 url-codificado; v1.200.0: inicio de sesión y licencia con __rmdSinSesion = true / __rmdLicencia = 'View' antes de pegar) SIN escribir: cortafuegos del portal + SoftExpert emulado (las escrituras se registran
 // en __rmdPrueba.escrituras y nunca salen) + permitidoSe del cargador 1.8.0 real. Pegar en la consola de la página del portal (marco ui5appruntime).
 (async () => {
 const fr = [...document.querySelectorAll('iframe')].find((f) => /ui5appruntime/.test(f.src)); const w = fr ? fr.contentWindow : window;
@@ -35,7 +35,7 @@ w.addEventListener('message', (e) => {
     // escrituras: se registran, nunca llegan a SoftExpert
     w.__rmdPrueba.escrituras.push({ metodo: d.metodo, url: u, cuerpo: (d.cuerpo || '').slice(0, 300), archivo: d.archivo && d.archivo.nombre });
     if (/act_action\.php/.test(u)) { const p = new URLSearchParams(d.cuerpo); ['dtstartact', 'tmstartact', 'dtfinishact', 'tmfinishact', 'vlpercentagem', 'dsactivity'].forEach((k) => { est.datos[k] = p.get(k); }); if (/type=3/.test(u)) est.enviada = true; return r(200, '<html><script>parent.x()</script></html>'); }
-    if (/attachment_action\.php/.test(u) && d.archivo) { est.adjuntos.push({ ATTACHMENTCODE: String(100 + est.adjuntos.length), NMATTACHMENT: d.archivo.nombre, NMUSER: 'CARLOS' }); return r(200, '{"success":true}'); }
+    if (/attachment_action\.php/.test(u) && d.archivo) { est.adjuntos.push({ ATTACHMENTCODE: 'q' + (100 + est.adjuntos.length) + 'Clbn7Ev%252BohAfqOGGoEZQ%253D%253D', NMATTACHMENT: d.archivo.nombre, NMUSER: 'CARLOS' }); return r(200, '{"success":true}'); }
     if (/attachment_action\.php/.test(u)) { const c = new URLSearchParams(d.cuerpo).get('attachmentcode'); est.adjuntos = est.adjuntos.filter((a) => a.ATTACHMENTCODE !== c); return r(200, '{"success":true}'); }
     r(400, 'pedido no permitido por el cargador');
   }, 150);

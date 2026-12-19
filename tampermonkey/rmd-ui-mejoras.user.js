@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.219.0
+// @version      1.220.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,14 +19,14 @@
     }, 250);
     return;
   }
-  const VERSION = '1.219.0';                                                       // mantener igual a @version
+  const VERSION = '1.220.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
   // v1.203.0: desde la rama principal (lo fusionado), ya no desde «publicado».
   // v1.188.0: el cargador se instala y se actualiza desde la rama «publicado» de GitHub (pública: Tampermonkey abre su página de instalación con un clic)
   const URL_CARGADOR = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras-cargador.user.js';   // igual a @downloadURL del cargador
-  const CARGADOR_MIN = '1.12.0';                                  // el que necesitan las mejoras de esta versión (1.12.0: PDF de documentos de SoftExpert)
+  const CARGADOR_MIN = '1.14.0';                                  // el que necesitan las mejoras de esta versión (1.14.0: borrar adjuntos de SoftExpert)
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } };
   const guardar = (o) => { try { localStorage.setItem(CLAVE, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
   const OPC = [
@@ -16406,7 +16406,7 @@
   const seSinSesion = () => Object.assign(new Error('No hay sesión de SoftExpert en este navegador.'), { sinSesion: true });
   async function sePedir(metodo, ruta, opciones = {}) {
     const r = await spPedir(metodo, SoftExpertN.SE_URL + ruta, { espera: 120000, ...opciones });
-    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw Object.assign(new Error(avisoCargadorNoPermite(SE_CARGADOR_LICENCIA, 'este pedido a SoftExpert')), { noPermite: true });
+    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw Object.assign(new Error(avisoCargadorNoPermite(opciones.necesita || SE_CARGADOR_LICENCIA, opciones.para || 'este pedido a SoftExpert')), { noPermite: true });
     if (r.estado === 0) throw new Error(r.texto || 'sin conexión con SoftExpert');
     if (r.estado === 401 || r.estado === 403) throw seSinSesion();
     const texto = r.texto || '';
@@ -16611,8 +16611,9 @@
     const r = SoftExpertN.resultadoSubida(t); if (!r.ok) throw new Error('SoftExpert no aceptó el archivo' + (r.mensaje ? ': ' + r.mensaje : ''));
     return r;
   }
+  const SE_CARGADOR_BORRAR = '1.14.0';   // attachmentcode real (base64 url-codificado)
   async function seBorrarAdjunto(props, codigo) {
-    await sePedir('POST', SoftExpertN.urlBorrar(props), { cabeceras: { 'Content-Type': seForm, 'X-Requested-With': 'XMLHttpRequest' }, cuerpo: SoftExpertN.cuerpoBorrar(codigo) });
+    await sePedir('POST', SoftExpertN.urlBorrar(props), { cabeceras: { 'Content-Type': seForm, 'X-Requested-With': 'XMLHttpRequest' }, cuerpo: SoftExpertN.cuerpoBorrar(codigo), necesita: SE_CARGADOR_BORRAR, para: 'borrar un adjunto de SoftExpert' });
   }
   // -- Archivos de evidencia --
   async function seRmdPorCodigo(codigo) {
@@ -16683,6 +16684,8 @@
   // «Guardar en SoftExpert» guarda los Datos generales (lo mismo que «Guardar» de la pantalla, y se relee para comprobar) y sube el archivo preparado
   // al Adjunto; «Guardar y enviar a la próxima etapa» hace eso y luego lo del botón «Enviar» (type=3); «Borrar» quita un adjunto. Cada escritura pide confirmación.
   const SEV_PREP = new Map(), CAMPOS_DG_SEV = ['inicio', 'hIni', 'fin', 'hFin', 'avance', 'resultado'];
+  // «100,00» de SoftExpert -> «100» (el campo es type=number y no muestra la coma)
+  const avanceNum = (v) => { const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) ? String(n) : String(v); };
   async function abrirEvidenciasSe() {
     if (document.querySelector('.rmd-sev')) return;
     const v = ventana('Evidencias SoftExpert', { reporte: true, cancelar: () => cerrar() });
@@ -16779,7 +16782,7 @@
       s.se = { cargando: true }; if (sel === t.cdgenactivity) pintar();
       try {
         const a = await seLeerAccion(t.cdgenactivity); s.se = { datos: a.datos, props: a.props };
-        if (!s.tocado) for (const k of CAMPOS_DG_SEV) if (String(a.datos[k] || '').trim()) s[k] = a.datos[k];
+        if (!s.tocado) for (const k of CAMPOS_DG_SEV) if (String(a.datos[k] || '').trim()) s[k] = k === 'avance' ? avanceNum(a.datos[k]) : a.datos[k];
         try { s.se.adjuntos = await seAdjuntos(a.props); } catch (e) { s.se.errorAdj = e.message; }
       } catch (e) { s.se = { error: e.message }; }
       if (sel === t.cdgenactivity) pintar();

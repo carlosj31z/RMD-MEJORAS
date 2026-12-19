@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (cargador)
 // @namespace    medifarma.rmd
-// @version      1.13.0
+// @version      1.14.0
 // @description  Usa siempre la versión más reciente de «RMD · mejoras de interfaz»: la más alta entre la carpeta MEJORAS DE INTERFAZ de SharePoint (cualquier nombre, p. ej. 1.56.0.js) y la rama principal del repositorio en GitHub (lo fusionado).
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-start
@@ -55,9 +55,10 @@
 // v1.11.0: mensaje «rmd-sp-acuse» al recibir un pedido; respuestas firmadas con la versión; data-rmd-cargador-viejo = versión de un cargador < 1.8.1 activo.
 // v1.12.0: SoftExpert, lectura del archivo de un documento (SOAP downloadEletronicFile, o la página del visor + .jnlp + archivo temporal).
 // v1.13.0: sin acceso a 127.0.0.1.
+// v1.14.0: borrar adjunto de SoftExpert con su attachmentcode real (base64 url-codificado: %, +, /, =).
 (function () {
   'use strict';
-  const CARGADOR = '1.13.0';
+  const CARGADOR = '1.14.0';
   const SITIO = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA';
   const CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';
   const GITHUB = 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/rmd-ui-mejoras.user.js';
@@ -237,7 +238,7 @@
         return !!okArchivo && !(d && d.cuerpo) && soloValor(q, 'action', '1') && soloValor(q, 'deleteTempFiles', '1') && !q.has('attachmentcode') && !Object.keys((d && d.campos) || {}).some((k) => /^(action|attachmentcode)$/i.test(k));
       }
       const cuerpo = new URLSearchParams(typeof (d && d.cuerpo) === 'string' ? d.cuerpo : '');
-      return soloValor(q, 'action', '3') && !q.has('attachmentcode') && cuerpo.getAll('attachmentcode').length === 1 && /^[A-Za-z0-9_-]{1,40}$/.test(cuerpo.get('attachmentcode')) && !cuerpo.has('action');
+      return soloValor(q, 'action', '3') && !q.has('attachmentcode') && cuerpo.getAll('attachmentcode').length === 1 && /^[A-Za-z0-9%+\/=_-]{1,120}$/.test(cuerpo.get('attachmentcode')) && !cuerpo.has('action');
     }
     // v1.9.0: licencia de acceso de la sesión: leer la lista (como «Modificar licencia de acceso») y cambiar a otra licencia de la lista,
     // sin cerrar otras sesiones (logout siempre «undefined»)

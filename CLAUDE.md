@@ -26,7 +26,7 @@ cuenta). Escribir y responder siempre en **español**.
 - **Memoria completa del proyecto: `docs/memoria/`** (copia de todo lo que Claude sabía en la cuenta
   de Carlos al 2026-12-18). Empieza por `docs/memoria/README.md`: estado actual, reglas vigentes,
   PCs, cómo probar y un archivo por tema. Si algo de este CLAUDE.md lo contradice, manda lo más reciente.
-- **Estado al 2026-12-18: userscript 1.218.0 fusionado (PR #205). En curso: 1.219.0 en la rama `claude/configurar-rmd-ordenado-1219` (Configurar el RMD más limpio y rápido, más pruebas y documentación al día), probada en el portal en solo lectura; falta el OK de Carlos para fusionar. La siguiente versión debe ser > 1.219.0.** Detalle y cómo seguir: `docs/memoria/configurar-rmd-ordenado-1219.md`.
+- **Estado al 2026-12-18: userscript 1.218.0 fusionado (PR #205). En curso: 1.219.0 en la rama `claude/configurar-rmd-ordenado-1219` (Configurar el RMD más limpio y rápido, más pruebas y documentación al día), probada en el portal en solo lectura; falta el OK de Carlos para fusionar. Encima: **1.220.0 + cargador 1.14.0** en la rama `claude/softexpert-borrar-1220` (borrar adjuntos de SoftExpert; incluye la 1.219.0). La siguiente versión debe ser > 1.220.0.** Detalle y cómo seguir: `docs/memoria/configurar-rmd-ordenado-1219.md`.
 - **Publicar = fusionar**: desde el cargador 1.10.0 el script se toma de la rama principal
   `claude/rmd-automation-ingreso-vh53j1`; fusionar ahí llega a todas las PCs. **No subir a SharePoint.**
   (Lo que dice «Versiones y publicación» sobre `publicado`/SharePoint es historia.)
@@ -834,6 +834,12 @@ cuenta). Escribir y responder siempre en **español**.
   usuario la hubiera llenado. El envoltorio guarda esos campos de las filas de las OP abiertas antes (`usuariosOp`) y los devuelve después
   (`devolverUsuariosOp`, solo filas que quedaron con el usuario de la sesión; tras el portal, `vigilarUsuariosOp` cada 4 s durante 3 min). El plan ya no
   manda usuario/fecha. **La siguiente versión debe ser > 1.218.0.**
+- 2026-12-18, v1.220.0 + **cargador 1.14.0** (encima de la 1.219.0 e incluyéndola): **«Borrar» de un adjunto en «Evidencias SoftExpert» no funcionaba con
+  SoftExpert real**: el `attachmentcode` real es base64 url-codificado (`8Clbn7EvcdohAfqOGGoEZQ%253D%253D`, `+` → `%252B`) y `permitidoSe` del cargador solo
+  aceptaba `[A-Za-z0-9_-]{1,40}`; ahora `[A-Za-z0-9%+/=_-]{1,120}`. El cuerpo que arma el script es igual al del «Eliminar» de SoftExpert (comparado con el
+  pedido real del 18/12, acción 26-504-CC Acción 1). Si el cargador no lo permite, el aviso pide el 1.14.0 (`SE_CARGADOR_BORRAR`; antes culpaba a «otro cargador
+  más antiguo»). `CARGADOR_MIN` = 1.14.0. «% realizado» muestra «100» cuando SoftExpert da «100,00» (`avanceNum`). Pruebas `qa_softexpert_carga.mjs` C19a–C19f
+  y emulador del portal con códigos reales. **El cargador se publica al fusionar** (@updateURL en la rama principal). **La siguiente versión debe ser > 1.220.0.**
 - 2026-12-15, v1.202.0 (encima de la 1.201.0; pedido de Carlos; FUSIONADA, PR #189; los 3 RMD reparados con «Completar envío»): **envío a revisión que quedaba a medias.** `onConfirmEnviarRMD` del portal graba la fila
   457 de `MD_ESTATUSPROCESO`, arranca el workflow `mif.rmd.AprobacionMd`, graba el jefe (DJEFPROD) y al final hace MERGE de `/MD` con estado 457 +
   `wfInstanceId` (+ `archivoMD` con el adjunto en base64), sin try/catch. Si ese MERGE falla el RMD queda PENDIENTE sin workflow, con el jefe puesto y su

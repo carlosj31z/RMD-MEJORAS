@@ -72,6 +72,14 @@ igual('C16', P('POST', SE + ub, {}, { cuerpo: N.cuerpoBorrar('77') + '&attachmen
 igual('C17', P('POST', SE + ub, {}, { cuerpo: '' }), false);
 igual('C18', P('POST', SE + ub, {}, { cuerpo: N.cuerpoBorrar('77'), archivo: arch }), false);
 igual('C19', P('POST', SE + ub.replace('action=3', 'action=2'), {}, { cuerpo: N.cuerpoBorrar('77') }), false);
+// cargador 1.14.0: attachmentcode real de SoftExpert (base64 url-codificado), visto el 18/12/2026 en 26-504-CC Acción 1
+const REAL1 = '8Clbn7EvcdohAfqOGGoEZQ%253D%253D', REAL2 = '6wnENIwhW5pUU%252BmHxcMoDg%253D%253D';
+igual('C19a', P('POST', SE + ub, { 'Content-Type': cf }, { cuerpo: N.cuerpoBorrar(REAL1) }), true);
+igual('C19b', P('POST', SE + ub, { 'Content-Type': cf }, { cuerpo: N.cuerpoBorrar(REAL2) }), true);
+igual('C19c', N.cuerpoBorrar(REAL2).split('&attachmentcode=')[1], '6wnENIwhW5pUU%25252BmHxcMoDg%25253D%25253D');   // igual que el «Eliminar» de SoftExpert
+igual('C19d', P('POST', SE + ub, {}, { cuerpo: N.cuerpoBorrar('77&action=2') }), false);
+igual('C19e', P('POST', SE + ub, {}, { cuerpo: N.cuerpoBorrar('a b') }), false);
+igual('C19f', P('POST', SE + ub, {}, { cuerpo: N.cuerpoBorrar('x'.repeat(121)) }), false);
 igual('C20', P('POST', SE + N.URL_ADJUNTOS, { 'Content-Type': 'application/json' }, { cuerpo: N.cuerpoAdjuntos(props) }), true);
 igual('C21', P('GET', SE + ug, {}), false);
 igual('C22', P('POST', SE + 'se/ws/dc_ws.php', { SOAPAction: 'urn:document#deleteDocument' }, {}), false);
