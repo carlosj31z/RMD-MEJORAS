@@ -37,7 +37,8 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
 ## 3. Reglas de Carlos para trabajar (las vigentes)
 
 1. **Publicar = fusionar.** Desde el cargador 1.10.0 (14-15/12) el script se toma de la rama principal en GitHub:
-   fusionar ahí **llega a todas las PCs del equipo**. **No subir a SharePoint** (se subió «por última vez» la 1.203.0).
+   fusionar ahí **llega a todas las PCs del equipo**. **Después de cada fusión se sube SIEMPRE también a SharePoint «MEJORAS
+   DE INTERFAZ»** (regla de Carlos del 19/12/2026: script `<versión>.js` y, si cambió, el cargador; ver `docs/reglas_y_acuerdos.md` 1.3).
    La rama `publicado` es solo para cargadores viejos.
 2. **OK escrito de Carlos por cada PR antes de fusionar** y antes de cualquier escritura en SAP, SharePoint o SoftExpert.
    Un supuesto nunca se escribe en SAP. Lo que no esté claro = CONSULTA, y se sigue con lo demás.

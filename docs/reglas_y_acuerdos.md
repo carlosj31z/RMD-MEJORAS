@@ -66,12 +66,16 @@ Detalle: `CLAUDE.md` › «Cómo se prueba», `tampermonkey/pruebas/README.md`.
   trabajos usan el mismo número, se unifican en una versión mayor.
 - **Desde el 14-15/12/2026 (cargador 1.10.0+): FUSIONAR en la rama principal
   `claude/rmd-automation-ingreso-vh53j1` = LLEGA A TODAS LAS PCs.** El cargador toma el script directo
-  de esa rama en GitHub; ya no hace falta «publicar». **NO subir más a SharePoint** (la 1.203.0 y el
-  cargador 1.10.0 se subieron ahí «por última vez»). La rama `publicado` quedó solo para cargadores
-  viejos. Volver atrás = fusionar una versión MAYOR con el arreglo. Por eso el OK escrito de Carlos
-  antes de fusionar es obligatorio.
-- Historia (ya no se usa): antes se publicaba en la rama `publicado` o en SharePoint «MEJORAS DE
-  INTERFAZ» (archivo `<versión>.js`, nunca sobrescribir ni borrar).
+  de esa rama en GitHub. La rama `publicado` quedó solo para cargadores viejos. Volver atrás = fusionar
+  una versión MAYOR con el arreglo. Por eso el OK escrito de Carlos antes de fusionar es obligatorio.
+- **Regla de Carlos (19/12/2026): después de CADA fusión se sube SIEMPRE también a SharePoint «MEJORAS DE
+  INTERFAZ»** (`.../DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ`):
+  - el script como `<versión>.js` con `rmd-automation interfaz publicar --subir`, desde la rama principal ya
+    fusionada (primero sin `--subir` para ver qué hará). Nunca sobrescribe ni borra.
+  - si la versión del cargador cambió, se reemplaza `rmd-ui-mejoras-cargador.user.js` (es el único archivo que se
+    sobrescribe; SharePoint guarda el anterior en su historial de versiones).
+  - Se hace desde el Chrome de pruebas con la sesión de SharePoint de Carlos y se comprueba releyendo la carpeta.
+  - Del 14/12 al 18/12/2026 la regla era no subir a SharePoint; ya no vale.
 - **OK escrito de Carlos por cada PR y por cada versión publicada**, en el mismo hilo.
   Los hilos fusionan sus propios PR al terminar (regla del 2026-11-02), siempre que exista ese OK.
 - Carlos prefiere **un PR general** cuando hay varios trabajos en paralelo. Cada PR dice qué
