@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.221.0
+// @version      1.222.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.221.0';                                                       // mantener igual a @version
+  const VERSION = '1.222.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -41,7 +41,7 @@
     ['barrafiltros', 'Barra de filtros compacta', 'Todos los filtros en una sola fila; «Restablecer» como el ícono de quitar filtros de SAP.'],
     ['carpetaobs', 'Carpeta amarilla (Observaciones)', 'En la lista principal, la columna «A/F» se cambia por «Observaciones» (después de Planta) con una carpeta amarilla: al pasar el mouse se leen las Observaciones y al hacer clic se pueden editar y guardar.'],
     ['matrazreceta', 'Matraz de la receta', 'Junto a la carpeta amarilla, un matraz por RMD Ingresado o Autorizado: verde si su receta coincide con SAP, rojo si la receta cambió en SAP. Clic en el matraz: se ve qué es diferente a lo que tiene SAP y desde ahí se saca y mete la receta.'],
-    ['fase', 'Columna «Fase»', 'Tomada de la 1.ª línea de Observaciones (F1 = Fase 1, F1R = Fase 1 R…).'],
+    ['fase', 'Columna «Fase»', 'Tomada de la 1.ª línea de Observaciones (F1 = Fase 1, F1R = Fase 1 R…). En la barra de filtros, «Fase» o «Buscar en Observaciones» (CC, NC o cualquier palabra).'],
     ['buscarequipo', 'Filtro «Equipo»', 'Muestra los master que tienen un equipo, instrumento, utensilio o agrupador.'],
     ['enviocompleto', 'Envío a revisión completo', 'Al enviar un RMD a revisión, un adjunto de más de 2 MB no se acepta (como en el Reenvío). Si un envío quedó a medias (el jefe ya tiene la tarea pero el RMD sigue PENDIENTE), en «Producción Estatus» aparece «Completar envío».'],
     ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, el ícono «Flujo de Aprobación» lleva un clip verde: al hacer clic en el clip se puede subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
@@ -14665,7 +14665,30 @@
   // así que «Ir» trae del servidor todos los master que cumplen los demás filtros y dicen esa fase en Observaciones, y deja en la lista solo los de esa fase.
   const filtroFase = { item: null, select: null, valor: '' };
   const FASES_FILTRO = [['', 'Todas'], ...FASES_NOM.map((x) => [x, x.replace(/^F(\d+)(R?)$/, (m, n, r) => `Fase ${n}${r ? ' R' : ''}`)]), ['-', 'Sin fase']];
-  const valorFase = () => (filtroFase.select && on('fase') ? filtroFase.select.getSelectedKey() || '' : '');
+  // v1.222.0: el mismo filtro se cambia por una búsqueda en Observaciones (palabra clave: CC, NC, DES o lo que sea) y vuelve con «Fase»
+  const filtroObs = { modo: (() => { try { return localStorage.getItem('rmdFiltroObsModo') === 'obs' ? 'obs' : 'fase'; } catch (e) { return 'fase'; } })(), input: null, caja: null };
+  const valorFase = () => (filtroFase.select && on('fase') && filtroObs.modo !== 'obs' ? filtroFase.select.getSelectedKey() || '' : '');
+  const valorObs = () => {   // lo escrito (el control solo actualiza al salir o con Enter)
+    const i = filtroObs.input; if (!i || !on('fase') || filtroObs.modo !== 'obs') return '';
+    const d = i.getDomRef('inner'), v = norm(d ? d.value : i.getValue()); if (v !== i.getValue()) i.setValue(v); return v;
+  };
+  const palabrasObs = (texto) => SIN_ACENTOS(texto).split(/\s+/).filter(Boolean);
+  const cumpleObs = (o, palabras) => { const t = SIN_ACENTOS((o && o.observacion) || ''); return palabras.every((p) => t.includes(p)); };
+  async function leerListaConObs(ctrl, filtros, ocupado_, texto) {
+    const modelo = ctrl.getView().getModel('mainModelv2'), F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    if (!filtros || !filtros.length) return { results: [] };            // growing: ya se trajo todo
+    if (ocupado_) sap.ui.core.BusyIndicator.show(0);
+    try {
+      // el servidor filtra por la palabra más larga (sin distinguir mayúsculas); aquí se exigen todas, sin tildes
+      const clave = texto.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length)[0];
+      const extra = [new F('tolower(observacion)', 'Contains', "'" + clave.toLowerCase().replace(/'/g, "''") + "'")];
+      let res = await leerTodoDe(modelo, 'MD', filtros.concat(extra), { $expand: EXPAND_LISTA_MD, $orderby: 'fechaRegistro desc' });
+      if (filtroEquipo.ids) { const ids = new Set(filtroEquipo.ids); res = res.filter((o) => ids.has(o.mdId)); }
+      const pal = palabrasObs(texto); res = res.filter((o) => cumpleObs(o, pal)).sort((a, b) => b.codigo - a.codigo || b.version - a.version);
+      window.__rmdStats.filtroObs = { texto, filas: res.length, t: Date.now() };   // pruebas
+      return { results: res };
+    } finally { if (ocupado_) sap.ui.core.BusyIndicator.hide(); }
+  }
   const cumpleFase = (o, v) => { const c = Reglas.faseDeObservacion(o && o.observacion).corto; return v === '-' ? !c : c === v; };
   async function leerListaConFase(ctrl, filtros, ocupado_, v) {
     const modelo = ctrl.getView().getModel('mainModelv2'), F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, FO = sap.ui.require('sap/ui/model/FilterOperator') || sap.ui.model.FilterOperator;
@@ -14683,7 +14706,7 @@
   function gestionarFiltroFase(fb, items) {
     const agr = items.find((x) => x.getName() === 'D');
     if (!on('fase')) {
-      if (filtroFase.item) { fb.removeFilterGroupItem(filtroFase.item); filtroFase.item.destroy(); filtroFase.item = filtroFase.select = null; }
+      if (filtroFase.item) { fb.removeFilterGroupItem(filtroFase.item); filtroFase.item.destroy(); filtroFase.item = filtroFase.select = null; filtroObs.input = filtroObs.caja = null; }
       if (agr && agr.__rmdOculto) { agr.setVisibleInFilterBar(true); delete agr.__rmdOculto; }
       return;
     }
@@ -14693,13 +14716,29 @@
     }
     if (!filtroFase.item || filtroFase.item.bIsDestroyed || !items.includes(filtroFase.item)) {
       const FGI = sap.ui.require('sap/ui/comp/filterbar/FilterGroupItem'), Select = sap.ui.require('sap/m/Select'), Item = sap.ui.require('sap/ui/core/Item');
-      if (!FGI || !Select || !Item) return;
-      const sel = new Select({ width: '100%', forceSelection: true, tooltip: 'Fase de la 1.ª línea de Observaciones. «Ir» muestra solo los RMD de esa fase (con los demás filtros).',
-        items: FASES_FILTRO.map(([k, t]) => new Item({ key: k, text: t })), selectedKey: filtroFase.valor });
-      sel.attachChange(() => { filtroFase.valor = sel.getSelectedKey() || ''; });
-      const it = new FGI({ groupName: 'MANGROUP', name: 'RMDFASE', label: 'Fase', labelTooltip: 'Solo los RMD de esta fase (1.ª línea de Observaciones)', visibleInFilterBar: true, control: sel });
+      const HBox = sap.ui.require('sap/m/HBox'), Input = sap.ui.require('sap/m/Input'), Button = sap.ui.require('sap/m/Button'), FID = sap.ui.require('sap/m/FlexItemData');
+      if (!FGI || !Select || !Item || !HBox || !Input || !Button) return;
+      const OBS = '__obs', ETQ = { fase: ['Fase', 'Solo los RMD de esta fase (1.ª línea de Observaciones)'], obs: ['Observaciones', 'Solo los RMD que tienen esta palabra en Observaciones: un CC, una NC, un DES o lo que necesites buscar'] };
+      const sel = new Select({ width: '100%', forceSelection: true, tooltip: 'Fase de la 1.ª línea de Observaciones. «Ir» muestra solo los RMD de esa fase (con los demás filtros). La última opción cambia a buscar una palabra en Observaciones.',
+        items: FASES_FILTRO.map(([k, t]) => new Item({ key: k, text: t })).concat(new Item({ key: OBS, text: 'Buscar en Observaciones…' })), selectedKey: filtroFase.valor });
+      const inp = new Input({ width: '100%', placeholder: 'CC, NC o palabra', showClearIcon: true, tooltip: 'Palabra o código que debe estar en Observaciones (sin importar mayúsculas ni tildes; varias palabras = todas). «Ir» o Enter busca, con los demás filtros.',
+        layoutData: FID ? new FID({ growFactor: 1 }) : undefined });
+      const volver = new Button({ text: 'Fase', type: 'Transparent', tooltip: 'Volver al filtro por fase' });
+      const caja = new HBox({ width: '100%', alignItems: 'Center', renderType: 'Bare', items: [inp, volver] });
+      const box = new HBox({ width: '100%', renderType: 'Bare', items: [sel, caja] });
+      if (FID) sel.setLayoutData(new FID({ growFactor: 1 }));
+      const it = new FGI({ groupName: 'MANGROUP', name: 'RMDFASE', label: 'Fase', labelTooltip: ETQ.fase[1], visibleInFilterBar: true, control: box });
+      const modo = (m, foco) => {
+        filtroObs.modo = m; try { localStorage.setItem('rmdFiltroObsModo', m); } catch (e) { /* sin almacenamiento */ }
+        sel.setVisible(m !== 'obs'); caja.setVisible(m === 'obs'); it.setLabel(ETQ[m][0]); it.setLabelTooltip(ETQ[m][1]);
+        if (foco) setTimeout(() => (m === 'obs' ? inp : sel).focus(), 0);
+      };
+      sel.attachChange(() => { const k = sel.getSelectedKey() || ''; if (k === OBS) { sel.setSelectedKey(filtroFase.valor); modo('obs', true); } else filtroFase.valor = k; });
+      volver.attachPress(() => modo('fase', true));
+      inp.attachSubmit(() => { const f = barraFiltrosPrincipal(); if (f && f.search) f.search(); });
       fb.addFilterGroupItem(it);
-      filtroFase.item = it; filtroFase.select = sel;
+      filtroFase.item = it; filtroFase.select = sel; filtroObs.input = inp; filtroObs.caja = caja;
+      modo(filtroObs.modo, false);
     }
   }
   function barraFiltrosPrincipal() {
@@ -14782,18 +14821,19 @@
         window.__rmdStats.filtroEquipo = { texto: filtroEquipo.texto, masters: filtroEquipo.ids ? filtroEquipo.ids.length : null, t: Date.now() };   // pruebas
         if (filtroEquipo.ids) toast(filtroEquipo.resumen + ' La lista muestra los que cumplen también los demás filtros.', !filtroEquipo.ids.length);
         else if (valorFase() && window.__rmdStats.filtroFase) { const ff = window.__rmdStats.filtroFase; toast(`${ff.filas} RMD en ${FASES_FILTRO.find((x) => x[0] === ff.fase)[1].toLowerCase()} con los demás filtros.`, !ff.filas); }
+        else if (valorObs() && window.__rmdStats.filtroObs) { const fo = window.__rmdStats.filtroObs; toast(`${fo.filas} RMD con «${fo.texto}» en Observaciones, con los demás filtros.`, !fo.filas); }
         return r;
       };
       w.__rmdEquipo = orig; regS.fFunction = w;
     }
     const regR = ((fb.mEventRegistry || {}).reset || [])[0];
     if (regR && !regR.fFunction.__rmdEquipo) {
-      const orig = regR.fFunction; const w = function () { if (filtroEquipo.input) filtroEquipo.input.setValue(''); filtroEquipo.ids = null; filtroEquipo.texto = ''; if (filtroFase.select) filtroFase.select.setSelectedKey(''); filtroFase.valor = ''; return orig.apply(this, arguments); };
+      const orig = regR.fFunction; const w = function () { if (filtroEquipo.input) filtroEquipo.input.setValue(''); filtroEquipo.ids = null; filtroEquipo.texto = ''; if (filtroFase.select) filtroFase.select.setSelectedKey(''); filtroFase.valor = ''; if (filtroObs.input) filtroObs.input.setValue(''); return orig.apply(this, arguments); };
       w.__rmdEquipo = orig; regR.fFunction = w;
     }
     if (!ctrl.__rmdOnGetMd && typeof ctrl.onGetMd === 'function') {
       const orig = ctrl.onGetMd; ctrl.__rmdOnGetMd = orig;
-      ctrl.onGetMd = function (filtros, formula, valor, ocupado_) { const vf = valorFase(); return vf ? leerListaConFase(ctrl, filtros, ocupado_, vf) : filtroEquipo.ids ? leerListaConEquipo(ctrl, filtros, ocupado_) : orig.apply(this, arguments); };
+      ctrl.onGetMd = function (filtros, formula, valor, ocupado_) { const vf = valorFase(), vo = valorObs(); return vf ? leerListaConFase(ctrl, filtros, ocupado_, vf) : vo ? leerListaConObs(ctrl, filtros, ocupado_, vo) : filtroEquipo.ids ? leerListaConEquipo(ctrl, filtros, ocupado_) : orig.apply(this, arguments); };
     }
   }
   // «Código Agrupador» -> «Agrupador», «Restablecer» -> ícono «clear-filter» y tarjetas más estrechas
