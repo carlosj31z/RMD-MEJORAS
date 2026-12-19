@@ -123,4 +123,24 @@ if (process.argv[2]) {
   const cd = Buffer.concat(cent), fin2 = Buffer.alloc(22); fin2.writeUInt32LE(0x06054b50, 0); fin2.writeUInt16LE(cent.length / 2, 8); fin2.writeUInt16LE(cent.length / 2, 10); fin2.writeUInt32LE(cd.length, 12); fin2.writeUInt32LE(off, 16);
   writeFileSync(process.argv[2], Buffer.concat([...partes, cd, fin2]));
 }
+// -- v1.221.0: producto y etapa de la acción, búsqueda, filtros y RMD sugeridos (acciones reales del 18/12/2026) --
+const PD = N.productoDe;
+igual('S1', PD({ planNombre: 'Actualización del RMD (ACO) - FRAMYCORT SOL OFTALMICA', titulo: 'Actualizar el RMD de Acondicionado del producto FRAMYCORT (10 mg + 1 mg) /mL SOLUCION OFTALMICA.' }), { producto: 'FRAMYCORT SOL OFTALMICA', etapa: 'ACONDICIONADO', clave: 'FRAMYCORT' });
+igual('S2', PD({ planNombre: 'Cambio en los claims declarados en los rotulados mediato e inmediato del producto ACNOMEL CREMA NOCTURNA (NSOC08787-06PE).', titulo: 'Actualizar RMD etapa de acondicionado producto Acnomel Crema Nocturna con el nuevo rotulado' }), { producto: 'ACNOMEL CREMA NOCTURNA', etapa: 'ACONDICIONADO', clave: 'ACNOMEL' });
+igual('S3', PD({ planNombre: 'HOMOLOGACIÓN GEL DENTAL DR. ZAIDMAN TUB 40g CJA x 1 Ecuador - Perú - Bolivia', titulo: 'Elaboración del registro de manufactura etapa de acondicionado para Ecuador y Bolivia' }), { producto: '', etapa: 'ACONDICIONADO', clave: '' });   // sin «RMD» en el plan: no se toma «Bolivia»
+igual('S4', PD({ planNombre: 'Homologación del producto MUCOVIT CREMA para Ecuador', titulo: 'Asociar los RMD en la etapa de fabricación' }), { producto: 'MUCOVIT CREMA', etapa: 'FABRICACION', clave: 'MUCOVIT' });
+igual('S5', PD({ planNombre: '', titulo: 'Actualizar el RMD de Envase del producto AKAMOXX 0.5% SOLUCION OFTALMICA' }).clave, 'AKAMOXX');
+const TB = N.textoBuscable({ plan: '26-504-CC', cc: '26-504-CC', planNombre: 'Actualización del RMD (ACO) - FRAMYCORT SOL OFTALMICA', titulo: 'Actualizar el RMD', accion: '000001' }, ['2202608338']);
+igual('S6', [N.coincideBusqueda(TB, 'framycort'), N.coincideBusqueda(TB, '504'), N.coincideBusqueda(TB, 'ACTUALIZACIÓN aco'), N.coincideBusqueda(TB, '2202608338'), N.coincideBusqueda(TB, 'accion 1'), N.coincideBusqueda(TB, 'akamoxx'), N.coincideBusqueda(TB, '')], [true, true, true, true, true, false, true]);
+igual('S7', [N.grupoFiltro({ plazo: 'Atrasado', adjuntos: true }, -3), N.grupoFiltro({ plazo: 'En plazo', adjuntos: false }, 5), N.grupoFiltro({ plazo: 'En plazo', adjuntos: true }, 30)],
+  [{ atrasadas: true, pronto: false, sinadj: false }, { atrasadas: false, pronto: true, sinadj: true }, { atrasadas: false, pronto: false, sinadj: false }]);
+const rm = (codigo, version, etapa, estado) => ({ codigo, version, etapa, estado, mdId: codigo + 'v' + version });
+const SG = N.sugerirRmds([rm('2202608338', 3, 'ACONDICIONADO', 'Suspendido'), rm('2202608338', 4, 'ACONDICIONADO', 'Ingresado'), rm('2202608337', 4, 'ENVASE', 'Autorizado'), rm('2202608336', 2, 'ACONDICIONADO', 'Cancelado'), rm('2202500111', 5, 'ACONDICIONADO', 'Autorizado')], 'ACONDICIONADO');
+igual('S8', SG.lista.map((r) => r.codigo + ' v' + r.version), ['2202608338 v4', '2202500111 v5']);   // la versión más alta, sin Cancelados ni otra etapa; Ingresado primero
+igual('S9', [SG.total, SG.otraEtapa], [2, false]);
+const SG2 = N.sugerirRmds([rm('2202608337', 4, 'ENVASE', 'Autorizado')], 'ACONDICIONADO');
+igual('S10', [SG2.lista.length, SG2.otraEtapa], [1, true]);   // ninguno de la etapa: se muestran los de otras
+const fr = (codigo, version, estado) => ({ ...rm(codigo, version, 'ACONDICIONADO', estado), descripcion: 'FRAMYCORT SOF FCO 2.5mL CJA x1 - AC01-AC02' });
+const SG3 = N.sugerirRmds([fr('2202608338', 4, 'Autorizado'), fr('2202505810', 3, 'Suspendido'), fr('2202401709', 2, 'Suspendido'), fr('17465', 1, 'Suspendido'), { ...fr('2202608340', 2, 'Ingresado'), descripcion: 'FRAMYCORT SOF FCO 5mL CJA x1' }], 'ACONDICIONADO');
+igual('S11', SG3.lista.map((r) => r.codigo + ' v' + r.version), ['2202608340 v2', '2202608338 v4']);   // una por presentación (su versión más alta), sin las anteriores
 console.log(`qa_softexpert: ${ok} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

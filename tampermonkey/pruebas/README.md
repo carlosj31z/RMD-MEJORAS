@@ -2,6 +2,8 @@
 
 Sin Chrome de pruebas (navegador de la app de Claude o consola): `inyectar_navegador_app.js` pone el cortafuegos e inyecta el script; ver `docs/pruebas_portal_nube.md` › 4.
 
+`qa_softexpert_carga_portal.js` (en el portal, SoftExpert emulado): con `window.__rmdMuchas = true` antes de pegarlo trae 14 acciones como las reales (buscador, filtros, RMD sugeridos y vista previa de la 1.221.0).
+
 `qa_columnas_vacias.mjs` (v1.219.0, sin portal): qué columnas de Pasos / Procesos menores se pliegan según los datos y el tipo de dato (`node tampermonkey/pruebas/qa_columnas_vacias.mjs`).
 
 `qa_estricto.py` abre una pestaña propia en el Chrome ya autenticado (puerto 9222) y comprueba, con medidas de pantalla y del DOM, que:

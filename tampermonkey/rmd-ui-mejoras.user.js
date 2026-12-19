@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.220.0
+// @version      1.221.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.220.0';                                                       // mantener igual a @version
+  const VERSION = '1.221.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -935,6 +935,17 @@
   .rmd-sev-atr { color: var(--rmd-rojo); font-weight: 600; } .rmd-sev-pronto { color: var(--rmd-ambar); font-weight: 600; }
   .rmd-sev-li-1 .rmd-sev-lista-ok, .rmd-sev-hecho { color: var(--rmd-verde); font-weight: 600; } .rmd-sev-li-1 .rmd-sev-lista-ok { margin-left: auto; }
   .rmd-sev-der { overflow: auto; padding: 12px 18px 18px; }
+  .rmd-sev-izq-cab .rmd-sev-q { flex: 1; min-width: 0; }
+  .rmd-sev-filtros { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 12px; border-bottom: 1px solid var(--rmd-borde); }
+  .rmd-sev-f { border: 1px solid var(--rmd-borde); background: transparent; color: var(--rmd-texto); border-radius: 4px; padding: 2px 8px; font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .rmd-sev-f span { color: var(--rmd-apagado); } .rmd-sev-f[aria-pressed="true"] { border-color: var(--rmd-acento); background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); font-weight: 600; }
+  .rmd-sev-cuenta { margin: 0; padding: 4px 12px; font-size: 0.8rem; border-bottom: 1px solid var(--rmd-borde); }
+  .rmd-sev-lista li[hidden] { display: none; } .rmd-sev-lista li.rmd-sev-sinres { padding: 12px; color: var(--rmd-apagado); cursor: default; }
+  .rmd-sev-li-p { font-size: 0.8rem; color: var(--rmd-acento); font-weight: 600; margin-top: 2px; }
+  .rmd-sev-li-1 .rmd-sev-lista-adj { margin-left: auto; font-size: 0.8rem; }
+  .rmd-sev-sug { margin: 8px 0; } .rmd-sev-sug-cab { margin-bottom: 4px; }
+  .rmd-sev-previa { margin: 8px 0; } .rmd-sev-previa-cab { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; } .rmd-sev-previa-cab a { margin-left: auto; }
+  .rmd-sev-visor { width: 100%; height: 420px; border: 1px solid var(--rmd-borde); border-radius: 4px; background: #fff; }
   .rmd-sev-tit { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; } .rmd-sev-plazo { font-size: 0.85rem; color: var(--rmd-apagado); white-space: nowrap; }
   .rmd-sev-que { font-size: 1.02rem; margin: 8px 0 4px; line-height: 1.4; }
   .rmd-sev-der section { border-top: 1px solid var(--rmd-borde); margin-top: 12px; padding-top: 4px; }
@@ -16393,7 +16404,34 @@
       if (!conDatos.length) throw new Error('SoftExpert no tiene un archivo electrónico para este documento');
       return conDatos.sort((a, b) => (/\.pdf$/i.test(b.nombre) ? 1 : 0) - (/\.pdf$/i.test(a.nombre) ? 1 : 0))[0];
     }
-    return { URL_LOGIN, nombreArchivoDoc, tipoArchivo, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, urlVerArchivo, urlJnlp, archivosJnlp, complejoDe, urlListaArchivos, archivosDeLista, elegirArchivo, urlVerUno, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
+    // v1.221.0: producto y etapa de la acción (nombre del plan o título), para buscarla y sugerir sus RMD
+    const COMUNES_SE = new Set(['para', 'producto', 'productos', 'registro', 'registros', 'manufactura', 'digital', 'etapa', 'actualizar', 'actualizacion', 'homologacion', 'elaboracion', 'cambio']);
+    const ETAPAS_SE = [['ACONDICIONADO', /\b(aco|acon|acondicionad[oa]s?)\b/], ['ENVASE', /\b(env|envase|envasad[oa]s?)\b/], ['FABRICACION', /\b(fab|fabricacion)\b/]];
+    function productoDe(t) {
+      const plan = String((t && t.planNombre) || ''), tit = String((t && t.titulo) || '');
+      const etapa = [plan, tit].map((x) => (ETAPAS_SE.find(([, re]) => re.test(sinTilde(x))) || [''])[0]).find(Boolean) || '';
+      const corte = (x) => x.replace(/\s+(con|para|en|segun|según|de acuerdo)\b.*$/i, '').replace(/[.;,]+$/, '').trim();
+      const tras = (re, x) => { const m = re.exec(x); return m ? corte(m[1]) : ''; };
+      const delPlan = /\bRMD\b/i.test(plan) ? tras(/\s[-–]\s([^-–]+)$/, plan) : '';
+      const producto = (delPlan || tras(/\bproducto\s+(.+)$/i, tit) || tras(/\bproducto\s+(.+)$/i, plan)).replace(/\s+/g, ' ').toUpperCase();
+      const clave = (producto.split(' ').map((w) => sinTilde(w).replace(/[^a-z0-9]/g, '')).find((w) => w.length >= 4 && /^[a-z]/.test(w) && !COMUNES_SE.has(w)) || '').toUpperCase();
+      return { producto, etapa, clave };
+    }
+    const textoBuscable = (t, extra) => sinTilde([t.plan, t.cc, t.planNombre, t.titulo, 'accion ' + (+t.accion || t.accion), ...(extra || [])].filter(Boolean).join(' '));
+    const coincideBusqueda = (texto, q) => sinTilde(q || '').split(/\s+/).filter(Boolean).every((p) => String(texto || '').includes(p));
+    function grupoFiltro(t, dias) { const atr = /atras/i.test((t && t.plazo) || ''); return { atrasadas: atr, pronto: !atr && dias != null && dias >= 0 && dias <= 7, sinadj: !(t && t.adjuntos) }; }
+    // la versión más alta de cada presentación (misma descripción y etapa; si no hay descripción, el código), de la etapa de la acción si hay
+    // (si no, de cualquiera); sin Cancelados ni Inactivos; Ingresados y Autorizados primero
+    function sugerirRmds(lista, etapa) {
+      const vivos = (lista || []).filter((r) => !/cancel|inactiv|rechaz/i.test(r.estado || ''));
+      const deEtapa = etapa ? vivos.filter((r) => sinTilde(r.etapa || '').includes(sinTilde(etapa))) : vivos, base = deEtapa.length ? deEtapa : vivos;
+      const clave = (r) => (r.descripcion ? sinTilde(r.descripcion).replace(/\s+/g, ' ').trim() + '|' + sinTilde(r.etapa || '') : 'c:' + r.codigo);
+      const porCodigo = new Map(); base.forEach((r) => { const k = clave(r), x = porCodigo.get(k); if (!x || (+r.version || 0) > (+x.version || 0)) porCodigo.set(k, r); });
+      const peso = (r) => (/ingres/i.test(r.estado || '') ? 0 : /autoriz/i.test(r.estado || '') ? 1 : 2);
+      const todos = [...porCodigo.values()].sort((a, b) => peso(a) - peso(b) || String(b.codigo).localeCompare(String(a.codigo)));
+      return { lista: todos.slice(0, 8), total: todos.length, otraEtapa: !!etapa && !deEtapa.length && base.length > 0 };
+    }
+    return { productoDe, textoBuscable, coincideBusqueda, grupoFiltro, sugerirRmds, URL_LOGIN, nombreArchivoDoc, tipoArchivo, sobreBuscarCodigo, sobreDescargar, sobreVer, urlVisorDeXml, urlVerArchivo, urlJnlp, archivosJnlp, complejoDe, urlListaArchivos, archivosDeLista, elegirArchivo, urlVerUno, sinPermisoArchivo, elegirDocumento, archivosDeXml, URL_LICENCIAS, URL_CAMBIAR_LICENCIA, licenciasDe, cuerpoLicencia, SE_URL, ESTADOS_DOC, ESTADOS_VIGENTES, sobreSoap, sobreBuscar, docsDeXml, listaVigentes, URL_LISTA, URL_GRID, urlAccion, parametrosGrid, tareasDe, resultadoPorDefecto, conjugar, infinitivoDe, nombreFasc, nombrePdf, textoAccion, distribuir, armarFasc,
       urlEjecucion, rutaSe, datosDeFormulario, conDatosGenerales, erroresDatosGenerales, difDatosGenerales, urlGuardar, cuerpoForm, adjuntoDeHtml, urlSubir, URL_ADJUNTOS, cuerpoAdjuntos, adjuntosDe, resultadoSubida, urlBorrar, cuerpoBorrar };
   })();
   // ==SOFTEXPERT-FIN==
@@ -16616,15 +16654,18 @@
     await sePedir('POST', SoftExpertN.urlBorrar(props), { cabeceras: { 'Content-Type': seForm, 'X-Requested-With': 'XMLHttpRequest' }, cuerpo: SoftExpertN.cuerpoBorrar(codigo), necesita: SE_CARGADOR_BORRAR, para: 'borrar un adjunto de SoftExpert' });
   }
   // -- Archivos de evidencia --
-  async function seRmdPorCodigo(codigo) {
+  async function seRmdPorCodigo(codigo) { return (await seLeerMds('codigo', 'EQ', String(codigo).trim())).sort(seOrdenRmd); }
+  // v1.221.0: por parte de la descripción, para «RMD sugeridos» (tolower + Contains con comillas, como el buscador de la app)
+  async function seRmdPorTexto(texto) { const q = String(texto || '').trim(); return q.length < 3 ? [] : seLeerMds('tolower(descripcion)', 'Contains', "'" + q.toLowerCase().replace(/'/g, "''") + "'"); }
+  async function seLeerMds(campo, op, valor) {
     const modelo = modeloListaPrincipal(); if (!modelo) throw new Error('abre la lista «Configuración Manufactura Digital»');
     const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
-    const filas = await leerTodoDe(modelo, 'MD', [new F('codigo', 'EQ', String(codigo).trim())], { $expand: 'estadoIdRmd,sucursalId,aReceta/recetaId' });
+    const filas = await leerTodoDe(modelo, 'MD', [new F(campo, op, valor)], { $expand: 'estadoIdRmd,sucursalId,aReceta/recetaId' });
     return filas.map((md) => ({ md, mdId: md.mdId, codigo: md.codigo, version: md.version, descripcion: String(md.descripcion || '').trim(), etapa: md.nivelTxt || '', estado: (md.estadoIdRmd && (md.estadoIdRmd.contenido || md.estadoIdRmd.descripcion)) || '',
       planta: /lima/i.test((md.sucursalId && (md.sucursalId.contenido || md.sucursalId.descripcion)) || '') ? 2 : 1,
-      recetas: ((md.aReceta && md.aReceta.results) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => ({ mdRecetaId: r.mdRecetaId, matnr: r.recetaId.Matnr || '', verid: r.recetaId.Verid || '', texto: String(r.recetaId.Text1 || '').trim(), ruta: r.recetaId.Plnnr || '', contador: r.recetaId.Alnal || '', planta: r.recetaId.Werks || '' })) }))
-      .sort((a, b) => (/cancel/i.test(a.estado) - /cancel/i.test(b.estado)) || (+b.version || 0) - (+a.version || 0));   // la versión más alta que no esté Cancelada
+      recetas: ((md.aReceta && md.aReceta.results) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => ({ mdRecetaId: r.mdRecetaId, matnr: r.recetaId.Matnr || '', verid: r.recetaId.Verid || '', texto: String(r.recetaId.Text1 || '').trim(), ruta: r.recetaId.Plnnr || '', contador: r.recetaId.Alnal || '', planta: r.recetaId.Werks || '' })) }));
   }
+  const seOrdenRmd = (a, b) => (/cancel/i.test(a.estado) - /cancel/i.test(b.estado)) || (+b.version || 0) - (+a.version || 0);   // la versión más alta que no esté Cancelada
   async function sePdfRmd(mdId, mdRecetaId) {
     const modelo = modeloListaPrincipal() || controladorPrincipal().getView().getModel('mainModelv2');
     const { doc, crear } = await contDoc(modelo, mdId, mdRecetaId ? mdRecetaId : false);
@@ -16695,7 +16736,13 @@
     const horaAhora = () => { const n = new Date(); return `${dd(n.getHours())}:${dd(n.getMinutes())}`; };
     const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
     const diasA = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t || '') ? Math.round((new Date(t + 'T00:00:00') - new Date(hoyIso + 'T00:00:00')) / 864e5) : null);
-    let tareas = null, error = '', sel = null, cargando = false, sinSesion = false, licencia = '';
+    let tareas = null, error = '', sel = null, cargando = false, sinSesion = false, licencia = '', pintadoSel = null;
+    // v1.221.0: filtro del panel (el modo se recuerda) y la última acción abierta
+    const filtro = { q: '', modo: 'todas' };
+    try { const m = localStorage.getItem('rmdSevFiltro'); if (['todas', 'atrasadas', 'pronto', 'sinadj'].includes(m)) filtro.modo = m; sel = localStorage.getItem('rmdSevSel'); } catch (e) { }
+    const esPdf = (a) => !!a && (/pdf/i.test(a.tipo || '') || /\.pdf$/i.test(a.nombre || ''));
+    const urlArchivo = (s) => { if (!s.archivo) return ''; if (!s.archivoUrl) s.archivoUrl = URL.createObjectURL(new Blob([s.archivo.bytes], { type: esPdf(s.archivo) ? 'application/pdf' : (s.archivo.tipo || 'application/octet-stream') })); return s.archivoUrl; };
+    const soltarUrl = (s) => { if (s && s.archivoUrl) { URL.revokeObjectURL(s.archivoUrl); s.archivoUrl = null; } };
     // tipo sugerido por el título: «asociar…» = captura de las recetas asociadas (FASC); lo demás, el RMD en PDF
     const tipoSugerido = (titulo) => (/\basoci/i.test(titulo || '') ? 'fasc' : 'pdf');
     const estadoDe = (t) => {
@@ -16703,7 +16750,7 @@
       return SEV_PREP.get(t.cdgenactivity);
     };
     const tarea = () => (tareas || []).find((x) => x.cdgenactivity === sel);
-    const cerrar = () => { v.cerrar(); };
+    const cerrar = () => { SEV_PREP.forEach(soltarUrl); v.cerrar(); };
     function pintar() {
       if (!document.body.contains(v.fondo)) return;
       if (sinSesion) { v.cuerpo.innerHTML = `<div class="rmd-sev-vacio"><p><b>Inicia sesión en SoftExpert</b></p><p class="rmd-nota">Se abre una ventana pequeña con el acceso de la empresa (ADMedifarma); si tu cuenta de Microsoft ya está abierta en este navegador entra sola y se cierra. Luego se pasa a la licencia Staff y se leen tus acciones, sin salir del portal.</p>${error ? `<p class="rmd-rg-falta">${esc(error)}</p>` : ''}<button type="button" class="rmd-btn primario" data-a="login" ${cargando ? 'disabled' : ''}>${cargando ? 'Esperando el inicio de sesión…' : 'Iniciar sesión'}</button></div>`; return; }
@@ -16713,19 +16760,72 @@
       if (!sel || !tarea()) sel = tareas[0].cdgenactivity;
       // v1.198.0: agrupadas por plan de acción (un CC puede tener varias acciones pendientes); el plan con la acción más urgente primero
       const grupos = []; tareas.forEach((t) => { let g = grupos.find((x) => x.plan === t.plan); if (!g) grupos.push(g = { plan: t.plan, nombre: t.planNombre, items: [] }); g.items.push(t); });
+      const cuenta = { todas: tareas.length, atrasadas: 0, pronto: 0, sinadj: 0 };
+      tareas.forEach((t) => { const g = SoftExpertN.grupoFiltro(t, diasA(t.finPlan)); ['atrasadas', 'pronto', 'sinadj'].forEach((k) => { if (g[k]) cuenta[k]++; }); });
       const item = (t) => {
-        const s = SEV_PREP.get(t.cdgenactivity), d = diasA(t.finPlan), atrasado = /atras/i.test(t.plazo);
+        const s = SEV_PREP.get(t.cdgenactivity), d = diasA(t.finPlan), atrasado = /atras/i.test(t.plazo), p = SoftExpertN.productoDe(t), g = SoftExpertN.grupoFiltro(t, d);
+        const buscar = SoftExpertN.textoBuscable(t, [p.producto, p.etapa, ...((s && s.rmds) || []).map((r) => r.codigo)]);
+        const marca = s && s.cargado ? '<span class="rmd-sev-lista-ok">✓ Guardada</span>' : s && s.archivo ? '<span class="rmd-sev-lista-ok">Archivo listo</span>' : `<span class="rmd-sev-lista-adj">${t.adjuntos ? 'Con adjunto' : 'Sin adjunto'}</span>`;
         const cuando = atrasado ? `<span class="rmd-sev-atr">Atrasado</span> · fin ${esc(dmy(t.finPlan))}` : `Fin ${esc(dmy(t.finPlan))}${d != null && d >= 0 && d <= 7 ? ` · <span class="rmd-sev-pronto">en ${d} día${d === 1 ? '' : 's'}</span>` : ''}`;
-        return `<li role="option" tabindex="0" data-id="${esc(t.cdgenactivity)}" aria-selected="${sel === t.cdgenactivity}" class="${sel === t.cdgenactivity ? 'rmd-sev-sel' : ''}">
-          <div class="rmd-sev-li-1"><b>Acción ${esc(+t.accion || t.accion)}</b>${s && s.cargado ? '<span class="rmd-sev-lista-ok">✓ Guardada</span>' : s && s.archivo ? '<span class="rmd-sev-lista-ok">Archivo listo</span>' : ''}</div>
+        return `<li role="option" tabindex="0" data-id="${esc(t.cdgenactivity)}" data-g="${Object.keys(g).filter((k) => g[k]).join(' ')}" data-buscar="${esc(buscar)}" aria-selected="${sel === t.cdgenactivity}" class="${sel === t.cdgenactivity ? 'rmd-sev-sel' : ''}">
+          <div class="rmd-sev-li-1"><b>Acción ${esc(+t.accion || t.accion)}</b>${marca}</div>
+          ${p.producto || p.etapa ? `<div class="rmd-sev-li-p">${esc([p.producto, p.etapa].filter(Boolean).join(' · '))}</div>` : ''}
           <div class="rmd-sev-li-2">${esc(t.titulo)}</div><div class="rmd-sev-li-3">${cuando}</div></li>`;
       };
       const lista = grupos.map((g) => `<li class="rmd-sev-grupo" role="presentation"><b>${esc(g.plan)}</b>${g.nombre ? ` · ${esc(g.nombre)}` : ''}${g.items.length > 1 ? ` <span>${g.items.length} acciones</span>` : ''}</li>${g.items.map(item).join('')}`).join('');
+      // al repintar se conserva el desplazamiento de la lista y, en la misma acción, el del detalle; y el foco del buscador
+      const ulAnt = v.cuerpo.querySelector('.rmd-sev-lista'), derAnt = v.cuerpo.querySelector('.rmd-sev-der'), act = document.activeElement;
+      const yLista = ulAnt ? ulAnt.scrollTop : null, yDer = derAnt && pintadoSel === sel ? derAnt.scrollTop : 0, enQ = !!(act && act.classList && act.classList.contains('rmd-sev-q')), posQ = enQ ? act.selectionStart : 0;
+      const FILTROS = [['todas', 'Todas'], ['atrasadas', 'Atrasadas'], ['pronto', 'Vencen en 7 días'], ['sinadj', 'Sin adjunto']];
       v.cuerpo.innerHTML = `<div class="rmd-sev-cols">
-        <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><span>${tareas.length} ${tareas.length === 1 ? 'acción' : 'acciones'} pendiente${tareas.length === 1 ? '' : 's'}</span><button type="button" class="rmd-btn" data-a="leer" ${cargando ? 'disabled' : ''}>Actualizar</button></div>
-          <ul class="rmd-sev-lista" role="listbox" aria-label="Acciones pendientes">${lista}</ul></div>
+        <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><input type="search" class="rmd-sev-q" placeholder="Buscar: CC, producto, RMD…" aria-label="Buscar acción" value="${esc(filtro.q)}"><button type="button" class="rmd-btn" data-a="leer" ${cargando ? 'disabled' : ''}>Actualizar</button></div>
+          <div class="rmd-sev-filtros" role="group" aria-label="Filtrar acciones">${FILTROS.map(([k, txt]) => `<button type="button" class="rmd-sev-f" data-f="${k}" aria-pressed="${filtro.modo === k}">${txt} <span>${cuenta[k]}</span></button>`).join('')}</div>
+          <p class="rmd-sev-cuenta rmd-nota" role="status"></p>
+          <ul class="rmd-sev-lista" role="listbox" aria-label="Acciones pendientes">${lista}<li class="rmd-sev-sinres" role="presentation" hidden>Ninguna acción con ese filtro. <button type="button" class="rmd-rg-link" data-a="verTodas">Ver todas</button></li></ul></div>
         <div class="rmd-sev-der">${detalle(tarea())}</div></div>`;
+      aplicarFiltro();
+      const ul = v.cuerpo.querySelector('.rmd-sev-lista'), der = v.cuerpo.querySelector('.rmd-sev-der'), liSel = ul.querySelector('li.rmd-sev-sel');
+      if (yLista != null) ul.scrollTop = yLista;
+      if (liSel) { const a = ul.getBoundingClientRect(), b = liSel.getBoundingClientRect(); if (b.top < a.top || b.bottom > a.bottom) liSel.scrollIntoView({ block: 'nearest' }); }
+      if (yDer) der.scrollTop = yDer;
+      const q = v.cuerpo.querySelector('.rmd-sev-q');
+      q.addEventListener('input', () => { filtro.q = q.value; aplicarFiltro(); });
+      q.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); const p = ul.querySelector('li[data-id]:not([hidden])'); if (p) p.focus(); }
+        else if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; filtro.q = ''; aplicarFiltro(); }
+      });
+      if (enQ) { q.focus(); try { q.setSelectionRange(posQ, posQ); } catch (e) { } }
+      pintadoSel = sel; try { localStorage.setItem('rmdSevSel', sel); } catch (e) { }
       enlazarDetalle(tarea());
+    }
+    function aplicarFiltro() {
+      const ul = v.cuerpo.querySelector('.rmd-sev-lista'); if (!ul) return;
+      const n = (tareas || []).length; let vis = 0;
+      ul.querySelectorAll('li[data-id]').forEach((li) => { const ok = (filtro.modo === 'todas' || (li.dataset.g || '').split(' ').includes(filtro.modo)) && SoftExpertN.coincideBusqueda(li.dataset.buscar, filtro.q); li.hidden = !ok; if (ok) vis++; });
+      ul.querySelectorAll('li.rmd-sev-grupo').forEach((g) => { let o = g.nextElementSibling, alguno = false; while (o && o.dataset.id) { if (!o.hidden) alguno = true; o = o.nextElementSibling; } g.hidden = !alguno; });
+      ul.querySelector('.rmd-sev-sinres').hidden = vis > 0;
+      v.cuerpo.querySelectorAll('.rmd-sev-f').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === filtro.modo)));
+      setTxt(v.cuerpo.querySelector('.rmd-sev-cuenta'), `${vis === n ? '' : vis + ' de '}${n} ${n === 1 ? 'acción pendiente' : 'acciones pendientes'}`);
+    }
+    // v1.221.0: RMD del producto y la etapa de la acción, buscados en SAP (solo lectura)
+    function htmlSug(t, s) {
+      const p = SoftExpertN.productoDe(t), g = s.sug, que = g && g.q && g.q !== p.clave ? `«${g.q}»` : [p.clave || p.producto, p.etapa].filter(Boolean).join(' · ');
+      if (!g) return p.clave ? `<p class="rmd-nota rmd-progreso">Buscando en SAP los RMD de ${esc(que)}…</p>` : '<p class="rmd-nota">No se reconoce el producto en el título: escribe abajo el código del RMD o parte de su nombre.</p>';
+      if (g.estado === 'cargando') return `<p class="rmd-nota rmd-progreso">Buscando en SAP los RMD de ${esc(que)}…</p>`;
+      if (g.estado === 'error') return `<p class="rmd-rg-falta">No se pudieron buscar los RMD: ${esc(g.error)}</p>`;
+      if (!g.lista.length) return `<p class="rmd-nota">No hay RMD con ${esc(g.q)} en la descripción. Escribe abajo el código o parte del nombre.</p>`;
+      const ya = new Set(s.rmds.map((r) => r.mdId));
+      return `<div class="rmd-sev-sug"><div class="rmd-sev-sug-cab"><b>RMD sugeridos</b> <span class="rmd-nota">${esc(que)}${g.otraEtapa ? ` · ninguno de ${esc(p.etapa)}: se muestran los de otras etapas` : ''}${g.total > g.lista.length ? ` · ${g.lista.length} de ${g.total}` : ''}</span></div>
+        <table class="rmd-tabla rmd-sev-rmds"><tbody>${g.lista.map((r, i) => `<tr><td class="rmd-nowrap"><b>${esc(r.codigo)}</b> v${esc(r.version)}</td><td>${esc(r.descripcion)}<div class="rmd-nota">${esc(r.etapa)} · ${esc(r.estado)}</div></td>
+          <td class="rmd-nowrap">${ya.has(r.mdId) ? '<span class="rmd-nota">Agregado</span>' : `<button type="button" class="rmd-btn" data-a="sugagregar" data-i="${i}">Agregar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    async function cargarSugeridos(t, texto) {
+      const s = estadoDe(t), p = SoftExpertN.productoDe(t), q = String(texto || p.clave || '').trim();
+      if (!q) return;
+      s.sug = { estado: 'cargando', q }; if (sel === t.cdgenactivity) pintar();
+      try { s.sug = { estado: 'listo', q, ...SoftExpertN.sugerirRmds(await seRmdPorTexto(q), p.etapa) }; }
+      catch (e) { s.sug = { estado: 'error', q, error: e.message }; }
+      if (sel === t.cdgenactivity) pintar();
     }
     const campo = (etq, c, valor, tipo, extra = '') => `<label class="rmd-sev-campo"><span>${etq}</span><input type="${tipo}" data-c="${c}" value="${esc(valor)}" ${extra}></label>`;
     // lo que SoftExpert tiene hoy en Datos generales de la acción
@@ -16753,14 +16853,17 @@
           <div class="rmd-sev-tipo" role="radiogroup" aria-label="Tipo de evidencia">
             <label class="${!fasc ? 'rmd-sev-on' : ''}"><input type="radio" name="sev-tipo" value="pdf"${!fasc ? ' checked' : ''}> <b>RMD en PDF</b><span>El master, solo o con una receta</span></label>
             <label class="${fasc ? 'rmd-sev-on' : ''}"><input type="radio" name="sev-tipo" value="fasc"${fasc ? ' checked' : ''}> <b>Evidencia visual (Excel)</b><span>FASC-205-03 con las recetas asociadas y tus capturas</span></label></div>
-          <div class="rmd-sev-buscar"><input type="search" class="rmd-sev-cod" placeholder="Código del RMD (y « v3» para otra versión)" aria-label="Código del RMD"><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota" role="status"></span></div>
+          ${htmlSug(t, s)}
+          <div class="rmd-sev-buscar"><input type="search" class="rmd-sev-cod" placeholder="Código del RMD (« v3» para otra versión) o nombre del producto" aria-label="Código o nombre del RMD"><button type="button" class="rmd-btn" data-a="agregar">Agregar RMD</button><span class="rmd-sev-msg rmd-nota" role="status"></span></div>
           ${s.rmds.length ? `<table class="rmd-tabla rmd-sev-rmds"><thead><tr><th>RMD</th><th>Producto</th><th>${fasc ? 'Recetas' : 'Receta del PDF'}</th><th></th></tr></thead><tbody>${filasRmd}</tbody></table>` : ''}
           ${fasc ? `<div class="rmd-sev-imgs" tabindex="0" aria-label="Imágenes de la evidencia: pega con Ctrl+V o suelta archivos">${s.imagenes.map((im, i) => `<figure><img src="${esc(im.url)}" alt="${esc(im.nombre)}"><figcaption>${esc(im.nombre)}</figcaption><button type="button" class="rmd-rg-link" data-a="quitarimg" data-i="${i}">Quitar</button></figure>`).join('')}
               <div class="rmd-sev-soltar">${s.imagenes.length ? '' : '<b>Sin imágenes todavía.</b> '}Cada RMD agregado pone la imagen de sus recetas. Para sumar capturas, haz clic aquí y pega (Ctrl+V), suéltalas o <button type="button" class="rmd-rg-link" data-a="elegirimg">elígelas</button>.</div></div>
             <details class="rmd-sev-mas"><summary>Datos de la hoja</summary><div class="rmd-sev-grid"><label class="rmd-sev-campo"><span>Sección</span><input type="text" data-c="seccion" value="${esc(s.seccion)}"></label><label class="rmd-sev-campo"><span>Anexo</span><input type="text" data-c="anexo" value="${esc(s.anexo)}"></label><label class="rmd-sev-campo"><span>Imágenes por hoja</span><select data-c="porPagina"><option value="">Automático</option>${['1', '2', '4'].map((n) => `<option value="${n}"${s.porPagina === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div></details>
             <div class="rmd-sev-accion"><button type="button" class="rmd-btn primario" data-a="fasc">Preparar Excel</button><span class="rmd-nota">${esc(nomFasc)}</span></div>`
           : (s.rmds.length ? '' : '<p class="rmd-nota">Agrega el RMD de la evidencia; si tiene varias recetas, elige con cuál sale el PDF.</p>')}
-          <p class="rmd-sev-arch">${s.archivo ? `<span class="rmd-sev-hecho">✓ Listo para subir:</span> ${esc(s.archivo.nombre)} (${kb(s.archivo.bytes.length)}) · <button type="button" class="rmd-rg-link" data-a="copia">Descargar una copia</button> · <button type="button" class="rmd-rg-link" data-a="soltararch">Quitar</button>` : '<span class="rmd-nota">Prepara el PDF o el Excel, o </span>'}${s.archivo ? '' : '<button type="button" class="rmd-rg-link" data-a="elegirarch">usa un archivo de tu PC</button>'}</p></section>
+          <p class="rmd-sev-arch">${s.archivo ? `<span class="rmd-sev-hecho">✓ Listo para subir:</span> ${esc(s.archivo.nombre)} (${kb(s.archivo.bytes.length)}) · <button type="button" class="rmd-rg-link" data-a="copia">Descargar una copia</button> · <button type="button" class="rmd-rg-link" data-a="soltararch">Quitar</button>` : '<span class="rmd-nota">Prepara el PDF o el Excel, o </span>'}${s.archivo ? '' : '<button type="button" class="rmd-rg-link" data-a="elegirarch">usa un archivo de tu PC</button>'}</p>
+          ${esPdf(s.archivo) ? `<div class="rmd-sev-previa"><div class="rmd-sev-previa-cab"><b>Vista previa</b> <span class="rmd-nota">revisa que sea la evidencia correcta antes de subirla</span> <a class="rmd-rg-link" href="${esc(urlArchivo(s))}" target="_blank" rel="noopener">Ver en grande</a></div>
+            <iframe class="rmd-sev-visor" src="${esc(urlArchivo(s))}#view=FitH" title="Vista previa de ${esc(s.archivo.nombre)}"></iframe></div>` : ''}</section>
         <section><h4><span class="rmd-sev-n">3</span> Cargar en SoftExpert</h4>
           ${seccionCarga(t, s)}</section>`;
     }
@@ -16814,7 +16917,7 @@
           paso('Comprobando la pestaña Adjunto…');
           const a = await seLeerAccion(t.cdgenactivity); s.se.props = a.props; s.se.adjuntos = await seAdjuntos(a.props);
           if (!s.se.adjuntos.some((x) => x.nombre === subido)) throw new Error(`SoftExpert respondió bien, pero ${subido} no aparece en la pestaña Adjunto`);
-          s.archivo = null;
+          soltarUrl(s); s.archivo = null;
         }
         if (enviar) {
           paso('Enviando a la próxima etapa…');
@@ -16844,6 +16947,7 @@
       const s = estadoDe(t), der = v.cuerpo.querySelector('.rmd-sev-der'); if (!der) return;
       der.querySelectorAll('[data-c]:not(button)').forEach((el) => el.addEventListener('input', () => { s[el.dataset.c] = el.value; if (CAMPOS_DG_SEV.includes(el.dataset.c)) s.tocado = true; }));
       leerSe(t);
+      if (!s.sug) cargarSugeridos(t);
       der.querySelectorAll('input[name="sev-tipo"]').forEach((el) => el.addEventListener('change', async () => { s.tipo = el.value; if (s.tipo === 'fasc') await imagenesDeRecetas(s); pintar(); }));
       der.querySelectorAll('.rmd-sev-receta').forEach((el) => el.addEventListener('change', () => { s.rmds[+el.dataset.i].receta = el.value; }));
       const cod = der.querySelector('.rmd-sev-cod'); if (cod) cod.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregarRmd(t, cod.value); } });
@@ -16863,17 +16967,24 @@
       const s = estadoDe(t), msg = v.cuerpo.querySelector('.rmd-sev-msg'), c = String(codigo || '').trim(); if (!c) return;
       setTxt(msg, 'Buscando el RMD…');
       try {
-        const m = /^(\d{4,})(?:\s*(?:v|-|\s)\s*(\d{1,3}))?$/i.exec(c.replace(/\s+/g, ' ')); if (!m) { setTxt(msg, 'Escribe el código del RMD y, para otra versión, « v<n>» (p. ej. 2202609013 v3).'); return; }
+        const m = /^(\d{4,})(?:\s*(?:v|-|\s)\s*(\d{1,3}))?$/i.exec(c.replace(/\s+/g, ' '));
+        if (!m) { if (c.replace(/\s+/g, '').length >= 3 && !/^\d+$/.test(c)) { setTxt(msg, ''); cargarSugeridos(t, c); } else setTxt(msg, 'Escribe el código del RMD (« v3» para otra versión) o parte del nombre del producto.'); return; }
         const vs = await seRmdPorCodigo(m[1]); if (!vs.length) { setTxt(msg, `No se encontró el RMD ${m[1]}.`); return; }
         const r = m[2] ? vs.find((x) => String(x.version) === String(+m[2])) : vs[0]; if (!r) { setTxt(msg, `El RMD ${m[1]} no tiene la versión ${m[2]} (hay ${vs.map((x) => 'v' + x.version).join(', ')}).`); return; }
-        if (s.rmds.some((x) => x.mdId === r.mdId)) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
-        r.receta = r.recetas.length === 1 ? String(r.recetas[0].mdRecetaId) : ''; s.rmds.push(r);
-        if (s.tipo === 'fasc') await imagenesDeRecetas(s);
-        pintar(); const n = v.cuerpo.querySelector('.rmd-sev-cod'); if (n) n.focus();
+        if (!(await sumarRmd(t, r))) { setTxt(msg, 'Ese RMD ya está agregado.'); return; }
+        const n = v.cuerpo.querySelector('.rmd-sev-cod'); if (n) n.focus();
       } catch (e) { setTxt(msg, 'No se pudo leer el RMD: ' + e.message); }
     }
-    const marcarPreparado = (s, nombre, bytes, tipo, detalle) => { s.archivo = { nombre, bytes, tipo }; s.descargado = detalle || nombre; s.hecho = ''; pintar(); };
+    async function sumarRmd(t, r0) {
+      const s = estadoDe(t); if (s.rmds.some((x) => x.mdId === r0.mdId)) return false;
+      const r = { ...r0, receta: r0.recetas.length === 1 ? String(r0.recetas[0].mdRecetaId) : '' }; s.rmds.push(r);
+      if (s.tipo === 'fasc') await imagenesDeRecetas(s);
+      pintar(); return true;
+    }
+    const marcarPreparado = (s, nombre, bytes, tipo, detalle) => { soltarUrl(s); s.archivo = { nombre, bytes, tipo }; s.descargado = detalle || nombre; s.hecho = ''; pintar(); };
     v.cuerpo.addEventListener('click', async (e) => {
+      const fb = e.target.closest('.rmd-sev-f'); if (fb) { filtro.modo = fb.dataset.f; try { localStorage.setItem('rmdSevFiltro', filtro.modo); } catch (x) { } aplicarFiltro(); return; }
+      if (e.target.closest('[data-a="verTodas"]')) { filtro.modo = 'todas'; filtro.q = ''; const q = v.cuerpo.querySelector('.rmd-sev-q'); if (q) q.value = ''; try { localStorage.setItem('rmdSevFiltro', 'todas'); } catch (x) { } aplicarFiltro(); return; }
       const li = e.target.closest('.rmd-sev-lista li[data-id]'); if (li && !e.target.closest('button')) { if (sel !== li.dataset.id) { sel = li.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } return; }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, t = tarea(), s = t && estadoDe(t);
       if (a === 'leer') leer();
@@ -16890,7 +17001,8 @@
       else if (a === 'quitarimg') { const im = s.imagenes.splice(+b.dataset.i, 1)[0]; if (im && im.url) URL.revokeObjectURL(im.url); pintar(); }
       else if (a === 'elegirimg') { const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); inp.addEventListener('change', async () => { await sumarImagenes(s, [...inp.files]); pintar(); }); inp.click(); }
       else if (a === 'copia') { if (s.archivo) descargarArchivo(s.archivo.nombre, s.archivo.bytes, s.archivo.tipo); }
-      else if (a === 'soltararch') { s.archivo = null; s.descargado = ''; pintar(); }
+      else if (a === 'soltararch') { soltarUrl(s); s.archivo = null; s.descargado = ''; pintar(); }
+      else if (a === 'sugagregar') { const r = s.sug && s.sug.lista && s.sug.lista[+b.dataset.i]; if (r) await sumarRmd(t, r); }
       else if (a === 'elegirarch') { const inp = Object.assign(document.createElement('input'), { type: 'file' }); inp.addEventListener('change', async () => { const f = inp.files[0]; if (!f) return; marcarPreparado(s, f.name, new Uint8Array(await f.arrayBuffer()), f.type || 'application/octet-stream'); }); inp.click(); }
       else if (a === 'releer') leerSe(t, true);
       else if (a === 'guardarse') guardarEnSe(t, false);
@@ -16913,7 +17025,7 @@
     // ↑/↓ en la lista de acciones
     v.cuerpo.addEventListener('keydown', (e) => {
       const li = e.target.closest && e.target.closest('.rmd-sev-lista li[data-id]'); if (!li) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); let o = li; do { o = e.key === 'ArrowDown' ? o.nextElementSibling : o.previousElementSibling; } while (o && !o.dataset.id); if (o) { sel = o.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); let o = li; do { o = e.key === 'ArrowDown' ? o.nextElementSibling : o.previousElementSibling; } while (o && (!o.dataset.id || o.hidden)); if (o) { sel = o.dataset.id; pintar(); const n = v.cuerpo.querySelector(`.rmd-sev-lista li[data-id="${CSS.escape(sel)}"]`); if (n) n.focus(); } }
       else if (e.key === 'Enter') { const c = v.cuerpo.querySelector('.rmd-sev-cod'); if (c) c.focus(); }
     });
     async function leer() {

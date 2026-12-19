@@ -18,6 +18,13 @@ const form = () => `<form id="form" action="https://medifarmaperu.softexpert.app
 <input name="dtstartact" value="${est.datos.dtstartact || ''}"><input name="tmstartact" value="${est.datos.tmstartact || ''}"><input name="dtfinishact" value="${est.datos.dtfinishact || ''}"><input name="tmfinishact" value="${est.datos.tmfinishact || ''}"><input name="vlpercentagem" value="${est.datos.vlpercentagem || ''}"><textarea name="dsactivity">${est.datos.dsactivity || ''}</textarea><input name="cdtasktype" value="65"><input name="fgtypeaction" value="2"></form>
 <iframe src="reactor.php?reactCmp=reactorCmps/generic/genAttachmentGrid&amp;class=AAA%252FBBB&amp;cdassoc=CCC%253D&amp;action=DDD%253D%253D"></iframe>`;
 const tarea = (id, idap, acc, tit, fin) => ({ cdgenactivity: id, idactionplan: idap, idactivity: acc, nmactivity: tit, dtstartplan: '17/08/2026', dtfinishplan: fin, nmdeadline: 'En plazo' });
+// v1.221.0: con window.__rmdMuchas = true antes de pegar, 14 acciones como las reales (buscador, filtros, producto/etapa, posición de la lista)
+const MUCHAS = [['3849', '26-504-CC', 'Actualización del RMD (ACO) - FRAMYCORT SOL OFTALMICA', '000001', 'Actualizar el RMD de Acondicionado del producto FRAMYCORT (10 mg + 1 mg) /mL SOLUCION OFTALMICA.', '29/01/2027', 'En plazo', ''],
+  ['3850', '26-502-CC', 'Cambio en los claims del producto ACNOMEL CREMA NOCTURNA (NSOC08787-06PE).', '000006', 'Actualizar RMD etapa de acondicionado producto Acnomel Crema Nocturna con el nuevo rotulado', '26/11/2026', 'Atrasado', ''],
+  ['3851', '26-279-CC', 'Homologación del producto MUCOVIT CREMA para Ecuador', '000005', 'Asociar los RMD en la etapa de fabricación', '29/01/2027', 'Atrasado', 'x'],
+  ['3852', '26-327-CC', 'HOMOLOGACIÓN GEL DENTAL DR. ZAIDMAN TUB 40g CJA x 1 Ecuador - Perú - Bolivia', '000006', 'Elaboración del registro de manufactura etapa de acondicionado para Ecuador y Bolivia', '26/02/2027', 'Atrasado', ''],
+  ...Array.from({ length: 10 }, (_, i) => [String(3900 + i), `26-6${10 + i}-CC`, `Actualización del RMD (ENV) - PRODUCTO${i} TAB x 30`, '00000' + (1 + (i % 3)), `Actualizar el RMD de Envase del producto PRODUCTO${i} TAB x 30`, i < 2 ? '22/12/2026' : '15/03/2027', 'En plazo', i % 2 ? 'x' : ''])];
+const tareaPlan = ([id, idap, plan, acc, tit, fin, plazo, adj]) => ({ cdgenactivity: id, idactionplan: idap, nmactionplan: plan, idactivity: acc, nmactivity: tit, dtstartplan: '17/12/2026', dtfinishplan: fin, nmdeadline: plazo, attachment: adj });
 w.addEventListener('message', (e) => {
   const d = e.data; if (!d || d.tipo !== 'rmd-sp-pedido' || !/softexpert/.test(d.url)) return;
   const r = (estado, texto) => w.postMessage({ tipo: 'rmd-sp-respuesta', id: d.id, estado, texto }, w.location.origin);
@@ -29,6 +36,7 @@ w.addEventListener('message', (e) => {
     if (/COLicenseKeyLogic\/changeLicense/.test(u)) { const j = new URLSearchParams(d.cuerpo).get('json') || ''; const nueva = Object.keys(LIC).find((k) => j.includes(LIC[k])); w.__rmdPrueba.licencia = (w.__rmdPrueba.licencia || []).concat(est.licencia + ' -> ' + nueva); est.licencia = nueva; return r(200, '{"size":0,"success":true,"type":"RESPONSE","results":[]}'); }
     if (/ext_grid_json/.test(u) && est.licencia !== 'Staff') return r(200, JSON.stringify({ results: [] }));
     if (/defaultframe_list/.test(u)) return r(200, "extraParams: { gridobject: 'g', sqlExtGrid: 's', cdFields: 'c', fields: 'f' } }");
+    if (/ext_grid_json/.test(u) && window.__rmdMuchas) return r(200, JSON.stringify({ results: MUCHAS.map(tareaPlan) }));
     if (/ext_grid_json/.test(u)) return r(200, JSON.stringify({ results: est.enviada ? [tarea('2550', '26-279-CC', '000005', 'Asociar los RMD en la etapa de fabricación', '29/01/2027')] : [tarea('2550', '26-279-CC', '000005', 'Asociar los RMD en la etapa de fabricación', '29/01/2027'), tarea('3044', '26-327-CC', '000006', 'Elaboración de los registros de manufactura digital', '15/01/2027')] }));
     if (/act_data\.php/.test(u)) return r(200, form());
     if (/genAttachmentGrid\.php/.test(u)) return r(200, JSON.stringify({ success: true, total: est.adjuntos.length, results: est.adjuntos }));
