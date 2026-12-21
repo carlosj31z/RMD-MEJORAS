@@ -75,12 +75,14 @@ const ret = { estructuras: [{ id: 'E4', estructuraId: 'E', nombre: '4.- PROCEDIM
   { id: 'T3', nombre: 'ACONDICIONADO', orden: 3, pasos: [{ ...N('5', 'FECHA / HORA INICIAL DEL SET UP:', 'SETPRE'), quitado: true }, { ...N('6', 'FECHA / HORA FINAL DEL SET UP:', 'SETPRE'), quitado: true },
     N('7', 'FECHA / HORA INICIO DE ACONDICIONADO:', 'PROCESO'), N('8', 'FECHA / HORA FINAL DE ACONDICIONADO:', 'PROCESO'),
     N('9', 'FECHA / HORA INICIAL DEL SET UP:', 'SETPOST'), N('10', 'FECHA / HORA FINAL DEL SET UP:', 'SETPOST')] }] }] };
-const prR = PPN.notifIncompletas(ret.estructuras), avR = PPN.avisos(ret, {});
-ok('2202609757: un solo problema, cambiar el puesto del SETPRE al del PROCESO', prR.length === 1 && prR[0].tipo === 'otro-puesto' && prR[0].a === 'AGV1AC02', JSON.stringify(prR));
-const aR = (avR.get('1') || []).find((x) => x.k === 'notif');
-ok('2202609757: el aviso trae los datos de «Cambiar a …» para los dos pasos', aR && aR.nivel === 'error' && aR.notifPuesto && aR.notifPuesto.a === 'AGV1AC02' && aR.notifPuesto.ids.join() === '1,4' && (avR.get('4') || []).some((x) => x.notifPuesto), aR && JSON.stringify(aR));
-['1', '4'].forEach((id) => { ret.estructuras[0].etiquetas.forEach((t) => t.pasos.forEach((p) => { if (p.id === id) p.dt.puesto = 'AGV1AC02'; })); });
-ok('2202609757: con el puesto cambiado no queda aviso de Notificación', PPN.notifIncompletas(ret.estructuras).length === 0);
+const prR = PPN.notifIncompletas(ret.estructuras), avR = PPN.avisos(ret, { puestoReceta: 'AGV1AC01' });
+ok('2202609757: un solo problema de puesto dividido', prR.length === 1 && prR[0].tipo === 'otro-puesto' && prR[0].puesto === 'AGV1AC01' && prR[0].a === 'AGV1AC02', JSON.stringify(prR));
+const aR = (avR.get('1') || []).find((x) => x.k === 'notif'), opR = aR && aR.notifPuesto && aR.notifPuesto.opciones;
+ok('2202609757: dos opciones, primero el puesto de la receta (todo a AGV1AC01 = los 4 pasos de AGV1AC02)', opR && opR.length === 2 && opR[0].a === 'AGV1AC01' && opR[0].receta && opR[0].ids.join() === '7,8,9,10' && opR[1].a === 'AGV1AC02' && opR[1].ids.join() === '1,4', aR && JSON.stringify(aR));
+ok('2202609757: el aviso sale también en los pasos del otro puesto', (avR.get('9') || []).some((x) => x.notifPuesto));
+ok('2202609757: sin receta conocida, primero el puesto que tiene el PROCESO', PPN.avisos(ret, {}).get('1').find((x) => x.notifPuesto).notifPuesto.opciones[0].a === 'AGV1AC02');
+['7', '8', '9', '10'].forEach((id) => { ret.estructuras[0].etiquetas.forEach((t) => t.pasos.forEach((p) => { if (p.id === id) p.dt.puesto = 'AGV1AC01'; })); });
+ok('2202609757: todo en el puesto de la receta, sin aviso de Notificación', PPN.notifIncompletas(ret.estructuras).length === 0);
 
 console.log(fallas ? `\n${fallas} prueba(s) fallaron` : '\nTodas pasan');
 process.exit(fallas ? 1 : 0);

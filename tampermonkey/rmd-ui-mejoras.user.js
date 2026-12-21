@@ -21483,7 +21483,7 @@
       });
       if (ctx.dt) avisosDt(trabajo, add, numeros, ctx);
       if (ctx.dt && !prod) avisosFx(trabajo, add, numeros);
-      if (!prod) avisosNotif(trabajo, add, numeros);                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
+      if (!prod) avisosNotif(trabajo, add, numeros, ctx);                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
       // v1.134.0 (pedido de Carlos): a Producción solo le llega lo que le sirve (errores, pasos que ya existen, repetidos, Calidad en Operaciones,
       // documentos vencidos, qué se anota en un paso nuevo, cantidades); Documentación Técnica ve el detalle completo al importar
       if (prod) out.forEach((l, id) => { const f = l.filter((a) => a.nivel === 'error' || (a.nivel === 'aviso' && AVISOS_PRODUCCION.has(a.k))); if (f.length) out.set(id, f); else out.delete(id); });
@@ -21678,8 +21678,8 @@
       });
       movidos.forEach((q, p) => {
         const delP = nn.filter((f) => f.puesto === p), ks = NOTIF_CLAVES.filter((k) => delP.some((f) => f.clv === k)), resto = NOTIF_CLAVES.filter((k) => !ks.includes(k));
-        push({ nivel: 'error', tipo: 'otro-puesto', puesto: p, a: q, clave: ks[0], claves: ks, n: delP.length, ids: delP.map((f) => f.id), falta: [],
-          texto: `Puesto ${p}: solo tiene ${ks.join(' y ')} (pasos ${lista(delP)}) y el puesto ${q} tiene ${resto.join(' y ')}. Cada puesto debe tener las 3 claves: cambia el Puesto de trabajo de esos pasos a ${q}.` });
+        push({ nivel: 'error', tipo: 'otro-puesto', puesto: p, a: q, clave: ks[0], claves: ks, n: delP.length, ids: delP.map((f) => f.id), idsA: nn.filter((f) => f.puesto === q).map((f) => f.id), falta: [],
+          texto: `Puesto ${p}: solo tiene ${ks.join(' y ')} (pasos ${lista(delP)}) y el puesto ${q} tiene ${resto.join(' y ')}. Cada puesto debe tener las 3 claves: deja todos esos pasos en un solo puesto (el de la hoja de ruta) o completa las claves de cada uno.` });
       });
       [...new Set(nn.map((f) => f.puesto || ''))].filter((p) => !movidos.has(p)).forEach((p) => {
         const delP = nn.filter((f) => (f.puesto || '') === p), nomP = p || '(sin puesto)';
@@ -21737,7 +21737,7 @@
           clv: es ? claveNotif(dt.clv) : null, puesto: es ? (String(dt.puesto || '').trim().toUpperCase() || null) : null, cond: es ? (lado || undefined) : undefined };
       });
       return revisarNotificaciones(filas, DT_NOTIF).problemas.filter((x) => ['falta-clave', 'falta', 'dup', 'otro-puesto'].includes(x.tipo)).map((x) => ({
-        tipo: x.tipo, nivel: x.nivel, puesto: x.puesto, clave: x.clave, n: x.n, ids: x.ids, falta: x.falta, ...(x.a ? { a: x.a, claves: x.claves } : {}),
+        tipo: x.tipo, nivel: x.nivel, puesto: x.puesto, clave: x.clave, n: x.n, ids: x.ids, falta: x.falta, ...(x.a ? { a: x.a, claves: x.claves, idsA: x.idsA } : {}),
         ...(x.tipo === 'falta' && x.ref ? { modelo: porId.get(x.ref) } : {}),
         ...(x.sugerencia ? { sugerido: { id: x.sugerencia.id, texto: x.sugerencia.texto, lado: x.sugerencia.cond } } : {}),
       }));
@@ -21822,14 +21822,17 @@
         ev.generales.forEach((g) => add(x.id, g.error ? 'error' : 'aviso', `Fórmula: ${g.txt}`, 'fx'));
       });
     }
-    function avisosNotif(trabajo, add, numeros) {
+    function avisosNotif(trabajo, add, numeros, ctx = {}) {
       notifIncompletas(trabajo.estructuras).forEach((pr) => {
         const nom = NOTIF_NOMBRE[pr.clave] || pr.clave, pst = pr.puesto ? `el puesto ${pr.puesto}` : 'los pasos sin puesto de trabajo', reg = 'La app Registro no deja habilitar el lote («los pasos de Notificación están incorrectos»).';
         const numS = pr.sugerido ? (numeros.get(pr.sugerido.id) || '') : '';
         if (pr.tipo === 'otro-puesto') {
-          const nums = pr.ids.map((id) => numeros.get(id)).filter(Boolean), ks = pr.claves.map((k) => `${NOTIF_NOMBRE[k]} (${k})`).join(' y ');
-          const txt2 = `Notificación: ${nums.length ? `los pasos ${nums.join(', ')}` : 'estos pasos'} (${ks}) tienen el puesto ${pr.puesto}, pero el resto de la Notificación es del puesto ${pr.a}. Cada puesto debe tener sus 3 claves: cambia el Puesto de trabajo a ${pr.a}. ${reg}`;
-          pr.ids.forEach((id) => add(id, 'error', txt2, 'notif', null, { notifPuesto: { de: pr.puesto, a: pr.a, ids: pr.ids } })); return;
+          const nums = (ids) => ids.map((id) => numeros.get(id)).filter(Boolean).join(', ');
+          const rec = String(ctx.puestoReceta || '').trim().toUpperCase(), np = nums(pr.ids), nq = nums(pr.idsA);
+          const ops = [{ de: pr.puesto, a: pr.a, ids: pr.ids }, { de: pr.a, a: pr.puesto, ids: pr.idsA }].map((o) => ({ ...o, receta: o.a === rec })).sort((x, y) => (y.receta - x.receta));
+          const txt2 = `Notificación: ${np ? `los pasos ${np}` : 'unos pasos'} son del puesto ${pr.puesto} y ${nq ? `los pasos ${nq}` : 'los demás'} del puesto ${pr.a}; ningún puesto tiene sus 3 claves (Setup Pre Proceso, Proceso y Setup Post Proceso).` +
+            ` Deja todos en el puesto de la hoja de ruta${rec ? ` (la receta indica ${rec})` : ''}, o agrega en cada puesto los pasos INICIO y FIN que le faltan. ${reg}`;
+          [...pr.ids, ...pr.idsA].forEach((id) => add(id, 'error', txt2, 'notif', null, { notifPuesto: { opciones: ops } })); return;
         }
         let txt;
         if (pr.nivel === 'aviso') txt = `Notificación: ${pst} tiene ${pr.n} pasos en ${nom} (${pr.clave}); lo normal es uno de INICIO y uno de FIN («Asociar fórmulas» no deja autorizar con más). Revisa que sean pares.`;
@@ -22269,7 +22272,7 @@
     // ---------- dibujo ----------
     function pintarTodo() {
       PPN.tildes(!!W.tildes);
-      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }); if (EMB) AV.forEach((l) => l.forEach(textoVista));
+      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, puestoReceta: PQ.rmd.receta && PQ.rmd.receta.puesto, modo: PROD ? 'produccion' : '' }); if (EMB) AV.forEach((l) => l.forEach(textoVista));
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
       indexarDt();
@@ -22398,7 +22401,7 @@
       if (a.exactos) return `<div class="pp-opciones">${fila(orden[0], false, true)}${orden.length > 1 ? `<details class="pp-mas"><summary>Otros ${orden.length - 1} paso${orden.length > 2 ? 's' : ''} con el mismo texto</summary>${orden.slice(1).map((c) => fila(c, false, false)).join('')}</details>` : ''}</div>`;
       return `<div class="pp-opciones"><div class="pp-op-nota">Parecidos, con texto distinto: compáralo antes de usarlo.</div>${orden.map((c) => fila(c, true, false)).join('')}</div>`;
     };
-    const htmlAvisos = (id) => (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}${a.k === 'notif' && a.notifPuesto ? ` <button type="button" class="pp-usar" data-a="notif-puesto" data-id="${esc(id)}" title="Puesto de trabajo ${esc(a.notifPuesto.a)} en ${a.notifPuesto.ids.length} paso(s) de Notificación del puesto ${esc(a.notifPuesto.de)}">Cambiar a ${esc(a.notifPuesto.a)}</button>` : ''}</div>`).join('');
+    const htmlAvisos = (id) => (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}${a.k === 'notif' && a.notifPuesto ? a.notifPuesto.opciones.map((o, i) => ` <button type="button" class="pp-usar" data-a="notif-puesto" data-id="${esc(id)}" data-op="${i}" title="Puesto de trabajo ${esc(o.a)} en ${o.ids.length} paso(s) de Notificación del puesto ${esc(o.de)}">Todo a ${esc(o.a)}${o.receta ? ' (receta)' : ''}</button>`).join('') : ''}</div>`).join('');
     const htmlComentario = (x) => (x.comentario ? `<div class="pp-coment"><b>Comentario:</b> ${esc(x.comentario)}</div>` : '');
     const htmlAntes = (x, b) => (b && !x.quitado && cambiado(x, b) ? `<div class="pp-antes">Antes: ${esc(b.texto)}${b.codigo ? ` (paso ${esc(b.codigo)})` : ''}</div>` : '');
     function htmlRango(x) {
@@ -23567,7 +23570,7 @@
     let ERR0 = null;
     // v1.184.0: un aviso «notif» (Notificación incompleta) no cuenta como heredado: frena aunque el RMD ya viniera así de SAP
     function erroresIniciales() { const k = `${DT ? 1 : 0}${W.tildes ? 1 : 0}`; if (!ERR0 || ERR0.k !== k) { const s = new Set();
-      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
+      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, puestoReceta: PQ.rmd.receta && PQ.rmd.receta.puesto, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
       ERR0 = { k, s }; } return ERR0.s; }
     function erroresPropios() { const ini = erroresIniciales(); return [...AV.entries()].filter(([id, l]) => l.some((a) => a.nivel === 'error' && !ini.has(id + '|' + a.texto))).map(([id, l]) => [id, l.filter((a) => a.nivel !== 'error' || !ini.has(id + '|' + a.texto))]); }
     function pendientes(n, seguir, soloPropios) {
@@ -23599,8 +23602,8 @@
         v.tipo = PPN.DT_NOTIF; v.edit = n.edit; v.vi = null; v.vf = null; v.margen = null; });
       setTimeout(() => { irA(id); seleccionar(id); }, 30);
     }
-    function cambiarPuestoNotif(id) {
-      const av = (AV.get(id) || []).find((x) => x.k === 'notif' && x.notifPuesto); if (!av) return; const n = av.notifPuesto;
+    function cambiarPuestoNotif(id, op) {
+      const av = (AV.get(id) || []).find((x) => x.k === 'notif' && x.notifPuesto); if (!av) return; const n = av.notifPuesto.opciones[+op || 0]; if (!n) return;
       cambio(() => n.ids.forEach((i) => { const f = encontrar(i); if (f && f.item.dt && String(f.item.dt.puesto || '').trim().toUpperCase() === n.de) f.item.dt = { ...f.item.dt, puesto: n.a }; }));
       setTimeout(() => { irA(id); seleccionar(id); }, 30);
     }
@@ -23937,7 +23940,7 @@
       else if (a === 'nota-al-final') notaAlFinal(id);
       else if (a === 'dep-ca') dependerDe(id, b.dataset.ca);
       else if (a === 'pasar-notif') pasarANotificacion(id);
-      else if (a === 'notif-puesto') cambiarPuestoNotif(id);
+      else if (a === 'notif-puesto') cambiarPuestoNotif(id, b.dataset.op);
       else if (a === 'siguiente-aviso') siguienteAviso(b.dataset.k || '');
       else if (a === 'ayuda-ok') { ayudaAbierta = false; try { localStorage.setItem(CLAVE_AYUDA, '1'); } catch (x) { } pintarTodo(); }
     });
@@ -24706,7 +24709,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (opc.destino) { lin = { versiones: [], actual: null }; base = { mdId: datos.rmd.mdId, codigo: datos.rmd.codigo, version: datos.rmd.version, estado: datos.rmd.estado, descripcion: datos.rmd.descripcion }; destino = opc.destino; }
     else { lin = await tzLinaje(modelo, datos.rmd.codigo, cat); base = lin.versiones.find((m) => m.mdId === datos.rmd.mdId) || lin.actual; destino = ppDestino(lin.versiones, base); }
     const filas = PPN.desempacarPasos(datos.catalogo), bus = PPN.crearBuscador(filas), etqNom = new Map(datos.catalogo.etq);
-    const cambiosP = PPN.cambios(datos.arbol, prop.trabajo, { tipos: datos.tipos }), avisosP = PPN.avisos(prop.trabajo, { buscador: bus, etiquetas: etqNom, base: datos.arbol.estructuras, planta: datos.rmd.planta, etapa: datos.rmd.etapa, docs: RR.mapa || PPN.mapaDocs(datos.docs) });
+    const cambiosP = PPN.cambios(datos.arbol, prop.trabajo, { tipos: datos.tipos }), avisosP = PPN.avisos(prop.trabajo, { buscador: bus, etiquetas: etqNom, base: datos.arbol.estructuras, planta: datos.rmd.planta, etapa: datos.rmd.etapa, docs: RR.mapa || PPN.mapaDocs(datos.docs), puestoReceta: datos.rmd.receta && datos.rmd.receta.puesto });
     let actual = null, enSap = [], mapa = null;
     if (destino) {
       actual = await ppLeerArbol(modelo, destino);
@@ -25811,8 +25814,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       <details><summary>Ver cuáles</summary><ul>${corr.slice(0, 100).map((c) => `<li>${c.tipo === 'saltos' ? 'Sin saltos de línea' : 'HAGAN → REALICEN'}: «${esc(String(c.despues).slice(0, 110))}»${c.codigo ? ` (paso vigente ${esc(c.codigo)})` : ''}</li>`).join('')}</ul></details></div>` : '';
     // Notificación incompleta: frena aunque el paso no esté entre los cambios; se lista aparte con su arreglo cuando lo hay
     const notifAv = [...an.avisos.values()].flat().filter((a) => a.k === 'notif' && a.nivel === 'error').filter((a, i, l) => l.findIndex((y) => y.texto === a.texto) === i);
-    const notifPst = notifAv.map((a) => a.notifPuesto).filter(Boolean);
-    const notifHtml = notifAv.length ? `<div class="rmd-ing-nota rojo rmd-pp-notif"><b>Pasos de Notificación por corregir</b><ul>${notifAv.map((a) => `<li>${esc(a.texto)}</li>`).join('')}</ul>${notifPst.map((n, i) => `<button type="button" class="rmd-btn" data-notif-pst="${i}">Cambiar el puesto ${esc(n.de)} a ${esc(n.a)}</button>`).join(' ')}${notifPst.length ? '' : '<p class="rmd-nota">Corrígelo en «Abrir en Edición rápida».</p>'}</div>` : '';
+    const notifPst = (notifAv.find((a) => a.notifPuesto) || { notifPuesto: { opciones: [] } }).notifPuesto.opciones;
+    const notifHtml = notifAv.length ? `<div class="rmd-ing-nota rojo rmd-pp-notif"><b>Pasos de Notificación por corregir</b><ul>${notifAv.map((a) => `<li>${esc(a.texto)}</li>`).join('')}</ul>${notifPst.map((n, i) => `<button type="button" class="rmd-btn" data-notif-pst="${i}">Todo a ${esc(n.a)}${n.receta ? ' (receta)' : ''}</button>`).join(' ')}${notifPst.length ? '' : '<p class="rmd-nota">Corrígelo en «Abrir en Edición rápida».</p>'}</div>` : '';
     v.cuerpo.innerHTML = `${cab}${creada}${rehecho}${correc}
       ${s.observacion ? `<p class="rmd-nota">Observación: ${esc(s.observacion)}</p>` : ''}<ul class="rmd-pp-checks">${lineas.join('')}</ul>${notifHtml}
       <label class="rmd-pp-tildes"${on('detectartildes') || prop.trabajo.tildes ? '' : ' hidden'} title="Con esta opción, un texto con otras tildes cuenta como distinto (FRACCION ≠ FRACCIÓN): agregar o quitar una tilde queda como cambio y no se toma el paso sin tilde que ya existe en SAP"><input type="checkbox" class="rmd-pp-tildes-c"${prop.trabajo.tildes ? ' checked' : ''}> Distinguir tildes${prop.trabajo.tildes ? ' <span class="rmd-nota">(activada en el borrador)</span>' : ''}</label>
