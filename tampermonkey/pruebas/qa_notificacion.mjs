@@ -68,5 +68,19 @@ const p4 = PPN.notifIncompletas(cuatro.estructuras);
 ok('4 en PROCESO: aviso, no error', p4.length === 1 && p4[0].nivel === 'aviso');
 ok('claveNotif entiende el texto largo', PPN.claveNotif('Setup Pre Proceso') === 'SETPRE' && PPN.claveNotif('SETPOST') === 'SETPOST' && PPN.claveNotif('Proceso') === 'PROCESO');
 
+// caso 2202609757 (borrador de FLAXEL ACO 2202608281 v4): se retiró una línea y quedó el SETPRE del puesto retirado (AGV1AC01)
+const ret = { estructuras: [{ id: 'E4', estructuraId: 'E', nombre: '4.- PROCEDIMIENTO', numeracion: true, tipo: 487, orden: 4, pasos: [], etiquetas: [
+  { id: 'T1', nombre: 'DOCUMENTACION', orden: 1, pasos: [N('1', 'FECHA / HORA INICIO :', 'SETPRE', 'AGV1AC01'), F('2', 'FECHA / HORA FINAL:', 436)] },
+  { id: 'T2', nombre: 'PREPARACION', orden: 2, pasos: [F('3', 'FECHA / HORA INICIO:', 436), N('4', 'FECHA / HORA FINAL:', 'SETPRE', 'AGV1AC01')] },
+  { id: 'T3', nombre: 'ACONDICIONADO', orden: 3, pasos: [{ ...N('5', 'FECHA / HORA INICIAL DEL SET UP:', 'SETPRE'), quitado: true }, { ...N('6', 'FECHA / HORA FINAL DEL SET UP:', 'SETPRE'), quitado: true },
+    N('7', 'FECHA / HORA INICIO DE ACONDICIONADO:', 'PROCESO'), N('8', 'FECHA / HORA FINAL DE ACONDICIONADO:', 'PROCESO'),
+    N('9', 'FECHA / HORA INICIAL DEL SET UP:', 'SETPOST'), N('10', 'FECHA / HORA FINAL DEL SET UP:', 'SETPOST')] }] }] };
+const prR = PPN.notifIncompletas(ret.estructuras), avR = PPN.avisos(ret, {});
+ok('2202609757: un solo problema, cambiar el puesto del SETPRE al del PROCESO', prR.length === 1 && prR[0].tipo === 'otro-puesto' && prR[0].a === 'AGV1AC02', JSON.stringify(prR));
+const aR = (avR.get('1') || []).find((x) => x.k === 'notif');
+ok('2202609757: el aviso trae los datos de «Cambiar a …» para los dos pasos', aR && aR.nivel === 'error' && aR.notifPuesto && aR.notifPuesto.a === 'AGV1AC02' && aR.notifPuesto.ids.join() === '1,4' && (avR.get('4') || []).some((x) => x.notifPuesto), aR && JSON.stringify(aR));
+['1', '4'].forEach((id) => { ret.estructuras[0].etiquetas.forEach((t) => t.pasos.forEach((p) => { if (p.id === id) p.dt.puesto = 'AGV1AC02'; })); });
+ok('2202609757: con el puesto cambiado no queda aviso de Notificación', PPN.notifIncompletas(ret.estructuras).length === 0);
+
 console.log(fallas ? `\n${fallas} prueba(s) fallaron` : '\nTodas pasan');
 process.exit(fallas ? 1 : 0);

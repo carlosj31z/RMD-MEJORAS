@@ -94,5 +94,16 @@ const cuatroP = completo('P1', 1); cuatroP.push(paso(30, 'FECHA / HORA INICIO', 
 const r4 = revisar(cuatroP, N);
 ok('N26 Dos pares parejos en una clave: un solo aviso (no error); Registro los acepta', r4.problemas.length === 1 && r4.problemas[0].nivel === 'aviso' && r4.problemas[0].tipo === 'dup');
 
+// caso 2202609757 (borrador de FLAXEL 200mg CAP B2 CJA x2MM ACO 2202608281 v4): al retirar una línea quedó el SETPRE del puesto retirado
+const linea = (puesto, ks, o0) => ks.flatMap((k, i) => [paso(o0 + 2 * i, 'FECHA / HORA INICIO', N, k, puesto, undefined), paso(o0 + 2 * i + 1, 'FECHA / HORA FINAL', N, k, puesto, undefined)]);
+const ret = [...linea('AACOAC01', ['SETPRE'], 1), ...linea('AACOAC06', ['PROCESO', 'SETPOST'], 10)], rr2 = revisar(ret, N);
+ok('N27 Puesto con solo SETPRE y otro con PROCESO y SETPOST: un solo problema que pide pasar sus pasos al puesto del PROCESO',
+  rr2.problemas.length === 1 && rr2.problemas[0].tipo === 'otro-puesto' && rr2.problemas[0].puesto === 'AACOAC01' && rr2.problemas[0].a === 'AACOAC06' && rr2.problemas[0].ids.length === 2, JSON.stringify(rr2.problemas));
+ok('N28 …y con el puesto cambiado no queda nada', revisar(ret.map((f) => ({ ...f, puesto: 'AACOAC06' })), N).problemas.length === 0);
+const ret2 = [...linea('AACOAC01', ['SETPRE'], 1), ...linea('AACOAC06', ['SETPRE', 'PROCESO', 'SETPOST'], 10)];
+ok('N29 Si el otro puesto ya tiene esa clave, no se propone el cambio (falta clave en el primero)', revisar(ret2, N).problemas.every((x) => x.tipo === 'falta-clave' && x.puesto === 'AACOAC01'));
+const ret3 = [paso(1, 'FECHA / HORA INICIO', N, 'SETPRE', 'AACOAC01', undefined), ...linea('AACOAC06', ['PROCESO', 'SETPOST'], 10)];
+ok('N30 Si el SETPRE del primer puesto está incompleto, no se propone el cambio', !revisar(ret3, N).problemas.some((x) => x.tipo === 'otro-puesto'));
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodas pasan');
 process.exit(fallas ? 1 : 0);
