@@ -21828,11 +21828,14 @@
         const numS = pr.sugerido ? (numeros.get(pr.sugerido.id) || '') : '';
         if (pr.tipo === 'otro-puesto') {
           const nums = (ids) => ids.map((id) => numeros.get(id)).filter(Boolean).join(', ');
-          const rec = String(ctx.puestoReceta || '').trim().toUpperCase(), np = nums(pr.ids), nq = nums(pr.idsA);
-          const ops = [{ de: pr.puesto, a: pr.a, ids: pr.ids }, { de: pr.a, a: pr.puesto, ids: pr.idsA }].map((o) => ({ ...o, receta: o.a === rec })).sort((x, y) => (y.receta - x.receta));
-          const txt2 = `Notificación: ${np ? `los pasos ${np}` : 'unos pasos'} son del puesto ${pr.puesto} y ${nq ? `los pasos ${nq}` : 'los demás'} del puesto ${pr.a}; ningún puesto tiene sus 3 claves (Setup Pre Proceso, Proceso y Setup Post Proceso).` +
-            ` Deja todos en el puesto de la hoja de ruta${rec ? ` (la receta indica ${rec})` : ''}, o agrega en cada puesto los pasos INICIO y FIN que le faltan. ${reg}`;
-          [...pr.ids, ...pr.idsA].forEach((id) => add(id, 'error', txt2, 'notif', null, { notifPuesto: { opciones: ops } })); return;
+          const up = (v) => String(v || '').trim().toUpperCase(), rec = up(ctx.puestoReceta), ruta = new Set((ctx.puestosRuta || []).map(up).filter(Boolean)), np = nums(pr.ids), nq = nums(pr.idsA);
+          const ambos = ruta.has(pr.puesto) && ruta.has(pr.a);
+          const ops = ambos ? [] : [{ de: pr.puesto, a: pr.a, ids: pr.ids }, { de: pr.a, a: pr.puesto, ids: pr.idsA }].filter((o) => !ruta.size || !ruta.has(o.de))
+            .map((o) => ({ ...o, receta: o.a === rec || ruta.has(o.a) })).sort((x, y) => (y.receta - x.receta));
+          const txt2 = `Notificación: ${np ? `los pasos ${np}` : 'unos pasos'} son del puesto ${pr.puesto} y ${nq ? `los pasos ${nq}` : 'los demás'} del puesto ${pr.a}; ningún puesto tiene sus 3 claves (Setup Pre Proceso, Proceso y Setup Post Proceso, cada una con INICIO y FIN).` +
+            (ambos ? ` La hoja de ruta tiene los dos puestos: cada uno necesita sus 3 claves («Asociar fórmulas» no autoriza si falta alguna). Pasa a «Notificación», con su clave y su puesto, los FECHA / HORA INICIO y FINAL que faltan, o agrégalos.`
+              : ` Deja todos en el puesto de la hoja de ruta${rec ? ` (la receta indica ${rec})` : ''}, o agrega en cada puesto los pasos INICIO y FIN que le faltan.`) + ` ${reg}`;
+          [...pr.ids, ...pr.idsA].forEach((id) => add(id, 'error', txt2, 'notif', null, ops.length ? { notifPuesto: { opciones: ops } } : {})); return;
         }
         let txt;
         if (pr.nivel === 'aviso') txt = `Notificación: ${pst} tiene ${pr.n} pasos en ${nom} (${pr.clave}); lo normal es uno de INICIO y uno de FIN («Asociar fórmulas» no deja autorizar con más). Revisa que sean pares.`;
@@ -22272,7 +22275,7 @@
     // ---------- dibujo ----------
     function pintarTodo() {
       PPN.tildes(!!W.tildes);
-      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, puestoReceta: PQ.rmd.receta && PQ.rmd.receta.puesto, modo: PROD ? 'produccion' : '' }); if (EMB) AV.forEach((l) => l.forEach(textoVista));
+      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, puestoReceta: PQ.rmd.receta && PQ.rmd.receta.puesto, puestosRuta: EMB && EMB.puestos, modo: PROD ? 'produccion' : '' }); if (EMB) AV.forEach((l) => l.forEach(textoVista));
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
       indexarDt();
@@ -23570,7 +23573,7 @@
     let ERR0 = null;
     // v1.184.0: un aviso «notif» (Notificación incompleta) no cuenta como heredado: frena aunque el RMD ya viniera así de SAP
     function erroresIniciales() { const k = `${DT ? 1 : 0}${W.tildes ? 1 : 0}`; if (!ERR0 || ERR0.k !== k) { const s = new Set();
-      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, puestoReceta: PQ.rmd.receta && PQ.rmd.receta.puesto, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
+      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, puestoReceta: PQ.rmd.receta && PQ.rmd.receta.puesto, puestosRuta: EMB && EMB.puestos, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
       ERR0 = { k, s }; } return ERR0.s; }
     function erroresPropios() { const ini = erroresIniciales(); return [...AV.entries()].filter(([id, l]) => l.some((a) => a.nivel === 'error' && !ini.has(id + '|' + a.texto))).map(([id, l]) => [id, l.filter((a) => a.nivel !== 'error' || !ini.has(id + '|' + a.texto))]); }
     function pendientes(n, seguir, soloPropios) {
@@ -24708,8 +24711,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     let lin, base, destino;
     if (opc.destino) { lin = { versiones: [], actual: null }; base = { mdId: datos.rmd.mdId, codigo: datos.rmd.codigo, version: datos.rmd.version, estado: datos.rmd.estado, descripcion: datos.rmd.descripcion }; destino = opc.destino; }
     else { lin = await tzLinaje(modelo, datos.rmd.codigo, cat); base = lin.versiones.find((m) => m.mdId === datos.rmd.mdId) || lin.actual; destino = ppDestino(lin.versiones, base); }
+    const puestosRuta = opc.puestosRuta || await ppPuestosRmd(ctrl, (datos.arbol && datos.arbol.recetas) || []).catch(() => []);
     const filas = PPN.desempacarPasos(datos.catalogo), bus = PPN.crearBuscador(filas), etqNom = new Map(datos.catalogo.etq);
-    const cambiosP = PPN.cambios(datos.arbol, prop.trabajo, { tipos: datos.tipos }), avisosP = PPN.avisos(prop.trabajo, { buscador: bus, etiquetas: etqNom, base: datos.arbol.estructuras, planta: datos.rmd.planta, etapa: datos.rmd.etapa, docs: RR.mapa || PPN.mapaDocs(datos.docs), puestoReceta: datos.rmd.receta && datos.rmd.receta.puesto });
+    const cambiosP = PPN.cambios(datos.arbol, prop.trabajo, { tipos: datos.tipos }), avisosP = PPN.avisos(prop.trabajo, { buscador: bus, etiquetas: etqNom, base: datos.arbol.estructuras, planta: datos.rmd.planta, etapa: datos.rmd.etapa, docs: RR.mapa || PPN.mapaDocs(datos.docs), puestoReceta: datos.rmd.receta && datos.rmd.receta.puesto, puestosRuta });
     let actual = null, enSap = [], mapa = null;
     if (destino) {
       actual = await ppLeerArbol(modelo, destino);

@@ -81,6 +81,10 @@ const aR = (avR.get('1') || []).find((x) => x.k === 'notif'), opR = aR && aR.not
 ok('2202609757: dos opciones, primero el puesto de la receta (todo a AGV1AC01 = los 4 pasos de AGV1AC02)', opR && opR.length === 2 && opR[0].a === 'AGV1AC01' && opR[0].receta && opR[0].ids.join() === '7,8,9,10' && opR[1].a === 'AGV1AC02' && opR[1].ids.join() === '1,4', aR && JSON.stringify(aR));
 ok('2202609757: el aviso sale también en los pasos del otro puesto', (avR.get('9') || []).some((x) => x.notifPuesto));
 ok('2202609757: sin receta conocida, primero el puesto que tiene el PROCESO', PPN.avisos(ret, {}).get('1').find((x) => x.notifPuesto).notifPuesto.opciones[0].a === 'AGV1AC02');
+const avAmbos = PPN.avisos(ret, { puestoReceta: 'AGV1AC01', puestosRuta: ['AGV1AC01', 'AGV1AC02'] }).get('1').find((x) => x.k === 'notif');
+ok('2202609757: con los dos puestos en la hoja de ruta no se ofrece juntar todo en uno; el aviso pide completar cada puesto', avAmbos && !avAmbos.notifPuesto && /hoja de ruta tiene los dos puestos/.test(avAmbos.texto), avAmbos && avAmbos.texto);
+const avUno = PPN.avisos(ret, { puestosRuta: ['AGV1AC01'] }).get('1').find((x) => x.k === 'notif');
+ok('2202609757: con solo AGV1AC01 en la hoja de ruta, la única opción es «Todo a AGV1AC01»', avUno && avUno.notifPuesto && avUno.notifPuesto.opciones.length === 1 && avUno.notifPuesto.opciones[0].a === 'AGV1AC01');
 ['7', '8', '9', '10'].forEach((id) => { ret.estructuras[0].etiquetas.forEach((t) => t.pasos.forEach((p) => { if (p.id === id) p.dt.puesto = 'AGV1AC01'; })); });
 ok('2202609757: todo en el puesto de la receta, sin aviso de Notificación', PPN.notifIncompletas(ret.estructuras).length === 0);
 
