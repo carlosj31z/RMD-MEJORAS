@@ -26506,7 +26506,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     let viva = true, rmd = leido || null, elegida = null, actual = null, vista = 'pasos', urlPdf = null, rev = {}, tick = 0;
     const cerrar = () => { viva = false; if (urlPdf) URL.revokeObjectURL(urlPdf); v.cerrar(); };
     const v = ventana(`Ficha logística y RMD ${md.codigo} v${md.version}`, { reporte: true, cancelar: cerrar });
-    const caja = v.fondo.querySelector('.rmd-modal'); caja.classList.add('rmd-fl-ventana'); caja.tabIndex = -1; caja.style.outline = 'none'; caja.focus({ preventScroll: true });   // el foco puede estar en el marco de la Edición rápida
+    const marco = v.fondo.querySelector('.rmd-modal'); marco.classList.add('rmd-fl-ventana'); marco.tabIndex = -1; marco.style.outline = 'none'; marco.focus({ preventScroll: true });   // el foco puede estar en el marco de la Edición rápida
     v.cuerpo.innerHTML = `<div class="rmd-fl-cab"></div><p class="rmd-progreso">Leyendo el RMD y las fichas de SharePoint…</p><div class="rmd-fl-dos" hidden><div class="rmd-fl-izq"></div><div class="rmd-fl-der"><div class="rmd-fl-filtros"><button type="button" class="rmd-btn" data-v="pasos">Pasos del RMD</button><button type="button" class="rmd-btn" data-v="pdf">PDF de la ficha</button></div><div class="rmd-fl-panel"></div></div></div>`;
     const q = (s) => v.cuerpo.querySelector(s), cab = q('.rmd-fl-cab'), prog = q('.rmd-progreso'), dos = q('.rmd-fl-dos'), izq = q('.rmd-fl-izq'), panel = q('.rmd-fl-panel');
     const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
