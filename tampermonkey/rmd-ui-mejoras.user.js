@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.232.0
+// @version      1.233.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.232.0';                                                       // mantener igual a @version
+  const VERSION = '1.233.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -118,6 +118,7 @@
     ['verop', 'Ver OP completo', 'Abre directamente con todas las OP asociadas, ordenadas por fecha de inicio, con filtro por columna y exportación a CSV.'],
     ['statusrmd', 'Enviar a Status RMD', 'Envía el maestro completo sin descargar archivos.'],
     ['contingencia', 'Contingencia a SharePoint', 'En el menú Exportar: el master de los RMD autorizados ayer (u hoy) a la carpeta de su versión anterior en 3.-CONTINGENCIA, y esa versión a OBSOLETO. Cada planta carga la suya (Planta 1 = Ate, Planta 2 = Lima). «Por código» carga o reemplaza masters en específico aunque ya esté la misma versión. Necesita el cargador 1.1.0; con el 1.4.0 confirma en la carpeta lo que encuentra el buscador de SharePoint.'],
+    ['fichalog', 'Fichas logísticas', 'En el menú de cada acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. En el menú Exportar, «Fichas logísticas» revisa todos los acondicionados y los pasa a Excel. No cambia nada en SAP.'],
     ['compararrmd', 'Comparar dos RMD', 'En el menú Exportar: busca dos RMD cualesquiera y muestra sus master lado a lado, como Draftable: lo quitado en rojo, lo agregado en verde, lo modificado con sus palabras resaltadas, y la lista de cambios para ir de uno a otro.'],
     ['plantillaprod', 'Plantilla para Producción', 'Archivo para que Producción proponga cambios sin entrar a SAP.'],
     ['vistasimple', 'Edición rápida', 'En el menú de cada RMD, debajo de «Configurar el RMD»: abre el RMD en una vista como la del borrador de Producción, aquí en el portal; haces todos los cambios (también las Observaciones) y «Guardar en SAP» los escribe de una vez con revisión y «Deshacer». La vista completa (DOC) edita tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto y color.'],
@@ -1152,6 +1153,21 @@
   .rmd-aviso-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .rmd-modal-aviso .rmd-modal-cuerpo p { margin: 0 0 8px; } .rmd-modal-aviso .rmd-aviso-ayuda { color: var(--rmd-apagado); font-size: 13px; }
   .rmd-btn.peligro { color: var(--rmd-rojo); border-color: var(--rmd-rojo); } .rmd-btn.peligro:hover:not(:disabled) { background: color-mix(in srgb, var(--rmd-rojo) 10%, transparent); border-color: var(--rmd-rojo); }
+  .rmd-modal.rmd-fl-ventana { width: min(1360px, 96vw); height: 92vh; max-height: 92vh; } .rmd-modal.rmd-fl-lote { width: min(1240px, 96vw); max-height: 92vh; } .rmd-fl-ventana .rmd-modal-cuerpo { display: flex; flex-direction: column; overflow: hidden; }
+  .rmd-fl-cab { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; margin: 0 0 10px; } .rmd-fl-cab b { font-weight: 600; } .rmd-fl-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; } .rmd-fl-filtros [aria-pressed="true"] { border-color: var(--rmd-acento); color: var(--rmd-acento-texto); font-weight: 600; }
+  .rmd-fl-cab select, .rmd-fl-rev select, .rmd-fl-rev input { height: 32px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 14px var(--rmd-fuente); }
+  .rmd-fl-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; } .rmd-fl-dos[hidden] { display: none; } .rmd-fl-izq { overflow: auto; padding-right: 8px; } .rmd-fl-der { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--rmd-borde); padding-left: 24px; }
+  .rmd-fl-panel { flex: 1; min-height: 0; overflow: auto; } .rmd-fl-panel iframe { width: 100%; height: 100%; border: 1px solid var(--rmd-borde); display: block; box-sizing: border-box; } .rmd-fl-ventana .rmd-btn[hidden] { display: none; } .rmd-fl-cuenta { display: flex; flex-wrap: wrap; gap: 4px 20px; } .rmd-fl-cuenta b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rmd-fl-ventana h4 { margin: 14px 0 6px; font: 600 14px var(--rmd-fuente); } .rmd-fl-ventana ul { margin: 0; padding-left: 18px; } .rmd-fl-dibs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .rmd-fl-dibs h4 { margin-top: 0; } .rmd-fl-dibs section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rmd-fl-dibs figure { margin: 0; min-width: 0; } .rmd-fl-dibs figcaption { color: var(--rmd-apagado); font-size: 13px; } .rmd-fl-dibs svg, .rmd-fl-sin { width: 100%; height: 132px; display: block; } .rmd-fl-sin { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--rmd-borde); box-sizing: border-box; color: var(--rmd-apagado); } .rmd-fl-pie { min-height: 36px; margin-top: 4px; font-size: 13px; line-height: 1.35; }
+  .rmd-fl-dibs path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke: var(--rmd-apagado); stroke-width: 1; } .rmd-fl-dibs .g { fill: none; stroke-width: .6; } .rmd-fl-dibs .t { fill: var(--rmd-superficie); } .rmd-fl-dibs .f { fill: var(--rmd-cabecera); } .rmd-fl-dibs .l { fill: var(--rmd-borde); }
+  .rmd-fl-dibs .cruzado .t, .rmd-fl-dibs .cruzado .f { fill: color-mix(in srgb, var(--rmd-acento) 16%, var(--rmd-superficie)); } .rmd-fl-dibs .cruzado .l { fill: color-mix(in srgb, var(--rmd-acento) 32%, var(--rmd-superficie)); } .rmd-fl-dibs .base path { fill: var(--rmd-borde); }
+  .rmd-fl-tabla td, .rmd-fl-tabla tbody th { font-variant-numeric: tabular-nums; } .rmd-fl-tabla tbody th { background: none; color: var(--rmd-texto); font: 14px/1.35 var(--rmd-fuente); padding: 6px 8px; vertical-align: top; } .rmd-fl-tabla tr.grupo th { padding-top: 14px; font-weight: 600; } .rmd-fl-tabla b { font-weight: 600; } .rmd-fl-tabla small, .rmd-fl-pasos small { display: block; color: var(--rmd-apagado); font-size: 12px; } .rmd-fl-tabla .rmd-fl-abrir { display: block; font-size: 12px; }
+  .rmd-fl-pasos { list-style: none; margin: 0; padding: 0; } .rmd-fl-pasos > li { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; padding: 8px; border-bottom: 1px solid var(--rmd-borde); } .rmd-fl-pasos .num { color: var(--rmd-apagado); font-variant-numeric: tabular-nums; } .rmd-fl-pasos > li.aqui { background: color-mix(in srgb, var(--rmd-acento) 10%, transparent); }
+  .rmd-fl-igual { color: var(--rmd-verde); } .rmd-fl-distinto { color: var(--rmd-rojo); } .rmd-fl-falta { color: var(--rmd-ambar); } .rmd-fl-nada, .rmd-fl-nota { color: var(--rmd-apagado); }
+  .rmd-fl-rev { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .rmd-fl-rev input { flex: 0 1 260px; } .rmd-fl-rev span { color: var(--rmd-apagado); font-size: 13px; }
+  .rmd-fl-abrir { padding: 0; border: 0; background: none; color: var(--rmd-acento-texto); font: inherit; cursor: pointer; text-align: left; } .rmd-fl-abrir:hover { text-decoration: underline; } .rmd-fl-abrir:focus-visible { outline: 2px solid var(--rmd-acento); outline-offset: 2px; }
+  @media (max-width: 900px) { .rmd-fl-ventana .rmd-modal-cuerpo { overflow: auto; } .rmd-fl-dos { grid-template-columns: 1fr; } .rmd-fl-der { border: 0; padding: 0; min-height: 420px; } .rmd-fl-dibs { grid-template-columns: 1fr; } }
   .rmd-tabla { width: 100%; margin: 6px 0 14px; border-collapse: collapse; }
   .rmd-tabla th { padding: 8px; border-bottom: 1px solid var(--rmd-borde); background: var(--rmd-cabecera); text-align: left; font: 600 13px var(--rmd-fuente); color: var(--rmd-apagado); }
   .rmd-tabla td { padding: 7px 8px; border-bottom: 1px solid var(--rmd-borde); text-align: left; vertical-align: top; } .rmd-tabla tbody tr:hover > td { background: color-mix(in srgb, var(--rmd-acento) 5%, transparent); }
@@ -2622,7 +2638,7 @@
   // filas por búsqueda, para comparar con la versión anterior aunque la lista esté filtrada
   function vigilarListaPrincipal() {
     const ctl = tablaPrincipal(); if (!ctl || ctl.__rmdVigila) return;
-    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
+    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuFichaEnFilas', () => menuFichaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuFichaEnFilas', () => menuFichaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
   }
   function filaPrincipal(codigo) {
     const ctl = tablaPrincipal(); if (ctl) cachearFilas(ctl);
@@ -5935,6 +5951,9 @@
     const llave = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9%]/g, '');
     const num = (t) => { let s = String(t == null ? '' : t).trim().replace(/\s+/g, ''); if (!s || s === '-' || !/\d/.test(s)) return null; s = s.replace(/%$/, '');
       if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); else if (/^\d+,\d+$/.test(s)) s = s.replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : null; };
+    // medidas y pesos: una sola coma es decimal («0,033»); cantidades: punto o coma con 3 cifras son miles («7.680»)
+    const medida = (t) => { const x = String(t == null ? '' : t).replace(/\s+/g, ''); return num(/^\d+,\d+$/.test(x) ? x.replace(',', '.') : x); };
+    const cantidad = (t) => { const x = String(t == null ? '' : t).replace(/\s+/g, ''); return num(/^\d{1,3}([.,]\d{3})+$/.test(x) ? x.replace(/[.,]/g, '') : x); };
     const texto = (t) => { const s = String(t == null ? '' : t).trim(); return s && s !== '-' ? s : null; };
     const SECCIONES = [
       [/^dimensiones(ustock|ustk|delproductounidadventa|delproducto)/, 'us'], [/^(dimensionesdelembalaje|embalaje$)/, 'emb'],
@@ -5974,19 +5993,26 @@
           const k = llave(cs[i].t), col = cs[i].x < 0.5 ? 'izq' : 'der';
           const s = SECCIONES.find(([re]) => re.test(k));
           if (s) { sec[col] = s[1]; if (s[1] === 'pal') palVisto = true; enObs = s[1] === 'obs'; if (s[1] === 'holg' && /^(holguras)$|^holgurasteoricas$/.test(k) && col === 'izq') { /* la derecha sigue */ } continue; }
-          const v = i + 1 < cs.length ? cs[i + 1].t : null;
-          if (UNICOS[k]) { if (f[UNICOS[k]] === undefined || f[UNICOS[k]] === null) f[UNICOS[k]] = v; i++; continue; }
-          if (DIM[k]) { const d = destino(col, DIM[k]); if (d) f[d][DIM[k]] = v; i++; continue; }
-          if ((k === 'largo' || k === 'ancho' || k === 'alto') && (sec[col] === 'dist' || sec.izq === 'dist')) { f.dist[k] = v; i++; continue; }
+          // con la celda del valor vacía, lo que sigue es otro rótulo y no el valor
+          const kv = i + 1 < cs.length ? llave(cs[i + 1].t) : '', v = i + 1 < cs.length && !UNICOS[kv] && !DIM[kv] && !SECCIONES.some(([re]) => re.test(kv)) ? cs[i + 1].t : null, salto = v == null ? 0 : 1;
+          if (UNICOS[k]) { if (f[UNICOS[k]] === undefined || f[UNICOS[k]] === null) f[UNICOS[k]] = v; i += salto; continue; }
+          if (DIM[k]) { const d = destino(col, DIM[k]); if (d && !(d === 'pal' && (k === 'codigo' || k === 'version'))) f[d][DIM[k]] = v; i += salto; continue; }
+          if ((k === 'largo' || k === 'ancho' || k === 'alto') && (sec[col] === 'dist' || sec.izq === 'dist')) { f.dist[k] = v; i += salto; continue; }
         }
       });
       // texto al pie de cada campo
-      ['bultosCama', 'camadas', 'bultosPallet', 'unidPallet', 'masterU', 'alturaUtil', 'porLote', 'holgL', 'holgA', 'holgH'].forEach((c) => { f[c] = num(f[c]); });
-      ['us', 'emb', 'pal'].forEach((b) => ['l', 'a', 'h', 'peso'].forEach((c) => { if (f[b][c] !== undefined) f[b][c] = num(f[b][c]); }));
-      ['largo', 'ancho', 'alto'].forEach((c) => { f.dist[c] = num(f.dist[c]); });
+      ['bultosCama', 'camadas', 'bultosPallet', 'unidPallet', 'masterU', 'porLote'].forEach((c) => { f[c] = cantidad(f[c]); });
+      ['alturaUtil', 'holgL', 'holgA', 'holgH'].forEach((c) => { f[c] = medida(f[c]); });
+      ['us', 'emb', 'pal'].forEach((b) => ['l', 'a', 'h', 'peso'].forEach((c) => { if (f[b][c] !== undefined) f[b][c] = medida(f[b][c]); }));
+      ['largo', 'ancho', 'alto'].forEach((c) => { f.dist[c] = cantidad(f.dist[c]); });
       ['rack', 'unidad', 'descripcion', 'tipoEmbalaje', 'estado', 'tipoArte', 'tipoParihuela', 'codParihuela', 'codEsquineros', 'codPlataforma', 'utilPallet', 'utilEmb'].forEach((c) => { f[c] = texto(f[c]); });
       ['us', 'emb'].forEach((b) => { f[b].codigo = texto(f[b].codigo); f[b].version = texto(f[b].version); });
-      if (!f.descripcion) { const d = /DESCRIPCI[OÓ]N\s*\|\s*([^\n|]+)/i.exec(plano); if (d) f.descripcion = d[1].trim(); }
+      if (!f.descripcion) { const d = /DESCRIPCI[OÓ]N\s*\|\s*([^\n|]+)/i.exec(plano); if (d && !DIM[llave(d[1])] && !UNICOS[llave(d[1])]) f.descripcion = d[1].trim(); }
+      if (!f.descripcion) {                                                  // en varias líneas: el texto queda arriba y abajo del rótulo
+        const ini = lineasTxt.findIndex((t) => /FICHA\s*LOG[IÍ]STICA/i.test(t)), fin = lineasTxt.findIndex((t) => /^TIPO\s*DE\s*EMBALAJE|^CARACTER[IÍ]STICAS/i.test(t));
+        if (ini >= 0 && fin > ini) f.descripcion = lineasTxt.slice(ini + 1, fin).map((t) => t.replace(/^DESCRIPCI[OÓ]N\s*\|?\s*/i, '').trim()).filter((t) => t && !/^(N\s*[°º]|\d+(-V\d+)?$|actualizado)/i.test(t)).join(' ') || null;
+        if (!f.descripcion && f.codigos.length) f.descripcion = f.codigos[0].desc || null;
+      }
       // observaciones: cruzar, ECT, código de la caja
       const obs = f.obs.join('\n');
       const cr = /cruzar\s+(?:desde|a\s+partir\s+de|en)\s+(?:la\s+|el\s+)?(\S+)\s+(?:cama|camada|nivel)/i.exec(obs.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
@@ -6015,7 +6041,7 @@
     // lineas: [{ num, texto, pm }] en el orden del RMD (pasos y procesos menores). Cada paso se lee junto con sus procesos menores
     // («03 CAJAS DE LARGO / 03 CAJAS DE ANCHO / 02 NIVELES» suelen ir en procesos menores del paso de embalaje).
     function datosRmd(lineas) {
-      const r = { dist: null, contiene: null, niveles: null, porNivel: null, porPlataforma: null, cruzar: null, fuentes: {} };
+      const r = { dist: null, contiene: null, niveles: null, porNivel: null, porPlataforma: null, cruzar: null, fuentes: {}, remite: null };
       const bloques = [];
       lineas.forEach((l) => { const t = sinT(l.texto); if (!l.pm || !bloques.length) bloques.push({ num: l.num, texto: l.texto, t }); else { const b = bloques[bloques.length - 1]; b.t += ' ; ' + t; b.texto += ' / ' + l.texto; } });
       const poner = (campo, valor, b) => { if (r[campo] == null && valor != null && !(Array.isArray(valor) && valor.some((x) => !x))) { r[campo] = valor; r.fuentes[campo] = { num: b.num, texto: b.texto }; } };
@@ -6023,7 +6049,7 @@
       const re = (s) => new RegExp(s);
       const uno = (t, ...ps) => { for (const p of ps) { const m = re(p).exec(t); if (m) return entero(m[1]); } return null; };
       bloques.forEach((b) => {
-        const t = b.t;
+        const t = b.t; if (!r.remite && /FICHA\s+LOGISTICA/.test(t)) r.remite = { num: b.num, texto: b.texto };
         // distribución dentro de la caja de embalaje
         let m = re(`DISTRIBU\\w*[^0-9;]{0,60}${N}\\s*X\\s*${N}\\s*X\\s*${N}`).exec(t);
         if (m) poner('dist', [entero(m[1]), entero(m[2]), entero(m[3])], b);
@@ -6050,6 +6076,12 @@
       });
       return r;
     }
+    // pasos del RMD que hablan del encajado o del paletizado, con sus procesos menores
+    const RX_REL = /EMBALAJE|PARIHUELA|PLATAFORMA|PALL?ETS?\b|PALET|APILA|FICHA\s+LOGISTICA|CRUZA|STRE\w*CH|CORRUGAD|DISTRIBUCION/;
+    function pasosDe(lineas) {
+      const g = []; lineas.forEach((l) => { if (!l.pm || !g.length) g.push({ ...l, hijos: [] }); else g[g.length - 1].hijos.push(l); });
+      return g.filter((p) => RX_REL.test(sinT(p.texto)) || p.hijos.some((h) => RX_REL.test(sinT(h.texto))));
+    }
     // filas de la comparación: { clave, que, ficha, rmd, estado: 'igual' | 'distinto' | 'falta' | 'info', detalle, fuente }
     function comparar(f, r, insumos) {
       const filas = [], d = f.dist || {}, fd = d.largo && d.ancho && d.alto ? [d.largo, d.ancho, d.alto] : null;
@@ -6058,7 +6090,8 @@
       let notaD = '';
       if (fd && r.dist && fmtD(fd) !== fmtD(r.dist) && [...fd].sort((a, b) => a - b).join() === [...r.dist].sort((a, b) => a - b).join()) notaD = 'Mismos números en otro orden (largo, ancho, alto).';
       fila('dist', 'Distribución en la caja de embalaje (largo × ancho × alto)', fmtD(fd), fmtD(r.dist), fmtD(fd) === fmtD(r.dist), r.fuentes.dist, notaD);
-      fila('contiene', 'Unidades por caja de embalaje', f.masterU, r.contiene, f.masterU === r.contiene, r.fuentes.contiene);
+      const prodD = fd ? fd[0] * fd[1] * fd[2] : null, porD = r.contiene != null && r.contiene !== f.masterU && r.contiene === prodD;
+      fila('contiene', 'Unidades por caja de embalaje', f.masterU, r.contiene, f.masterU === r.contiene || porD, r.fuentes.contiene, porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : '');
       fila('porNivel', 'Cajas de embalaje por nivel (bultos por cama)', f.bultosCama, r.porNivel, f.bultosCama === r.porNivel, r.fuentes.porNivel);
       fila('niveles', 'Niveles de apilamiento (camadas por pallet)', f.camadas, r.niveles, f.camadas === r.niveles, r.fuentes.niveles);
       const plat = r.porPlataforma != null ? r.porPlataforma : r.porNivel != null && r.niveles != null ? r.porNivel * r.niveles : null;
@@ -6071,7 +6104,7 @@
       }
       return filas;
     }
-    return { pdfLineas, textoDeLineas, leerFicha, leerFichaPdf, deNombre, datosRmd, comparar, num, llave };
+    return { pdfLineas, textoDeLineas, leerFicha, leerFichaPdf, deNombre, datosRmd, pasosDe, comparar, num, llave };
   })();
   // ==FICHALOG-FIN==
   // ==ESPVIG-INICIO==
@@ -11348,6 +11381,7 @@
         on('cambiosrecetas') && ['Cambios de recetas en SAP', 'Excel de los master cuya lista de materiales cambió en SAP', () => exportarCambiosRecetas()],
       ]),
       ...seccion('Herramientas', [
+        on('fichalog') && ['Fichas logísticas', 'Encajado y paletizado de los acondicionados frente a su ficha de SharePoint', () => abrirRevisionFichas()],
         on('compararrmd') && ['Comparar dos RMD', 'Sus master lado a lado, con las diferencias resaltadas', () => abrirCompararRmd()],
         on('plantillaprod') && ['Plantilla para Producción', 'Borrador .html para que Producción proponga cambios', () => abrirPlantillaProduccion()],
       ]),
@@ -26310,6 +26344,298 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       menu.insertItem(it, i + 1);
     });
   }
+  // ==FICHAPORTAL-INICIO==
+  // ---- Fichas logísticas: se leen en el momento de SharePoint y se comparan con los pasos de los acondicionados. Solo lectura. ----
+  const FL_CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/04.-RMD/OTROS DOCUMENTOS/Fichas Logisticas';
+  const FL_FORMATO = 1;                                                      // subirlo cuando cambie leerFicha: lo guardado se vuelve a leer
+  const FL = { lista: null, t: 0, leidas: null, promesa: null, errores: [] };
+  const flEsAco = (nivel) => /ACOND/.test(SIN_ACENTOS(nivel).toUpperCase());
+  const flUrl = (ruta) => 'https://medifarmape.sharepoint.com' + encodeURI(ruta).replace(/&/g, '%26').replace(/#/g, '%23') + '?web=1';
+  async function flListar(forzar) {
+    if (!FL.leidas) { let g = null; try { g = await Almacen.leer('fichaslog'); } catch (e) { /* sin IndexedDB */ } FL.leidas = new Map(g && g.formato === FL_FORMATO ? g.fichas : []); }
+    if (!forzar && FL.lista && Date.now() - FL.t < 60000) return FL.lista;
+    const r = await spPedir('GET', `${CONT_SITIO}/_api/web/GetFolderByServerRelativePath(DecodedUrl=@a)/Files?@a='${spQ(FL_CARPETA)}'&$select=Name,ServerRelativeUrl,TimeLastModified,Length&$top=5000`,
+      { cabeceras: { Accept: 'application/json;odata=nometadata' }, espera: 60000 });
+    if (r.estado === 400 && /no permitido/.test(r.texto || '')) throw new Error(SIN_CARGADOR_15);
+    if (r.estado === 401 || r.estado === 403) throw new Error('sin permiso o sin sesión de SharePoint en este navegador (inicia sesión en SharePoint y vuelve a intentarlo)');
+    if (r.estado < 200 || r.estado >= 300) throw new Error(`SharePoint respondió ${r.estado}`);
+    const j = JSON.parse(r.texto);
+    FL.lista = (j.value || (j.d && j.d.results) || []).filter((f) => /\.pdf$/i.test(f.Name))
+      .map((f) => ({ nombre: f.Name, ruta: f.ServerRelativeUrl, modificado: f.TimeLastModified || '', bytes: +f.Length || 0, clave: [f.Name, f.TimeLastModified, f.Length].join('|'), ...FichaLog.deNombre(f.Name) }));
+    FL.t = Date.now(); return FL.lista;
+  }
+  async function flBajar(a) {
+    if (!a.bytes) throw new Error('el archivo está vacío');
+    const r = await spPedir('GET', `${CONT_SITIO}/_api/web/GetFileByServerRelativePath(DecodedUrl=@a)/$value?@a='${spQ(a.ruta)}'`, { binario: true, espera: 120000 });
+    if (r.estado < 200 || r.estado >= 300) throw new Error(`SharePoint respondió ${r.estado}`);
+    if (!r.bytes || !r.bytes.byteLength) throw new Error(SIN_CARGADOR_15);
+    return new Uint8Array(r.bytes);
+  }
+  async function flLeer(a) {
+    if (FL.leidas.has(a.clave)) return FL.leidas.get(a.clave);
+    const f = await FichaLog.leerFichaPdf(await flBajar(a), a.nombre);
+    FL.leidas.set(a.clave, f); return f;
+  }
+  // Se guarda solo lo que sigue en la carpeta: lo cambiado o retirado sale de la copia
+  async function flGuardar() {
+    const vivas = new Set((FL.lista || []).map((a) => a.clave));
+    try { await Almacen.guardar('fichaslog', { formato: FL_FORMATO, fichas: [...FL.leidas].filter(([k]) => vivas.has(k)) }); } catch (e) { /* sin IndexedDB: se vuelve a leer */ }
+  }
+  const flPorLeer = () => (FL.lista || []).filter((a) => a.bytes && !FL.leidas.has(a.clave));
+  async function flLeerVarias(archivos, avance, seguir = () => true) {
+    let i = 0, hechos = 0; const errores = [];
+    const trabajador = async () => {
+      while (i < archivos.length && seguir()) {
+        const a = archivos[i++];
+        try { await flLeer(a); } catch (e) { errores.push({ nombre: a.nombre, error: e.message }); }
+        hechos++; if (avance) avance(hechos, archivos.length);
+        if (hechos % 100 === 0) await flGuardar();
+      }
+    };
+    await Promise.all([1, 2, 3, 4].map(trabajador));
+    if (archivos.length && errores.length === archivos.length) throw new Error(errores[0].error);
+    if (archivos.length) await flGuardar();
+    FL.errores = errores; return errores;
+  }
+  // Fichas de un producto por su código de SAP, primero la que manda: no Borrador, la más reciente, el número mayor
+  function flDe(codigos) {
+    const cs = new Set(codigos), out = [];
+    (FL.lista || []).forEach((a) => {
+      const f = FL.leidas.get(a.clave);
+      if (a.codigos.some((c) => cs.has(c)) || (f && f.codigos.some((x) => cs.has(x.codigo)))) out.push({ a, f });
+    });
+    const borrador = (x) => (x.f && /borrador/i.test(x.f.estado || '') ? 1 : 0), fecha = (x) => (x.f && x.f.fecha) || String(x.a.modificado).slice(0, 10);   // la plantilla FALM no trae fecha
+    return out.sort((x, y) => borrador(x) - borrador(y) || fecha(y).localeCompare(fecha(x)) || (+y.a.numero || 0) - (+x.a.numero || 0) || y.a.ver - x.a.ver);
+  }
+  // Pasos y procesos menores (con su numeración), códigos de producto e insumos de varios RMD a la vez
+  async function flLeerRmds(modelo, mdIds, avance) {
+    const act = (x) => x.activo !== false, porMd = new Map(mdIds.map((id) => [id, { lineas: [], codigos: [], insumos: [] }])), av = {}, total = 6;
+    const L = (ent, p) => leerPorIds(modelo, ent, 'mdId_mdId', mdIds, p, null, (h, t) => { av[ent] = h / t; if (avance) avance(Object.values(av).reduce((s, x) => s + x, 0) / total); });
+    const [estr, etqs, pasos, pms, recetas, insumos] = await Promise.all([
+      L('MD_ESTRUCTURA', { $expand: 'estructuraId', $select: 'mdEstructuraId,mdId_mdId,orden,activo,estructuraId/numeracion' }),
+      L('MD_ES_ETIQUETA', { $select: 'mdEsEtiquetaId,orden,activo' }),
+      L('MD_ES_PASO', { $expand: 'pasoId', $select: 'mdEstructuraPasoId,mdId_mdId,orden,activo,mdEstructuraId_mdEstructuraId,mdEsEtiquetaId_mdEsEtiquetaId,pasoId/descripcion' }),
+      L('MD_ES_PASO_INSUMO_PASO', { $expand: 'pasoHijoId', $select: 'mdEstructuraPasoInsumoPasoId,mdId_mdId,orden,activo,pasoId_mdEstructuraPasoId,pasoHijoId/descripcion' }),
+      L('MD_RECETA', { $expand: 'recetaId', $select: 'mdRecetaId,mdId_mdId,activo,recetaId/Matnr' }),
+      L('MD_ES_RE_INSUMO', { $select: 'estructuraRecetaInsumoId,mdId_mdId,activo,Component,Maktx' })]);
+    const numE = new Map(), cuenta = new Map(), ordE = new Map(), ordT = new Map(etqs.filter(act).map((t) => [t.mdEsEtiquetaId, +t.orden || 0]));
+    estr.filter(act).sort((a, b) => (+a.orden || 0) - (+b.orden || 0)).forEach((e) => {
+      ordE.set(e.mdEstructuraId, +e.orden || 0);
+      if (e.estructuraId && e.estructuraId.numeracion) { const n = (cuenta.get(e.mdId_mdId) || 0) + 1; cuenta.set(e.mdId_mdId, n); numE.set(e.mdEstructuraId, n); }
+    });
+    const hijos = new Map(); pms.filter(act).forEach((m) => { const k = m.pasoId_mdEstructuraPasoId; if (!hijos.has(k)) hijos.set(k, []); hijos.get(k).push(m); });
+    pasos.filter((p) => act(p) && ordE.has(p.mdEstructuraId_mdEstructuraId)).map((p) => ({ p, e: ordE.get(p.mdEstructuraId_mdEstructuraId), t: ordT.get(p.mdEsEtiquetaId_mdEsEtiquetaId) }))
+      .sort((x, y) => x.e - y.e || (x.t || 0) - (y.t || 0) || (+x.p.orden || 0) - (+y.p.orden || 0)).forEach(({ p, t }) => {
+        const r = porMd.get(p.mdId_mdId); if (!r) return;
+        const num = [numE.get(p.mdEstructuraId_mdEstructuraId), t, p.orden].filter((x) => x != null).join('.');
+        r.lineas.push({ num, texto: norm((p.pasoId && p.pasoId.descripcion) || ''), pm: false });
+        (hijos.get(p.mdEstructuraPasoId) || []).sort((a, b) => (+a.orden || 0) - (+b.orden || 0)).forEach((m) => { if (m.pasoHijoId) r.lineas.push({ num: `${num}.${m.orden}`, texto: norm(m.pasoHijoId.descripcion || ''), pm: true }); });
+      });
+    recetas.filter(act).forEach((x) => { const r = porMd.get(x.mdId_mdId), c = x.recetaId && norm(x.recetaId.Matnr).replace(/^0+/, ''); if (r && c && !r.codigos.includes(c)) r.codigos.push(c); });
+    insumos.filter(act).forEach((x) => { const r = porMd.get(x.mdId_mdId); if (r) r.insumos.push({ comp: norm(x.Component).replace(/^0+/, ''), desc: norm(x.Maktx) }); });
+    return porMd;
+  }
+  const FL_ESTADO = { igual: 'Coincide', distinto: 'Distinto', falta: 'El RMD no lo indica', info: '' };
+  const flComparar = (f, r) => FichaLog.comparar(f, FichaLog.datosRmd(r.lineas), r.insumos);
+  const flResumen = (filas) => ({ distinto: filas.filter((x) => x.estado === 'distinto').length, falta: filas.filter((x) => x.estado === 'falta').length, igual: filas.filter((x) => x.estado === 'igual').length });
+  const flFecha = (f) => (f && f.fecha ? f.fecha.split('-').reverse().join('/') : '');
+  const flNumero = (c) => { const n = String((c.f && c.f.numero) || c.a.numero || ''); return n + (c.a.ver > 1 && !/-V/i.test(n) ? '-V' + c.a.ver : ''); };
+  // Lo que decide la persona sobre cada RMD; se guarda en este navegador junto con la ficha que estaba mirando
+  const FL_REV = { '': 'Sin revisar', conforme: 'Conforme', corregir: 'Por corregir', noaplica: 'No aplica' };
+  let flRevs = null;
+  async function flRevisiones() { if (!flRevs) { try { flRevs = (await Almacen.leer('fichasrev')) || {}; } catch (e) { flRevs = {}; } } return flRevs; }
+  async function flRevisar(mdId, x) { const r = await flRevisiones(); if (x.estado || x.nota) r[mdId] = x; else delete r[mdId]; await Almacen.guardar('fichasrev', r); }
+  // ---- Dibujos en isométrico: la caja con sus divisiones y la parihuela con sus niveles ----
+  const FL_C30 = Math.cos(Math.PI / 6);
+  const flProy = (x, y, z) => [(x - y) * FL_C30, (x + y) / 2 - z];
+  function flCaja(x0, y0, z0, l, a, h, cls, n) {
+    const q = (pts) => 'M' + pts.map((p) => flProy(...p).map((v) => v.toFixed(2)).join(' ')).join('L'), x1 = x0 + l, y1 = y0 + a, z1 = z0 + h, [nx, ny, nz] = n || [1, 1, 1], g = [];
+    const corte = (k, t) => Array.from({ length: Math.min(k, 60) - 1 }, (_, i) => ((i + 1) / k) * t);
+    corte(nx, l).forEach((d) => g.push(q([[x0 + d, y0, z1], [x0 + d, y1, z1], [x0 + d, y1, z0]])));
+    corte(ny, a).forEach((d) => g.push(q([[x0, y0 + d, z1], [x1, y0 + d, z1], [x1, y0 + d, z0]])));
+    corte(nz, h).forEach((d) => g.push(q([[x0, y1, z0 + d], [x1, y1, z0 + d], [x1, y0, z0 + d]])));
+    return { pts: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y0, z0]].map((p) => flProy(...p)),
+      svg: `<g class="${cls}"><path class="t" d="${q([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]])}Z"/><path class="f" d="${q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]])}Z"/><path class="l" d="${q([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]])}Z"/>${g.length ? `<path class="g" d="${g.join('')}"/>` : ''}</g>` };
+  }
+  function flSvg(piezas, rotulo) {
+    const ps = piezas.flatMap((p) => p.pts), xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y, m = Math.max(w, h) * 0.02;
+    return `<svg viewBox="${[x - m, y - m, w + 2 * m, h + 2 * m].map((v) => v.toFixed(2)).join(' ')}" role="img" aria-label="${esc(rotulo)}">${piezas.map((p) => p.svg).join('')}</svg>`;
+  }
+  const flDibCaja = (d, emb) => { const e = emb && emb.l && emb.a && emb.h ? [emb.l, emb.a, emb.h] : [40, 30, 25]; return flSvg([flCaja(0, 0, 0, ...e, 'caja', d)], `Caja con ${d[0]} de largo, ${d[1]} de ancho y ${d[2]} de alto`); };
+  function flDibPallet(niveles, cruzar, emb, pal, tope) {
+    const l = (pal && pal.l) || 114, a = (pal && pal.a) || 96, n = Math.min(niveles, 40), h = (emb && emb.h) || 15, piezas = [flCaja(0, 0, 0, l, a, 5, 'base'), flCaja(0, 0, 9, l, a, 3, 'base')];
+    for (let i = 0; i < n; i++) piezas.push(flCaja(0, 0, 12 + i * h, l, a, h, typeof cruzar === 'number' && i + 1 >= cruzar ? 'nivel cruzado' : 'nivel'));
+    piezas[0].pts.push(flProy(0, 0, 12 + Math.max(n, Math.min(tope || 0, 40)) * h));   // la ficha y el RMD, a la misma escala
+    return flSvg(piezas, `Parihuela con ${niveles} niveles`);
+  }
+  function flFigura(quien, dibujo, texto) { return `<figure><figcaption>${quien}</figcaption>${dibujo || '<div class="rmd-fl-sin">No lo indica</div>'}<div class="rmd-fl-pie">${dibujo ? texto : ''}</div></figure>`; }
+  function flDibujos(f, r) {
+    const d = f.dist, fd = d.largo && d.ancho && d.alto ? [d.largo, d.ancho, d.alto] : null, tx = (x) => `${x[0]} de largo × ${x[1]} de ancho × ${x[2]} de alto`;
+    const pz = (niv, cama, cr) => `${niv} niveles${cama ? ` de ${cama} cajas` : ''}${typeof cr === 'number' ? `, cruzadas desde el nivel ${cr}` : ''}`;
+    return `<div class="rmd-fl-dibs"><section><h4>Encajado</h4><div>${flFigura('Ficha', fd && flDibCaja(fd, f.emb), fd && tx(fd))}${flFigura('RMD', r.dist && flDibCaja(r.dist, f.emb), r.dist && tx(r.dist))}</div></section>
+      <section><h4>Paletizado</h4><div>${flFigura('Ficha', f.camadas && flDibPallet(f.camadas, f.cruzar, f.emb, f.pal, r.niveles), f.camadas && pz(f.camadas, f.bultosCama, f.cruzar))}${flFigura('RMD', r.niveles && flDibPallet(r.niveles, r.cruzar, f.emb, f.pal, f.camadas), r.niveles && pz(r.niveles, r.porNivel, r.cruzar))}</div></section></div>`;
+  }
+  // Todo lo que trae la ficha, con sus propios rótulos; lo comparable lleva además lo que dice el RMD
+  function flTabla(f, filas) {
+    const c = Object.fromEntries(filas.map((x) => [x.clave, x])), med = (b) => (b && b.l && b.a && b.h ? `${b.l} × ${b.a} × ${b.h} cm` : null), kg = (b) => (b && b.peso ? `${b.peso} kg` : null), cm = (x) => (x == null ? null : `${x} cm`);
+    const G = [
+      ['Encajado', [['Distribución en master pack', c.dist, 'Largo × ancho × alto'], ['Master U. Stock', c.contiene, 'Unidades por caja'], ['Código del embalaje', c.caja, 'Caja en la receta'],
+        ['Medidas de la caja', med(f.emb)], ['Peso total de la caja', kg(f.emb)], ['Holguras', f.holgL != null || f.holgA != null || f.holgH != null ? [f.holgL, f.holgA, f.holgH].map((x) => (x == null ? '—' : x)).join(' × ') + ' cm' : null], ['ECT mínimo', f.ect || null]]],
+      ['Paletizado', [['Bultos por cama', c.porNivel, 'Cajas por nivel'], ['Camadas por pallet', c.niveles, 'Niveles por parihuela'], ['Bultos por pallet', c.porPlataforma, 'Cajas por parihuela'], ['Cruzar desde la cama', c.cruzar],
+        ['Master Stock por paleta', f.unidPallet == null ? null : f.unidPallet.toLocaleString('es-PE', { useGrouping: 'always' })], ['Carga paletizada', med(f.pal)], ['Tipo de parihuela', f.tipoParihuela], ['Parihuelas por lote', f.porLote], ['Tipo de rack', f.rack], ['Altura útil', cm(f.alturaUtil)], ['Utilización del pallet', f.utilPallet]]],
+      ['Producto', [['Unidad de stock', f.unidad], ['Medidas', med(f.us)], ['Peso', kg(f.us)]]]];
+    const val = (x) => (x == null || x === '' ? '<span class="rmd-fl-nada">—</span>' : esc(x));
+    const fila = ([rot, x, sub]) => {
+      if (x == null || x === '') return '';
+      if (typeof x !== 'object') return `<tr class="solo"><th scope="row">${esc(rot)}</th><td>${esc(x)}</td><td colspan="2"></td></tr>`;
+      if (x.ficha == null && x.rmd == null) return '';
+      return `<tr class="${x.estado}"><th scope="row">${esc(rot)}${sub ? `<small>${esc(sub)}</small>` : ''}</th><td><b>${val(x.ficha)}</b></td><td><b>${val(x.rmd)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</td>
+        <td><span class="rmd-fl-${x.estado}">${x.ficha == null ? 'La ficha no lo indica' : FL_ESTADO[x.estado]}</span>${x.fuente ? `<button type="button" class="rmd-fl-abrir" data-paso="${esc(x.fuente.num)}">Paso ${esc(x.fuente.num)}</button>` : ''}</td></tr>`;
+    };
+    return `<table class="rmd-tabla rmd-fl-tabla"><thead><tr><th>Dato</th><th>Ficha</th><th>RMD</th><th>Contraste</th></tr></thead>${G.map(([t, xs]) => { const h = xs.map(fila).join(''); return h ? `<tbody><tr class="grupo"><th colspan="4">${t}</th></tr>${h}</tbody>` : ''; }).join('')}</table>`;
+  }
+  const FL_CORTO = { dist: 'distribución', contiene: 'unidades por caja', porNivel: 'cajas por nivel', niveles: 'niveles', porPlataforma: 'cajas por parihuela', cruzar: 'cruce', caja: 'código de caja' };
+  function flPasos(rmd, filas) {
+    const ps = FichaLog.pasosDe(rmd.lineas), usa = new Map(); filas.forEach((x) => { if (x.fuente) usa.set(x.fuente.num, [...(usa.get(x.fuente.num) || []), x]); });
+    if (!ps.length) return '<p>El RMD no tiene pasos sobre encajado o paletizado.</p>';
+    return `<ol class="rmd-fl-pasos">${ps.map((p) => `<li data-num="${esc(p.num)}"><span class="num">${esc(p.num)}</span><div>${esc(p.texto)}${p.hijos.length ? `<ul>${p.hijos.map((h) => `<li>${esc(h.texto)}</li>`).join('')}</ul>` : ''}${(usa.get(p.num) || []).length ? `<small>${usa.get(p.num).map((x) => `<span class="rmd-fl-${x.estado}">${FL_CORTO[x.clave] || esc(x.que)}${x.estado === 'distinto' ? `: la ficha dice ${esc(x.ficha)}` : ''}</span>`).join(' · ')}</small>` : ''}</div></li>`).join('')}</ol>`;
+  }
+  async function abrirFichaLogistica(md, leido, alRevisar) {
+    let viva = true, rmd = leido || null, elegida = null, actual = null, vista = 'pasos', urlPdf = null, rev = {}, tick = 0;
+    const cerrar = () => { viva = false; if (urlPdf) URL.revokeObjectURL(urlPdf); v.cerrar(); };
+    const v = ventana(`Ficha logística y RMD ${md.codigo} v${md.version}`, { reporte: true, cancelar: cerrar });
+    v.fondo.querySelector('.rmd-modal').classList.add('rmd-fl-ventana');
+    v.cuerpo.innerHTML = `<div class="rmd-fl-cab"></div><p class="rmd-progreso">Leyendo el RMD y las fichas de SharePoint…</p><div class="rmd-fl-dos" hidden><div class="rmd-fl-izq"></div><div class="rmd-fl-der"><div class="rmd-fl-filtros"><button type="button" class="rmd-btn" data-v="pasos">Pasos del RMD</button><button type="button" class="rmd-btn" data-v="pdf">PDF de la ficha</button></div><div class="rmd-fl-panel"></div></div></div>`;
+    const q = (s) => v.cuerpo.querySelector(s), cab = q('.rmd-fl-cab'), prog = q('.rmd-progreso'), dos = q('.rmd-fl-dos'), izq = q('.rmd-fl-izq'), panel = q('.rmd-fl-panel');
+    const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
+    const bPdf = botonModal('Abrir la ficha en SharePoint', '', () => { if (actual) window.open(flUrl(actual.a.ruta), '_blank', 'noopener'); }); bPdf.disabled = true;
+    const bTodas = botonModal('Leer todas las fichas', '', async () => {
+      bTodas.disabled = true;
+      try { await flLeerVarias(flPorLeer(), (h, t) => avance(`Leyendo las fichas… ${h} de ${t}`), () => viva); if (viva) await pintar(); } catch (e) { avance('No se pudo leer: ' + e.message, true); } finally { bTodas.disabled = false; }
+    }); bTodas.hidden = true;
+    const caja = document.createElement('div'); caja.className = 'rmd-fl-rev';
+    caja.innerHTML = `<label>Tu revisión <select>${Object.entries(FL_REV).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><input type="text" maxlength="300" placeholder="Nota (opcional)" aria-label="Nota de la revisión"><span></span>`;
+    const sRev = caja.querySelector('select'), iNota = caja.querySelector('input'), avisoRev = caja.querySelector('span');
+    const guardarRev = async () => {
+      rev = { estado: sRev.value, nota: iNota.value.trim(), ficha: actual ? actual.a.clave : '', fecha: new Date().toISOString() };
+      try { await flRevisar(md.mdId, rev); setTxt(avisoRev, 'Guardado en este navegador'); if (alRevisar) alRevisar(); } catch (e) { setTxt(avisoRev, 'No se pudo guardar: ' + e.message); }
+    };
+    sRev.addEventListener('change', guardarRev); iNota.addEventListener('change', guardarRev);
+    v.pie.append(caja, bTodas, bPdf, botonModal('Cerrar', '', cerrar));
+    const pintarPanel = async () => {
+      v.cuerpo.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === vista)));
+      const mio = ++tick; if (urlPdf) { URL.revokeObjectURL(urlPdf); urlPdf = null; }
+      if (vista === 'pasos') { panel.innerHTML = flPasos(rmd, actual ? flComparar(actual.f, rmd) : []); return; }
+      if (!actual) { panel.innerHTML = '<p>No hay ficha para mostrar.</p>'; return; }
+      panel.innerHTML = '<p class="rmd-fl-nota">Abriendo el PDF…</p>';
+      try { const u8 = await flBajar(actual.a); if (!viva || mio !== tick) return; urlPdf = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' })); const fr = document.createElement('iframe'); fr.title = 'PDF de la ficha logística'; fr.src = urlPdf; panel.replaceChildren(fr); }
+      catch (e) { if (viva && mio === tick) { panel.innerHTML = ''; panel.textContent = 'No se pudo abrir el PDF: ' + e.message; } }
+    };
+    const irAlPaso = async (num) => {
+      if (vista !== 'pasos') { vista = 'pasos'; await pintarPanel(); }
+      panel.querySelectorAll('[data-num]').forEach((li) => { const si = li.dataset.num === num; li.classList.toggle('aqui', si); if (si) li.scrollIntoView({ block: 'nearest' }); });
+    };
+    v.cuerpo.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'), p = e.target.closest('[data-paso]'); if (b) { vista = b.dataset.v; pintarPanel(); } else if (p) irAlPaso(p.dataset.paso); });
+    const pintar = async () => {
+      let error = null; for (const c of flDe(rmd.codigos)) if (!c.f) { try { await flLeer(c.a); } catch (e) { error = `No se pudo leer «${c.a.nombre}»: ${e.message}.`; } }
+      if (!viva) return;
+      const fichas = flDe(rmd.codigos).filter((c) => c.f), quedan = flPorLeer().length, cods = rmd.codigos.length ? `Código SAP ${rmd.codigos.join(', ')}` : 'Sin receta asociada';
+      bTodas.hidden = !quedan; actual = fichas.find((c) => c.a.clave === elegida) || fichas[0] || null; bPdf.disabled = !actual; avance(''); dos.hidden = false;
+      const op = (c) => `N° ${flNumero(c)}${c.f.fecha ? ', ' + flFecha(c.f) : ''}${c.f.estado ? ', ' + c.f.estado : ''}`;
+      cab.innerHTML = `<b>${esc(md.descripcion || '')}</b><span>${esc(cods)}</span>${fichas.length > 1 ? `<label>Ficha <select>${fichas.map((c) => `<option value="${esc(c.a.clave)}"${c === actual ? ' selected' : ''}>${esc(op(c))}</option>`).join('')}</select></label>` : actual ? `<span>Ficha ${esc(op(actual))}</span>` : ''}${actual && actual.a.modificado ? `<span class="rmd-fl-nota">Archivo actualizado el ${esc(new Date(actual.a.modificado).toLocaleDateString('es-PE'))}</span>` : ''}`;
+      const s = cab.querySelector('select'); if (s) s.addEventListener('change', () => { elegida = s.value; pintar(); });
+      setTxt(avisoRev, rev.estado && actual && rev.ficha && rev.ficha !== actual.a.clave ? 'La ficha cambió desde tu revisión' : '');
+      const porLeer = quedan ? `<p class="rmd-fl-nota">Quedan ${quedan} fichas sin leer en este navegador; ${actual ? 'puede haber otra más reciente de este producto' : 'este producto puede estar en una de ellas'}. Se leen una sola vez; después, solo las nuevas o cambiadas.</p>` : '';
+      if (!actual) izq.innerHTML = `<p>${esc(error || (rmd.codigos.length ? 'No se encontró la ficha logística de este producto en la carpeta.' : 'Sin receta asociada no se puede ubicar la ficha.'))}</p>${porLeer}`;
+      else {
+        const f = actual.f, filas = flComparar(f, rmd), n = flResumen(filas), r = FichaLog.datosRmd(rmd.lineas), lista = (t, xs) => (xs.length ? `<h4>${t}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+        const remite = n.falta && r.remite ? `<p>En el paso <button type="button" class="rmd-fl-abrir" data-paso="${esc(r.remite.num)}">${esc(r.remite.num)}</button> el RMD remite a la ficha logística; lo que no indica puede estar cubierto por ese paso.</p>` : '';
+        izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span><span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
+          ${flDibujos(f, r)}${flTabla(f, filas)}${lista('Números que no cuadran dentro de la ficha', f.avisos)}${lista('Observaciones de la ficha', f.obs.map((x) => x.replace(/^\d+\s*\.?\s*-\s*/, '')))}${porLeer}`;
+      }
+      await pintarPanel();
+    };
+    try {
+      const modelo = controladorPrincipal().getView().getModel('mainModelv2');
+      await Promise.all([flListar(), rmd ? null : flLeerRmds(modelo, [md.mdId]).then((m) => { rmd = m.get(md.mdId); }), flRevisiones().then((r) => { rev = r[md.mdId] || {}; sRev.value = rev.estado || ''; iNota.value = rev.nota || ''; })]);
+      const nuevas = flPorLeer(); if (viva && nuevas.length && nuevas.length <= 60) await flLeerVarias(nuevas, (h, t) => avance(`Leyendo fichas nuevas… ${h} de ${t}`), () => viva);
+      if (viva) await pintar();
+    } catch (e) { avance('No se pudo leer: ' + e.message, true); }
+  }
+  async function abrirRevisionFichas() {
+    const modelo = modeloListaPrincipal(); if (!modelo) { toast('Abre la lista «Configuración Manufactura Digital» para revisar los acondicionados.', true); return; }
+    let viva = true, corre = false, filas = [], filtro = 'dif', revs = {}; const cerrar = () => { if (document.querySelector('.rmd-fl-ventana')) return; viva = false; v.cerrar(); };
+    const v = ventana('Fichas logísticas de los acondicionados', { reporte: true, cancelar: cerrar }); v.fondo.querySelector('.rmd-modal').classList.add('rmd-fl-lote');
+    v.cuerpo.innerHTML = `<p>Compara el encajado y el paletizado de cada acondicionado con su ficha logística de SharePoint. No cambia nada en SAP.</p>
+      <div class="rmd-fl-cab"><label>Planta <select data-f="planta"><option value="">Todas</option><option>ATE</option><option>LIMA</option></select></label><label><input type="checkbox" data-e="465" checked> Autorizados</label><label><input type="checkbox" data-e="467" checked> Ingresados</label></div>
+      <p class="rmd-progreso" hidden></p><div class="rmd-fl-res"></div>`;
+    const prog = v.cuerpo.querySelector('.rmd-progreso'), res = v.cuerpo.querySelector('.rmd-fl-res');
+    const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
+    const GRUPOS = { dif: ['Con diferencias', (x) => x.n && x.n.distinto], falta: ['El RMD no lo indica todo', (x) => x.n && !x.n.distinto && x.n.falta], igual: ['Coinciden', (x) => x.n && !x.n.distinto && !x.n.falta], sin: ['Sin ficha', (x) => !x.n], corregir: ['Por corregir', (x) => revDe(x).estado === 'corregir'], todos: ['Todos', () => true] };
+    const nFicha = (x) => (x.c ? flNumero(x.c) : ''), revDe = (x) => revs[x.md.mdId] || {}, cambio = (x) => !!(revDe(x).estado && x.c && revDe(x).ficha && revDe(x).ficha !== x.c.a.clave);
+    const pintar = () => {
+      const ver = filas.filter(GRUPOS[filtro][1]);
+      res.innerHTML = `<div class="rmd-fl-filtros">${Object.entries(GRUPOS).map(([k, [t, fn]]) => `<button type="button" class="rmd-btn" data-g="${k}" aria-pressed="${k === filtro}">${t} (${filas.filter(fn).length})</button>`).join('')}</div>
+        <table class="rmd-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Planta</th><th>Estado</th><th>Ficha</th><th>Contraste</th><th>Tu revisión</th></tr></thead><tbody>${ver.slice(0, 400).map((x) => `<tr><td class="rmd-nowrap"><button type="button" class="rmd-fl-abrir" data-i="${filas.indexOf(x)}">${esc(x.md.codigo)} v${esc(x.md.version)}</button></td><td>${esc(x.md.descripcion)}</td><td>${esc(x.md.planta)}</td><td>${esc(x.md.estado)}</td><td class="rmd-nowrap">${esc(nFicha(x))}</td>
+          <td>${x.filas ? x.filas.filter((f) => f.estado === 'distinto' || f.estado === 'falta').map((f) => `<div><b class="rmd-fl-${f.estado}">${esc(f.que)}</b>: ficha ${esc(f.ficha)}, RMD ${f.rmd == null ? 'no lo indica' : esc(f.rmd)}</div>`).join('') || 'Coincide' : esc(x.motivo)}</td><td>${esc(revDe(x).estado ? FL_REV[revDe(x).estado] : '')}${revDe(x).nota ? `<div class="rmd-fl-nota">${esc(revDe(x).nota)}</div>` : ''}${cambio(x) ? '<div class="rmd-fl-falta">La ficha cambió</div>' : ''}</td></tr>`).join('')}</tbody></table>${ver.length > 400 ? `<p class="rmd-fl-nota">Se muestran 400 de ${ver.length}; el Excel los trae todos.</p>` : ''}`;
+    };
+    res.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-g]'); if (g) { filtro = g.dataset.g; pintar(); return; }
+      const b = e.target.closest('[data-i]'); if (b) { const x = filas[+b.dataset.i]; abrirFichaLogistica(x.md, x.rmd, async () => { revs = await flRevisiones(); if (viva) pintar(); }); }
+    });
+    const revisar = async () => {
+      const estados = [...v.cuerpo.querySelectorAll('[data-e]:checked')].map((i) => +i.dataset.e), planta = v.cuerpo.querySelector('[data-f]').value;
+      if (corre || !estados.length) { if (!corre) avance('Marca al menos un estado.', true); return; }
+      corre = true; bRev.disabled = true; bX.disabled = true; res.innerHTML = '';
+      try {
+        const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+        avance('Leyendo la lista de fichas y los RMD…');
+        const [, mds] = await Promise.all([flListar(true), leerEntidadCompleta(modelo, 'MD', { $expand: 'estadoIdRmd,sucursalId', $select: SELECT_MD_EQ + ',estadoIdRmd_iMaestraId' }, 'mdId', null, [new F({ filters: estados.map((x) => new F('estadoIdRmd_iMaestraId', 'EQ', x)), and: false })])]);
+        const aco = mds.filter((m) => estados.includes(+m.estadoIdRmd_iMaestraId) && flEsAco(m.nivelTxt)).map(mdParaEquipos).filter((m) => !planta || plantaDe(m.planta) === planta);
+        const porLeer = flPorLeer(); if (porLeer.length) await flLeerVarias(porLeer, (h, t) => avance(`Leyendo las fichas nuevas o cambiadas… ${h} de ${t}`), () => viva);
+        if (!viva) return;
+        const datos = new Map();
+        for (let i = 0; i < aco.length && viva; i += 200) (await flLeerRmds(modelo, aco.slice(i, i + 200).map((m) => m.mdId), (p) => avance(`Leyendo los pasos de los RMD… ${Math.min(aco.length, Math.round(i + p * Math.min(200, aco.length - i)))} de ${aco.length}`))).forEach((r, id) => datos.set(id, r));
+        if (!viva) return;
+        revs = await flRevisiones();
+        filas = aco.map((md) => {
+          const rmd = datos.get(md.mdId), c = flDe(rmd.codigos).find((x) => x.f), cf = c ? flComparar(c.f, rmd) : null;
+          return { md, rmd, c, filas: cf, n: cf && flResumen(cf), motivo: rmd.codigos.length ? `Sin ficha para ${rmd.codigos.join(', ')}` : 'RMD sin receta asociada' };
+        }).sort((a, b) => ((b.n && b.n.distinto) || 0) - ((a.n && a.n.distinto) || 0) || a.md.descripcion.localeCompare(b.md.descripcion, 'es'));
+        avance(FL.errores.length ? `No se pudieron leer ${FL.errores.length} fichas: ${FL.errores.slice(0, 5).map((x) => x.nombre).join(', ')}${FL.errores.length > 5 ? '…' : ''}` : ''); pintar(); bX.disabled = !filas.length;
+      } catch (e) { avance('No se pudo revisar: ' + e.message, true); } finally { corre = false; bRev.disabled = false; }
+    };
+    const exportar = async () => {
+      const hoy = new Date(), dd = (n) => String(n).padStart(2, '0'), libro = Xlsx.crearLibro();
+      const hoja = (nombre, tabla, cab, anchos, datos, activa) => {
+        const h = libro.hoja(nombre, { activa, congelar: 'A2', cols: anchos.map((w, i) => [i + 1, i + 1, w]), tabla: { nombre: tabla, ref: `A1:${String.fromCharCode(64 + cab.length)}${Math.max(2, datos.length + 1)}`, estilo: 'TableStyleMedium2' } });
+        cab.forEach((t, c) => h.poner({ c, r: 0 }, t, 'normal')); datos.forEach((d, i) => d.forEach((x, c) => { if (x !== '' && x != null) h.poner({ c, r: i + 1 }, x, 'normal'); }));
+      };
+      const base = (x) => [x.md.codigo, x.md.version, x.md.descripcion, x.md.planta, x.md.estado, x.rmd.codigos.join(', '), nFicha(x)];
+      hoja('Acondicionados', 'FichasRMD', ['Código RMD', 'Versión', 'Producto', 'Planta', 'Estado', 'Código SAP', 'Ficha', 'Fecha de la ficha', 'Coinciden', 'Distintos', 'Sin indicar en el RMD', 'Contraste', 'Tu revisión', 'Nota'], [13, 9, 48, 14, 13, 24, 12, 16, 11, 11, 20, 34, 15, 40],
+        filas.map((x) => [...base(x), x.c ? flFecha(x.c.f) : '', ...(x.n ? [x.n.igual, x.n.distinto, x.n.falta] : ['', '', '']), x.n ? (x.n.distinto ? 'Con diferencias' : x.n.falta ? 'El RMD no lo indica todo' : 'Coincide') : x.motivo, revDe(x).estado ? FL_REV[revDe(x).estado] : '', revDe(x).nota || '']), true);
+      hoja('Detalle', 'FichasDetalle', ['Código RMD', 'Versión', 'Producto', 'Planta', 'Estado', 'Código SAP', 'Ficha', 'Dato', 'Valor en la ficha', 'Valor en el RMD', 'Resultado', 'Paso', 'Texto del RMD'], [13, 9, 48, 14, 13, 24, 12, 46, 18, 30, 20, 10, 80],
+        filas.flatMap((x) => (x.filas || []).filter((f) => f.estado !== 'info').map((f) => [...base(x), f.que, f.ficha, f.rmd, FL_ESTADO[f.estado], f.fuente ? f.fuente.num : '', f.fuente ? f.fuente.texto : ''])));
+      descargarArchivo(`Fichas logisticas vs RMD ${hoy.getFullYear()}-${dd(hoy.getMonth() + 1)}-${dd(hoy.getDate())}.xlsx`, await libro.generar(), TIPO_XLSX);
+    };
+    const bRev = botonModal('Revisar', 'primario', revisar), bX = botonModal('Exportar Excel', '', () => exportar().catch((e) => avance('No se pudo exportar: ' + e.message, true))); bX.disabled = true;
+    v.pie.append(botonModal('Cerrar', '', cerrar), bX, bRev);
+  }
+  function menuFichaEnFilas(ctl) {
+    if (!on('fichalog') || !ctl || !ctl.getItems) return;
+    const MenuItem = sap.ui.require('sap/m/MenuItem') || (sap.m && sap.m.MenuItem); if (!MenuItem) return;
+    ctl.getItems().forEach((fila) => {
+      const mb = (fila.getCells ? fila.getCells() : []).find((c) => c.getMetadata().getName() === 'sap.m.MenuButton'), menu = mb && mb.getMenu && mb.getMenu(); if (!menu) return;
+      const c = mb.getBindingContext('listMD'), o = c && c.getObject(), es = !!o && flEsAco(o.nivelTxt); let it = menu.getItems().find((x) => x.__rmdFicha);
+      if (it) { it.setVisible(es); return; }
+      const i = menu.getItems().findIndex((x) => x.getText() === ACCIONES_FILA.configurar); if (!es || i < 0) return;
+      it = new MenuItem({ text: 'Ficha logística', icon: 'sap-icon://product', tooltip: 'Comparar el encajado y el paletizado del RMD con su ficha logística' }); it.__rmdFicha = true;
+      it.attachPress(() => { const x = mb.getBindingContext('listMD'), md = x && x.getObject(); if (md && md.mdId) setTimeout(() => abrirFichaLogistica(md), 0); else toast('No se pudo leer el RMD de esta fila.', true); });
+      menu.insertItem(it, i + (menu.getItems().some((x) => x.__rmdVista) ? 2 : 1));
+    });
+  }
+  window.__rmdStats.fichas = { FichaLog, listar: flListar, porLeer: flPorLeer, leerVarias: flLeerVarias, de: flDe, rmds: (ids) => flLeerRmds(controladorPrincipal().getView().getModel('mainModelv2'), ids), comparar: flComparar, abrir: abrirFichaLogistica, revisar: abrirRevisionFichas, estado: FL };   // pruebas
+  // ==FICHAPORTAL-FIN==
   // v1.158.0: la letra «72» del portal también dentro del marco de la Edición rápida (las @font-face del tema, con su URL completa)
   function fuente72Css() {
     const out = [];

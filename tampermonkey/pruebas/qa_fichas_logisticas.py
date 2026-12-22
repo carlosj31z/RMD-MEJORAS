@@ -1,0 +1,134 @@
+"""Fichas logísticas (v1.233.0) sin portal: lector de PDF, datos del RMD, ventana de contraste y revisión de los acondicionados.
+
+Las fichas son inventadas y se generan aquí como PDF; SAP y SharePoint están simulados. Deja capturas en QA_CAPTURAS (/tmp).
+
+    python tampermonkey/pruebas/qa_fichas_logisticas.py
+"""
+import base64, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from util import SCRIPT
+from playwright.sync_api import sync_playwright
+
+src = SCRIPT.read_text(encoding="utf-8")
+bloque = lambda n: src[src.index(f"  // =={n}-INICIO=="):src.index(f"  // =={n}-FIN==")]
+c0 = src.index("const CSS = `") + len("const CSS = `"); CSS = src[c0:src.index("\n  `;", c0)]
+CAP = os.environ.get("QA_CAPTURAS", "/tmp")
+
+
+def ficha_html(num, desc, us, apil, emb, dist, obs, codigos, desc_partida=False):
+    """Plantilla «Actualizado al»: dos columnas en la página 1 y los códigos en la 2."""
+    y, p = [40], []
+    def linea(*cs):
+        p.extend(f'<span style="left:{x}px;top:{y[0]}px">{t}</span>' for x, t in cs if t); y[0] += 20
+    linea((500, "Actualizado al 2026-05-06")); linea((230, f"FICHA LOGÍSTICA N° {num}"))
+    if desc_partida: linea((280, desc)); linea((60, "DESCRIPCIÓN")); linea((280, "SEGUNDA LINEA"))
+    else: linea((60, "DESCRIPCIÓN"), (280, desc))
+    linea((60, "TIPO DE EMBALAJE"), (360, "GENÉRICO"))
+    linea((140, "DIMENSIONES (U.stock)"), (420, "APILAMIENTO"))
+    der = [("Bultos por cama", apil[0]), ("Camadas por pallet", apil[1]), ("Bultos por pallet", apil[2]), ("Master Stock. Por Paleta", apil[3])]
+    for i, (a, b) in enumerate([("Código", us[0]), ("Versión", us[1]), ("Largo (cm)", us[2]), ("Ancho (cm)", us[3]), ("Alto (cm)", us[4]), ("Peso Total (Kg)", us[5]), ("Unidad Stock", "CJA"), ("Master U. Stock", us[6])]):
+        linea((60, a), (230, b), *([(400, der[i][0]), (600, der[i][1])] if i < 4 else []))
+    linea((160, "EMBALAJE"))
+    for a, b in zip(["Código", "Versión", "Largo (cm)", "Ancho (cm)", "Alto (cm)", "Peso Total (Kg)"], emb): linea((60, a), (230, b))
+    linea((120, "DISTRIBUCIÓN EN MASTER PACK"))
+    for a, b in zip(["Largo", "Ancho", "Alto"], dist): linea((60, a), (230, b))
+    linea((380, "DIMENSIONES PALETIZADO (CARGA ÚTIL)"))
+    for a, b in [("Largo (cm)", "115.5"), ("Ancho (cm)", "97.5"), ("Alto (cm)", "99.0")]: linea((400, a), (600, b))
+    linea((300, "OBSERVACIÓN"))
+    for i, o in enumerate(obs): linea((60, f"{i + 1}.- {o}"))
+    p2 = '<span style="left:60px;top:40px">La Ficha Logística N° %s aplica para los siguientes productos:</span><span style="left:100px;top:60px">CÓDIGO</span><span style="left:360px;top:60px">DESCRIPCIÓN</span>' % num
+    p2 += "".join(f'<span style="left:90px;top:{80 + 20 * i}px">{c}</span><span style="left:180px;top:{80 + 20 * i}px">{desc}</span>' for i, c in enumerate(codigos))
+    return ('<style>@page{size:A4;margin:0}body{margin:0;font:12px Arial}div{position:relative;height:1100px;page-break-after:always}span{position:absolute;white-space:nowrap}</style>'
+            f'<div>{"".join(p)}</div><div style="page-break-after:auto">{p2}</div>')
+
+
+SIM = r"""
+window.__rmdStats = {}; window.bajados = [];
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), SIN_ACENTOS = (t) => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, ''), spQ = (t) => t, on = () => true;
+const setTxt = (e, t) => { if (e.textContent !== t) e.textContent = t; }, diaLocal = (d) => d, toast = (t) => { window.ultimoToast = t; };
+const CONT_SITIO = 'https://x/sites/DOCUMENTACIONMEDIFARMA', SIN_CARGADOR_15 = 'cargador', SELECT_MD_EQ = '', TIPO_XLSX = 'x', ACCIONES_FILA = { configurar: 'Configurar el RMD' };
+const alm = window.alm = {}, Almacen = { leer: async (k) => alm[k], guardar: async (k, v) => { alm[k] = v; } };
+const plantaDe = (t) => (/ATE/.test(t) ? 'ATE' : 'LIMA'), modeloListaPrincipal = () => ({}), controladorPrincipal = () => ({ getView: () => ({ getModel: () => ({}) }) });
+const mdParaEquipos = (m) => m, leerEntidadCompleta = async () => MDS, leerPorIds = async (m, ent, campo, ids, p, x, avisar) => { if (avisar) avisar(1, 1); return (BD[ent] || []).filter((r) => ids.includes(r[campo])); };
+window.sap = { ui: { require: () => function () {}, model: {} } };
+const Xlsx = { crearLibro: () => { const hojas = window.hojas = {}; return { hoja: (n) => { hojas[n] = []; return { poner: ({ c, r }, v) => { (hojas[n][r] = hojas[n][r] || [])[c] = v; } }; }, generar: async () => new Uint8Array(1) }; } };
+const descargarArchivo = (n) => { window.descargado = n; };
+const spPedir = async (m, u) => {
+  if (m !== 'GET') throw new Error('escritura'); const ruta = u.split("@a='")[1].split("'")[0];
+  if (/\/Files\?/.test(u)) return { estado: 200, texto: JSON.stringify({ value: ARCH.map((a) => ({ Name: a.n, ServerRelativeUrl: ruta + '/' + a.n, TimeLastModified: a.m, Length: a.b.length })) }) };
+  const a = ARCH.find((x) => ruta.endsWith('/' + x.n)); window.bajados.push(a.n); return { estado: 200, bytes: Uint8Array.from(atob(a.b), (c) => c.charCodeAt(0)).buffer };
+};
+"""
+
+BD = r"""
+const BD = {}, MDS = []; const pon = (e, r) => (BD[e] = BD[e] || []).push(r);
+function rmd(id, codigo, descr, estado, planta, matnr, caja, pasos) {
+  MDS.push({ mdId: id, codigo, version: 2, descripcion: descr, nivelTxt: 'ACONDICIONADO', estadoIdRmd_iMaestraId: estado, estado: estado === 465 ? 'Autorizado' : 'Ingresado', planta });
+  pon('MD_ESTRUCTURA', { mdEstructuraId: id + 'E', mdId_mdId: id, orden: 1, estructuraId: { numeracion: true } }); pon('MD_ES_ETIQUETA', { mdEsEtiquetaId: id + 'T', mdId_mdId: id, orden: 4 });
+  if (matnr) pon('MD_RECETA', { mdId_mdId: id, recetaId: { Matnr: '00000000' + matnr } }); if (caja) pon('MD_ES_RE_INSUMO', { mdId_mdId: id, Component: caja, Maktx: 'CAJA DE EMBALAJE' });
+  pasos.forEach(([t, ...h], i) => { pon('MD_ES_PASO', { mdEstructuraPasoId: id + i, mdId_mdId: id, orden: i + 1, mdEstructuraId_mdEstructuraId: id + 'E', mdEsEtiquetaId_mdEsEtiquetaId: id + 'T', pasoId: { descripcion: t } });
+    h.forEach((x, j) => pon('MD_ES_PASO_INSUMO_PASO', { mdId_mdId: id, orden: j + 1, pasoId_mdEstructuraPasoId: id + i, pasoHijoId: { descripcion: x } })); });
+}
+const PASOS = (niv, caj) => [['REALIZAR LA LIMPIEZA DE LA MESA.'], ['EMBALAR EN CAJAS DE EMBALAJE CON LA DISTRIBUCION INDICADA:', '06 CAJAS DE LARGO', '03 CAJAS DE ANCHO', '02 NIVELES'], ['CADA CAJA DE EMBALAJE CONTIENE 36 CAJAS.'],
+  ['COLOCAR LAS CAJAS DE EMBALAJE EN PARIHUELAS DISTRIBUIDAS EN:', caj + ' CAJAS POR PISO', niv + ' PISOS POR PARIHUELA'], ['VERIFICAR CON LA FICHA LOGISTICA EL EMBALAJE Y EL APILAMIENTO DEL PRODUCTO.']];
+rmd('A', '2200000001', 'PRODUCTO UNO TAB CJA X 100', 465, 'PLANTA LIMA', '6000000001', '1100000001', PASOS('07', '08'));
+rmd('B', '2200000002', 'PRODUCTO DOS CAP CJA X 60', 467, 'PLANTA ATE', '6000000002', '1100000009', PASOS('04', '10'));
+rmd('C', '2200000003', 'PRODUCTO TRES SOL', 467, 'PLANTA ATE', '6000000009', null, [['LIMPIAR.']]);
+"""
+
+fallas = []
+def ver(nombre, ok, detalle=""):
+    print(("OK   " if ok else "FALLA"), nombre, "" if ok else detalle)
+    if not ok: fallas.append(nombre)
+
+
+with sync_playwright() as pw:
+    nav = pw.chromium.launch(executable_path=os.environ.get("QA_CHROMIUM") or None); pg = nav.new_page(viewport={"width": 1400, "height": 860})
+    def pdf(*a, **k): pg.set_content(ficha_html(*a, **k)); return base64.b64encode(pg.pdf(prefer_css_page_size=True)).decode()
+    OBS = ["Los embalajes deben apilarse de tal forma que coincidan las aristas.", "Cruzar desde quinta cama.", "Código SAP caja de embalaje (0991): 1100000001", "ECT caja de embalaje: Min. 600"]
+    A = dict(us=("1100002353", "05", "8.5", "1.5", "3.5", "0.007", "36"), apil=("8", "9", "72", "2,592"), emb=("1100000001", "03", "40.5", "31.5", "20.0", "1.920"), dist=("6", "3", "2"))
+    archivos = [
+        {"n": "FICHA LOGÍSTICA N°100_PRODUCTO UNO_6000000001.pdf", "m": "2024-01-02T10:00:00Z", "b": pdf("100", "PRODUCTO UNO", **{**A, "apil": ("8", "7", "56", "2,016")}, obs=OBS, codigos=["6000000001"])},
+        {"n": "FICHA LOGÍSTICA N°101-V2_PRODUCTO UNO_(Códigos Varios).pdf", "m": "2026-05-06T10:00:00Z", "b": pdf("101-V2", "PRODUCTO UNO", obs=OBS, codigos=["6000000001", "6000000005"], **A)},
+        {"n": "FICHA LOGÍSTICA N°102_PRODUCTO DOS.pdf", "m": "2026-05-06T10:00:00Z", "b": pdf("102", "PRODUCTO DOS", ("", "", "4,3", "1,5", "3,5", "0,033", "36"), ("10", "4", "40", "7.680"), ("1100000001", "03", "40,5", "31,5", "20,0", "6,763"), ("6", "3", "2"), OBS[:1], ["6000000002"], desc_partida=True)},
+    ]
+    pg.set_content(f"<!DOCTYPE html><html><head><style>body{{margin:0}}{CSS.replace('${','$ {')}</style></head><body></body></html>")
+    import json
+    u0 = src.index("  function ventana(titulo, opciones = {}) {"); util_v = src[u0:src.index("  const esc = (t) =>", u0)]
+    pg.add_script_tag(content="(() => {" + SIM + f"const ARCH = {json.dumps(archivos)};" + BD + util_v + bloque("FICHALOG") + bloque("FICHAPORTAL") + "})();")
+    f = pg.evaluate("async () => { const F = __rmdStats.fichas; const l = await F.listar(); await F.leerVarias(l); return l.map((a) => F.estado.leidas.get(a.clave)); }")
+    a, b, c = f
+    ver("F1 lee la ficha", b["bultosCama"] == 8 and b["camadas"] == 9 and b["unidPallet"] == 2592 and b["dist"] == {"largo": 6, "ancho": 3, "alto": 2} and b["cruzar"] == 5 and b["emb"]["codigo"] == "1100000001" and b["pal"]["l"] == 115.5, b)
+    ver("F2 coma decimal y punto de miles", c["us"]["l"] == 4.3 and c["us"]["peso"] == 0.033 and c["emb"]["peso"] == 6.763 and c["unidPallet"] == 7680, c)
+    ver("F3 celda de valor vacía no corre los rótulos", c["bultosCama"] == 10 and c["camadas"] == 4 and not c["us"].get("codigo"), c)
+    ver("F4 descripción en varias líneas", c["descripcion"] == "PRODUCTO DOS SEGUNDA LINEA", c["descripcion"])
+    ver("F5 el código de la página 2 no es del paletizado", "codigo" not in b["pal"] and [x["codigo"] for x in b["codigos"]] == ["6000000001", "6000000005"], b)
+    ver("F6 manda la ficha más reciente", pg.evaluate("__rmdStats.fichas.de(['6000000001']).map((x) => x.f.numero)")[0] == "101-V2" and pg.evaluate("__rmdStats.fichas.de(['6000000001']).length") == 2)
+    r = pg.evaluate("async () => { const F = __rmdStats.fichas, m = await F.rmds(['A', 'B', 'C']); return ['A', 'B'].map((k, i) => F.comparar(F.de(m.get(k).codigos).find((x) => x.f.numero !== '100').f, m.get(k)).map((x) => [x.clave, x.estado, x.ficha, x.rmd, x.fuente && x.fuente.num])); }")
+    ra, rb = [{x[0]: x[1:] for x in y} for y in r]
+    ver("C1 contraste del primero", ra["dist"][0] == "igual" and ra["contiene"][0] == "igual" and ra["porNivel"][0] == "igual" and ra["niveles"] == ["distinto", 9, 7, "1.4.4"] and ra["caja"][0] == "igual" and ra["cruzar"][0] == "falta", ra)
+    ver("C2 contraste del segundo", rb["niveles"][0] == "igual" and rb["porPlataforma"][0] == "igual" and rb["caja"][0] == "distinto", rb)
+    pg.evaluate("() => { __rmdStats.fichas.estado.lista = null; bajados.length = 0; return __rmdStats.fichas.listar().then((l) => __rmdStats.fichas.leerVarias(__rmdStats.fichas.porLeer())); }")
+    ver("F7 lo leído no se vuelve a bajar", pg.evaluate("bajados.length") == 0)
+    pg.evaluate("() => { __rmdStats.fichas.abrir({ mdId: 'A', codigo: '2200000001', version: 2, descripcion: 'PRODUCTO UNO TAB CJA X 100' }); }")
+    pg.wait_for_selector(".rmd-fl-tabla"); pg.select_option(".rmd-fl-cab select", index=[i for i, t in enumerate(pg.locator(".rmd-fl-cab option").all_inner_texts()) if "101" in t][0]); pg.wait_for_timeout(200)
+    ver("V1 cuatro dibujos o su aviso", pg.locator(".rmd-fl-dibs figure").count() == 4 and pg.locator(".rmd-fl-dibs svg").count() == 4)
+    ver("V2 pasos del RMD sobre encajado y paletizado", pg.locator(".rmd-fl-pasos > li").count() == 4)
+    pg.screenshot(path=f"{CAP}/fichas_dibujos.png")
+    pg.evaluate("document.documentElement.classList.add('sapUiTheme-sap_fiori_3_dark')"); pg.screenshot(path=f"{CAP}/fichas_oscuro.png"); pg.evaluate("document.documentElement.classList.remove('sapUiTheme-sap_fiori_3_dark')")
+    pg.click(".rmd-fl-tabla tr.distinto [data-paso]"); ver("V3 va al paso", pg.locator(".rmd-fl-pasos > li.aqui .num").inner_text() == "1.4.4")
+    pg.screenshot(path=f"{CAP}/fichas_contraste.png")
+    pg.click("[data-v=pdf]"); pg.wait_for_selector(".rmd-fl-panel iframe"); ver("V4 PDF dentro de la ventana", True)
+    pg.select_option(".rmd-fl-rev select", "corregir"); pg.fill(".rmd-fl-rev input", "Van 9 niveles"); pg.press(".rmd-fl-rev input", "Tab"); pg.wait_for_timeout(100)
+    ver("V5 guarda la revisión", pg.evaluate("alm.fichasrev.A.estado + '|' + alm.fichasrev.A.nota") == "corregir|Van 9 niveles")
+    pg.keyboard.press("Escape"); ver("V6 Escape cierra", pg.locator(".rmd-modal").count() == 0)
+    pg.evaluate("() => { __rmdStats.fichas.revisar(); }"); pg.click(".rmd-btn.primario"); pg.wait_for_selector(".rmd-fl-lote .rmd-tabla")
+    ver("L1 grupos", pg.locator("[data-g]").all_inner_texts() == ["Con diferencias (2)", "El RMD no lo indica todo (0)", "Coinciden (0)", "Sin ficha (1)", "Por corregir (1)", "Todos (3)"], pg.locator("[data-g]").all_inner_texts())
+    pg.screenshot(path=f"{CAP}/fichas_lote.png")
+    pg.click(".rmd-fl-lote .rmd-fl-abrir >> nth=0"); pg.wait_for_selector(".rmd-fl-ventana .rmd-fl-tabla"); pg.keyboard.press("Escape")
+    ver("L2 Escape cierra solo el contraste", pg.locator(".rmd-fl-lote").count() == 1 and pg.locator(".rmd-fl-ventana").count() == 0)
+    pg.get_by_role("button", name="Exportar Excel").click(); pg.wait_for_function("window.descargado")
+    ver("L3 Excel", pg.evaluate("hojas.Acondicionados.length === 4 && hojas.Detalle.length > 5 && hojas.Acondicionados.some((f) => f.includes('Van 9 niveles'))"))
+    nav.close()
+print("Fallas:", fallas or "ninguna"); sys.exit(1 if fallas else 0)
