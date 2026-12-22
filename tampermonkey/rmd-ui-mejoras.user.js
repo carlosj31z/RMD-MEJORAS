@@ -572,9 +572,10 @@
   .rmd-pp-rec-t tbody tr { cursor: pointer; } .rmd-pp-rec-t td { vertical-align: top; } .rmd-pp-rec-bloq td { opacity: .7; } .rmd-pp-rec-t input { margin: 2px 0 0; }
   .rmd-modal.rmd-pp { width: min(760px, 96vw); } .rmd-modal.rmd-pp-imp { width: min(1280px, 97vw); height: min(860px, 94vh); }
   .rmd-pp-soltar { margin: 10px 0; padding: 28px 12px; border: 1.5px dashed var(--rmd-borde-campo); border-radius: 4px; text-align: center; cursor: pointer; } .rmd-pp-soltar.encima { border-color: var(--rmd-acento); }
-  .rmd-pn-modo { display: flex; gap: 20px; margin: 12px 0 0; } .rmd-pn-modo label { display: flex; gap: 6px; align-items: center; } .rmd-pn-fila { display: flex; gap: 12px; } .rmd-pn-fila select { display: block; height: 36px; min-width: 150px; margin-top: 4px; }
+  .rmd-pp [hidden] { display: none !important; }
+  .rmd-pn-modo { display: flex; gap: 20px; margin: 12px 0 0; } .rmd-pn-modo label { font-weight: 400; display: flex; gap: 6px; align-items: center; } .rmd-pn-fila { display: flex; gap: 12px; } .rmd-pn-fila select { display: block; height: 36px; min-width: 150px; margin-top: 4px; }
   .rmd-v-pegar .rmd-pn-nuevo .rmd-pp-campo input { max-width: none; height: 36px; font-size: 14px; }
-  .rmd-pn-bases label { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rmd-borde-campo); cursor: pointer; } .rmd-pn-bases small { display: block; opacity: .75; }
+  .rmd-pn-bases label { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rmd-borde); font-weight: 400; cursor: pointer; } .rmd-pn-bases small { display: block; opacity: .75; }
   .rmd-pp-pdfhtml { margin-top: 14px; } .rmd-pp-pdfhtml.encima { outline: 2px dashed var(--rmd-borde-campo); outline-offset: 4px; } .rmd-pp-pdfhtml-res p { margin: 6px 0 0; } .rmd-pp-pdfhtml-res p.error { color: var(--rmd-rojo); }
   .rmd-pp-campo { display: block; margin: 12px 0 8px; font-weight: 600; } .rmd-pp-campo input { display: block; width: 260px; height: 32px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: transparent; color: var(--rmd-texto); font: 14px var(--rmd-fuente); }
   .rmd-pp-cab { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; } .rmd-pp-checks { margin: 6px 0 10px; padding-left: 4px; list-style: none; } .rmd-pp-checks li { margin: 3px 0; }
@@ -21895,7 +21896,12 @@
       });
       // «Depende» con ids del borrador -> ids del destino (o sin predecesor si ya no existe)
       const idsR = new Set(); const todos = []; R.estructuras.forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => l.forEach((p) => { idsR.add(p.id); todos.push(p); (p.pm || []).forEach((m) => { idsR.add(m.id); todos.push(m); }); })));
-      todos.forEach((x) => { if (!x.dt || !x.dt.dep) return; const d = traduce.get(x.dt.dep) || (idsR.has(x.dt.dep) ? x.dt.dep : ''); if (d !== x.dt.dep) x.dt = { ...x.dt, dep: d, ...(d ? {} : { depFijo: false }) }; });
+      const enR = (id) => traduce.get(id) || (idsR.has(id) ? id : idsR.has(M(id)) ? M(id) : '');
+      todos.forEach((x) => {
+        if (!x.dt) return;
+        if (x.dt.dep) { const d = enR(x.dt.dep); if (d !== x.dt.dep) x.dt = { ...x.dt, dep: d, ...(d ? {} : { depFijo: false, depTxt: '' }) }; }
+        if (Array.isArray(x.dt.fx) && x.dt.fx.some((y) => y.k === 'p' && y.id && enR(y.id) !== y.id)) x.dt = { ...x.dt, fx: x.dt.fx.map((y) => (y.k === 'p' && y.id ? { ...y, id: enR(y.id) || null } : y)) };
+      });
       return { trabajo: R, notas, aplicados, traduce };
     }
     // Huella del RMD para detectar cambios
