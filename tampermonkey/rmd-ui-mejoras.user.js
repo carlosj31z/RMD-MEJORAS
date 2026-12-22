@@ -19753,15 +19753,17 @@
     });
     return n;
   }
-  // Línea de «copia histórica» con el estado de hoy, la fecha de descarga y lo que se sabe del contenido
-  function autHistLinea({ ev, estadoHoy, descargado, por, revision }) {
-    const fh = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-    const cont = !revision || revision.error ? 'No se pudo comprobar si el contenido cambió después de la autorización.'
-      : revision.cambios ? `Ojo: ${revision.cambios} ${revision.cambios === 1 ? 'elemento cambió' : 'elementos cambiaron'} después de la autorización; el contenido es el de la fecha de descarga, no el autorizado.`
-      : 'Contenido sin cambios desde la autorización.';
-    return `COPIA HISTÓRICA · Autorizado el ${fh(ev.ts)} por ${ev.usuario || '(sin usuario)'} según la trazabilidad de SAP · Estado hoy: ${estadoHoy || '—'} · Descargado el ${fh(descargado)}${por ? ' por ' + por : ''}. ${cont}`;
+  // Nota del PDF: solo si hoy no está Autorizado o si el contenido cambió (o no se pudo revisar); vacía = sin nota
+  function autHistLinea({ estadoHoy, descargado, revision }) {
+    const fd = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+    const partes = [];
+    if (!/^\s*autorizad/i.test(estadoHoy || '')) partes.push(`Hoy: ${String(estadoHoy || 'sin estado').trim()}`);
+    if (!revision || revision.error) partes.push('No se pudo comprobar si el contenido cambió después de la autorización');
+    else if (revision.cambios) partes.push('Contenido modificado después de la autorización');
+    return partes.length ? `${partes.join(' · ')} (descargado el ${fd(descargado)})` : '';
   }
   function autHistAgregarLinea(doc, texto) {
+    if (!texto) return doc;
     const l = { text: texto, fontSize: 6.5, color: '#555555', margin: [0, 0, 0, 4] };
     doc.content = Array.isArray(doc.content) ? [l, ...doc.content] : [l, doc.content];
     if (doc.info && typeof doc.info === 'object') doc.info.subject = texto; else doc.info = { subject: texto };
@@ -19806,7 +19808,7 @@
       faltan.forEach((id) => E.aut.set(id, autHistEventos(filas.filter((r) => r.mdId_mdId === id))));
     };
     const fechaCorta = (ts) => tzCuando(new Date(ts)).slice(0, 10);
-    const botonesAut = (m, cls) => (E.aut.get(m.mdId) || []).map((ev) => `<button type="button" class="${cls}" data-a="aut-pdf" data-id="${esc(m.mdId)}" data-ev="${esc(ev.id)}" title="PDF de v${esc(m.version)} con «Autorizado / ${esc(autHistDia(ev.ts))} / ${esc(ev.usuario)}» en el encabezado (trazabilidad de SAP)">PDF autorizado ${esc(fechaCorta(ev.ts))}</button>`).join(' ');
+    const botonesAut = (m, cls, corto) => (E.aut.get(m.mdId) || []).map((ev) => `<button type="button" class="${cls}" data-a="aut-pdf" data-id="${esc(m.mdId)}" data-ev="${esc(ev.id)}" title="PDF de v${esc(m.version)} con «Autorizado / ${esc(autHistDia(ev.ts))} / ${esc(ev.usuario)}» en el encabezado (trazabilidad de SAP)">${corto ? 'PDF' : 'PDF autorizado'} ${esc(fechaCorta(ev.ts))}</button>`).join(' ');
     async function pintarAut() {
       if (!autOn) return; cajaAut.hidden = false; cajaAut.innerHTML = '<span class="rmd-nota">Buscando las autorizaciones en la trazabilidad…</span>';
       try {
@@ -19824,7 +19826,7 @@
         : activas.length ? `Con la receta <b>${esc(nomRec(activas[0]))}</b>` : 'Sin receta asociada: solo el master';
       v.cuerpo.innerHTML = `<div class="rmd-tz-ficha"><div><span>RMD</span><b>${esc(m.codigo)} v${esc(m.version)}</b></div><div><span>Descripción</span><b>${esc(m.descripcion)}</b></div>
           <div><span>Autorizado (trazabilidad de SAP)</span><b>${esc(tzCuando(new Date(ev.ts)))} · ${esc(ev.usuario || 'sin usuario')}</b></div><div><span>Estado hoy</span><b>${esc(m.estado || '—')}</b></div></div>
-        <p>${selRec}</p><p class="rmd-nota">El encabezado dirá «${esc(autHistEstadoFechaPor(ev))}» y el PDF llevará una línea de copia histórica con el estado de hoy y la fecha de descarga.</p>
+        <p>${selRec}</p><p class="rmd-nota">El encabezado dirá «${esc(autHistEstadoFechaPor(ev))}».${/^\s*autorizad/i.test(m.estado || '') ? '' : ` Arriba del contenido irá una nota pequeña: «Hoy: ${esc(m.estado || 'sin estado')}».`}</p>
         <div class="rmd-aut-rev"><p class="rmd-progreso rmd-espera" data-orbe="searching">Revisando si el RMD cambió después de esa autorización…</p></div>`;
       const caja = v.cuerpo.querySelector('.rmd-aut-rev');
       const bDesc = botonModal('Descargar PDF', 'primario', () => descargar()), bCerrar = botonModal('Cerrar', '', () => { if (!ocupado) { cerrado = true; v.cerrar(); } });
@@ -19840,9 +19842,9 @@
         revision = { cambios: reales.length, lista: reales };
       } catch (e) { revision = { error: e.message }; }
       if (cerrado) return;
-      caja.innerHTML = revision.error ? `<p class="rmd-progreso error">No se pudo comprobar si el contenido cambió después de la autorización (${esc(revision.error)}). El PDF lo dirá en su línea de copia histórica.</p>`
+      caja.innerHTML = revision.error ? `<p class="rmd-progreso error">No se pudo comprobar si el contenido cambió después de la autorización (${esc(revision.error)}). Una nota pequeña arriba del contenido lo dirá.</p>`
         : !revision.cambios ? '<p class="rmd-nota">✓ Pasos, procesos menores, equipos, especificaciones, insumos y recetas sin cambios desde esa autorización: el contenido es el que se autorizó.</p>'
-        : `<p class="rmd-progreso error">Después de esa autorización ${revision.cambios === 1 ? 'cambió 1 elemento' : `cambiaron ${revision.cambios} elementos`}. SAP no guarda una copia del RMD autorizado, así que el PDF sale con el contenido de hoy y lo dirá en su línea de copia histórica:</p>
+        : `<p class="rmd-progreso error">Después de esa autorización ${revision.cambios === 1 ? 'cambió 1 elemento' : `cambiaron ${revision.cambios} elementos`}. SAP no guarda una copia del RMD autorizado, así que el PDF sale con el contenido de hoy y una nota pequeña arriba del contenido lo dirá:</p>
           <ul class="rmd-aut-lista">${revision.lista.slice(0, 15).map((x) => `<li><span class="rmd-pa-tag ${esc(x.marca)}">${esc(TZ_POST_TXT[x.marca] || x.marca)}</span> ${esc(x.texto)}${x.quien || x.cuando ? ` <span class="rmd-nota">(${esc(usuarioVisible(x.quien) || '—')}${x.cuando ? ', ' + esc(tzCuando(new Date(x.cuando))) : ''})</span>` : ''}</li>`).join('')}</ul>${revision.lista.length > 15 ? `<p class="rmd-nota">… y ${revision.lista.length - 15} más.</p>` : ''}`;
       bDesc.disabled = false;
       async function descargar() {
@@ -19851,7 +19853,7 @@
           const sel = v.cuerpo.querySelector('.rmd-aut-rec'), rec = sel ? sel.value || false : activas.length ? String(activas[0].mdRecetaId) : false;
           const { doc, crear } = await contDoc(modelo, m.mdId, rec);
           if (!autHistPonerEstado(doc, autHistEstadoFechaPor(ev))) throw new Error('el PDF del portal no trae la celda «Estado / Fecha / Por»; no se descargó para no entregar un encabezado sin la fecha de autorización');
-          autHistAgregarLinea(doc, autHistLinea({ ev, estadoHoy: m.estado, descargado: Date.now(), por: usuarioSapActual(), revision }));
+          autHistAgregarLinea(doc, autHistLinea({ estadoHoy: m.estado, descargado: Date.now(), revision }));
           const blob = await blobDe({ createPdf: crear }, doc), nombre = `RMD ${m.codigo} v${m.version} autorizado ${autHistDia(ev.ts)} - copia historica.pdf`;
           descargarArchivo(nombre, new Uint8Array(await blob.arrayBuffer()), 'application/pdf');
           window.__rmdStats.pdfAutorizado = { mdId: m.mdId, ev: ev.id, nombre, bytes: blob.size, cambios: revision && revision.cambios, error: revision && revision.error };
@@ -20022,7 +20024,7 @@
       if (E.error) return `<p class="rmd-progreso error">${esc(E.error)}</p>`;
       if (!E.linaje) return `<p class="rmd-progreso rmd-espera" data-orbe="searching">${esc(E.cargando || 'Leyendo las versiones del RMD…')}</p>`;
       const f = historiaProducto(), act = E.linaje.actual;
-      return `${ficha(act)}<p class="rmd-tz-resumen">Las versiones del producto, de la última a la primera, con sus observaciones de «Asociar fórmulas» (sin las canceladas). «Ver diferencias» compara la versión con su origen.</p>${f.length ? `<table class="rmd-tabla rmd-tz-t rmd-tz-vers"><thead><tr><th>Código</th><th>Versión</th><th>Estado</th><th>Versión origen</th><th>Registrada</th><th class="rmd-tz-obs-col">Observaciones</th><th></th></tr></thead><tbody>${f.map((x) => `<tr class="${x.mdId === act.mdId ? 'rmd-tz-actual' : ''}"><td><span class="rmd-nowrap">${esc(x.codigo)}</span>${norm(x.descripcion) !== norm(act.descripcion) ? `<br><span class="rmd-nota">${esc(x.descripcion)}</span>` : ''}</td><td class="rmd-tz-num">v${esc(x.version)}</td><td class="rmd-nowrap"><span class="rmd-tz-est ${SIN_ACENTOS(x.estado || '').toLowerCase()}">${esc(x.estado)}</span></td><td class="rmd-nowrap">${esc(x.origen || '—')}</td><td class="rmd-nowrap">${esc(tzCuando(x.fecha))}${x.usuario ? `<br><span class="rmd-nota">${esc(usuarioVisible(x.usuario))}</span>` : ''}</td><td class="rmd-tz-obs-col">${htmlObs(x.obs)}</td><td class="rmd-nowrap">${x.origen ? `<button type="button" class="rmd-link" data-a="difver" data-id="${esc(x.mdId)}">Ver diferencias</button>` : ''}${autOn ? `<div class="rmd-tz-aut-v">${botonesAut(x, 'rmd-link')}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="rmd-nota">Sin datos</p>'}`;
+      return `${ficha(act)}<p class="rmd-tz-resumen">Las versiones del producto, de la última a la primera, con sus observaciones de «Asociar fórmulas» (sin las canceladas). «Ver diferencias» compara la versión con su origen.</p>${f.length ? `<table class="rmd-tabla rmd-tz-t rmd-tz-vers"><thead><tr><th>Código</th><th>Versión</th><th>Estado</th><th>Versión origen</th><th>Registrada</th><th class="rmd-tz-obs-col">Observaciones</th><th></th></tr></thead><tbody>${f.map((x) => `<tr class="${x.mdId === act.mdId ? 'rmd-tz-actual' : ''}"><td><span class="rmd-nowrap">${esc(x.codigo)}</span>${norm(x.descripcion) !== norm(act.descripcion) ? `<br><span class="rmd-nota">${esc(x.descripcion)}</span>` : ''}</td><td class="rmd-tz-num">v${esc(x.version)}</td><td class="rmd-nowrap"><span class="rmd-tz-est ${SIN_ACENTOS(x.estado || '').toLowerCase()}">${esc(x.estado)}</span></td><td class="rmd-nowrap">${esc(x.origen || '—')}</td><td class="rmd-nowrap">${esc(tzCuando(x.fecha))}${x.usuario ? `<br><span class="rmd-nota">${esc(usuarioVisible(x.usuario))}</span>` : ''}</td><td class="rmd-tz-obs-col">${htmlObs(x.obs)}</td><td class="rmd-nowrap">${x.origen ? `<button type="button" class="rmd-link" data-a="difver" data-id="${esc(x.mdId)}">Ver diferencias</button>` : ''}${autOn ? `<div class="rmd-tz-aut-v">${botonesAut(x, 'rmd-link', true)}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="rmd-nota">Sin datos</p>'}`;
     }
     function htmlVersiones() {
       if (E.error) return `<p class="rmd-progreso error">${esc(E.error)}</p>`;
