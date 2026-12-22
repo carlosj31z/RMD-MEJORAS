@@ -129,6 +129,10 @@ arbitrarios en SAP.
   pequeño que cambia el filtro entre «Fase» y «Observaciones» en la barra de filtros (con su texto de ayuda).
 - Aspecto coherente con SAP Fiori 3 y con status-rmd (1.167.0): colores fijos (rojo bloquea,
   ámbar revisar, gris informa).
+- **Estilo único** (pedido de Carlos del 21/12/2026: profesional, práctico y sin ruido; 1.226.0): los colores salen de las variables `--rmd-*`
+  (valores del tema de SAP claro y oscuro), nunca fijos; esquinas de 4 px; el color va en el texto o el número, no en franjas ni
+  etiquetas rellenas; un solo botón principal por ventana y «Cerrar» nunca lo es; sin mosaicos de íconos, degradados, halos,
+  mayúsculas espaciadas ni animaciones de adorno; nada de animaciones infinitas en elementos repetidos ni `background-attachment: fixed`.
 - La Edición rápida está en el menú de cada fila, debajo de «Configurar el RMD». Al terminar un
   ingreso, «Volver al portal» deja el portal como estaba (no recarga la Edición rápida).
 - «Comparar dos RMD» edita igual que la Edición rápida (no solo homologar).
