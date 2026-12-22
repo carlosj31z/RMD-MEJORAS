@@ -1053,7 +1053,7 @@ with sync_playwright() as p:
         @prueba("O1 Indicadores: en el menú del icono 'Exportar'; la ventana propone el mes (el anterior en la 1ª quincena) y el archivo del mes anterior es opcional; abrirla no genera nada")
         def _():
             fr.locator("button[title='Exportar']").first.click(); pg.wait_for_timeout(600)
-            b_ = fr.evaluate("() => { const m = document.querySelector('.rmd-menu'); return m && { anterior: 'Exportar', visible: true, items: [...m.querySelectorAll('.rmd-menu-item b')].map(x => x.textContent) }; }")
+            b_ = fr.evaluate("() => { const m = document.querySelector('.rmd-menu'); return m && { anterior: 'Exportar', visible: true, items: [...m.querySelectorAll('.rmd-menu-item')].map(x => x.textContent) }; }")
             fr.locator(".rmd-menu-item", has_text="Indicadores del mes").click(); pg.wait_for_timeout(700)
             v = fr.evaluate("""() => { const m = [...document.querySelectorAll('.rmd-modal')].pop(); const s = m && m.querySelector('.rmd-ind-mes');
               return m && { mes: s.value, meses: s.options.length, nombre: m.querySelector('.rmd-ind-nombre').textContent, archivo: !!m.querySelector('input[type=file]') }; }""")
@@ -1208,7 +1208,7 @@ with sync_playwright() as p:
         @prueba("R3 'Equipos por master' en el menú Exportar y su Excel armado leyendo SAP (sin descargarlo): master, filas master × equipo y equipos distintos, en menos de 2 min")
         def _():
             r = fr.evaluate("window.__rmdStats.equiposSinDescargar(['Autorizado', 'Ingresado']).then(x => { delete x.base64; return x; })")
-            fr.locator("button[title='Exportar']").first.click(); pg.wait_for_timeout(500); boton = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item b')].some(x => x.textContent === 'Equipos por master')"); pg.keyboard.press("Escape")
+            fr.locator("button[title='Exportar']").first.click(); pg.wait_for_timeout(500); boton = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item')].some(x => x.textContent === 'Equipos por master')"); pg.keyboard.press("Escape")
             return (boton and r["masters"] > 1000 and r["filas"] > 10000 and r["equipos"] > 500 and r["segundos"] < 120), str(r)
         cerrar_seguro()
 
@@ -1225,7 +1225,7 @@ with sync_playwright() as p:
               if (S) S.prototype.build = function () { const st = this._mSettings || this.mSettings || {}, ds = st.dataSource, arr = Array.isArray(ds) ? ds : (ds && (ds.data || ds.dataSource)) || [];
                 window.__exp.push({ cols: st.workbook.columns.map(c => c.label), ultima: st.workbook.columns[st.workbook.columns.length - 1], filas: arr.length }); return Promise.resolve(); }; return !!S; }""")
             fr.locator("button[title='Exportar']").first.click(); pg.wait_for_timeout(600)
-            items = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item b')].map(x => x.textContent)")
+            items = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item')].map(x => x.textContent)")
             if "Exportado original" not in items: return False, f"menú={items}"
             fr.locator(".rmd-menu-item", has_text="Exportado original").click()
             fr.wait_for_function("() => (window.__exp || []).length > 0", timeout=120000)
@@ -1433,7 +1433,7 @@ with sync_playwright() as p:
         @prueba("V6 Documentos citados en todos los master (Autorizados + Ingresados): en el menú Exportar y armado leyendo SAP (sin descargar) en menos de 5 minutos")
         def _():
             fr.locator("button[title='Exportar']").first.click(); pg.wait_for_timeout(500)
-            item = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item b')].some(x => x.textContent === 'Documentos citados')"); pg.keyboard.press("Escape")
+            item = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item')].some(x => x.textContent === 'Documentos citados')"); pg.keyboard.press("Escape")
             t0 = time.time(); r = fr.evaluate("window.__rmdStats.citasDeTodos(['Autorizado', 'Ingresado'])"); s_ = round(time.time() - t0)
             return (item and r["citas"] > 10000 and r["documentos"] > 100 and s_ < 300), f"{s_} s: {r['documentos']} documentos, {r['citas']} citas en {r['masters']} master"
         cerrar_seguro()
@@ -1664,16 +1664,16 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(8000); sigue = fr.evaluate("!!document.querySelector('.rmd-saludo')")
                 ok = (re.match(r"^(Buenos días|Buenas tardes|Buenas noches)(, \w+)?\n", s_["texto"]) and "RMD en Ingresado" in s_["texto"] and s_["izq"] < 120 and s_["abajo"] < 40 and s_["ancho"] < 500 and not sigue)
                 return ok, f"{s_} ¿sigue a los 10 s?={sigue}"
-            @prueba("X1b Saludo en una festividad (v1.73, Navidad forzada): insignia y cuenta regresiva con el color de la fiesta, sin animaciones en el portal")
+            @prueba("X1b Saludo en una festividad (v1.73, Navidad forzada): cuenta regresiva en texto, sin insignia ni animaciones")
             def _():
                 fr.evaluate("() => { window.__rmdStats.fiestas.forzar('navidad'); window.__rmdStats.productividad.saludar(); }")
                 try:
-                    fr.wait_for_selector(".rmd-saludo.visible .rmd-saludo-fz", timeout=20000); pg.wait_for_timeout(1600)
-                    s_ = fr.evaluate("() => { const e = document.querySelector('.rmd-saludo'); return { fiesta: (e.querySelector('.rmd-saludo-fiesta') || {}).textContent, color: e.style.getPropertyValue('--fz-color'), titulo: e.querySelector('.rmd-saludo-fz').title, capas: document.querySelectorAll('.fz-capa').length, lienzos: document.querySelectorAll('.fz-capa canvas').length }; }")
+                    fr.wait_for_selector(".rmd-saludo.visible .rmd-saludo-fiesta", timeout=20000); pg.wait_for_timeout(1600)
+                    s_ = fr.evaluate("() => { const e = document.querySelector('.rmd-saludo'); return { fiesta: (e.querySelector('.rmd-saludo-fiesta') || {}).textContent, capas: document.querySelectorAll('.fz-capa').length, lienzos: document.querySelectorAll('.fz-capa canvas').length }; }")
                     pg.wait_for_timeout(6500); despues = fr.evaluate("document.querySelectorAll('.fz-capa').length")
                 finally:
                     fr.evaluate("window.__rmdStats.fiestas.forzar(null)")
-                ok = (s_["fiesta"] or "").startswith("Faltan") and s_["fiesta"] == s_["titulo"] and s_["color"] in ("#e0606f", "#a8323f") and s_["capas"] == 0 and s_["lienzos"] == 0 and despues == 0
+                ok = (s_["fiesta"] or "").startswith("Faltan") and s_["capas"] == 0 and s_["lienzos"] == 0 and despues == 0
                 return ok, f"{s_} capas a los 8 s={despues}"
             @prueba("X2 Ctrl+K → escribir un código → Enter abre 'Configurar el RMD' (el mismo menú de la fila); la pestaña lleva la etapa abreviada y la descripción ('FAB - …') y vuelve a su título al cerrar; queda en Recientes")
             def _():
@@ -2066,7 +2066,7 @@ with sync_playwright() as p:
             @prueba("U5 Menú Exportar: «Cambios de recetas en SAP» (mismo nombre que su ventana desde v1.121.0)")
             def _():
                 fr.locator("button[title='Exportar']").first.click(); pg.wait_for_timeout(700)
-                items = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item b')].map(b => b.textContent)")
+                items = fr.evaluate("[...document.querySelectorAll('.rmd-menu .rmd-menu-item')].map(b => b.textContent)")
                 pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
                 fr.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))"); pg.wait_for_timeout(600)
                 paleta = fr.evaluate("[...document.querySelectorAll('.rmd-paleta-fondo *')].some(x => x.children.length === 0 && /Cambios de recetas en SAP/.test(x.textContent))")
