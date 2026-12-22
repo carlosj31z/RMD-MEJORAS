@@ -1865,6 +1865,27 @@ with sync_playwright() as p:
       t1[2].dt = dt(443, { dec: '1', edit: true, dep: 'P10', depTxt: '2001' }); t1[3].dt = dt(436, { edit: true, dep: 'P12', depTxt: '2003' });
       d.arbol.estructuras[2].etiquetas[1].pasos.forEach((p) => { p.dt = dt(+p.tipo); }); d.arbol.estructuras[0].pasos[0].dt = dt(446);
       d.cat.tipos = { 433: 'Texto', 436: 'Fecha y Hora', 438: 'Números', 443: 'Rango', 446: 'Sin tipo de dato', 447: 'Notificación' }; return d; }"""
+    @prueba("LN90 Ficha logística en la Edición rápida (v1.233.0): el botón sale solo en un acondicionado, abre la ventana por encima de la vista y al cerrarla la vista sigue abierta")
+    def _():
+        d0 = pg.evaluate("(" + PP_DT_JS + ")((" + PP_DATOS_JS + ")())"); sal = {}
+        for etapa in ("ACONDICIONADO", "FABRICACION"):
+            pg.evaluate("""async ([d, etapa]) => { const P = window.__rmdStats.plantilla, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { areas: ['SOLIDOS'] }); paq.rmd.etapa = etapa;
+              await P.montarVista(paq, null, { claves: [], puestos: [] }); }""", [d0, etapa])
+            fr = None
+            for _ in range(60):
+                fr = next((f for f in pg.frames if f != pg.main_frame), None)
+                try:
+                    if fr and fr.evaluate("() => !!document.querySelector('.pp-doc')"): break
+                except Exception: pass
+                pg.wait_for_timeout(250)
+            x = {"botones": fr.locator("[data-a=ficha]").count()}
+            if x["botones"]:
+                fr.click("[data-a=ficha]"); pg.wait_for_selector(".rmd-fl-ventana"); pg.wait_for_timeout(300)
+                x["encima"] = pg.evaluate("() => { const b = document.querySelector('.rmd-fl-ventana').getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + 20); return !!e.closest('.rmd-fl-ventana'); }")
+                pg.keyboard.press("Escape"); pg.wait_for_timeout(200); x["cerrada"] = pg.locator(".rmd-fl-ventana").count() == 0; x["vista"] = pg.locator(".rmd-vista-fondo").count() == 1
+            sal[etapa] = x; pg.evaluate("() => window.__rmdStats.vista.cerrar()")
+        return sal == {"ACONDICIONADO": {"botones": 1, "encima": True, "cerrada": True, "vista": True}, "FABRICACION": {"botones": 0}}, json.dumps(sal)
+
     @prueba("LN57 Vista simple de ingreso (v1.123.0): se abre DENTRO del portal a pantalla completa con la vista completa de Documentación Técnica (tipo de dato, decimales, Depende, casillas por paso y Conforme / Proceso menor por etiqueta); ⚙ Configuración cambia tipo, decimales, Clave Modelo, Puesto, color y Depende con sus reglas en vivo; «Copiar resumen» resume cambios y errores; «Guardar en SAP» no entrega con errores propios (muestra qué corregir) y, corregidos, entrega el borrador al portal; las escrituras siguen el Guardar de la tabla de Pasos del portal (Clave Modelo / Puesto solo en Notificación, color en formato + colorHex + colorRgb); Cerrar quita la vista sin tocar las ventanas del portal")
     def _():
         d0 = pg.evaluate("(" + PP_DT_JS + ")((" + PP_DATOS_JS + ")())")

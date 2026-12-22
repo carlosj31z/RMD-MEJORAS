@@ -49,7 +49,8 @@ const norm = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), SIN_
 const setTxt = (e, t) => { if (e.textContent !== t) e.textContent = t; }, diaLocal = (d) => d, toast = (t) => { window.ultimoToast = t; };
 const CONT_SITIO = 'https://x/sites/DOCUMENTACIONMEDIFARMA', SIN_CARGADOR_15 = 'cargador', SELECT_MD_EQ = '', TIPO_XLSX = 'x', ACCIONES_FILA = { configurar: 'Configurar el RMD' };
 const alm = window.alm = {}, Almacen = { leer: async (k) => alm[k], guardar: async (k, v) => { alm[k] = v; } };
-const plantaDe = (t) => (/ATE/.test(t) ? 'ATE' : 'LIMA'), modeloListaPrincipal = () => ({}), controladorPrincipal = () => ({ getView: () => ({ getModel: () => ({}) }) });
+const plantaDe = (t) => (/ATE/.test(t) ? 'ATE' : 'LIMA'), modeloListaPrincipal = () => ({}), controladorPrincipal = () => ({ getView: () => ({ getModel: () => ({ getData: () => window.abierto }) }) });
+const dialogos = () => [...document.querySelectorAll('.sapMDialog')], cabecera = (d) => norm((d.querySelector('h2') || {}).textContent);
 const mdParaEquipos = (m) => m, leerEntidadCompleta = async () => MDS, leerPorIds = async (m, ent, campo, ids, p, x, avisar) => { if (avisar) avisar(1, 1); return (BD[ent] || []).filter((r) => ids.includes(r[campo])); };
 window.sap = { ui: { require: () => function () {}, model: {} } };
 const Xlsx = { crearLibro: () => { const hojas = window.hojas = {}; return { hoja: (n) => { hojas[n] = []; return { poner: ({ c, r }, v) => { (hojas[n][r] = hojas[n][r] || [])[c] = v; } }; }, generar: async () => new Uint8Array(1) }; } };
@@ -130,5 +131,13 @@ with sync_playwright() as pw:
     ver("L2 Escape cierra solo el contraste", pg.locator(".rmd-fl-lote").count() == 1 and pg.locator(".rmd-fl-ventana").count() == 0)
     pg.get_by_role("button", name="Exportar Excel").click(); pg.wait_for_function("window.descargado")
     ver("L3 Excel", pg.evaluate("hojas.Acondicionados.length === 4 && hojas.Detalle.length > 5 && hojas.Acondicionados.some((f) => f.includes('Van 9 niveles'))"))
+    # Botón en «Configurar el RMD»
+    pg.evaluate("""() => { document.querySelectorAll('.rmd-modal-fondo').forEach((x) => x.remove());
+      document.body.insertAdjacentHTML('beforeend', '<div class="sapMDialog" role="dialog"><h2>2200000001 - PRODUCTO UNO</h2><div class="sapMListHdr"><span class="sapMTBSpacer"></span></div></div>');
+      window.abierto = { mdId: 'A', codigo: '2200000001', version: 2, descripcion: 'PRODUCTO UNO TAB CJA X 100', nivelTxt: 'Acondicionado' }; const g = __rmdStats.fichas.boton; g(); g(); }""")
+    ver("B1 un solo botón en un acondicionado", pg.locator(".sapMListHdr .rmd-ficha-logistica").count() == 1)
+    pg.click(".rmd-ficha-logistica"); pg.wait_for_selector(".rmd-fl-ventana .rmd-fl-tabla"); ver("B2 abre el contraste del RMD abierto", "2200000001" in pg.locator(".rmd-fl-ventana").inner_text() or pg.locator(".rmd-fl-pasos > li").count() == 4)
+    pg.keyboard.press("Escape"); ver("B3 al cerrar queda «Configurar el RMD»", pg.locator(".sapMDialog").count() == 1 and pg.locator(".rmd-modal").count() == 0)
+    pg.evaluate("() => { window.abierto = { mdId: 'Z', nivelTxt: 'FABRICACION' }; __rmdStats.fichas.boton(); }"); ver("B4 no sale fuera de acondicionado", pg.locator(".rmd-ficha-logistica").count() == 0)
     nav.close()
 print("Fallas:", fallas or "ninguna"); sys.exit(1 if fallas else 0)

@@ -118,7 +118,7 @@
     ['verop', 'Ver OP completo', 'Abre directamente con todas las OP asociadas, ordenadas por fecha de inicio, con filtro por columna y exportación a CSV.'],
     ['statusrmd', 'Enviar a Status RMD', 'Envía el maestro completo sin descargar archivos.'],
     ['contingencia', 'Contingencia a SharePoint', 'En el menú Exportar: el master de los RMD autorizados ayer (u hoy) a la carpeta de su versión anterior en 3.-CONTINGENCIA, y esa versión a OBSOLETO. Cada planta carga la suya (Planta 1 = Ate, Planta 2 = Lima). «Por código» carga o reemplaza masters en específico aunque ya esté la misma versión. Necesita el cargador 1.1.0; con el 1.4.0 confirma en la carpeta lo que encuentra el buscador de SharePoint.'],
-    ['fichalog', 'Fichas logísticas', 'En el menú de cada acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. En el menú Exportar, «Fichas logísticas» revisa todos los acondicionados y los pasa a Excel. No cambia nada en SAP.'],
+    ['fichalog', 'Fichas logísticas', 'En «Configurar el RMD», en la Edición rápida y en el menú de cada acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. En el menú Exportar, «Fichas logísticas» revisa todos los acondicionados y los pasa a Excel. No cambia nada en SAP.'],
     ['compararrmd', 'Comparar dos RMD', 'En el menú Exportar: busca dos RMD cualesquiera y muestra sus master lado a lado, como Draftable: lo quitado en rojo, lo agregado en verde, lo modificado con sus palabras resaltadas, y la lista de cambios para ir de uno a otro.'],
     ['plantillaprod', 'Plantilla para Producción', 'Archivo para que Producción proponga cambios sin entrar a SAP.'],
     ['vistasimple', 'Edición rápida', 'En el menú de cada RMD, debajo de «Configurar el RMD»: abre el RMD en una vista como la del borrador de Producción, aquí en el portal; haces todos los cambios (también las Observaciones) y «Guardar en SAP» los escribe de una vez con revisión y «Deshacer». La vista completa (DOC) edita tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto y color.'],
@@ -3675,7 +3675,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       try { f(); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
@@ -23649,6 +23649,7 @@
         <div class="pp-botones pp-herr">${htmlIrA()}
         <select id="pp-ver" class="pp-ver" aria-label="Qué filas se ven" title="Deja a la vista solo las filas con avisos o con cambios">${[['', 'Ver todo el RMD'], ['avisos', 'Ver solo avisos'], ['cambios', 'Ver solo cambios']].map(([v, t]) => `<option value="${v}"${v === VER ? ' selected' : ''}>${t}</option>`).join('')}</select>
         <button type="button" data-a="buscar-reemplazar" title="Busca un texto en todos los pasos y lo reemplaza con vista previa (Ctrl+H)">Buscar y reemplazar</button>
+        ${EMB && EMB.ficha ? '<button type="button" data-a="ficha" title="Lo que indica la ficha logística del producto junto a los pasos de este RMD, como están en SAP">Ficha logística</button>' : ''}
         <label class="pp-detectar" title="Muestra y deja editar la configuración de cada paso: tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color"><input type="checkbox" id="pp-vista-dt"${DT ? ' checked' : ''}> Vista completa (DOC)</label>
         <details class="pp-menu"><summary>Más</summary><div>
         <label class="pp-detectar" title="Marca en rojo las palabras con tilde de los pasos (en los pasos ninguna palabra lleva tilde). Apagada por defecto"><input type="checkbox" id="pp-detectar"${PPN.detectarTildes() ? ' checked' : ''}> Detectar tildes</label>
@@ -24513,6 +24514,7 @@
       else if (a === 'dep-rapido') depRapido(id, b);
       else if (a === 'config-etq') editarConfigEtiqueta(b.dataset.id);
       else if (a === 'sap') guardarEnSap();
+      else if (a === 'ficha') { if (EMB && EMB.ficha) EMB.ficha(); }
       else if (a === 'resumen') copiarResumen();
       else if (a === 'obs-plegar') obsPlegar();
       else if (a.startsWith('obs-')) obsAccion(a, b);
@@ -26504,7 +26506,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     let viva = true, rmd = leido || null, elegida = null, actual = null, vista = 'pasos', urlPdf = null, rev = {}, tick = 0;
     const cerrar = () => { viva = false; if (urlPdf) URL.revokeObjectURL(urlPdf); v.cerrar(); };
     const v = ventana(`Ficha logística y RMD ${md.codigo} v${md.version}`, { reporte: true, cancelar: cerrar });
-    v.fondo.querySelector('.rmd-modal').classList.add('rmd-fl-ventana');
+    const caja = v.fondo.querySelector('.rmd-modal'); caja.classList.add('rmd-fl-ventana'); caja.tabIndex = -1; caja.style.outline = 'none'; caja.focus({ preventScroll: true });   // el foco puede estar en el marco de la Edición rápida
     v.cuerpo.innerHTML = `<div class="rmd-fl-cab"></div><p class="rmd-progreso">Leyendo el RMD y las fichas de SharePoint…</p><div class="rmd-fl-dos" hidden><div class="rmd-fl-izq"></div><div class="rmd-fl-der"><div class="rmd-fl-filtros"><button type="button" class="rmd-btn" data-v="pasos">Pasos del RMD</button><button type="button" class="rmd-btn" data-v="pdf">PDF de la ficha</button></div><div class="rmd-fl-panel"></div></div></div>`;
     const q = (s) => v.cuerpo.querySelector(s), cab = q('.rmd-fl-cab'), prog = q('.rmd-progreso'), dos = q('.rmd-fl-dos'), izq = q('.rmd-fl-izq'), panel = q('.rmd-fl-panel');
     const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
@@ -26634,7 +26636,22 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       menu.insertItem(it, i + (menu.getItems().some((x) => x.__rmdVista) ? 2 : 1));
     });
   }
-  window.__rmdStats.fichas = { FichaLog, listar: flListar, porLeer: flPorLeer, leerVarias: flLeerVarias, de: flDe, rmds: (ids) => flLeerRmds(controladorPrincipal().getView().getModel('mainModelv2'), ids), comparar: flComparar, abrir: abrirFichaLogistica, revisar: abrirRevisionFichas, estado: FL };   // pruebas
+  // «Configurar el RMD» de un acondicionado: botón en la barra de la lista, junto a «Documentos citados»
+  function gestionarFichaLogistica() {
+    const quitar = () => document.querySelectorAll('.rmd-ficha-logistica').forEach((e) => e.remove());
+    if (!on('fichalog')) { quitar(); return; }
+    const dRaiz = dialogos()[0]; if (!dRaiz || !/^\d{6,}\s*-/.test(cabecera(dRaiz))) return;
+    const hdr = dRaiz.querySelector('.sapMListHdr'); if (!hdr) return;
+    const datos = () => { const c = controladorPrincipal(), a = c && c.getView().getModel('asociarDatos'); return (a && a.getData()) || {}; };
+    const md = datos(), puesto = hdr.querySelector('.rmd-ficha-logistica');
+    if (!md.mdId || !flEsAco(md.nivelTxt)) { if (puesto) puesto.remove(); return; }
+    if (puesto) return;
+    const b = botonModal('Ficha logística', '', () => { const x = datos(); if (x.mdId) abrirFichaLogistica(x); else toast('No se pudo leer el RMD abierto.', true); });
+    b.classList.add('rmd-btn', 'rmd-ficha-logistica'); b.title = 'Lo que indica la ficha logística del producto (encajado y paletizado) junto a los pasos de este RMD';
+    const ref = hdr.querySelector('.rmd-documentos-citados') || hdr.querySelector('.sapMTBSpacer') || hdr.firstElementChild;
+    if (ref) ref.insertAdjacentElement('afterend', b); else hdr.appendChild(b);
+  }
+  window.__rmdStats.fichas = { boton: gestionarFichaLogistica, FichaLog, listar: flListar, porLeer: flPorLeer, leerVarias: flLeerVarias, de: flDe, rmds: (ids) => flLeerRmds(controladorPrincipal().getView().getModel('mainModelv2'), ids), comparar: flComparar, abrir: abrirFichaLogistica, revisar: abrirRevisionFichas, estado: FL };   // pruebas
   // ==FICHAPORTAL-FIN==
   // v1.158.0: la letra «72» del portal también dentro del marco de la Edición rápida (las @font-face del tema, con su URL completa)
   function fuente72Css() {
@@ -26665,7 +26682,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       homol: extra.homol || null, alPintar: extra.alPintar || null, alIngresar: extra.alIngresar || null, alModal: extra.alModal || null, alAviso: extra.alAviso || null,   // v1.159.0/v1.160.0: edición desde «Comparar dos RMD»
       minusculas: (t) => (textoEnMayusculas(t) ? redactarEnMinusculas(t) : String(t == null ? '' : t)),   // v1.165.0: «Todo en minúsculas»
       uso: (cods, cb) => usoDePasosPorCodigo(cods, cb).catch(() => {}),          // v1.129.0: en cuántos masters Autorizados / Ingresados está cada paso
-      guardar: (p2) => { vistaGuardar(paq, p2).catch((e) => toast('No se pudo revisar: ' + e.message, true)); }, cerrar: () => { if (VISTA) VISTA.cerrar(); } };
+      guardar: (p2) => { vistaGuardar(paq, p2).catch((e) => toast('No se pudo revisar: ' + e.message, true)); }, cerrar: () => { if (VISTA) VISTA.cerrar(); },
+      ficha: on('fichalog') && paq.rmd.mdId && flEsAco(paq.rmd.etapa) ? () => abrirFichaLogistica({ mdId: paq.rmd.mdId, codigo: paq.rmd.codigo, version: paq.rmd.version, descripcion: paq.rmd.descripcion }) : null };
     const titulo = `Edición rápida · RMD ${paq.rmd.codigo} v${paq.rmd.version}${extra.referencia ? ` · homologar con ${extra.referencia.nombre}` : ''}`, html = ppHtml(await ppEmpacar(paq), prop, titulo, true);
     const f = document.createElement('div'); f.className = 'rmd-vista-fondo'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', titulo);
     const fr = document.createElement('iframe'); fr.className = 'rmd-vista-marco'; fr.title = titulo; f.appendChild(fr);
