@@ -2028,7 +2028,7 @@ with sync_playwright() as p:
           document.getElementById('app').insertAdjacentHTML('afterbegin', '<button id="btnExpPdf" title="Exportar">E</button>');
         }""")
         ui = pg.evaluate("""() => { window.__rmdStats.plantilla.abrir('2202600001'); const z = document.querySelector('.rmd-pp-pdfhtml'), b = z && z.querySelector('.rmd-pp-pdfhtml-elegir');
-          return { zona: !!z, titulo: z ? z.querySelector('b').textContent : '', boton: b ? b.textContent : '', html: b ? b.innerHTML : '', pie: [...document.querySelectorAll('.rmd-modal-pie button')].map((x) => x.textContent) }; }""")
+          return { zona: !!z, titulo: z ? z.querySelector('summary').textContent : '', boton: b ? b.textContent : '', html: b ? b.innerHTML : '', pie: [...document.querySelectorAll('.rmd-modal-pie button')].map((x) => x.textContent) }; }""")
         with pg.expect_download(timeout=20000) as dl:
             pg.evaluate("""(c) => { const u8 = Uint8Array.from(c, (x) => x.charCodeAt(0)), malo = '%PDF-1.4\\n' + 'x'.repeat(3000) + '\\n%%EOF';
               window.__pdfh.p = window.__rmdStats.pdfAHtml.convertir([new File([malo], 'escaneado.pdf'), new File([u8], 'Borrador RMD 2202600001 v3.pdf')]); }""", pdf["cuerpo"])
@@ -2039,7 +2039,7 @@ with sync_playwright() as p:
             libre: !document.querySelector('.rmd-pp-pdfhtml-elegir').disabled }; }""", html)
         pg.evaluate("() => { document.querySelectorAll('.rmd-modal-fondo').forEach((x) => x.remove()); document.getElementById('btnExpPdf').remove(); window.sap = window.__pdfh.antes; }")
         e = PP_CTX.new_page(); e.set_content(html); e.wait_for_selector(".pp-doc", timeout=15000); abre = e.evaluate("() => ({ total: window.__pp.estado().contar.total, sol: window.__pp.estado().SOL.nombre })"); e.close()
-        ok = (ui["zona"] and ui["titulo"] == "Convertir PDF en HTML" and ui["boton"] == "Elegir PDF…" and "<" not in ui["html"] and ui["pie"] == ["Cerrar", "Importar un borrador…", "Generar plantilla"]
+        ok = (ui["zona"] and ui["titulo"] == "Convertir PDF en HTML" and ui["boton"] == "Elegir PDF…" and "<" not in ui["html"] and ui["pie"] == ["Cerrar", "Elegir archivo…", "Generar plantilla"]
               and nombre.startswith("Borrador RMD 2202600001 v3 ") and nombre.endswith(".html") and '<script id="rmd-borrador"' in html
               and r["texto"] == "AGITAR DURANTE 15 MINUTOS." and r["codigo"] == "2010" and r["sol"] == "Ana Prueba" and r["catalogo"] and not r["desdePdf"] and r["cambios"] >= 1 and r["escrituras"] == 0 and r["libre"] and abre == {"total": 1, "sol": "Ana Prueba"}
               and r["lineas"][0][1] and "escaneado.pdf" in r["lineas"][0][0] and "no trae los datos del borrador" in r["lineas"][0][0]

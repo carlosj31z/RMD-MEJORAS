@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.228.0
+// @version      1.229.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.228.0';                                                       // mantener igual a @version
+  const VERSION = '1.229.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -571,7 +571,11 @@
   /* Plantilla para Producción e importación */
   .rmd-pp-rec-t tbody tr { cursor: pointer; } .rmd-pp-rec-t td { vertical-align: top; } .rmd-pp-rec-bloq td { opacity: .7; } .rmd-pp-rec-t input { margin: 2px 0 0; }
   .rmd-modal.rmd-pp { width: min(760px, 96vw); } .rmd-modal.rmd-pp-imp { width: min(1280px, 97vw); height: min(860px, 94vh); }
-  .rmd-pp-pdfhtml { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rmd-borde-campo); } .rmd-pp-pdfhtml.encima { outline: 2px dashed var(--rmd-borde-campo); outline-offset: 4px; } .rmd-pp-pdfhtml-res p { margin: 6px 0 0; } .rmd-pp-pdfhtml-res p.error { color: var(--rmd-rojo); }
+  .rmd-pp-soltar { margin: 10px 0; padding: 28px 12px; border: 1.5px dashed var(--rmd-borde-campo); border-radius: 4px; text-align: center; cursor: pointer; } .rmd-pp-soltar.encima { border-color: var(--rmd-acento); }
+  .rmd-pn-modo { display: flex; gap: 20px; margin: 12px 0 0; } .rmd-pn-modo label { display: flex; gap: 6px; align-items: center; } .rmd-pn-fila { display: flex; gap: 12px; } .rmd-pn-fila select { display: block; height: 36px; min-width: 150px; margin-top: 4px; }
+  .rmd-v-pegar .rmd-pn-nuevo .rmd-pp-campo input { max-width: none; height: 36px; font-size: 14px; }
+  .rmd-pn-bases label { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rmd-borde-campo); cursor: pointer; } .rmd-pn-bases small { display: block; opacity: .75; }
+  .rmd-pp-pdfhtml { margin-top: 14px; } .rmd-pp-pdfhtml.encima { outline: 2px dashed var(--rmd-borde-campo); outline-offset: 4px; } .rmd-pp-pdfhtml-res p { margin: 6px 0 0; } .rmd-pp-pdfhtml-res p.error { color: var(--rmd-rojo); }
   .rmd-pp-campo { display: block; margin: 12px 0 8px; font-weight: 600; } .rmd-pp-campo input { display: block; width: 260px; height: 32px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: transparent; color: var(--rmd-texto); font: 14px var(--rmd-fuente); }
   .rmd-pp-cab { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; } .rmd-pp-checks { margin: 6px 0 10px; padding-left: 4px; list-style: none; } .rmd-pp-checks li { margin: 3px 0; }
   .rmd-pp-t { font-size: 13px; } .rmd-pp-t td { vertical-align: top; } .rmd-pp-agregar td:first-child { box-shadow: inset 3px 0 0 var(--rmd-verde); } .rmd-pp-quitar td:first-child { box-shadow: inset 3px 0 0 var(--rmd-rojo); }
@@ -21157,9 +21161,25 @@
     }
     // Avisos: id -> [{ nivel, texto, k?, usar? }]. ctx.buscador, ctx.etiquetas, ctx.docs (Map de mapaDocs), ctx.modo ('produccion': solo lo que sirve a Producción).
     // k = tipo de aviso; usar = código de un paso del catálogo que lo resuelve («Usar paso homologado»)
-    const AVISOS_PRODUCCION = new Set(['existe', 'dup', 'ceo', 'doc', 'registro', 'cant', 'rango', 'asignapersonal']);
+    const AVISOS_PRODUCCION = new Set(['existe', 'dup', 'ceo', 'doc', 'registro', 'cant', 'rango', 'asignapersonal', 'base']);
     // v1.173.0 (regla de Carlos): el paso «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS…» no va en los RMD
     const RX_ASIGNA_PERSONAL_N = /\bASIGNEN? (LOS )?NOMBRES? DE (LAS )?PERSONAS?\b/;
+    // Plantilla de un producto nuevo: lo que viene del RMD base y Producción debe cambiar o confirmar («Está bien» queda en trabajo.baseOk)
+    function avisosBase(trabajo, add, ctx) {
+      const N = ctx.nuevo, ok = new Set(trabajo.baseOk || []), B = new Map(), vivos = (l) => (l || []).filter((x) => !x.quitado), sin0 = (c) => String(c == null ? '' : c).trim().replace(/^0+/, ''), comps = N.comps ? new Set(N.comps.map(sin0)) : null;
+      const RX = (N.palabras || []).length ? new RegExp(`(^|[^A-Z0-9])(${N.palabras.map((w) => w.replace(/[^A-Z0-9]/g, '')).filter(Boolean).join('|')})(?![A-Z0-9])`) : null;
+      const listas = (es) => (es || []).flatMap((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])]);
+      listas(ctx.base).forEach((l) => l.forEach((p) => { B.set(p.id, p); (p.pm || []).forEach((m) => B.set(m.id, m)); }));
+      const pon = (x, sub, texto) => { if (!ok.has(`${x.id}|${sub}`)) add(x.id, 'aviso', texto, 'base', null, { sub }); };
+      const ver = (x) => {
+        const b = B.get(x.id), m = !x.insumo && RX && RX.exec(normalizar(x.texto));
+        if (m) pon(x, 'nombre', `Nombra a ${m[2]}, del RMD base: pon el producto nuevo.`);
+        if (x.insumo && comps) { if (!comps.has(sin0(x.comp))) pon(x, 'insumo', 'Este insumo es del RMD base y no está en la receta del producto nuevo: quítalo o cámbialo.'); }
+        else if (x.insumo && b && String(b.cant) === String(x.cant)) pon(x, 'insumo', 'Insumo y cantidad del RMD base: confirma que también van en el producto nuevo.');
+        if (b && !x.insumo && (b.vi != null || b.vf != null) && String(b.vi) === String(x.vi) && String(b.vf) === String(x.vf) && JSON.stringify(b.dt || null) === JSON.stringify(x.dt || null)) pon(x, 'rango', `Rango del RMD base (${[b.vi, b.vf].filter((v) => v != null).join(' a ')}): confirma que vale para el producto nuevo.`);
+      };
+      listas(trabajo.estructuras).forEach((l) => vivos(l).forEach((p) => { ver(p); vivos(p.pm).forEach(ver); }));
+    }
     function avisos(trabajo, ctx = {}) {
       const out = new Map(), prod = ctx.modo === 'produccion', add = (id, nivel, texto, k, usar, extra) => { let l = out.get(id); if (!l) out.set(id, (l = [])); l.push({ nivel, texto, ...(k ? { k } : {}), ...(usar ? { usar: String(usar) } : {}), ...(extra || {}) }); };
       // v1.148.2 (Carlos): el paso vigente debe ser de la misma etapa; si en el catálogo es de otra, se busca el del mismo texto en esta etapa
@@ -21309,6 +21329,7 @@
       });
       if (ctx.dt) avisosDt(trabajo, add, numeros, ctx);
       if (ctx.dt && !prod) avisosFx(trabajo, add, numeros);
+      if (ctx.nuevo) avisosBase(trabajo, add, ctx);
       if (!prod) avisosNotif(trabajo, add, numeros);                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
       // v1.134.0 (pedido de Carlos): a Producción solo le llega lo que le sirve (errores, pasos que ya existen, repetidos, Calidad en Operaciones,
       // documentos vencidos, qué se anota en un paso nuevo, cantidades); Documentación Técnica ve el detalle completo al importar
@@ -22025,7 +22046,7 @@
     let DATOS_PDF = '';
     async function armarDatosPdf() {
       const r = PQ.rmd, rmd = { ...r }, n = contar(); delete rmd.logo;
-      const datos = { tipo: 'plantilla-rmd', formato: PQ.formato, generado: PQ.generado, por: PQ.por, script: PQ.script, rmd, tipos: PQ.tipos, arbol: BASE, huella: PQ.huella };
+      const datos = { tipo: 'plantilla-rmd', formato: PQ.formato, generado: PQ.generado, por: PQ.por, script: PQ.script, rmd, tipos: PQ.tipos, arbol: BASE, huella: PQ.huella, ...(PQ.nuevo ? { nuevo: PQ.nuevo } : {}) };
       const prop = { formato: 1, tipo: 'borrador-rmd', base: { mdId: r.mdId, codigo: r.codigo, version: r.version, huella: PQ.huella }, guardado: new Date().toISOString(), solicitud: SOL, trabajo: W,
         resumen: { cambios: n.total, nuevos: n.nuevos, errores: n.errores, avisos: n.avisos } };
       const gz = new Uint8Array(await new Response(new Blob([JSON.stringify({ v: 1, datos, prop })]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
@@ -22071,7 +22092,7 @@
     let primera = true;
     function pintarTodo() {
       PPN.tildes(!!W.tildes);
-      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }); if (EMB) { AV.forEach((l) => l.forEach(textoVista)); depurarAvisos(); } NUM_W = null;
+      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }); if (EMB) { AV.forEach((l) => l.forEach(textoVista)); depurarAvisos(); } NUM_W = null;
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
       indexarDt();
@@ -22096,6 +22117,8 @@
     function htmlAvisosGenerales() {
       const partes = [];
       if (avisoInicial) partes.push(`<div class="pp-aviso-gen aviso">⚠ ${esc(avisoInicial)}</div>`);
+      if (!EMB && PQ.nuevo) { const b = PQ.nuevo.base, k = [...AV.values()].flat().filter((a) => a.k === 'base').length;
+        partes.push(`<div class="pp-aviso-gen${k ? ' aviso' : ''}"><b>Producto nuevo.</b> Los pasos vienen del RMD ${esc(b.codigo)} v${esc(b.version)}, ${esc(b.descripcion)}: cámbialos por los de ${esc(PQ.rmd.descripcion)}. ${k ? `${k === 1 ? 'Queda 1 punto' : `Quedan ${k} puntos`} del RMD base por cambiar o confirmar. <button type="button" data-a="siguiente-aviso" data-k="base">Ver ${k === 1 ? 'dónde' : 'el siguiente'}</button>` : 'Ya no quedan puntos del RMD base por confirmar.'} Revisa también equipos y especificaciones.</div>`); }
       // v1.134.0 (pedido de Carlos): documentos citados vencidos, a la vista desde el inicio
       if (!EMB) { const docs = new Set(); AV.forEach((l) => l.forEach((a) => { if (a.k === 'doc') { const m = /^Documento (\S+):/.exec(a.texto); if (m) docs.add(m[1]); } }));
         if (docs.size) partes.push(`<div class="pp-aviso-gen aviso">⚠ ${docs.size === 1 ? 'Un documento citado está vencido o ya no figura' : `${docs.size} documentos citados están vencidos o ya no figuran`} como vigente${docs.size === 1 ? '' : 's'}: <b>${[...docs].sort().map(esc).join(', ')}</b>. <button type="button" data-a="siguiente-aviso" data-k="doc">Ver dónde</button></div>`); }
@@ -22203,11 +22226,11 @@
     };
     // ---------- avisos de la Edición rápida: una línea por aviso, detalle al abrirlo, corrección con un clic ----------
     // tipo de aviso -> [grupo, etiqueta de la línea, título del grupo en el panel]
-    const AV_TIPOS = { homolog: ['homolog', 'Homologar', 'Pasos por homologar'], terminos: ['terminos', 'Términos', 'Términos por homologar'], ceo: ['ceo', 'Calidad', 'Calidad en Operaciones'], retirar: ['retirar', 'Retirar', 'Por retirar'], asignapersonal: ['retirar', 'Retirar', 'Por retirar'],
+    const AV_TIPOS = { base: ['base', 'RMD base', 'Quedó del RMD base'], homolog: ['homolog', 'Homologar', 'Pasos por homologar'], terminos: ['terminos', 'Términos', 'Términos por homologar'], ceo: ['ceo', 'Calidad', 'Calidad en Operaciones'], retirar: ['retirar', 'Retirar', 'Por retirar'], asignapersonal: ['retirar', 'Retirar', 'Por retirar'],
       doc: ['doc', 'Documento', 'Documentos no vigentes'], dup: ['dup', 'Repetido', 'Repetidos'], existe: ['existe', 'Ya existe', 'Ya existen en SAP'], notafalta: ['nota', 'Nota', 'Nota del jefe o supervisor'], notafin: ['nota', 'Nota', 'Nota del jefe o supervisor'], notavb: ['nota', 'Nota', 'Nota del jefe o supervisor'],
       notif: ['notif', 'Notificación', 'Notificación'], fx: ['fx', 'Fórmula', 'Fórmulas'], pred: ['pred', 'Depende', 'Predecesores'], ceoca: ['pred', 'Depende', 'Predecesores'], cfg: ['cfg', 'Configuración', 'Configuración del paso'], cant: ['cant', 'Cantidad', 'Cantidades de insumos'], rango: ['rango', 'Rango', 'Rangos'] };
     const avTipo = (a) => AV_TIPOS[a.k] || ['otros', a.nivel === 'error' ? 'Corregir' : 'Revisar', 'Otros'];
-    const ORDEN_GRUPOS = ['notif', 'homolog', 'terminos', 'ceo', 'retirar', 'nota', 'doc', 'pred', 'cfg', 'fx', 'rango', 'cant', 'existe', 'dup', 'otros'];
+    const ORDEN_GRUPOS = ['notif', 'base', 'homolog', 'terminos', 'ceo', 'retirar', 'nota', 'doc', 'pred', 'cfg', 'fx', 'rango', 'cant', 'existe', 'dup', 'otros'];
     const sinK = (a) => a.nivel === 'info' && !a.k && /^(Paso nuevo|Igual al paso nuevo)/.test(a.texto);      // lo mismo que dice la marca «★»
     const AV_AB = new Set(), GR_AB = new Map(), CLAVE_OMI = () => `rmdAvisosOmitidos:${PQ.rmd.codigo}:${PQ.rmd.version}`, claveOmi = (id, a) => `${id}|${a.k || ''}|${a.texto}`;
     let OMI = null, OMITIDOS = 0, VER = '';
@@ -22410,7 +22433,7 @@
       $$('.pp-etq, .pp-est', doc).forEach((x) => x.classList.toggle('pp-fuera', !ids.has(x.dataset.id) && !$('tr[data-id]:not(.pp-fuera)', x)));
     }
     let ACC_MAS = false; try { ACC_MAS = localStorage.getItem('rmdVistaAccMas') === '1'; } catch (e) { /* sin almacenamiento */ }
-    const htmlAvisos = (id) => (EMB ? htmlAvisosVista(id) : (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join(''));
+    const htmlAvisos = (id) => (EMB ? htmlAvisosVista(id) : (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'base' ? ` <button type="button" class="pp-usar" data-a="base-ok" data-id="${esc(id)}" data-sub="${esc(a.sub)}" title="Vale igual para el producto nuevo">Está bien</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join(''));
     const htmlComentario = (x) => (x.comentario ? `<div class="pp-coment"><b>Comentario:</b> ${esc(x.comentario)}</div>` : '');
     const htmlAntes = (x, b) => (b && !x.quitado && cambiado(x, b) ? `<div class="pp-antes">Antes: ${esc(b.texto)}${b.codigo ? ` (paso ${esc(b.codigo)})` : ''}</div>` : '');
     function htmlRango(x) {
@@ -22776,7 +22799,7 @@
       return `<h2>Resumen del borrador · RMD ${esc(r.codigo)} v${esc(r.version)}</h2><table class="pp-tabla"><tbody><tr><td>Solicitado por</td><td>${esc(s.nombre || '')}</td><td>Área</td><td>${esc(s.area || '')}</td></tr><tr><td>Motivo</td><td colspan="3">${esc(s.motivo || '')}</td></tr><tr><td>Control de cambio</td><td>${esc(s.cc || '')}</td><td>Fecha</td><td>${esc(fechaHora(Date.now()))}</td></tr>${s.observacion ? `<tr><td>Observación</td><td colspan="3">${esc(s.observacion)}</td></tr>` : ''}</tbody></table>
         <table class="pp-tabla"><thead><tr><th>N.°</th><th>Cambio</th><th>Antes</th><th>Después</th><th>Comentario</th></tr></thead><tbody>${CMB.map((c) => `<tr><td>${esc(c.numero || '')}</td><td>${ETQ_ACCION[c.accion]}${c.nuevo ? ' ★' : ''}<br><span class="pp-nota">${esc(c.lugar)}</span></td><td>${esc(c.antes || '')}</td><td>${esc(c.accion === 'comentario' ? '' : c.despues || (c.campos ? c.campos.map((x) => `${x.campo}: ${x.antes || '—'} → ${x.despues || '—'}`).join('; ') : c.accion === 'mover' ? 'después de: ' + ((c.trasDe && c.trasDe.texto) || 'al inicio') : c.texto || ''))}</td><td>${esc([c.comentario, c.registro && REGISTRO[c.registro] ? 'Anota: ' + REGISTRO[c.registro] : ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>
         <p class="pp-nota">${PROD ? '★ = paso nuevo (no existe en SAP con ese texto): Documentación Técnica lo creará con la casilla que dice «Anota».' : '★ = paso que no existe en el catálogo de SAP con ese texto: el equipo RMD lo creará.'}</p>
-        <p class="pp-nota">Este PDF lleva los datos del borrador: en el portal se importa directamente (Exportar › Plantilla para Producción › Importar un borrador).</p>`;
+        <p class="pp-nota">Este PDF lleva los datos del borrador: en el portal se importa directamente (Exportar › Plantilla para Producción › Importar borrador).</p>`;
     }
 
     // ---------- v1.123.0: vista simple de ingreso dentro del portal y vista completa (Documentación Técnica) ----------
@@ -23584,7 +23607,7 @@
     let ERR0 = null;
     // v1.184.0: un aviso «notif» (Notificación incompleta) no cuenta como heredado: frena aunque el RMD ya viniera así de SAP
     function erroresIniciales() { const k = `${DT ? 1 : 0}${W.tildes ? 1 : 0}`; if (!ERR0 || ERR0.k !== k) { const s = new Set();
-      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
+      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
       ERR0 = { k, s }; } return ERR0.s; }
     function erroresPropios() { const ini = erroresIniciales(); return [...AV.entries()].filter(([id, l]) => l.some((a) => a.nivel === 'error' && !ini.has(id + '|' + a.texto))).map(([id, l]) => [id, l.filter((a) => a.nivel !== 'error' || !ini.has(id + '|' + a.texto))]); }
     function pendientes(n, seguir, soloPropios) {
@@ -23948,6 +23971,7 @@
       else if (a === 'usar-texto') usarTextoSugerido(id);
       else if (a === 'agregar-nota') agregarNotaSupervisor(id, b.dataset.codigo);
       else if (a === 'nota-al-final') notaAlFinal(id);
+      else if (a === 'base-ok') cambio(() => { W.baseOk = [...(W.baseOk || []), `${id}|${b.dataset.sub}`]; });
       else if (a === 'dep-ca') dependerDe(id, b.dataset.ca);
       else if (a === 'pasar-notif') pasarANotificacion(id);
       else if (a === 'siguiente-aviso') siguienteAviso(b.dataset.k || '');
@@ -24639,12 +24663,27 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     }
     if (receta) arbol.estructuras.forEach((e) => { e.insumos = e.insumos.filter((i) => String(arbol.insRec.get(i.id)) === String(receta.mdRecetaId)); });
     else { const def = norm(md.codDefectoReceta); if (def) arbol.estructuras.forEach((e) => { if (e.insumos.some((i) => i.matnr === def)) e.insumos = e.insumos.filter((i) => i.matnr === def); }); }
+    // producto nuevo: la receta e insumos son los de su RMD, si ya existe con receta
+    let arbolN = null, recetaN = null;
+    if (op.nuevo && op.nuevo.mdId) {
+      avisar('Leyendo la receta del RMD nuevo…'); arbolN = await ppLeerArbol(modelo, { mdId: op.nuevo.mdId }); recetaN = (arbolN.recetas || [])[0] || null;
+      const ins = arbolN.estructuras.flatMap((e) => e.insumos).filter((i) => !recetaN || String(arbolN.insRec.get(i.id)) === String(recetaN.mdRecetaId)); if (!ins.length) recetaN = null;
+      else { const eIns = arbol.estructuras.find((e) => e.insumos.length) || arbol.estructuras.find((e) => /^INSUMOS$/i.test(e.nombre)); if (eIns) eIns.insumos = ins; }
+    }
     avisar('Armando el archivo…');
-    const areas = (((ctrl.getView().getModel('localModel') || { getProperty: () => [] }).getProperty('/aListaSecciones')) || []).map((a) => norm(a.Atwrt)).filter(Boolean), docs = ppDocsVigentes(), paq = ppPaquete(md, arbol, cat, codigoUsuario(ctrl), { estadoFechaPor, logo, areas, receta, docs }), b64 = await ppEmpacar(paq), d = new Date(), dd2 = (n) => String(n).padStart(2, '0');
+    const areas = (((ctrl.getView().getModel('localModel') || { getProperty: () => [] }).getProperty('/aListaSecciones')) || []).map((a) => norm(a.Atwrt)).filter(Boolean), docs = ppDocsVigentes(), paq = ppPaquete(md, arbol, cat, codigoUsuario(ctrl), { estadoFechaPor, logo, areas, receta: op.nuevo ? recetaN : receta, docs }); if (op.nuevo) ppMarcarNuevo(paq, op.nuevo, recetaN && arbol); const b64 = await ppEmpacar(paq), d = new Date(), dd2 = (n) => String(n).padStart(2, '0');
     const nombre = PPN.nombreArchivo('Plantilla', paq.rmd, d, 'html');
     const html = ppHtml(b64, null, PPN.nombreArchivo('Borrador', paq.rmd, d).replace(/ \d{4}-\d\d-\d\d$/, ''));
     const cuenta = (f) => arbol.estructuras.reduce((s, e) => s + f(e), 0);
     return { nombre, html, paquete: paq, resumen: { pasos: cuenta((e) => e.pasos.length + e.etiquetas.reduce((s, t) => s + t.pasos.length, 0)), pm: cuenta((e) => [e.pasos, ...e.etiquetas.map((t) => t.pasos)].reduce((s, l) => s + l.reduce((s2, p) => s2 + p.pm.length, 0), 0)), catalogo: paq.catalogo.pasos.split('\n').length, bytes: html.length, recetas: recetas.length, receta, docs: docs ? docs.lineas.split('\n').length : 0 } };
+  }
+  // La plantilla de un producto nuevo se ve como el producto nuevo; el RMD base queda en paq.nuevo.base para importarla
+  function ppMarcarNuevo(paq, nuevo, conReceta) {
+    const base = { ...paq.rmd }; delete base.logo; delete base.areas;
+    paq.nuevo = { descripcion: norm(nuevo.descripcion), codigo: nuevo.codigo ? String(nuevo.codigo) : '', mdId: nuevo.mdId || '', base, palabras: ProdNuevo.palabrasBase(base.descripcion, nuevo.descripcion),
+      comps: conReceta ? [...new Set(paq.arbol.estructuras.flatMap((e) => e.insumos.map((i) => ProdNuevo.comp(i.comp))))] : null };
+    Object.assign(paq.rmd, { codigo: paq.nuevo.codigo || 'NUEVO', version: nuevo.version || 1, descripcion: paq.nuevo.descripcion, estado: 'Producto nuevo', estadoFechaPor: 'Producto nuevo', observacion: '', principal: paq.nuevo.codigo || 'NUEVO' });
+    return paq;
   }
   // ---- Lectura del archivo del borrador ----
   // contenido de <script id="…"> independiente del orden de atributos
@@ -25284,6 +25323,97 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     avisoCaract.alPulsar({ ...asoc }).catch((err) => anotarError('motivoCaracterizacion', err));
   }, true);
   // ---- Ventanas ----
+  // ---- Producto nuevo: plantilla desde un RMD base e importación en un RMD vacío ----
+  // ==PRODNUEVO==
+  const ProdNuevo = (() => {
+    const FORMAS = { TAB: 'TAB', TABLETA: 'TAB', TABLETAS: 'TAB', COMPRIMIDO: 'TAB', COMPRIMIDOS: 'TAB', CAP: 'CAP', CAPS: 'CAP', CAPSULA: 'CAP', CAPSULAS: 'CAP', SUS: 'SUS', SUSP: 'SUS', SUSPENSION: 'SUS', SOL: 'SOL', SOLUCION: 'SOL',
+      INY: 'INY', INYECTABLE: 'INY', PVO: 'PVO', POLVO: 'PVO', JBE: 'JBE', JARABE: 'JBE', CRM: 'CRM', CREMA: 'CRM', GEL: 'GEL', UNG: 'UNG', UNGUENTO: 'UNG', OVU: 'OVU', OVULO: 'OVU', OVULOS: 'OVU', SOF: 'SOF', OFT: 'SOF', GTS: 'GTS', GOTAS: 'GTS',
+      ENJ: 'ENJ', ENJUAGUE: 'ENJ', LOC: 'LOC', LOCION: 'LOC', EMU: 'EMU', EMULSION: 'EMU', SHA: 'SHA', SHAMPOO: 'SHA', SPRAY: 'SPR', AEROSOL: 'SPR', GRA: 'GRA', GRANULADO: 'GRA', GRANULOS: 'GRA' };
+    const ENVASES = { FCO: 'FCO', FRASCO: 'FCO', CJA: 'CJA', CAJA: 'CJA', AMP: 'AMP', AMPOLLA: 'AMP', VIA: 'VIA', VIAL: 'VIA', BOL: 'BOL', BOLSA: 'BOL', SAC: 'SAC', SACHET: 'SAC', SOB: 'SAC', SOBRE: 'SAC', TUB: 'TUB', TUBO: 'TUB', POT: 'POT', POTE: 'POT',
+      BLI: 'BLI', BLISTER: 'BLI', PEBD: 'PEBD', PEAD: 'PEAD', PET: 'PET', JER: 'JER', JERINGA: 'JER', INS: 'INS', GTR: 'GTR', GOTERO: 'GTR', ALU: 'ALU', SERIGRAFIADO: 'SERIG' };
+    const GENERICAS = new Set(['ORAL', 'TOPICO', 'TOPICA', 'VAGINAL', 'OFTALMICA', 'NASAL', 'BUCAL', 'FORTE', 'PLUS', 'NUEVA', 'NUEVO', 'FORMULA', 'GENERICO', 'REACONDICIONADO', 'FRACCIONES', 'LINEA', 'PARA', 'CON', 'SIN', 'SABOR', 'FRESA', 'NARANJA', 'UVA', 'MENTA', 'LIMON', 'ADULTOS', 'PEDIATRICO', 'NINOS', 'BEBE', 'UNIDADES', 'RECUBIERTA', 'RECUBIERTAS', 'BLANDA', 'BLANDAS', 'BRAZIL', 'EXPORTACION', 'MUESTRA', 'MEDICA', 'LIBERACION', 'PROLONGADA']);
+    const limpio = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    const partes = (t) => limpio(t).replace(/(\d)([A-Z])/g, '$1 $2').replace(/\b(AMP|VIA|FCO|CJA|CAJA|FRASCO|SAC|BOL|TUB|POT)(\d)/g, '$1 $2').replace(/([A-Z]{3,})X(\d)/g, '$1 X $2').split(/[^A-Z0-9.]+/).filter(Boolean);
+    // palabras que nombran al producto: van antes de la dosis, la forma o el envase
+    function nombre(desc) {
+      const out = []; for (const p of partes(desc)) { if (/^\d/.test(p) || FORMAS[p] || ENVASES[p]) break; if (p.length >= 4 && !GENERICAS.has(p) && !out.includes(p)) out.push(p); } return out;
+    }
+    const rasgos = (desc) => { const l = partes(desc), num = limpio(desc).match(/\d+(?:\.\d+)?\s*(?:ML|L|G|KG)\b(?!\s*\/)/g) || [], x = limpio(desc).match(/\bX\s*(\d+)\b/);
+      return { nombre: nombre(desc), forma: new Set(l.map((p) => FORMAS[p]).filter(Boolean)), envase: new Set(l.map((p) => ENVASES[p]).filter(Boolean)), vol: new Set(num.map((n) => n.replace(/\s+/g, ''))), x: x ? x[1] : '', reac: /REACONDICION/.test(limpio(desc)) }; };
+    const comunes = (a, b) => [...a].filter((x) => b.has(x)).length, jac = (a, b) => (a.size || b.size ? comunes(a, b) / new Set([...a, ...b]).size : 0);
+    // RMD Autorizados parecidos al producto nuevo, el más parecido primero; uno por presentación (la versión más alta)
+    function basesPara(lista, nuevo, n = 6) {
+      const N = rasgos(nuevo.descripcion), ig = (a, b) => limpio(a).trim() === limpio(b).trim(), unicos = new Map();
+      (lista || []).forEach((m) => { if (nuevo.etapa && !ig(m.etapa, nuevo.etapa)) return; if (nuevo.planta && !ig(m.planta, nuevo.planta)) return; if (nuevo.mdId && m.mdId === nuevo.mdId) return;
+        const k = limpio(m.descripcion).replace(/\s+/g, ' ').trim(), y = unicos.get(k); if (!y || +m.version > +y.version) unicos.set(k, m); });
+      return [...unicos.values()].map((m) => {
+        const R = rasgos(m.descripcion), por = []; let p = 0; if (R.reac && !N.reac) return null;
+        if (N.nombre.length && comunes(new Set(N.nombre), new Set(R.nombre))) { p += 45; por.push('mismo producto'); }
+        const f = comunes(N.forma, R.forma); if (f) { p += 30 * jac(N.forma, R.forma) + 10; por.push('misma forma farmacéutica'); } else if (N.forma.size) p -= 30;
+        const e = jac(N.envase, R.envase); if (e) { p += 20 * e; por.push(e === 1 ? 'mismo envase' : 'envase parecido'); }
+        const v = comunes(N.vol, R.vol); if (v) { p += 12; por.push('mismo contenido'); }
+        if (N.x && N.x === R.x) p += 5;
+        if (nuevo.area && ig(nuevo.area, m.area)) { p += 12; por.push('misma sección'); }
+        const anios = m.fecha ? (Date.now() - new Date(m.fecha).getTime()) / 31557600000 : 5; p += Math.max(0, 6 - 2 * anios);
+        return { ...m, puntos: Math.round(p * 10) / 10, por };
+      }).filter((m) => m && m.puntos > 15).sort((a, b) => b.puntos - a.puntos || String(b.codigo).localeCompare(String(a.codigo))).slice(0, n);
+    }
+    // palabras del producto base que no deben quedar en el nuevo
+    const palabrasBase = (base, nuevo) => { const n = new Set(partes(nuevo)); return nombre(base).filter((w) => !n.has(w)); };
+    const comp = (c) => String(c == null ? '' : c).trim().replace(/^0+/, '');
+    // quita del borrador los insumos de los pasos que no están en la receta del RMD nuevo; devuelve los quitados
+    function sinInsumosFuera(trabajo, comps) {
+      const fuera = [];
+      trabajo.estructuras.forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => l.forEach((p) => {
+        if (!p.pm) return; p.pm = p.pm.filter((m) => { if (!m.insumo || comps.has(comp(m.comp))) return true; if (!m.quitado && !p.quitado) fuera.push({ lugar: e.nombre, paso: p.texto || '', insumo: m.mat || m.texto || m.comp, comp: comp(m.comp), cant: m.cant, um: m.um }); return false; }); })));
+      return fuera;
+    }
+    const escalares = (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => k !== '__metadata' && (v === null || typeof v !== 'object' || v instanceof Date)));
+    // Copia de estructuras como «Copiar de otro RMD» del portal (Configuracion.controller): todo menos INSUMOS, con ids nuevos y enlaces rehechos.
+    // est: MD_ESTRUCTURA del RMD base con $expand; insumos: MD_ES_RE_INSUMO del RMD nuevo
+    function armarCopia(est, { mdId, usuario, insumos = [], uuid, ahora = new Date(), esInsumos = () => false }) {
+      const res = (x) => ((x && x.results) || x || []).filter((y) => y && y.activo !== false), pie = () => ({ usuarioRegistro: usuario, fechaRegistro: ahora, activo: true });
+      const idP = new Map(), idM = new Map(), formulas = [], omitidos = [], suma = new Map(), porComp = new Map(insumos.filter((i) => i.activo !== false).map((i) => [comp(i.Component), i]));
+      const vivas = est.filter((e) => e.activo !== false && !esInsumos(e)).sort((a, b) => a.orden - b.orden);
+      vivas.forEach((e) => { res(e.aPaso).forEach((p) => idP.set(p.mdEstructuraPasoId, uuid())); });
+      const cuenta = { estructuras: vivas.length, pasos: 0, pm: 0, equipos: 0, utensilios: 0, espec: 0, formulas: 0 };
+      const estructuras = vivas.map((e) => {
+        const id = uuid(), comun = (x) => ({ ...pie(), mdEstructuraId_mdEstructuraId: id, estructuraId_estructuraId: x.estructuraId_estructuraId, mdId_mdId: mdId }), idT = new Map();
+        const o = { ...pie(), mdEstructuraId: id, orden: e.orden, mdId_mdId: mdId, estructuraId_estructuraId: e.estructuraId_estructuraId };
+        o.aEtiqueta = res(e.aEtiqueta).map((x) => { const t = uuid(); idT.set(x.mdEsEtiquetaId, t); return { ...comun(x), mdEsEtiquetaId: t, etiquetaId_etiquetaId: x.etiquetaId_etiquetaId, orden: x.orden, conforme: x.conforme, procesoMenor: x.procesoMenor }; });
+        o.aPaso = res(e.aPaso).map((x) => { const n = idP.get(x.mdEstructuraPasoId), dep = x.dependeMdEstructuraPasoId; res(x.aFormula).forEach((f) => formulas.push({ f, dueno: n }));
+          return { ...comun(x), mdEstructuraPasoId: n, mdEsEtiquetaId_mdEsEtiquetaId: idT.get(x.mdEsEtiquetaId_mdEsEtiquetaId) || null, pasoId_pasoId: x.pasoId_pasoId, orden: x.orden, valorInicial: x.valorInicial, valorFinal: x.valorFinal, margen: x.margen, decimales: x.decimales,
+            mdEstructuraPasoIdDepende: n, depende: dep && !idP.has(dep) ? null : x.depende, dependeMdEstructuraPasoId: dep ? idP.get(dep) || null : dep, estadoCC: x.estadoCC, estadoMov: x.estadoMov, pmop: x.pmop, genpp: x.genpp, tab: x.tab, edit: x.edit, rpor: x.rpor, vb: x.vb,
+            formato: x.formato, colorHex: x.colorHex, colorRgb: x.colorRgb, imagen: false, tipoDatoId_iMaestraId: x.tipoDatoId_iMaestraId, flagModif: false, puestoTrabajo: x.puestoTrabajo, clvModelo: x.clvModelo, automatico: x.automatico, aFormula: [], tipoDatoIdAnterior_iMaestraId: x.tipoDatoId_iMaestraId }; });
+        o.aEquipo = res(e.aEquipo).map((x) => ({ ...comun(x), mdEstructuraEquipoId: uuid(), equipoId_equipoId: x.equipoId_equipoId, orden: x.orden }));
+        o.aUtensilio = res(e.aUtensilio).map((x) => ({ ...comun(x), mdEstructuraUtensilioId: uuid(), utensilioId_utensilioId: x.utensilioId_utensilioId, agrupadorId_clasificacionUtensilioId: x.agrupadorId_clasificacionUtensilioId, orden: x.orden }));
+        o.aPasoInsumoPaso = res(e.aPasoInsumoPaso).map((x) => {
+          if (!x.pasoId_mdEstructuraPasoId || !idP.has(x.pasoId_mdEstructuraPasoId)) return null;
+          const esIns = !!(x.estructuraRecetaInsumoId_estructuraRecetaInsumoId || x.Component), ins = esIns ? porComp.get(comp(x.Component)) : null;
+          if (esIns && !ins) { omitidos.push({ insumo: x.Maktx || x.Component, comp: comp(x.Component) }); return null; }
+          if (ins) suma.set(ins.estructuraRecetaInsumoId, (suma.get(ins.estructuraRecetaInsumoId) || 0) + (parseFloat(x.cantidadInsumo) || 0));
+          const n = uuid(); idM.set(x.mdEstructuraPasoInsumoPasoId, n); res(x.aFormula).forEach((f) => formulas.push({ f, duenoPm: n }));
+          return { ...comun(x), mdEstructuraPasoInsumoPasoId: n, pasoId_mdEstructuraPasoId: idP.get(x.pasoId_mdEstructuraPasoId), pasoHijoId_pasoId: x.pasoHijoId_pasoId || null, tipoDatoId_iMaestraId: x.tipoDatoId_iMaestraId,
+            estructuraRecetaInsumoId_estructuraRecetaInsumoId: ins ? ins.estructuraRecetaInsumoId : null, etiquetaId_etiquetaId: x.etiquetaId_etiquetaId, mdEsEtiquetaId_mdEsEtiquetaId: idT.get(x.mdEsEtiquetaId_mdEsEtiquetaId) || null, mdEstructuraPasoInsumoPasoIdAct: n, orden: x.orden,
+            valorInicial: x.valorInicial, valorFinal: x.valorFinal, margen: x.margen, cantidadInsumo: x.cantidadInsumo, decimales: x.decimales, estadoCC: x.estadoCC, estadoMov: x.estadoMov, genpp: x.genpp, edit: x.edit, tab: x.tab, formato: x.formato, colorHex: x.colorHex, colorRgb: x.colorRgb,
+            flagModif: false, Component: ins ? ins.Component : x.Component, Matnr: ins ? ins.Matnr : x.Matnr, Maktx: ins ? ins.Maktx : x.Maktx, CompUnit: ins ? ins.CompUnit : x.CompUnit, tipoDatoIdAnterior_iMaestraId: x.tipoDatoId_iMaestraId, aFormula: [] };
+        }).filter(Boolean);
+        o.aEspecificacion = res(e.aEspecificacion).map((x) => ({ ...comun(x), mdEstructuraEspecificacionId: uuid(), ensayoPadreSAP: x.ensayoPadreSAP, ensayoPadreId_iMaestraId: x.ensayoPadreId_iMaestraId, ensayoHijo: x.ensayoHijo, especificacion: x.especificacion, tipoDatoId_iMaestraId: x.tipoDatoId_iMaestraId,
+          valorInicial: x.valorInicial, valorFinal: x.valorFinal, margen: x.margen, decimales: x.decimales, orden: x.orden, Merknr: x.Merknr }));
+        cuenta.pasos += o.aPaso.length; cuenta.pm += o.aPasoInsumoPaso.length; cuenta.equipos += o.aEquipo.length; cuenta.utensilios += o.aUtensilio.length; cuenta.espec += o.aEspecificacion.length;
+        return o;
+      });
+      // un término que apuntaba a una fila que no se copia (insumo ajeno a la receta) queda sin fila: la revisión del borrador lo marca como fórmula por corregir
+      const aFormula = formulas.map(({ f, dueno, duenoPm }) => ({ ...escalares(f), ...pie(), mdFormulaPaso: uuid(), usuarioActualiza: null, fechaActualiza: null, mdId_mdId: mdId,
+        ...(dueno ? { pasoPadreId_mdEstructuraPasoId: dueno } : { mdEstructuraPasoInsumoPasoId_mdEstructuraPasoInsumoPasoId: duenoPm }),
+        pasoFormulaId_mdEstructuraPasoId: f.pasoFormulaId_mdEstructuraPasoId ? idP.get(f.pasoFormulaId_mdEstructuraPasoId) || null : null,
+        pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId: f.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId ? idM.get(f.pasoFormulaIdPM_mdEstructuraPasoInsumoPasoId) || null : null }));
+      cuenta.formulas = aFormula.length;
+      return { estructuras, aFormula, omitidos, cantidades: [...suma].map(([id, cant]) => ({ id, cant: Math.round(cant * 1e6) / 1e6 })), cuenta };
+    }
+    return { basesPara, palabrasBase, nombre, rasgos, comp, sinInsumosFuera, armarCopia };
+  })();
+  // ==/PRODNUEVO==
   // ---- v1.143.0: «Convertir PDF en HTML» en la ventana «Plantilla para Producción» (pedido de Carlos) ----
   // El PDF que devuelve Producción (el de «Generar PDF» de la plantilla) lleva dentro todos los datos del borrador: se vuelve a armar el .html del borrador
   // (el editor de Producción con todos sus cambios) sin importar nada, sin tocar SAP y para un RMD en cualquier estado. El catálogo de pasos es el de SAP de hoy.
@@ -25300,14 +25430,23 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const filtro = (ctrl.getView().getModel('oDataFilter') || { getProperty: () => '' }).getProperty('/code');
     const v = ventana('Plantilla para Producción', { cancelar: () => { if (!ocupado) v.cerrar(); } }); let ocupado = false;
     v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-v-pegar');
-    v.cuerpo.innerHTML = `<p class="rmd-nota">Descarga el RMD como un archivo .html para que Producción proponga sus cambios sin entrar a SAP. Lo que devuelva se abre con «Importar un borrador…».</p>
-      <label class="rmd-pp-campo">Código del RMD <input class="rmd-pp-cod" value="${esc(codigo || abierto || filtro || '')}" placeholder="p. ej. 2202609157" inputmode="numeric"></label>
+    v.cuerpo.innerHTML = `<div class="rmd-mm-modos" role="tablist"><button type="button" role="tab" class="rmd-mm-modo" data-p="generar">Generar plantilla</button><button type="button" role="tab" class="rmd-mm-modo" data-p="importar">Importar borrador</button></div>
+      <section data-panel="generar"><p class="rmd-nota">Descarga el RMD en un archivo .html. Envíalo a Producción para que proponga sus cambios sin entrar a SAP.</p>
+      <div class="rmd-pn-modo" role="radiogroup" aria-label="Para qué producto"><label><input type="radio" name="rmd-pn-modo" value="" checked> RMD existente</label><label><input type="radio" name="rmd-pn-modo" value="nuevo"> Producto nuevo</label></div>
+      <label class="rmd-pp-campo rmd-pn-viejo">Código del RMD <input class="rmd-pp-cod" value="${esc(codigo || abierto || filtro || '')}" placeholder="p. ej. 2202609157" inputmode="numeric"></label>
+      <div class="rmd-pn-nuevo" hidden><label class="rmd-pp-campo">Nombre del producto nuevo, o el código de su RMD si ya existe <input class="rmd-pn-nom" autocomplete="off" placeholder="p. ej. ALERGICAL NEO 10mg+4mg TAB F2 CJA x2"></label>
+        <div class="rmd-pn-fila"><label class="rmd-pp-campo">Etapa <select class="rmd-pn-etapa"><option value="">Elegir…</option></select></label><label class="rmd-pp-campo">Planta <select class="rmd-pn-planta"><option value="67">ATE</option><option value="68">LIMA</option></select></label></div>
+        <p class="rmd-nota rmd-pn-sel" role="status"></p><div class="rmd-pn-bases" role="radiogroup" aria-label="RMD base"></div>
+        <label class="rmd-pp-campo">Usar otro RMD base <input class="rmd-pn-otro" inputmode="numeric" autocomplete="off" placeholder="Código del RMD"></label></div>
       <details class="rmd-cb-nota"><summary>Opciones</summary><label class="rmd-nota"><input type="checkbox" class="rmd-pp-forzar"> Volver a leer de SAP las estructuras, etiquetas, equipos y utensilios. Los pasos se leen siempre.</label></details>
-      <p class="rmd-progreso rmd-pp-estado"></p>
-      <div class="rmd-pp-pdfhtml"><b>Convertir PDF en HTML</b>
-        <p class="rmd-nota">Elige o arrastra aquí los PDF que devolvió Producción para volver a editarlos como .html. No escribe en SAP. No sirve un PDF escaneado o impreso con otro programa.</p>
-        <button type="button" class="rmd-btn rmd-pp-pdfhtml-elegir">Elegir PDF…</button><div class="rmd-pp-pdfhtml-res" role="status"></div></div>`;
+      <p class="rmd-progreso rmd-pp-estado" role="status"></p></section>
+      <section data-panel="importar" hidden><p class="rmd-nota">Abre lo que devolvió Producción. Primero revisas los cambios; nada se escribe en SAP hasta que los ingreses.</p>
+      <div class="rmd-pp-soltar">Arrastra aquí el PDF o el .html de Producción</div>
+      <details class="rmd-cb-nota rmd-pp-pdfhtml"><summary>Convertir PDF en HTML</summary>
+        <p class="rmd-nota">Para que Producción siga editando un borrador que solo tiene en PDF. Elige o arrastra aquí los PDF. No escribe en SAP. No sirve un PDF escaneado o impreso con otro programa.</p>
+        <button type="button" class="rmd-btn rmd-pp-pdfhtml-elegir">Elegir PDF…</button><div class="rmd-pp-pdfhtml-res" role="status"></div></details></section>`;
     const cod = v.cuerpo.querySelector('.rmd-pp-cod'), est = v.cuerpo.querySelector('.rmd-pp-estado');
+    const pn = ppPanelNuevo(v, ctrl);
     const zona = v.cuerpo.querySelector('.rmd-pp-pdfhtml'), bPdf = zona.querySelector('.rmd-pp-pdfhtml-elegir'), resPdf = zona.querySelector('.rmd-pp-pdfhtml-res');
     const convertirPdf = async (lista) => {
       if (ocupado || !lista.length) return; ocupado = true; bGen.disabled = bImp.disabled = bPdf.disabled = true; resPdf.textContent = '';
@@ -25330,19 +25469,59 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('encima'); convertirPdf([...((e.dataTransfer && e.dataTransfer.files) || [])]); });
     window.__rmdStats.pdfAHtml = { convertir: convertirPdf, convertirUno: ppPdfAHtml };   // pruebas
     const bGen = botonModal('Generar plantilla', 'primario', async () => {
-      if (ocupado) return; const c = cod.value.trim(); if (!/^\d{5,}$/.test(c)) { setTxt(est, 'Escribe el código del RMD.'); est.classList.add('error'); return; }
+      if (ocupado) return; let nuevo = null, c = cod.value.trim();
+      if (pn.activo()) { const e = pn.elegido(); if (e.error) { setTxt(est, e.error); est.classList.add('error'); return; } ({ nuevo } = e); c = e.base; }
+      if (!/^\d{4,}$/.test(c)) { setTxt(est, 'Escribe el código del RMD.'); est.classList.add('error'); return; }
       ocupado = true; bGen.disabled = bImp.disabled = bPdf.disabled = true; est.classList.remove('error');
       try {
-        const r = await ppGenerar(c, { forzar: v.cuerpo.querySelector('.rmd-pp-forzar').checked, avisar: (t) => setTxt(est, t), elegirReceta: (recs, md) => { setTxt(est, `El RMD tiene ${recs.length} recetas asociadas: elige con cuál se emite la plantilla.`); return ppElegirReceta(recs, md); } });
+        const r = await ppGenerar(c, { nuevo, mdId: pn.activo() ? pn.elegido().mdId : undefined, forzar: v.cuerpo.querySelector('.rmd-pp-forzar').checked, avisar: (t) => setTxt(est, t), elegirReceta: (recs, md) => { setTxt(est, `El RMD tiene ${recs.length} recetas asociadas: elige con cuál se emite la plantilla.`); return ppElegirReceta(recs, md); } });
         descargarArchivo(r.nombre, r.html, 'text/html;charset=utf-8');
         const rec = r.resumen.recetas > 1 && r.resumen.receta ? ` · receta ${r.resumen.receta.matnr} / ${r.resumen.receta.verid}${r.resumen.receta.nombre ? ` (${r.resumen.receta.nombre})` : ''}` : '';
-        setTxt(est, `Listo: «${r.nombre}» (${(r.resumen.bytes / 1048576).toFixed(1)} MB) · ${r.resumen.pasos} pasos y ${r.resumen.pm} procesos menores${rec} · catálogo de ${r.resumen.catalogo.toLocaleString('es-PE')} pasos · ${r.resumen.docs ? `${r.resumen.docs.toLocaleString('es-PE')} documentos vigentes (avisa los vencidos)` : 'sin lista de documentos vigentes: cárgala en Reglas de revisión para que avise los vencidos'}. Envíalo a Producción.`);
+        est.innerHTML = '<b></b><br><span class="rmd-nota"></span>'; setTxt(est.querySelector('b'), `Se descargó «${r.nombre}». Envíalo a Producción.`);
+        setTxt(est.querySelector('span'), `${nuevo ? `Producto nuevo desde el RMD base ${r.paquete.nuevo.base.codigo} v${r.paquete.nuevo.base.version} · ` : ''}${(r.resumen.bytes / 1048576).toFixed(1)} MB · ${r.resumen.pasos} pasos y ${r.resumen.pm} procesos menores${rec} · catálogo de ${r.resumen.catalogo.toLocaleString('es-PE')} pasos · ${r.resumen.docs ? `${r.resumen.docs.toLocaleString('es-PE')} documentos vigentes (avisa los vencidos)` : 'sin lista de documentos vigentes: cárgala en Reglas de revisión para que avise los vencidos'}`);
       } catch (e) { if (e.cancelado) setTxt(est, 'No se generó la plantilla: falta elegir la receta.'); else { setTxt(est, 'No se pudo generar: ' + e.message); est.classList.add('error'); } }
       finally { ocupado = false; bGen.disabled = bImp.disabled = bPdf.disabled = false; }
     });
-    const bImp = botonModal('Importar un borrador…', '', () => { if (!ocupado) { v.cerrar(); elegirBorrador(); } });
+    const abrirBorrador = async (fs) => { if (ocupado || !fs.length) return; v.cerrar(); await abrirArchivos(fs); };
+    const bImp = botonModal('Elegir archivo…', 'primario', () => { if (ocupado) return; const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.addEventListener('change', () => abrirBorrador([...(i.files || [])])); i.click(); });
+    const soltar = v.cuerpo.querySelector('.rmd-pp-soltar'); soltar.addEventListener('click', () => bImp.click());
+    soltar.addEventListener('dragover', (e) => { e.preventDefault(); soltar.classList.add('encima'); }); soltar.addEventListener('dragleave', () => soltar.classList.remove('encima'));
+    soltar.addEventListener('drop', (e) => { e.preventDefault(); soltar.classList.remove('encima'); abrirBorrador([...((e.dataTransfer && e.dataTransfer.files) || [])]); });
+    const verPanel = (p) => { if (ocupado) return; v.cuerpo.querySelectorAll('[data-panel]').forEach((x) => { x.hidden = x.dataset.panel !== p; }); v.cuerpo.querySelectorAll('.rmd-mm-modo').forEach((b) => { const si = b.dataset.p === p; b.classList.toggle('activo', si); b.setAttribute('aria-selected', String(si)); }); bGen.hidden = p !== 'generar'; bImp.hidden = p !== 'importar'; };
+    v.cuerpo.querySelector('.rmd-mm-modos').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) verPanel(b.dataset.p); }); verPanel('generar');
     v.pie.append(botonModal('Cerrar', '', () => { if (!ocupado) v.cerrar(); }), bImp, bGen);
     cod.addEventListener('keydown', (e) => { if (e.key === 'Enter') bGen.click(); }); setTimeout(() => cod.focus(), 30);
+  }
+  // Datos del producto nuevo y elección del RMD base en «Plantilla para Producción»
+  function ppPanelNuevo(v, ctrl) {
+    const $ = (s) => v.cuerpo.querySelector(s), modelo = ctrl.getView().getModel('mainModelv2'), nom = $('.rmd-pn-nom'), etapa = $('.rmd-pn-etapa'), planta = $('.rmd-pn-planta'), sel = $('.rmd-pn-sel'), cont = $('.rmd-pn-bases'), otro = $('.rmd-pn-otro');
+    let md = null, bases = [], elegida = '', turno = 0, reloj = null; const activo = () => !!$('[name="rmd-pn-modo"][value="nuevo"]').checked;
+    const pintar = () => { cont.innerHTML = bases.map((b) => `<label><input type="radio" name="rmd-pn-base" value="${esc(b.mdId)}"${b.mdId === elegida ? ' checked' : ''}><span><b>${esc(b.codigo)} v${esc(b.version)}</b> ${esc(b.descripcion)}<small>${esc(b.por.join(', '))}</small></span></label>`).join(''); };
+    const buscar = async () => {
+      const t = nom.value.trim(), n = ++turno; md = null; bases = []; elegida = ''; etapa.disabled = planta.disabled = false; pintar();
+      if (t.length < 4) { setTxt(sel, ''); return; }
+      try {
+        setTxt(sel, 'Buscando RMD parecidos…');
+        if (/^\d{4,}$/.test(t)) {
+          const l = (await seLeerMds('codigo', 'EQ', t)).sort((a, b) => +b.version - +a.version); if (n !== turno) return; if (!l.length) { setTxt(sel, `No se encontró el RMD ${t}.`); return; }
+          const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, m = (await leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', l[0].mdId)], { $orderby: 'mdId' }))[0]; if (n !== turno) return;
+          md = { mdId: m.mdId, codigo: String(m.codigo), version: m.version, descripcion: norm(m.descripcion), area: norm(m.areaRmdTxt) }; etapa.value = norm(m.nivelTxt); planta.value = String(m.sucursalId_iMaestraId); etapa.disabled = planta.disabled = true;
+        }
+        if (!etapa.value) { setTxt(sel, 'Elige la etapa para ver los RMD base sugeridos.'); return; }
+        const l = await ppAutorizados(modelo); if (n !== turno) return;
+        bases = ProdNuevo.basesPara(l, { ...(md || { descripcion: t }), etapa: etapa.value, planta: planta.value }); if (bases[0] && !otro.value.trim()) elegida = bases[0].mdId;
+        setTxt(sel, `${md ? `${md.descripcion}. ` : ''}${bases.length ? 'RMD base sugeridos, el más parecido primero:' : 'No hay un Autorizado parecido: escribe el código del RMD base.'}`); pintar();
+      } catch (e) { if (n === turno) setTxt(sel, 'No se pudo buscar: ' + e.message); }
+    };
+    const pronto = () => { clearTimeout(reloj); reloj = setTimeout(buscar, 450); };
+    v.cuerpo.querySelectorAll('[name="rmd-pn-modo"]').forEach((r) => r.addEventListener('change', () => { $('.rmd-pn-nuevo').hidden = !activo(); $('.rmd-pn-viejo').hidden = activo(); if (activo()) { nom.focus(); ppAutorizados(modelo).then((l) => { if (etapa.options.length > 1) return; [...new Set(l.map((m) => m.etapa).filter(Boolean))].sort().forEach((x) => etapa.append(new Option(x, x))); }).catch(() => {}); } }));
+    nom.addEventListener('input', pronto); etapa.addEventListener('change', buscar); planta.addEventListener('change', buscar);
+    cont.addEventListener('change', (e) => { elegida = e.target.value; otro.value = ''; });
+    otro.addEventListener('input', () => { if (otro.value.trim()) { elegida = ''; pintar(); } });
+    return { activo, buscar, estado: () => ({ md, bases, elegida }), elegido: () => {
+      const t = nom.value.trim(), o = otro.value.trim(); if (/^\d+$/.test(t) && !md) return { error: 'No se encontró el RMD nuevo: revisa el código o escribe el nombre del producto.' }; if (!md && t.length < 4) return { error: 'Escribe el nombre del producto nuevo.' };
+      const b = bases.find((x) => x.mdId === elegida); if (!b && !/^\d{4,}$/.test(o)) return { error: 'Elige el RMD base.' };
+      return { nuevo: md || { descripcion: t }, base: b ? b.codigo : o, mdId: b ? b.mdId : undefined }; } };
   }
   // ---- v1.123.0: «Vista simple de ingreso» dentro del portal (pedido de Carlos) ----
   // El editor del borrador de Producción, abierto a pantalla completa sobre el portal con el RMD leído de SAP: se hacen todos los cambios sin
@@ -25785,9 +25964,110 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       else { ({ datos, prop } = await ppLeerBorrador(texto)); const p0 = v.cuerpo.querySelector('.rmd-progreso'); await ppCatalogoAlDia(datos, (t) => { if (p0) setTxt(p0, t); }); }
       v.cuerpo.innerHTML = '<p class="rmd-progreso rmd-espera">Revisando el RMD en SAP…</p>';
       correcciones = PPN.corregirTrabajo(prop.trabajo, datos.rmd.planta);   // v1.142.0: sin saltos de línea y «HAGAN» -> «REALICEN»
+      if (datos.nuevo) { pintarProductoNuevo(v, datos, prop, correcciones); return; }
       an = await ppAnalizar(datos, prop);
     } catch (e) { v.cuerpo.innerHTML = `<p class="rmd-progreso error">No se pudo abrir «${esc(nombreArchivo || 'el archivo')}»: ${esc(e.message)}</p>`; v.pie.append(botonModal('Cerrar', '', () => v.cerrar())); return; }
     pintarImportacion(v, datos, prop, an, { correcciones });
+  }
+  // Copia de la estructura del RMD base al RMD nuevo vacío (como «Copiar de otro RMD» del portal). simular: arma todo y no escribe
+  const esEstrDeInsumos = (e) => esEstrInsumos(e), RMD_VACIO = (arbol) => !arbol.estructuras.some((e) => !/^INSUMOS$/i.test(e.nombre));
+  async function ppCopiarBase(modelo, base, destino, { simular = false, avisar = () => {} } = {}) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, de = (id) => [new F('mdId_mdId', 'EQ', id)];
+    avisar('Leyendo la estructura del RMD base…');
+    const [est, insumos, estD, mds] = await Promise.all([
+      leerTodoDe(modelo, 'MD_ESTRUCTURA', de(base.mdId), { $expand: 'aPaso/aFormula,aEquipo,aUtensilio,aEtiqueta,aPasoInsumoPaso/aFormula,aEspecificacion,estructuraId', $orderby: 'mdEstructuraId' }),
+      leerTodoDe(modelo, 'MD_ES_RE_INSUMO', de(destino.mdId), { $orderby: 'estructuraRecetaInsumoId' }), leerTodoDe(modelo, 'MD_ESTRUCTURA', de(destino.mdId), { $expand: 'estructuraId', $orderby: 'mdEstructuraId' }),
+      leerTodoDe(modelo, 'MD', [new F('mdId', 'EQ', destino.mdId)], { $select: 'mdId,codigo,version,estadoIdRmd_iMaestraId,codigoOriginalCopia', $orderby: 'mdId' })]);
+    const md = mds[0]; if (!md || +md.estadoIdRmd_iMaestraId !== 467) throw new Error(`el RMD ${destino.codigo} ya no está Ingresado`);
+    if (estD.some((e) => e.activo !== false && !esEstrDeInsumos(e))) throw new Error(`el RMD ${destino.codigo} ya tiene estructura: vuelve a abrir el borrador`);
+    const usuario = codigoUsuario(controladorPrincipal()), copia = ProdNuevo.armarCopia(est, { mdId: destino.mdId, usuario, insumos, uuid: ppUuid, esInsumos: esEstrDeInsumos });
+    if (!copia.estructuras.length) throw new Error(`el RMD base ${base.codigo} v${base.version} no tiene estructura en SAP`);
+    if (simular) return copia;
+    if (!usuario) throw new Error('no se pudo leer tu usuario de SAP');
+    const hechas = [], firma = () => ({ usuarioActualiza: usuario, fechaActualiza: new Date() });
+    try {
+      for (const e of copia.estructuras) { avisar(`Copiando la estructura ${hechas.length + 1} de ${copia.estructuras.length}…`); hechas.push(e); await modeloEscribir(modelo, 'create', '/MD_ESTRUCTURA', e); }
+      if (copia.aFormula.length) { avisar('Copiando las fórmulas…'); await modeloEscribir(modelo, 'create', '/TABLAS_ARRAY_MD_SKIP', { id: ppUuid(), aFormula: copia.aFormula }); }
+    } catch (err) {
+      avisar('La copia falló: retirando lo copiado…'); const mal = await ppRetirarCopia(modelo, hechas, firma);
+      throw new Error(`${err.message}. ${mal ? `Quedaron ${mal} filas sin retirar en ${destino.codigo}: revísalo en el portal antes de volver a intentar` : 'Se retiró lo copiado: el RMD sigue vacío'}`);
+    }
+    for (const c of copia.cantidades) await modeloEscribir(modelo, 'update', `/MD_ES_RE_INSUMO('${c.id}')`, { cantidadRm: c.cant, ...firma() });
+    const insD = estD.find((e) => e.activo !== false && esEstrDeInsumos(e)), insB = est.find((e) => e.activo !== false && esEstrDeInsumos(e));
+    if (insD && insB && insD.orden !== insB.orden) await modeloEscribir(modelo, 'update', `/MD_ESTRUCTURA('${insD.mdEstructuraId}')`, { orden: insB.orden, ...firma() });
+    await modeloEscribir(modelo, 'update', `/MD('${destino.mdId}')`, { codigoOriginalCopia: String(base.codigo) });
+    return copia;
+  }
+  async function ppRetirarCopia(modelo, estructuras, firma) {
+    const T = { aPaso: ['MD_ES_PASO', 'mdEstructuraPasoId'], aPasoInsumoPaso: ['MD_ES_PASO_INSUMO_PASO', 'mdEstructuraPasoInsumoPasoId'], aEquipo: ['MD_ES_EQUIPO', 'mdEstructuraEquipoId'], aUtensilio: ['MD_ES_UTENSILIO', 'mdEstructuraUtensilioId'], aEtiqueta: ['MD_ES_ETIQUETA', 'mdEsEtiquetaId'], aEspecificacion: ['MD_ES_ESPECIFICACION', 'mdEstructuraEspecificacionId'] };
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, rutas = [];
+    for (const e of estructuras) { const hay = await leerTodoDe(modelo, 'MD_ESTRUCTURA', [new F('mdEstructuraId', 'EQ', e.mdEstructuraId)], { $select: 'mdEstructuraId', $orderby: 'mdEstructuraId' }).catch(() => [1]); if (!hay.length) continue;
+      Object.entries(T).forEach(([k, [ent, id]]) => (e[k] || []).forEach((x) => rutas.push(`/${ent}('${x[id]}')`))); rutas.push(`/MD_ESTRUCTURA('${e.mdEstructuraId}')`); }
+    let mal = 0, i = 0; const obrero = async () => { while (i < rutas.length) { const ruta = rutas[i++]; try { await modeloEscribir(modelo, 'update', ruta, { activo: false, ...firma() }); } catch (e) { mal++; } } };
+    await Promise.all([1, 2, 3, 4].map(obrero)); return mal;
+  }
+  // Borrador de un producto nuevo: se elige su RMD Ingresado; si está vacío se copia antes la estructura del RMD base y luego sigue la revisión de siempre
+  function pintarProductoNuevo(v, datos0, prop, correcciones) {
+    const N = datos0.nuevo, datos = { ...datos0, rmd: { ...N.base, logo: datos0.rmd.logo, areas: datos0.rmd.areas } }, s = prop.solicitud || {};
+    const sueltos = [...PPN.avisos(prop.trabajo, { modo: 'produccion', base: datos.arbol.estructuras, nuevo: N, planta: datos.rmd.planta, etapa: datos.rmd.etapa }).entries()].flatMap(([id, l]) => l.filter((a) => a.k === 'base').map((a) => ({ id, a })));
+    const cambios = PPN.cambios(datos.arbol, prop.trabajo, { tipos: datos.tipos }).length, textoDe = new Map(); prop.trabajo.estructuras.forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => l.forEach((p) => { textoDe.set(p.id, p.texto); (p.pm || []).forEach((m) => textoDe.set(m.id, m.texto || m.mat)); })));
+    v.cuerpo.innerHTML = `<div class="rmd-pp-cab"><div><b>Producto nuevo</b> · ${esc(N.descripcion)}<br><span class="rmd-nota">Desde el RMD base ${esc(N.base.codigo)} v${esc(N.base.version)}, ${esc(N.base.descripcion)}</span></div>
+        <div><b>${esc(s.nombre || '—')}</b> · ${esc(s.area || '')}<br><span class="rmd-nota">${cambios} ${cambios === 1 ? 'cambio' : 'cambios'} de Producción</span></div></div>
+      ${sueltos.length ? `<details class="rmd-cb-nota"><summary>${sueltos.length === 1 ? '1 punto del RMD base quedó' : `${sueltos.length} puntos del RMD base quedaron`} sin cambiar ni confirmar</summary><ul>${sueltos.slice(0, 200).map(({ id, a }) => `<li>${esc(String(textoDe.get(id) || '').slice(0, 110))}<br><span class="rmd-nota">${esc(a.texto)}</span></li>`).join('')}</ul></details>` : ''}
+      <label class="rmd-pp-campo">RMD nuevo, Ingresado y de ${esc(datos.rmd.etapa || 'la misma etapa')} <input class="rmd-pn-cod" list="rmd-pn-lista" inputmode="numeric" autocomplete="off" placeholder="Código del RMD" value="${esc(N.codigo || '')}"><datalist id="rmd-pn-lista"></datalist></label>
+      <div class="rmd-pn-res" role="status"></div>`;
+    const inp = v.cuerpo.querySelector('.rmd-pn-cod'), res = v.cuerpo.querySelector('.rmd-pn-res'), modelo = controladorPrincipal().getView().getModel('mainModelv2'); let destino = null, ocupado = false, vacio = false, comps = null;
+    const decir = (t, error) => { res.innerHTML = `<p class="rmd-progreso${error ? ' error' : ''}"></p>`; setTxt(res.firstChild, t); };
+    const seguir = async () => {
+      decir(`Llevando el borrador a ${destino.codigo} v${destino.version}…`);
+      const prop2 = JSON.parse(JSON.stringify(prop)), fuera = ProdNuevo.sinInsumosFuera(prop2.trabajo, comps); delete prop2.trabajo.baseOk;
+      const an = await ppAnalizar(datos, prop2, { destino }); pintarImportacion(v, datos, prop2, an, { correcciones, otroRmd: true, nuevo: true, fuera });
+    };
+    const bVer = botonModal('Revisar', 'primario', async () => {
+      if (ocupado) return; ocupado = true; bVer.disabled = true; destino = null; bCopiar.hidden = true;
+      try {
+        decir('Leyendo el RMD nuevo…'); destino = await ppBuscarOtroDestino(inp.value, datos);
+        const arbol = await ppLeerArbol(modelo, destino); vacio = RMD_VACIO(arbol); comps = new Set(arbol.estructuras.flatMap((e) => e.insumos.map((i) => ProdNuevo.comp(i.comp))));
+        const t2 = JSON.parse(JSON.stringify(prop.trabajo)), fuera = ProdNuevo.sinInsumosFuera(t2, comps), distinto = !ProdNuevo.nombre(destino.descripcion).some((w) => ProdNuevo.nombre(N.descripcion).includes(w));
+        const notas = [distinto ? `Este RMD es de ${destino.descripcion} y la plantilla se hizo para ${N.descripcion}. Comprueba el código.` : '',
+          !comps.size ? 'Este RMD no tiene receta asociada. Asóciala antes para que los insumos de los pasos entren.' : '',
+          fuera.length ? `${fuera.length === 1 ? '1 insumo de los pasos no está' : `${fuera.length} insumos de los pasos no están`} en la receta de este RMD y no se ingresan: ${[...new Set(fuera.map((x) => x.insumo))].slice(0, 8).join(', ')}.` : ''].filter(Boolean);
+        let copia = null; if (vacio) { decir('Preparando la copia de la estructura…'); copia = await ppCopiarBase(modelo, datos.rmd, destino, { simular: true }); }
+        const k = copia && copia.cuenta;
+        res.innerHTML = `<p><b>${esc(destino.codigo)} v${esc(destino.version)}</b> · ${esc(destino.descripcion || '')}</p>${notas.map((t) => `<p class="rmd-ing-nota ambar">${esc(t)}</p>`).join('')}
+          <p>${vacio ? `Está vacío. Primero se copia la estructura del RMD base: ${k.estructuras} secciones, ${k.pasos} pasos, ${k.pm} procesos menores, ${k.equipos + k.utensilios} equipos y utensilios, ${k.espec} especificaciones y ${k.formulas} términos de fórmula. Después revisas los cambios de Producción y los ingresas.` : 'Ya tiene estructura: el borrador se lleva sobre ella y quedará como lo dejó Producción.'}</p>`;
+        setTxt(bCopiar, vacio ? 'Copiar estructura en SAP' : 'Continuar'); bCopiar.hidden = false; bVer.classList.remove('primario'); v.__pn = { destino, vacio, copia, fuera };
+      } catch (e) { decir('No se puede: ' + e.message, true); destino = null; }
+      finally { ocupado = false; bVer.disabled = false; }
+    });
+    const bCopiar = botonModal('Copiar estructura en SAP', 'primario', async () => {
+      if (ocupado || !destino) return; ocupado = true; bCopiar.disabled = bVer.disabled = inp.disabled = true;
+      try { if (vacio) { await ppCopiarBase(modelo, datos.rmd, destino, { avisar: decir }); vacio = false; } await seguir(); }
+      catch (e) { decir('No se pudo continuar: ' + e.message, true); bCopiar.disabled = bVer.disabled = inp.disabled = false; }
+      finally { ocupado = false; }
+    });
+    bCopiar.hidden = true;
+    inp.addEventListener('input', () => { destino = null; bCopiar.hidden = true; bVer.classList.add('primario'); res.innerHTML = ''; });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bVer.click(); } });
+    v.pie.innerHTML = ''; v.pie.append(botonModal('Cerrar', '', () => { if (!ocupado) v.cerrar(); }), bVer, bCopiar);
+    if (N.codigo) bVer.click(); else {
+      setTimeout(() => inp.focus(), 30);
+      ppRmdNuevos(modelo, N.descripcion, datos.rmd.etapa).then((l) => { const d = v.cuerpo.querySelector('#rmd-pn-lista'); if (d) d.innerHTML = l.map((m) => `<option value="${esc(m.codigo)}">${esc(m.descripcion)}</option>`).join(''); }).catch(() => {});
+    }
+  }
+  // RMD Ingresados en versión 1 de la misma etapa, los del mismo producto primero
+  async function ppRmdNuevos(modelo, descripcion, etapa) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, l = await leerTodoDe(modelo, 'MD', [new F('estadoIdRmd_iMaestraId', 'EQ', 467), new F('version', 'EQ', 1), new F('nivelTxt', 'EQ', etapa)], { $select: 'mdId,codigo,version,descripcion,nivelTxt,fechaRegistro', $orderby: 'mdId' });
+    const n = new Set(ProdNuevo.nombre(descripcion)), igual = (m) => ProdNuevo.nombre(m.descripcion).some((w) => n.has(w));
+    return l.sort((a, b) => igual(b) - igual(a) || new Date(b.fechaRegistro) - new Date(a.fechaRegistro)).slice(0, 30);
+  }
+  // RMD Autorizados para elegir la base (se leen una vez cada 10 min)
+  let PN_AUT = null;
+  async function ppAutorizados(modelo) {
+    if (PN_AUT && Date.now() - PN_AUT.t < 600000) return PN_AUT.l;
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, l = (await leerTodoDe(modelo, 'MD', [new F('estadoIdRmd_iMaestraId', 'EQ', 465)], { $select: 'mdId,codigo,version,descripcion,nivelTxt,areaRmdTxt,sucursalId_iMaestraId,fechaAutorizacion', $orderby: 'mdId' }))
+      .map((m) => ({ mdId: m.mdId, codigo: String(m.codigo), version: m.version, descripcion: norm(m.descripcion), etapa: norm(m.nivelTxt), area: norm(m.areaRmdTxt), planta: String(m.sucursalId_iMaestraId || ''), fecha: m.fechaAutorizacion }));
+    PN_AUT = { t: Date.now(), l }; return l;
   }
   // v1.142.0 (pedido de Carlos): importar el borrador en cualquier RMD Ingresado, aunque sea de otro producto; la única condición es la misma etapa.
   // codigo: el del RMD (o de cualquier versión de su master) -> MD Ingresado de destino
@@ -25823,7 +26103,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     v.pie.innerHTML = '';
     // v1.133.0 (pedido de Carlos, SINCOL NF 2202609408 v6): si el RMD cambió en SAP desde la plantilla, el borrador se rehace solo
     // sobre el RMD actual y se ofrece «Ingresar en SAP…» (antes había que pulsar «Rehacer sobre el RMD actual» y el ingreso quedaba bloqueado)
-    if (an.destino && an.enSap.length && !extra.desdeVista && !extra.rehecho && !extra.sinAuto) {
+    if (an.destino && (an.enSap.length || extra.nuevo) && !extra.desdeVista && !extra.rehecho && !extra.sinAuto) {
       v.cuerpo.innerHTML = `<p class="rmd-progreso rmd-espera">${extra.otroRmd ? `Llevando el borrador al RMD ${esc(an.destino.codigo)} v${esc(an.destino.version)}…` : 'El RMD cambió en SAP desde la plantilla: llevando el borrador al RMD actual (el borrador manda)…'}</p>`;
       ppRehacer(datos, prop, an).then((r) => { pintarImportacion(v, r.datos, r.prop, r.an, { ...extra, rehecho: r.rehecho }); })
         .catch((e) => { toast('No se pudo adaptar el borrador al RMD actual: ' + e.message, true); pintarImportacion(v, datos, prop, an, { ...extra, sinAuto: true }); });
@@ -25877,6 +26157,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         <td class="rmd-cb-cod">${c.nuevo ? '' : ppCodigosHtml(c)}</td>${hayCom ? `<td>${esc(c.comentario || '')}</td>` : ''}</tr>`; });
     const creada = extra.versionCreada ? `<div class="rmd-ing-nota"><b>Versión creada: RMD ${esc(extra.versionCreada.codigo)} v${esc(extra.versionCreada.version)} (${esc(extra.versionCreada.estado || 'Ingresado')})</b>. El borrador se revisó sobre esa versión.</div>` : '';
     // v1.142.0: el borrador manda; las notas dicen qué del destino se sobrescribe o se quita
+    const fuera = extra.fuera || [], htmlFuera = fuera.length ? `<details class="rmd-cb-nota"><summary>${fuera.length === 1 ? '1 insumo no se ingresa: no está' : `${fuera.length} insumos no se ingresan: no están`} en la receta de este RMD</summary><ul>${fuera.map((x) => `<li>${esc(x.insumo)}${x.cant != null ? ` · ${esc(x.cant)} ${esc(x.um || '')}` : ''}<br><span class="rmd-nota">${esc(x.lugar)} › ${esc(String(x.paso).slice(0, 90))}</span></li>`).join('')}</ul></details>` : '';
     const rh = extra.rehecho, rehecho = rh ? `<div class="rmd-ing-nota ${rh.conflictos.length ? 'ambar' : ''}"><b>${rh.otro ? `Borrador de ${esc(rh.de)}${rh.deDesc ? ` (${esc(rh.deDesc)})` : ''} llevado a otro RMD: ${esc(r.codigo)} v${esc(r.version)}` : `Borrador llevado al RMD actual (${esc(rh.de)} → ${esc(r.codigo)} v${esc(r.version)})`}</b>: el borrador de Producción manda. El RMD queda como el borrador${an.cambios.length ? '' : ' (ya estaba igual: no hay nada que ingresar)'}; lo que hoy es distinto en SAP se sobrescribe. Después del ingreso se pueden hacer ajustes u homologaciones.
       ${rh.conflictos.length ? `<details><summary>${rh.conflictos.length} diferencia(s) con lo que había en el RMD de destino</summary><ul>${rh.conflictos.slice(0, 200).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}</div>` : '';
     // v1.142.0: correcciones automáticas (saltos de línea, «HAGAN» -> «REALICEN»)
@@ -25884,7 +26165,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const nSal = corr.filter((c) => c.tipo === 'saltos').length, nRea = corr.filter((c) => c.tipo === 'realicen').length;
     const correc = corr.length ? `<div class="rmd-ing-nota"><b>Corregido al importar</b>: ${[nSal ? `${nSal} paso(s) tenían saltos de línea; quedan con espacios` : '', nRea ? `${nRea} paso(s) decían «HAGAN»; dicen «REALICEN»` : ''].filter(Boolean).join(' · ')}.
       <details><summary>Ver cuáles</summary><ul>${corr.slice(0, 100).map((c) => `<li>${c.tipo === 'saltos' ? 'Sin saltos de línea' : 'HAGAN → REALICEN'}: «${esc(String(c.despues).slice(0, 110))}»${c.codigo ? ` (paso vigente ${esc(c.codigo)})` : ''}</li>`).join('')}</ul></details></div>` : '';
-    v.cuerpo.innerHTML = `${cab}${creada}${rehecho}${correc}
+    v.cuerpo.innerHTML = `${cab}${creada}${htmlFuera}${rehecho}${correc}
       ${s.observacion ? `<p class="rmd-nota">Observación: ${esc(s.observacion)}</p>` : ''}<ul class="rmd-pp-checks">${lineas.join('')}</ul>
       <label class="rmd-pp-tildes"${on('detectartildes') || prop.trabajo.tildes ? '' : ' hidden'} title="Con esta opción, un texto con otras tildes cuenta como distinto (FRACCION ≠ FRACCIÓN): agregar o quitar una tilde queda como cambio y no se toma el paso sin tilde que ya existe en SAP"><input type="checkbox" class="rmd-pp-tildes-c"${prop.trabajo.tildes ? ' checked' : ''}> Distinguir tildes${prop.trabajo.tildes ? ' <span class="rmd-nota">(activada en el borrador)</span>' : ''}</label>
       ${an.cambios.length || extra.desdeVista ? '' : '<p class="rmd-nota">El borrador no trae cambios.</p>'}${an.cambios.length ? `${filtros}<table class="rmd-cb rmd-pp-tc">${hayCom ? '<thead><tr><th colspan="4"></th><th>Comentario de Producción</th></tr></thead>' : ''}${filas}</table>` : ''}
@@ -25947,7 +26228,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   async function ppRehacer(datos, prop, an) {
     const rb = PPN.imponer(datos.arbol, prop.trabajo, an.actual, an.mapa), d = an.destino, otro = String(d.codigoversionprincipal || d.codigo) !== String(datos.rmd.principal || datos.rmd.codigo) && !(an.lin.versiones || []).some((m) => m.mdId === d.mdId);
     const planta = (d.sucursalId && d.sucursalId.contenido) || datos.rmd.planta, correcciones = PPN.corregirTrabajo(rb.trabajo, planta);
-    const datos2 = { ...datos, arbol: an.actual, huella: PPN.huella(an.actual), rmd: { ...datos.rmd, mdId: d.mdId, codigo: String(d.codigo), version: d.version, estado: d.estado || datos.rmd.estado, ...(otro ? { descripcion: d.descripcion || datos.rmd.descripcion, planta, etapa: d.nivelTxt || datos.rmd.etapa, area: d.areaRmdTxt || datos.rmd.area, principal: d.codigoversionprincipal || String(d.codigo), observacion: d.observacion != null ? d.observacion : datos.rmd.observacion } : {}) } };
+    const datos2 = { ...datos, nuevo: undefined, arbol: an.actual, huella: PPN.huella(an.actual), rmd: { ...datos.rmd, mdId: d.mdId, codigo: String(d.codigo), version: d.version, estado: d.estado || datos.rmd.estado, ...(otro ? { descripcion: d.descripcion || datos.rmd.descripcion, planta, etapa: d.nivelTxt || datos.rmd.etapa, area: d.areaRmdTxt || datos.rmd.area, principal: d.codigoversionprincipal || String(d.codigo), observacion: d.observacion != null ? d.observacion : datos.rmd.observacion } : {}) } };
     const prop2 = { ...prop, base: { mdId: d.mdId, codigo: String(d.codigo), version: d.version, huella: datos2.huella }, trabajo: rb.trabajo };
     const an2 = await ppAnalizar(datos2, prop2);
     return { datos: datos2, prop: prop2, an: an2, rehecho: { aplicados: rb.aplicados, conflictos: rb.notas, correcciones, otro, de: `${datos.rmd.codigo} v${datos.rmd.version}`, deDesc: datos.rmd.descripcion } };
