@@ -24408,7 +24408,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-fx-fila .pp-fx-op { min-width: 30px; padding: 0 6px; font-weight: 600; } .pp-fx-num { height: 28px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 4px; font: inherit; }
 /* avisos en una línea, panel de revisión, buscar y reemplazar */
 .pp-aviso.pp-av { margin: 3px 0 0; color: var(--tx); font: 12px/17px var(--fuente); }
-.pp-av-l { display: flex; align-items: center; gap: 6px; } .pp-av-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.pp-av-l { display: flex; align-items: center; gap: 6px; } .pp-av-t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .pp-av-t b { margin-right: 4px; font-weight: 600; color: var(--cam); } .pp-av.error .pp-av-t b { color: var(--qui); } .pp-av.info .pp-av-t b { color: var(--ap); } .pp-av-t:hover span { text-decoration: underline; text-underline-offset: 2px; } .pp-av.ab .pp-av-t { white-space: normal; }
 .pp-av del, .pp-rev del { color: var(--qui); text-decoration: line-through; } .pp-av ins, .pp-rev ins { color: var(--agr); text-decoration: none; }
 .pp-av-ok { flex: none; height: 20px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; color: var(--acento); font: 12px/18px var(--fuente); white-space: nowrap; } .pp-av-ok:hover { border-color: var(--acento); background: #eaf2fb; }
