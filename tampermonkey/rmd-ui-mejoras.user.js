@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.223.0
+// @version      1.225.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.223.0';                                                       // mantener igual a @version
+  const VERSION = '1.225.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -37,7 +37,6 @@
     ['enter', 'Enter para buscar', 'En un filtro, Enter pulsa «Ir».'],
     ['singuardar', 'Avisar cambios sin guardar', 'Avisa antes de cerrar una ventana con cambios.'],
     ['sesion', 'Mantener la sesión abierta', 'Pulsa «Continuar trabajando» por ti y evita el error del refresco automático al volver.'],
-    ['esqueleto', 'Pantalla de carga con la forma de la lista', 'Al abrir Configuración RMD se ve la forma de la lista con un brillo mientras el portal carga, en lugar de los tres puntos.'],
     ['orbes', 'Indicador de espera', 'Tres puntos animados al cargar todas las OP y al preparar reportes en Excel.'],
     ['barrafiltros', 'Barra de filtros compacta', 'Todos los filtros en una sola fila; «Restablecer» como el ícono de quitar filtros de SAP.'],
     ['carpetaobs', 'Carpeta amarilla (Observaciones)', 'En la lista principal, la columna «A/F» se cambia por «Observaciones» (después de Planta) con una carpeta amarilla: al pasar el mouse se leen las Observaciones y al hacer clic se pueden editar y guardar.'],
@@ -159,52 +158,6 @@
         try { console.info('[RMD] Sesión prolongada automáticamente (aviso de inactividad).'); } catch (e) { /* sin consola */ }
       });
     }
-    // v1.223.0: esqueleto (forma de la lista) con brillo en lugar de los tres puntos del portal mientras carga la app; se quita al ver la lista
-    function esqueletoInicio() {
-      if (window.top !== window || !/configuracion-display/.test(location.hash) || document.querySelector('.rmd-sk')) return;
-      const o = leer(); if (o.activo === false || o.esqueleto === false) return;
-      let oscuro = true; try { const g = localStorage.getItem('rmdTemaOscuro'); oscuro = g != null ? g === '1' : !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); } catch (e) { /* sin almacenamiento */ }
-      const c = oscuro ? { fondo: '#1d232a', base: '#2c353f', brillo: '#3d4854', linea: '#323c46', panel: '#232a32' } : { fondo: '#f7f7f7', base: '#e4e6e8', brillo: '#f4f5f6', linea: '#e5e5e5', panel: '#ffffff' };
-      const st = document.createElement('style'); st.id = 'rmd-sk-css';
-      st.textContent = `.rmd-sk { position: fixed; left: 0; right: 0; bottom: 0; top: 48px; z-index: 2147483000; background: ${c.fondo}; overflow: hidden; opacity: 1; transition: opacity .25s ease; pointer-events: none; }
-        .rmd-sk.rmd-sk-sale { opacity: 0; }
-        .rmd-sk-b { display: block; border-radius: 4px; background: linear-gradient(100deg, ${c.base} 42%, ${c.brillo} 50%, ${c.base} 58%) ${c.base}; background-size: 200vw 100%; background-attachment: fixed; animation: rmd-sk-brillo 1.6s linear infinite; }
-        @keyframes rmd-sk-brillo { from { background-position: 100vw 0; } to { background-position: -100vw 0; } }
-        @media (prefers-reduced-motion: reduce) { .rmd-sk-b { animation: none; } }
-        .rmd-sk-tit { padding: 12px 16px; } .rmd-sk-filtros { background: ${c.panel}; border-bottom: 1px solid ${c.linea}; padding: 14px 32px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 28px; }
-        .rmd-sk-campo { display: flex; flex-direction: column; gap: 7px; } .rmd-sk-ir { display: flex; justify-content: flex-end; gap: 10px; padding: 0 32px 12px; background: ${c.panel}; border-bottom: 1px solid ${c.linea}; }
-        .rmd-sk-barra { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; } .rmd-sk-iconos { display: flex; gap: 14px; }
-        .rmd-sk-fila { display: flex; align-items: center; gap: 22px; padding: 0 16px; height: 46px; border-bottom: 1px solid ${c.linea}; } .rmd-sk-cab { height: 40px; }`;
-      const b = (w, h, r) => `<i class="rmd-sk-b" style="width:${w};height:${h}px;${r ? 'border-radius:' + r : ''}"></i>`;
-      const campo = () => `<div class="rmd-sk-campo">${b('55%', 10)}${b('100%', 30)}</div>`;
-      const COLS = [[90, 14], [22, 14], [0, 14], [70, 14], [24, 14], [100, 14], [72, 18, '9px'], [46, 14], [80, 14], [20, 18], [140, 28]];
-      const fila = (i, cab) => `<div class="rmd-sk-fila${cab ? ' rmd-sk-cab' : ''}">${COLS.map(([w, h, r], k) => (k === 2 ? `<div style="flex:1;min-width:120px">${b((cab ? 30 : 45 + ((i * 37) % 40)) + '%', cab ? 10 : h)}</div>` : `<div style="flex:none;width:${w}px">${b(cab ? Math.round(w * 0.7) + 'px' : '100%', cab ? 10 : h, cab ? '' : r)}</div>`)).join('')}</div>`;
-      const el = document.createElement('div'); el.className = 'rmd-sk'; el.setAttribute('role', 'progressbar'); el.setAttribute('aria-busy', 'true'); el.setAttribute('aria-label', 'Cargando Configuración RMD');
-      el.innerHTML = `<div class="rmd-sk-tit">${b('260px', 16)}</div><div class="rmd-sk-filtros">${Array.from({ length: 11 }, campo).join('')}</div>
-        <div class="rmd-sk-ir">${b('22px', 22)}${b('40px', 30)}</div><div class="rmd-sk-barra">${b('190px', 18)}<div class="rmd-sk-iconos">${Array.from({ length: 6 }, () => b('22px', 22)).join('')}</div></div>
-        ${fila(0, true)}${Array.from({ length: 14 }, (_, i) => fila(i)).join('')}`;
-      (document.head || document.documentElement).appendChild(st); document.body.appendChild(el);
-      const t0 = Date.now();
-      const cabecera = () => { const h = document.querySelector('#shell-header, .sapUshellShellHeader'), r = h && h.getBoundingClientRect(); return r && r.bottom > 0 ? Math.round(r.bottom) : 48; };
-      // la lista principal (columna «Código») con sus filas, sin indicador de carga y con el mismo número de filas ~0,5 s (al quitarse el indicador
-      // queda un instante una sola fila antes de que lleguen las demás)
-      let previo = -1, estable = 0;
-      const lista = () => {
-        const f = [...document.querySelectorAll('iframe')].find((x) => /ui5appruntime/.test(x.src || '')); let d = null; try { d = f && f.contentDocument; } catch (e) { return true; }
-        if (!d || !d.querySelector('.sapUiCompFilterBar')) return false;
-        const tabla = [...d.querySelectorAll('.sapMListTbl')].find((x) => !x.closest('.sapMDialog') && /C[oó]digo/.test((x.querySelector('thead') || {}).textContent || ''));
-        const n = tabla ? tabla.querySelectorAll('tbody tr.sapMListTblRow').length : 0, vacia = !!(tabla && tabla.querySelector('.sapMListNoData'));
-        if (!tabla || !(n || vacia) || [...d.querySelectorAll('#sapUiBusyIndicator, .sapUiLocalBusyIndicator')].some((x) => x.getClientRects().length)) { previo = -1; estable = 0; return false; }
-        estable = n === previo ? estable + 1 : 0; previo = n; return estable >= 3;
-      };
-      const tick = setInterval(() => {
-        el.style.top = cabecera() + 'px';
-        if (!lista() && Date.now() - t0 < 60000 && /configuracion-display/.test(location.hash)) return;
-        clearInterval(tick); window.__rmdEsqueleto = { ms: Date.now() - t0, listo: lista() };   // pruebas
-        el.classList.add('rmd-sk-sale'); setTimeout(() => { el.remove(); st.remove(); }, 280);
-      }, 150);
-    }
-    try { esqueletoInicio(); } catch (e) { /* nunca frena el portal */ }
     new MutationObserver(prolongarSesion).observe(document.body, { childList: true, subtree: true });
     setInterval(prolongarSesion, 1000);
     prolongarSesion();
