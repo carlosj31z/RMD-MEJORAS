@@ -1169,13 +1169,12 @@
   #rmd-asoc-panel { --c: var(--rmd-verde); margin: 10px 16px 4px; color: var(--rmd-texto); font: 13px/1.35 var(--rmd-fuente); }
   #rmd-asoc-panel.e-aviso { --c: var(--rmd-ambar); } #rmd-asoc-panel.e-bloquea { --c: var(--rmd-rojo); }
   .rmd-ap-tira { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; overflow: hidden; border: 1px solid var(--rmd-borde); border-radius: 4px;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 55%); }
-  .rmd-ap-tira::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+    background: var(--rmd-barra); }
   .rmd-ap-seg { --c: var(--rmd-verde); display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 12px; border-left: 1px solid var(--rmd-borde); box-sizing: border-box; }
-  .rmd-ap-seg:first-child { padding-left: 15px; border-left: 0; } .rmd-ap-seg[hidden] { display: none; }
+  .rmd-ap-seg:first-child { padding-left: 12px; border-left: 0; } .rmd-ap-seg[hidden] { display: none; }
   .rmd-ap-seg.e-aviso { --c: var(--rmd-ambar); } .rmd-ap-seg.e-bloquea { --c: var(--rmd-rojo); } .rmd-ap-seg.e-nd { --c: var(--rmd-apagado); }
   .rmd-ap-seg[data-s="pendientes"] { flex: 1 1 280px; }
-  .rmd-ap-luz { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+  .rmd-ap-luz { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
   .rmd-ap-et { flex: 0 0 auto; color: var(--rmd-apagado); font-size: 12px; font-weight: 600; }
   .rmd-ap-val { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .rmd-ap-seg.e-aviso .rmd-ap-val, .rmd-ap-seg.e-bloquea .rmd-ap-val { color: var(--c); } .rmd-ap-seg.e-nd .rmd-ap-val { color: var(--rmd-apagado); font-weight: 400; }
@@ -1184,10 +1183,10 @@
   .rmd-ap-seg.con-det[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
   .rmd-ap-seg.con-det[data-s="pendientes"]::after { margin-left: auto; }
   .rmd-ap-seg:focus-visible { outline: 2px solid var(--rmd-acento-texto); outline-offset: -2px; }
-  .rmd-ap-det { --c: var(--rmd-ambar); margin-top: 6px; padding: 7px 12px 7px 14px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--rmd-borde)); border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--c) 11%, transparent); white-space: pre-line; }
+  .rmd-ap-det { --c: var(--rmd-ambar); margin-top: 6px; padding: 7px 12px 7px 14px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--rmd-borde)); border-radius: 4px; background: var(--rmd-barra); white-space: pre-line; }
   .rmd-ap-det.bloquea { --c: var(--rmd-rojo); } .rmd-ap-det.nd { --c: var(--rmd-apagado); color: var(--rmd-apagado); } .rmd-ap-det.ok { --c: var(--rmd-verde); }
   #rmd-asoc-panel .rmd-nm-ant { color: var(--rmd-apagado); font-size: 12px; font-weight: 400; } #rmd-asoc-panel .rmd-nm-ant.cambia { color: var(--rmd-acento-texto); font-weight: 600; }
-  .rmd-nm-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 7px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, var(--c) 45%, transparent); white-space: normal; }
+  .rmd-nm-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rmd-borde); white-space: normal; }
   .rmd-nm-et { color: var(--rmd-apagado); font-size: 12px; font-weight: 600; }
   .rmd-nm-cod { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid var(--rmd-borde); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 600 13px/18px ui-monospace, Consolas, monospace; }
   .rmd-nm-cod input, .rmd-nm-cod select { box-sizing: content-box; height: 18px; margin: 0 1px; padding: 0 2px; border: 0; border-bottom: 1px dashed var(--rmd-acento-texto); border-radius: 0; background: transparent; color: var(--rmd-acento-texto); font: inherit; cursor: pointer; }
@@ -1200,16 +1199,15 @@
   #rmd-aviso-pendientes ul { margin: 0; padding: 0; list-style: none; } #rmd-aviso-pendientes q { font-style: italic; color: var(--rmd-apagado); }
   #rmd-aviso-pendientes .rmd-pd-alto { font-weight: 600; color: var(--rmd-rojo); } #rmd-aviso-pendientes .rmd-pd-baja { color: var(--rmd-rojo); }
   #rmd-aviso-pendientes .rmd-pd-info, #rmd-aviso-pendientes .rmd-pd-lis { color: var(--rmd-apagado); } #rmd-aviso-pendientes .rmd-pd-lis { font-size: 13px; cursor: help; }
-  .rmd-ap-cuenta { padding: 0 7px; border-radius: 4px; background: var(--c); color: var(--rmd-superficie); font-size: 13px; font-weight: 600; line-height: 17px; }
+  .rmd-ap-cuenta { color: var(--c); font-size: 13px; font-weight: 600; }
   #rmd-asoc-panel .rmd-pd-grupo { display: inline-flex; align-items: center; gap: 3px; }
   #rmd-asoc-panel .rmd-pd-viejos { opacity: .6; } #rmd-asoc-panel .rmd-pd-viejos small { margin-right: 1px; color: var(--rmd-apagado); font-size: 12px; font-weight: 400; }
   #rmd-asoc-panel .rmd-pd-cc { padding: 0 5px; border: 1px solid color-mix(in srgb, var(--rmd-acento-texto) 55%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--rmd-acento-texto) 12%, transparent);
     color: var(--rmd-texto); font: 600 13px/16px ui-monospace, Consolas, monospace; cursor: help; }
   #rmd-asoc-panel .rmd-pd-cc.viejo { font-weight: 400; }
   #rmd-asoc-panel .rmd-pd-cc.en-listado::after { content: ' ✓'; font-weight: 400; color: var(--rmd-verde); }
-  #rmd-asoc-panel .rmd-pd-tipo { padding: 0 6px; border-radius: 4px; background: rgba(127,127,127,.14); color: var(--rmd-texto); font-size: 13px; font-weight: 400; line-height: 17px; cursor: help; }
-  #rmd-asoc-panel .rmd-pd-tipo.t-baja { background: rgba(230,90,90,.22); } #rmd-asoc-panel .rmd-pd-tipo.t-pendiente { background: rgba(240,180,90,.28); }
-  #rmd-asoc-panel .rmd-pd-tipo.t-cc { background: rgba(110,160,240,.22); } #rmd-asoc-panel .rmd-pd-tipo.t-suspension { background: rgba(180,140,220,.22); } #rmd-asoc-panel .rmd-pd-tipo.t-nueva { background: rgba(143,209,158,.22); }
+  #rmd-asoc-panel .rmd-pd-tipo { color: var(--rmd-texto); font-size: 13px; font-weight: 400; cursor: help; } #rmd-asoc-panel .rmd-pd-tipo + .rmd-pd-tipo::before { content: "· "; color: var(--rmd-apagado); }
+  #rmd-asoc-panel .rmd-pd-tipo:is(.t-baja, .t-suspension) { color: var(--rmd-rojo); } #rmd-asoc-panel .rmd-pd-tipo.t-pendiente { color: var(--rmd-ambar); }
   #rmd-asoc-panel .rmd-pd-ok { color: var(--rmd-apagado); font-size: 13px; font-weight: 400; }
   .rmd-obs-barra { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
   .rmd-obs-barra button { padding: 1px 8px; border: 1px solid var(--rmd-borde); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 12px/1.6 var(--rmd-fuente); cursor: pointer; }
@@ -1667,6 +1665,7 @@
   .rmd-modal :is(table, .rmd-cont-kpi) { font-variant-numeric: tabular-nums; }
   .rmd-modal-pie .rmd-pie-izq { margin-right: auto; border-color: transparent; }
   .rmd-lista-angosta { overflow-x: auto; }
+  .rmd-lista-angosta tr > :nth-last-child(3):is(td, th) { position: sticky; right: 0; z-index: 2; background: var(--rmd-superficie); box-shadow: -1px 0 0 var(--rmd-borde); } .rmd-lista-angosta tr > th:nth-last-child(3) { background: var(--rmd-cabecera); }
   .rmd-cr-rec div { display: grid; grid-template-columns: 124px minmax(120px, 1fr); gap: 0 12px; } .rmd-cr-rec div.rmd-nota { display: block; }
   `;
   const estilo = document.createElement('style'); estilo.textContent = CSS; document.head.appendChild(estilo);
@@ -2648,9 +2647,10 @@
   // Observaciones, 1.ª línea: AAAAMMDD + 2 iniciales - prioridad - C<complejidad> - FI1.0 - FA1.0 - F<fase> (p. ej. 20260918CJ-1-C2-FI1.0-FA1.0-F2)
   function analizarNomenclatura(linea) {
     const bruta = (linea || '').trim();
-    if (!bruta) return { ok: false, avisos: ['La primera línea de Observaciones está vacía: falta la nomenclatura (AAAAMMDD+iniciales-prioridad-Ccomplejidad-FI1.0-FA1.0-Ffase).'] };
+    if (!bruta) return { ok: false, falta: true, avisos: ['La primera línea de Observaciones está vacía: falta la nomenclatura (AAAAMMDD+iniciales-prioridad-Ccomplejidad-FI1.0-FA1.0-Ffase).'] };
     // solo se evalúa el primer token
     const l = bruta.split(/\s+/)[0];
+    if (!/^\d/.test(l) && !l.includes('-')) return { ok: false, falta: true, avisos: ['La primera línea de Observaciones no es la nomenclatura. Agrégala con la línea sugerida.'] };
     const avisos = [];
     const mFecha = /^(\d{4})(\d{2})(\d{2})/.exec(l);
     let resto = l, fechaTxt = '';
@@ -2776,7 +2776,7 @@
         fijarSegmento(d, 'nomenclatura', { estado: 'ok', valor: esc(res.corto) + nota, titulo: textoN + (ant && ant.fase ? `\nFase de la ${vAnt}: ${ant.fase}` : '') });
         if (det && det.textContent !== textoN) det.textContent = textoN;
       } else {
-        fijarSegmento(d, 'nomenclatura', { estado: 'aviso', valor: copiada ? `copiada de la ${esc(vAnt)}` : faseMal ? `${esc(act.fase)} no corresponde (sin menos V°B°)` : sugerirF3 ? `${esc(act.fase)}: corresponde F3 (menos V°B°)` : `${res.avisos.length} por corregir`, detalle: '1', abrir: true,
+        fijarSegmento(d, 'nomenclatura', { estado: 'aviso', valor: copiada ? `copiada de la ${esc(vAnt)}` : faseMal ? `${esc(act.fase)} no corresponde (sin menos V°B°)` : sugerirF3 ? `${esc(act.fase)}: corresponde F3 (menos V°B°)` : res.falta ? 'falta la nomenclatura' : `${res.avisos.length} por corregir`, detalle: '1', abrir: true,
           titulo: 'Formato: AAAAMMDD+iniciales-prioridad-Ccomplejidad-FI1.0-FA1.0-Ffase (p. ej. 20260918CJ-1-C2.0-FI1.0-FA1.0-F2)' });
         if (det) generadorNomenclatura(d, det, { texto: textoN, act: copiada ? {} : sugerirF3 ? { ...act, fase: 'F3' } : act, ant, vAnt, reemplazar: act.parece || sugerirF3, fv });
       }
@@ -22188,7 +22188,7 @@
       const fila = (c, conTexto, rec) => { const f = BUS.porCodigo(c);
         return `<div class="pp-opcion${rec ? ' pp-rec' : ''}"><button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(c)}" title="${esc(f.texto)}">Usar el paso ${esc(c)}${rec ? ' (recomendado)' : ''}</button>${conTexto ? ` <span class="pp-op-tx">${esc(f.texto)}</span>` : ''} <span class="pp-op-uso">${uso(c)}${rec && pesoUso(c) > 0 ? ' · el más usado' : ''}</span></div>`; };
       // v1.148.2 (pedido de Carlos): con texto idéntico se recomienda UN paso (el más usado) y los demás quedan plegados
-      if (a.exactos) return `<div class="pp-opciones">${fila(orden[0], false, true)}${orden.length > 1 ? `<details class="pp-mas"><summary>Otros ${orden.length - 1} paso${orden.length > 2 ? 's' : ''} con el mismo texto</summary>${orden.slice(1).map((c) => fila(c, false, false)).join('')}</details>` : ''}</div>`;
+      if (a.exactos) return `<div class="pp-opciones">${fila(orden[0], false, true)}${orden.length > 1 ? `<details class="pp-mas"><summary>Ver ${orden.length - 1} paso${orden.length > 2 ? 's' : ''} más con el mismo texto</summary>${orden.slice(1).map((c) => fila(c, false, false)).join('')}</details>` : ''}</div>`;
       return `<div class="pp-opciones"><div class="pp-op-nota">Parecidos, con texto distinto: compáralo antes de usarlo.</div>${orden.map((c) => fila(c, true, false)).join('')}</div>`;
     };
     const htmlAvisos = (id) => (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join('');
@@ -24033,15 +24033,17 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-barra-min .pp-botones { flex-wrap: nowrap; gap: 6px; } .pp-barra-min .pp-botones button { height: 26px; padding: 0 10px; }
 .pp-barra-min .pp-resumen:not(:has(.err)) { display: none; }
 /* v1.124.0: Observaciones en la vista del portal */
-.pp-obs { scroll-margin-top: 110px; margin: 8px 16px 0; padding: 8px 12px; border: 1px solid var(--bd2); border-radius: 4px; background: #fff; font: 12px/17px var(--fuente); }
+.pp-obs { scroll-margin-top: 110px; margin: 8px 16px 0; padding: 8px 12px; border: 1px solid var(--bd2); border-radius: 4px; background: #fff; font: 13px/18px var(--fuente); }
 .pp-obs-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; } .pp-obs-cab small { color: var(--ap); } .pp-obs-cam { color: #8a5a00; font-weight: 600; }
 .pp-obs-plegar { font: inherit; font-size: 12px; padding: 1px 8px; } .pp-obs-res { display: none; font-family: Consolas, monospace; color: var(--ap); } .pp-obs-res-av { color: #8a5a00; font-family: var(--fuente); font-weight: 600; }
 .pp-obs.plegada { padding-top: 6px; padding-bottom: 6px; } .pp-obs.plegada .pp-obs-cab { margin-bottom: 0; } .pp-obs.plegada .pp-obs-cuerpo, .pp-obs.plegada .pp-obs-cab small { display: none; } .pp-obs.plegada .pp-obs-res { display: inline; }
 .pp-obs-cuerpo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; } @media (max-width: 900px) { .pp-obs-cuerpo { grid-template-columns: 1fr; } }
-.pp-obs textarea { width: 100%; box-sizing: border-box; resize: vertical; max-height: 190px; font: 12px/16px Consolas, "Courier New", monospace; padding: 5px 7px; border: 1px solid var(--bd2); border-radius: 4px; }
-.pp-obs textarea[readonly] { background: #f6f8fa; } .pp-obs-bot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .pp-obs-bot button, .pp-obs-der button { font-size: 11px; padding: 1px 8px; }
+.pp-obs textarea { width: 100%; box-sizing: border-box; resize: vertical; max-height: 190px; font: 13px/18px Consolas, "Courier New", monospace; padding: 5px 7px; border: 1px solid var(--bd2); border-radius: 4px; }
+.pp-obs textarea[readonly] { background: #f6f8fa; } .pp-obs-bot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .pp-obs-bot button, .pp-obs-der button { font-size: 12px; padding: 0 10px; }
+.pp-obs button { height: 26px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; color: var(--acento); font: 12px var(--fuente); cursor: pointer; } .pp-obs button:hover:not(:disabled) { border-color: var(--acento); background: #eef5fc; } .pp-obs button:disabled { opacity: .5; cursor: default; }
+.pp-obs :is(input:not([type=checkbox]), select) { height: 26px; box-sizing: border-box; padding: 0 5px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; color: var(--tx); font: inherit; }
 .pp-obs-der { max-height: 210px; overflow: auto; } .pp-obs-l { margin: 0 0 3px; } .pp-obs-l.ok { color: #1e7a3c; } .pp-obs-l.av { color: #8a5a00; } .pp-obs-l.info { color: var(--ap); }
-.pp-obs-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 2px 0 6px; font-family: Consolas, "Courier New", monospace; } .pp-obs-gen input { width: 2.6em; text-transform: uppercase; } .pp-obs-gen button { margin-left: 6px; font-family: var(--fuente); } .pp-obs-gen small { flex-basis: 100%; font-family: var(--fuente); color: var(--ap); }
+.pp-obs-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 2px 0 6px; font-family: Consolas, "Courier New", monospace; } .pp-obs .pp-obs-gen input { width: 3.4em; text-transform: uppercase; } .pp-obs-gen button { margin-left: 6px; font-family: var(--fuente); } .pp-obs-gen small { flex-basis: 100%; font-family: var(--fuente); color: var(--ap); }
 .pp-obs-cc { display: inline-block; margin: 0 3px 2px 0; padding: 0 6px; border: 1px solid #9cc7a8; border-radius: 4px; background: #eef8f1; } .pp-obs-cc.viejo { opacity: .6; }
 .pp-obs-modal .pp-obs { margin: 0; border-left-width: 1px; } .pp-obs-modal .pp-obs-plegar { display: none; } .pp-obs-modal #pp-obs-ta { min-height: 9em; }
 .pp-agr-q { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 5px 8px; font: inherit; } .pp-agr-lista { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow: auto; } .pp-agr-lista button { text-align: left; padding: 6px 10px; font: inherit; border: 1px solid var(--bd2); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; } .pp-agr-lista button:hover { background: rgba(10, 110, 209, .08); } .pp-agr-lista button[hidden] { display: none; }
