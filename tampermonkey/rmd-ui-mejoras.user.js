@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.227.0
+// @version      1.228.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.227.0';                                                       // mantener igual a @version
+  const VERSION = '1.228.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -576,9 +576,6 @@
   .rmd-pp-cab { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; } .rmd-pp-checks { margin: 6px 0 10px; padding-left: 4px; list-style: none; } .rmd-pp-checks li { margin: 3px 0; }
   .rmd-pp-t { font-size: 13px; } .rmd-pp-t td { vertical-align: top; } .rmd-pp-agregar td:first-child { box-shadow: inset 3px 0 0 var(--rmd-verde); } .rmd-pp-quitar td:first-child { box-shadow: inset 3px 0 0 var(--rmd-rojo); }
   .rmd-pp-cambiar td:first-child, .rmd-pp-valores td:first-child { box-shadow: inset 3px 0 0 var(--rmd-ambar); } .rmd-pp-mover td:first-child { box-shadow: inset 3px 0 0 var(--rmd-acento); }
-  .rmd-pp-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; } .rmd-pp-filtros button { padding: 2px 10px; border: 1px solid var(--rmd-borde, #8886); border-radius: 4px; background: transparent; color: inherit; font: 12px var(--rmd-fuente); cursor: pointer; }
-  .rmd-pp-filtros button.activo { background: var(--rmd-acento, #0a6ed1); border-color: var(--rmd-acento, #0a6ed1); color: #fff; } .rmd-pp-filtros button[disabled] { opacity: .45; cursor: default; }
-  .rmd-pp-t[data-f] tbody tr { display: none; } .rmd-pp-t[data-f="nuevo"] tbody tr.f-nuevo, .rmd-pp-t[data-f="aviso"] tbody tr.f-aviso, .rmd-pp-t[data-f="com"] tbody tr.f-com, .rmd-pp-t[data-f="ceo"] tbody tr.f-ceo, .rmd-pp-t[data-f="doc"] tbody tr.f-doc, .rmd-pp-t[data-f="homolog"] tbody tr.f-homolog { display: table-row; }
   .rmd-pp-anota { display: inline-block; margin: 2px 0 0 4px; padding: 0 7px; border-radius: 4px; background: rgba(46,125,50,.15); font: 600 12px/18px var(--rmd-fuente); }
   .rmd-pp-crea { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 4px; background: color-mix(in srgb, var(--rmd-teal) 16%, transparent); color: var(--rmd-teal); font: 600 12px/18px var(--rmd-fuente); }
   .rmd-pp-av { margin-top: 3px; font-size: 12px; } .rmd-pp-av.error { color: var(--rmd-rojo); } .rmd-pp-av.aviso { color: var(--rmd-ambar); }
@@ -592,23 +589,21 @@
   .rmd-pp-sug-mas { display: block; width: 100%; margin: 4px 0; padding: 5px; border: 1px dashed var(--rmd-borde-campo); border-radius: 4px; background: transparent; color: var(--rmd-acento-texto); cursor: pointer; font: 12px var(--rmd-fuente); }
   .rmd-pp-ed-pie { display: flex; justify-content: flex-end; gap: 6px; } .rmd-pp-ed-pie .rmd-btn { height: 28px; padding: 0 12px; } .rmd-pp-corr { margin-top: 2px; font-style: italic; }
   /* Ingreso automático del borrador y marcas */
-  .rmd-ing-pasos { display: flex; gap: 8px; list-style: none; margin: 0 0 12px; padding: 0; } .rmd-ing-pasos li { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 4px; background: rgba(128,128,128,.14); color: var(--rmd-texto-tenue, #8a94a0); font-size: 13px; }
-  .rmd-ing-pasos li b { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; background: rgba(128,128,128,.3); color: #fff; font-size: 12px; }
-  .rmd-ing-pasos li.actual { background: rgba(10,110,209,.18); color: var(--rmd-acento-texto); font-weight: 600; } .rmd-ing-pasos li.actual b { background: var(--rmd-acento); } .rmd-ing-pasos li.hecho { color: var(--rmd-verde); } .rmd-ing-pasos li.hecho b { background: var(--rmd-verde); }
-  .rmd-ing-tit { margin: 4px 0 10px; } .rmd-ing-cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
-  button.rmd-ing-card { border: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; } button.rmd-ing-card:hover, button.rmd-ing-card.activa { background: rgba(128,128,128,.24); } .rmd-ing-card small { font-size: 12px; opacity: .7; margin-top: 2px; max-width: 200px; }
-  .rmd-ing-filtro { margin: 0 0 6px; font-size: 13px; } .rmd-ing-filtro a { color: var(--rmd-acento-texto); } .rmd-ing-ver { margin-left: 8px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: transparent; color: var(--rmd-acento-texto); cursor: pointer; font-size: 12px; }
+  .rmd-ing-tit { margin: 0 0 8px; font-size: 14px; font-weight: 600; } .rmd-ing-tit .rmd-nota { margin-left: 8px; font-weight: 400; }
+  .rmd-cb-filtros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0; border-bottom: 1px solid var(--rmd-borde); } .rmd-cb-filtros button { padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--rmd-apagado); font: 13px var(--rmd-fuente); cursor: pointer; } .rmd-cb-filtros button:hover { color: var(--rmd-texto); }
+  .rmd-cb-filtros button[aria-pressed="true"] { border-bottom-color: var(--rmd-acento); color: var(--rmd-texto); font-weight: 600; } .rmd-cb-filtros span { font-weight: 400; }
+  .rmd-cb { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; } .rmd-cb td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--rmd-borde); vertical-align: top; } .rmd-cb thead th { padding: 6px 0; text-align: left; font-size: 12px; font-weight: 400; color: var(--rmd-apagado); }
+  .rmd-cb-lugar th { padding: 14px 0 4px; border-bottom: 1px solid var(--rmd-borde); text-align: left; font-size: 12px; font-weight: 600; color: var(--rmd-apagado); } .rmd-cb-n { width: 92px; } .rmd-cb-n .rmd-nota { display: block; } .rmd-cb-ac { width: 96px; color: var(--rmd-apagado); } .rmd-cb-ac.ac-agregar { color: var(--rmd-verde); } .rmd-cb-ac.ac-quitar { color: var(--rmd-rojo); }
+  .rmd-cb td.rmd-cb-cod { width: 1%; padding-right: 0; white-space: nowrap; text-align: right; color: var(--rmd-apagado); } .rmd-cb del { color: var(--rmd-rojo); } .rmd-cb ins { color: var(--rmd-verde); text-decoration: none; font-weight: 600; } .rmd-cb-det { margin-top: 2px; color: var(--rmd-apagado); }
+  .rmd-cb-ir { padding: 0; border: 0; background: none; color: var(--rmd-acento-texto); font: inherit; text-align: left; cursor: pointer; } .rmd-cb-ir:hover { text-decoration: underline; }
+  .rmd-cb-nota { margin: 6px 0; font-size: 13px; } .rmd-cb-nota > summary { padding: 4px 0; cursor: pointer; } .rmd-cb-nota ul, .rmd-cb-lista { margin: 2px 0 6px; padding-left: 18px; } .rmd-cb-nota li { margin: 3px 0; } .rmd-ing-tec { margin-top: 14px; color: var(--rmd-apagado); }
+  .rmd-mas { position: relative; margin-right: auto; } .rmd-mas[hidden] { display: none; } .rmd-mas-lista { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 5; min-width: 200px; padding: 4px 0; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); box-shadow: 0 4px 12px rgba(0,0,0,.25); } .rmd-mas-lista[hidden] { display: none; } .rmd-mas-lista .rmd-btn { display: block; width: 100%; border: 0; border-radius: 0; text-align: left; white-space: nowrap; }
   tr.rmd-ing-destello > td { } 
-  .rmd-ing-card { min-width: 118px; padding: 10px 14px; border-radius: 4px; background: rgba(128,128,128,.12); box-shadow: inset 0 3px 0 var(--c, #8a94a0); display: flex; flex-direction: column; } .rmd-ing-card b { font-size: 24px; line-height: 1.1; } .rmd-ing-card span { font-size: 12px; opacity: .85; }
-  .rmd-ing-card.verde { --c: var(--rmd-verde); } .rmd-ing-card.rojo { --c: var(--rmd-rojo); } .rmd-ing-card.ambar { --c: var(--rmd-ambar); } .rmd-ing-card.azul { --c: var(--rmd-acento); } .rmd-ing-card.violeta { --c: var(--rmd-teal); }
   .rmd-sesion-btns { display: flex; gap: 8px; margin-top: 6px; } .rmd-sesion p { margin: 6px 0 0; }
   .rmd-ing-nota { margin: 8px 0; padding: 8px 12px; border-radius: 4px; font-size: 13px; background: rgba(128,128,128,.1); border: 1px solid color-mix(in srgb, var(--c, #8a94a0) 45%, var(--rmd-borde)); } .rmd-ing-nota ul { margin: 4px 0 0; padding-left: 18px; } .rmd-ing-nota.ambar { --c: var(--rmd-ambar); } .rmd-ing-nota.rojo { --c: var(--rmd-rojo); }
-  .rmd-ing-ops { max-height: 38vh; overflow: auto; margin: 8px 0; } .rmd-ing-grupo { margin: 4px 0; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; } .rmd-ing-grupo summary { cursor: pointer; padding: 6px 10px; } .rmd-ing-grupo summary span { opacity: .65; margin-left: 6px; font-size: 12px; }
-  .rmd-ing-grupo table { margin: 0; } .rmd-ing-tag { display: inline-block; padding: 0 8px; border-radius: 4px; font: 600 12px/18px var(--rmd-fuente); background: rgba(128,128,128,.22); }
-  .rmd-ing-tag.t-agregar { background: rgba(46,160,67,.25); } .rmd-ing-tag.t-quitar { background: rgba(220,53,69,.25); } .rmd-ing-tag.t-cambiar, .rmd-ing-tag.t-rango { background: rgba(224,160,0,.28); } .rmd-ing-tag.t-crear, .rmd-ing-tag.t-editar { background: color-mix(in srgb, var(--rmd-teal) 28%, transparent); } .rmd-ing-tag.t-orden, .rmd-ing-tag.t-predecesor { background: rgba(10,110,209,.25); }
   .rmd-ing-avance { position: sticky; bottom: 0; z-index: 2; background: var(--rmd-superficie); } .rmd-ing-avance:has(.rmd-ing-barra:not([hidden])) { padding: 2px 0 4px; border-top: 1px solid var(--rmd-borde); box-shadow: 0 -6px 12px -8px rgba(0,0,0,.35); } .rmd-ing-avance .rmd-pp-prog:empty { display: none; }
   .rmd-ing-barra { height: 4px; margin: 10px 0 4px; border-radius: 4px; background: rgba(128,128,128,.22); overflow: hidden; } .rmd-ing-barra i { display: block; height: 100%; width: 0; background: var(--rmd-acento); transition: width .25s; }
-  .rmd-ing-res { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; padding: 12px 16px; border-radius: 4px; } .rmd-ing-res b { font-size: 17px; } .rmd-ing-res.ok { background: rgba(46,160,67,.16); } .rmd-ing-res.mal { background: rgba(224,160,0,.2); }
+  .rmd-ing-res { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; } .rmd-ing-res b { font-size: 16px; } .rmd-ing-res.ok b { color: var(--rmd-verde); } .rmd-ing-res.mal b { color: var(--rmd-ambar); }
   .rmd-ing-aviso { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 8px; padding: 7px 12px; border-radius: 4px; background: color-mix(in srgb, var(--rmd-teal) 14%, transparent); border: 1px solid color-mix(in srgb, var(--rmd-teal) 45%, var(--rmd-borde)); font-size: 13px; } .rmd-ing-aviso .rmd-btn { margin-left: 6px; }
   tr.rmd-ing-fila > td:first-child { box-shadow: inset 2px 0 0 var(--rmd-teal); } tr.rmd-ing-fila > td { background-image: linear-gradient(color-mix(in srgb, var(--rmd-teal) 14%, transparent), color-mix(in srgb, var(--rmd-teal) 14%, transparent)); } tr.rmd-ing-agregado > td:first-child { box-shadow: inset 2px 0 0 #2ea043; } tr.rmd-ing-cambiado > td:first-child { box-shadow: inset 2px 0 0 #e0a000; } tr.rmd-ing-movido > td:first-child, tr.rmd-ing-predecesor > td:first-child { box-shadow: inset 2px 0 0 #0a6ed1; }
   /* elementos de baja */
@@ -629,9 +624,9 @@
   .rmd-modal.rmd-adv { width: min(640px, 94vw); } .rmd-modal.rmd-adv h3 { display: flex; align-items: center; gap: 10px; } .rmd-modal.rmd-adv h3::before { content: '!'; flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; background: var(--rmd-ambar); color: #1d2733; font: 600 16px/26px var(--rmd-fuente); text-align: center; }
   .rmd-adv-lista { margin: 8px 0; padding-left: 20px; max-height: 45vh; overflow: auto; } .rmd-adv-lista li { margin: 6px 0; } .rmd-adv-donde { display: block; font-size: 13px; opacity: .65; } .rmd-adv-motivo { display: inline-block; margin-top: 2px; padding: 0 8px; border-radius: 4px; background: rgba(240,180,0,.25); font: 600 12px/18px var(--rmd-fuente); }
   .rmd-pp-conf { display: block; margin: 10px 0 4px; }
-  .rmd-ing-conf { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 14px; margin: 12px 0 4px; padding: 14px 18px; border: 2px solid var(--rmd-acento); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font-size: 14px; cursor: pointer; box-shadow: 0 -6px 14px rgba(0,0,0,.25); }
-  .rmd-ing-conf input { width: 26px; height: 26px; flex: 0 0 auto; cursor: pointer; accent-color: var(--rmd-verde); } .rmd-ing-conf.marcada { border-color: var(--rmd-verde); } .rmd-ing-conf:not(.marcada) { }
-   .rmd-ing-conf-flash { border-color: var(--rmd-rojo); } 
+  .rmd-ing-conf { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding: 10px 0; border-top: 1px solid var(--rmd-borde); background: var(--rmd-superficie); color: var(--rmd-texto); font-size: 13px; cursor: pointer; }
+  .rmd-ing-conf input { width: 18px; height: 18px; flex: 0 0 auto; cursor: pointer; accent-color: var(--rmd-verde); }
+  .rmd-ing-conf-flash { color: var(--rmd-rojo); }
   @keyframes rmd-ing-vaiven { from { margin-left: 0; width: 15% !important; } to { margin-left: 85%; width: 15% !important; } } .rmd-ing-rev ul { margin: 6px 0 0; padding-left: 18px; } .rmd-ing-rev-ok { color: var(--rmd-verde); }
   .rmd-pp-e-hecho td:last-child { color: var(--rmd-verde); } .rmd-pp-e-simulado td:last-child { color: var(--rmd-acento-texto); } .rmd-pp-e-error td { background: rgba(220,53,69,.12); } .rmd-pp-e-error td:last-child { color: var(--rmd-rojo); }
   .rmd-pp-rojo { color: var(--rmd-rojo); } .rmd-pp-sap { margin: 10px 0; } .rmd-pp-sap summary { cursor: pointer; color: var(--rmd-acento-texto); }
@@ -1584,7 +1579,7 @@
   html.rmd-movil .sapMBtn, html.rmd-movil .sapMBtn > .sapMBtnInner { min-height: 36px; } html.rmd-movil .sapMBtnIconFirst.sapMBtnIcon:not(.sapMBtnText) { min-width: 36px; }
   /* fin de la vista móvil */
   @media (prefers-reduced-motion: reduce) {
-    canvas.rmd-orbe, .rmd-texto-entra, .rmd-modal, .rmd-modal-fondo, .rmd-menu, .rmd-rec-detalle, .rmd-toast, .rmd-creado, .rmd-ing-card, #rmd-ui-panel[open] .rmd-panel-cuerpo { animation: none !important; }
+    canvas.rmd-orbe, .rmd-texto-entra, .rmd-modal, .rmd-modal-fondo, .rmd-menu, .rmd-rec-detalle, .rmd-toast, .rmd-creado, #rmd-ui-panel[open] .rmd-panel-cuerpo { animation: none !important; }
     .rmd-orbe-txt[data-texto]::before { display: none; } .rmd-ind, .rmd-ico-swap > svg { transition: none !important; }
   }
   /* ── v1.138.0 Bandeja de solicitudes y Buscar por lote (estilo de lista Fiori, sin tarjetas ni animaciones) ── */
@@ -4174,6 +4169,18 @@
     document.querySelectorAll('.rmd-toast').forEach((x) => x.remove());
     const t = document.createElement('div'); t.className = 'rmd-toast' + (error ? ' error' : ''); t.textContent = txt; document.body.appendChild(t);
     setTimeout(() => { t.classList.add('rmd-sale'); setTimeout(() => t.remove(), 220); }, error ? 9000 : 5500);
+  }
+  // Acciones de uso ocasional de una ventana, juntas en un solo botón del pie
+  function menuMas(botones, texto = 'Más') {
+    const m = document.createElement('div'), b = botonModal(texto, '', () => abrir(l.hidden)), l = document.createElement('div'); m.className = 'rmd-mas'; l.className = 'rmd-mas-lista'; l.hidden = true;
+    const abrir = (si) => { l.hidden = !si; b.setAttribute('aria-expanded', String(si)); };
+    b.setAttribute('aria-expanded', 'false'); l.append(...botones); m.append(b, l);
+    l.addEventListener('click', (e) => { if (e.target.closest('button')) abrir(false); });
+    m.addEventListener('focusout', (e) => { if (e.relatedTarget && !m.contains(e.relatedTarget)) abrir(false); });
+    m.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !l.hidden) { e.stopPropagation(); abrir(false); b.focus(); } });
+    setTimeout(() => { const v = m.closest('.rmd-modal-fondo'); if (v) v.addEventListener('mousedown', (e) => { if (!m.contains(e.target)) abrir(false); }); }, 0);
+    m.actualizar = () => { m.hidden = ![...l.children].some((x) => x.style.display !== 'none'); };
+    m.actualizar(); return m;
   }
   // ---- Indicador de espera (v1.167.0): tres puntos como el indicador de ocupado de SAP Fiori, en el color de acento del tema ----
   const ORBE_ROTULOS = { working: 'Trabajando…', searching: 'Buscando…', solving: 'Analizando…', listening: 'Esperando…', connecting: 'Conectando con SAP…', composing: 'Generando…', breathing: 'En espera…', weaving: 'Escribiendo en SAP…', shaping: 'Armando…' };
@@ -24794,6 +24801,31 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   const PP_ACCION = { agregar: 'Agregar', quitar: 'Quitar', cambiar: 'Cambiar texto', valores: 'Rango', casillas: 'Casillas', mover: 'Mover', comentario: 'Comentario', cantidad: 'Cantidad', config: 'Configuración' };
   const ppQue = (c) => `${PP_ACCION[c.accion]}${c.insumo ? ' (insumo)' : c.clase === 'pm' ? ' (proceso menor)' : c.clase === 'equipo' || c.clase === 'utensilio' ? ` (${c.clase})` : c.clase === 'etiqueta' || c.clase === 'estructura' ? ' (sección)' : c.clase === 'especificacion' ? ' (especificación)' : ''}`;
   const ppDespues = (c) => c.accion === 'comentario' ? '' : c.despues || (c.campos ? c.campos.map((x) => `${x.campo}: ${x.antes || '—'} → ${x.despues || '—'}`).join('; ') : c.accion === 'mover' ? `después de: ${(c.trasDe && c.trasDe.texto) || '(al inicio)'}` : c.texto || '');
+  // Un solo texto con lo que sale tachado y lo que entra resaltado; si cambia casi todo, el anterior y el nuevo completos
+  function ppDifTexto(antes, despues) {
+    const x = String(antes || '').split(/\s+/).filter(Boolean), y = String(despues || '').split(/\s+/).filter(Boolean), n = x.length, m = y.length;
+    const t = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = x[i] === y[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+    if (t[0][0] < Math.max(n, m) * 0.4) return `<del>${esc(x.join(' '))}</del> <ins>${esc(y.join(' '))}</ins>`;
+    const out = []; let i = 0, j = 0, d = [], a = [];
+    const cortar = () => { if (d.length) out.push(`<del>${esc(d.join(' '))}</del>`); if (a.length) out.push(`<ins>${esc(a.join(' '))}</ins>`); d = []; a = []; };
+    while (i < n || j < m) { if (i < n && j < m && x[i] === y[j]) { cortar(); out.push(esc(x[i])); i++; j++; } else if (j >= m || (i < n && t[i + 1][j] >= t[i][j + 1])) d.push(x[i++]); else a.push(y[j++]); }
+    cortar(); return out.join(' ');
+  }
+  const ppCambioHtml = (c) => {
+    if (c.accion === 'quitar') return `<del>${esc(c.antes || '')}</del>`;
+    if (c.accion === 'agregar') return `<ins>${esc(ppDespues(c))}</ins>`;
+    if (c.accion === 'cambiar') return ppDifTexto(c.antes, ppDespues(c));
+    return `${esc(c.texto || '')}${c.campos ? `<div class="rmd-cb-det">${c.campos.map((x) => `${esc(x.campo)}: <del>${esc(x.antes || '(vacío)')}</del> <ins>${esc(x.despues || '(vacío)')}</ins>`).join(' · ')}</div>` : c.accion === 'mover' ? `<div class="rmd-cb-det">Pasa a estar ${c.trasDe && c.trasDe.texto ? `después de «${esc(String(c.trasDe.texto).slice(0, 90))}»` : 'al inicio'}</div>` : ''}`;
+  };
+  const ppCodigosHtml = (c) => (c.accion === 'mover' ? '' : c.codigoAntes && c.codigo && String(c.codigoAntes) !== String(c.codigo) ? `${esc(c.codigoAntes)} → ${esc(c.codigo)}` : c.nuevo ? 'paso nuevo' : esc(c.codigo || c.codigoAntes || ''));
+  const ppNumeroHtml = (c) => { const [n, pm] = String(c.numero || '').split(' › '); return pm ? `${esc(n)}<span class="rmd-nota">${esc(pm)}</span>` : /^proceso menor/.test(n) ? `<span class="rmd-nota">${esc(n)}</span>` : esc(n); };
+  // Filas de una tabla de cambios con el lugar como título de cada grupo
+  function ppFilasPorLugar(cambios, columnas, fila) {
+    const g = new Map(); cambios.forEach((c) => { const k = c.lugar || ''; if (!g.has(k)) g.set(k, []); g.get(k).push(c); });
+    return [...g].map(([k, l]) => `<tbody><tr class="rmd-cb-lugar"><th colspan="${columnas}">${esc(k)}</th></tr>${l.map(fila).join('')}</tbody>`).join('');
+  }
+  const ppFiltrarFilas = (tabla, pasa) => tabla.querySelectorAll('tbody').forEach((b) => { let hay = false; b.querySelectorAll('tr[data-id]').forEach((tr) => { tr.hidden = !pasa(tr); if (!tr.hidden) hay = true; }); b.hidden = !hay; });
   function ppExcel(datos, prop, an) {
     const libro = Xlsx.crearLibro(), hoy = new Date(), dd2 = (n) => String(n).padStart(2, '0'), s = prop.solicitud || {};
     const tabla = (nombre, nt, cab, anchos, filas, estilos = {}, activa) => {
@@ -25268,12 +25300,12 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const filtro = (ctrl.getView().getModel('oDataFilter') || { getProperty: () => '' }).getProperty('/code');
     const v = ventana('Plantilla para Producción', { cancelar: () => { if (!ocupado) v.cerrar(); } }); let ocupado = false;
     v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-v-pegar');
-    v.cuerpo.innerHTML = `<p class="rmd-nota">Un archivo .html que Producción abre en Chrome o Edge, sin SAP: ve el RMD como en el PDF, deja su borrador de cambios (buscando los pasos que ya existen) y genera un PDF que lleva esos cambios. Ese PDF (o el .html del borrador) se importa aquí, en un RMD Ingresado, o se convierte otra vez en .html más abajo.</p>
+    v.cuerpo.innerHTML = `<p class="rmd-nota">Descarga el RMD como un archivo .html para que Producción proponga sus cambios sin entrar a SAP. Lo que devuelva se abre con «Importar un borrador…».</p>
       <label class="rmd-pp-campo">Código del RMD <input class="rmd-pp-cod" value="${esc(codigo || abierto || filtro || '')}" placeholder="p. ej. 2202609157" inputmode="numeric"></label>
-      <label class="rmd-nota"><input type="checkbox" class="rmd-pp-forzar"> Volver a leer también estructuras, etiquetas, equipos y utensilios de SAP (los pasos se leen siempre)</label>
+      <details class="rmd-cb-nota"><summary>Opciones</summary><label class="rmd-nota"><input type="checkbox" class="rmd-pp-forzar"> Volver a leer de SAP las estructuras, etiquetas, equipos y utensilios. Los pasos se leen siempre.</label></details>
       <p class="rmd-progreso rmd-pp-estado"></p>
       <div class="rmd-pp-pdfhtml"><b>Convertir PDF en HTML</b>
-        <p class="rmd-nota">Del PDF que devolvió Producción (el de «Generar PDF» de la plantilla) se descarga el borrador en .html con todos sus cambios, para abrirlo en Chrome o Edge y revisarlo o seguir editándolo. No importa nada ni escribe en SAP, y sirve para un RMD en cualquier estado. Puedes elegir o arrastrar aquí varios PDF. Un PDF escaneado o impreso con otro programa no trae los datos del borrador.</p>
+        <p class="rmd-nota">Elige o arrastra aquí los PDF que devolvió Producción para volver a editarlos como .html. No escribe en SAP. No sirve un PDF escaneado o impreso con otro programa.</p>
         <button type="button" class="rmd-btn rmd-pp-pdfhtml-elegir">Elegir PDF…</button><div class="rmd-pp-pdfhtml-res" role="status"></div></div>`;
     const cod = v.cuerpo.querySelector('.rmd-pp-cod'), est = v.cuerpo.querySelector('.rmd-pp-estado');
     const zona = v.cuerpo.querySelector('.rmd-pp-pdfhtml'), bPdf = zona.querySelector('.rmd-pp-pdfhtml-elegir'), resPdf = zona.querySelector('.rmd-pp-pdfhtml-res');
@@ -25336,10 +25368,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const filtro = (ctrl.getView().getModel('oDataFilter') || { getProperty: () => '' }).getProperty('/code');
     const v = ventana('Edición rápida', { cancelar: () => { if (!ocupado) v.cerrar(); } }); let ocupado = false;
     v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-v-pegar');
-    v.cuerpo.innerHTML = `<p class="rmd-nota">Abre el RMD en una vista como la del borrador de Producción: haces todos los cambios sin esperar al portal y al final <b>«Guardar en SAP»</b> los revisa con las reglas, muestra cada escritura, pide confirmación y los escribe de una vez (con comprobación y «Deshacer ingreso»). La <b>vista completa (DOC)</b> muestra y edita el tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color de cada paso.</p>
+    v.cuerpo.innerHTML = `<p class="rmd-nota">Edita el RMD completo en una sola página y guarda todos los cambios juntos. Se abre la versión más alta; si está Autorizada, al guardar se ofrece crear la versión Ingresada.</p>
       <label class="rmd-pp-campo">Código del RMD <input class="rmd-pp-cod" value="${esc(codigo || abierto || filtro || '')}" placeholder="p. ej. 2202609013" inputmode="numeric"></label>
-      <label class="rmd-nota"><input type="checkbox" class="rmd-pp-forzar"> Volver a leer también estructuras, etiquetas, equipos y utensilios de SAP (los pasos se leen siempre)</label>
-      <p class="rmd-nota">Se abre la versión más alta del master. Si está Autorizada, al guardar se ofrece crear la versión Ingresada (en un RMD Autorizado no se edita nada).</p>
+      <details class="rmd-cb-nota"><summary>Opciones</summary><label class="rmd-nota"><input type="checkbox" class="rmd-pp-forzar"> Volver a leer de SAP las estructuras, etiquetas, equipos y utensilios. Los pasos se leen siempre.</label></details>
       <p class="rmd-progreso rmd-pp-estado"></p>`;
     const cod = v.cuerpo.querySelector('.rmd-pp-cod'), est = v.cuerpo.querySelector('.rmd-pp-estado');
     const bAbrir = botonModal('Abrir la vista', 'primario', async () => {
@@ -25822,29 +25853,28 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const nNuevos = an.nuevos.length, yaExisten = an.nuevos.filter((n) => n.existe && n.existe.length).length;
     const errores = extra.desdeVista ? ppErroresDeCambios(an).length : [...an.avisos.values()].flat().filter((a) => a.nivel === 'error').length;
     const estadoDestino = an.destino.mdId === r.mdId ? `Se ingresa en este mismo RMD: <b>${esc(r.codigo)} v${esc(r.version)} (Ingresado)</b>` : `Se ingresa en la versión Ingresada <b>${esc(an.destino.codigo)} v${esc(an.destino.version)}</b> (la plantilla era de la v${esc(r.version)}, ${esc(an.base.estado || r.estado)})`;
-    const lineas = [
-      `<li>✓ ${estadoDestino}</li>`,
-      `<li>${an.enSap.length ? (an.conflictos.length ? '⚠' : 'ℹ') : '✓'} ${an.enSap.length ? `En SAP hubo ${an.enSap.length} cambio(s) desde que se ${extra.desdeVista ? 'abrió la vista' : 'generó la plantilla'}${an.conflictos.length ? `, <b>${an.conflictos.length} en lo mismo que toca el borrador</b>` : ' (ninguno en lo que toca el borrador)'}` : `El RMD no cambió en SAP desde que se ${extra.desdeVista ? 'abrió la vista' : 'generó la plantilla'}`}</li>`,
-      extra.desdeVista && !an.cambios.length ? '' : `<li>${nNuevos ? '★' : '✓'} ${nNuevos ? `${nNuevos} paso(s) nuevo(s) a crear${yaExisten ? `; <b>${yaExisten} ya existe(n) ahora en SAP</b>` : ''}` : 'Todos los pasos ya existen en SAP'}</li>`,
-      errores ? `<li>✕ ${errores} dato(s) por corregir que Producción dejó marcados</li>` : '',
-      an.cambios.length ? `<li>✎ ${(() => { const k = new Map(); an.cambios.forEach((c) => { const t = PP_ACCION[c.accion] || c.accion; k.set(t, (k.get(t) || 0) + 1); }); return [...k].map(([t, n2]) => `${n2} ${esc(t.toLowerCase())}`).join(' · '); })()}</li>` : ''];
-    const avisoDe = (id) => (an.avisos.get(id) || []).filter((a) => a.nivel !== 'info').map((a) => `<div class="rmd-pp-av ${a.nivel}">${a.nivel === 'error' ? '✕' : '⚠'} ${esc(a.texto)}</div>`).join('');
+    const lineas = [estadoDestino,
+      an.enSap.length ? `En SAP hubo ${an.enSap.length} cambio(s) desde que se ${extra.desdeVista ? 'abrió la vista' : 'generó la plantilla'}${an.conflictos.length ? `, <b>${an.conflictos.length} en lo mismo que toca el borrador</b>` : ', ninguno en lo que toca el borrador'}` : '',
+      nNuevos ? `${nNuevos} paso(s) nuevo(s) a crear${yaExisten ? `; <b>${yaExisten} ya existe(n) ahora en SAP</b>` : ''}` : '',
+      errores ? `<span class="rmd-rec-rojo">${errores} dato(s) por corregir que Producción dejó marcados</span>` : ''].filter(Boolean).map((t) => `<li>${t}</li>`);
+    const avisoDe = (id) => (an.avisos.get(id) || []).filter((a) => a.nivel !== 'info').map((a) => `<div class="rmd-pp-av ${a.nivel}">${esc(a.texto)}</div>`).join('');
     const nuevoDe = new Map(an.nuevos.filter((n) => !n.pm).map((n) => [n.c, n]));
     const editable = (c) => (c.accion === 'agregar' || c.accion === 'cambiar') && (c.clase === 'paso' || c.clase === 'pm') && !c.insumo;
-    const corregido = (id) => { const f = ppItemDe(prop.trabajo, id), e = f && f.item.editadoRmd; return e ? `<div class="rmd-nota rmd-pp-corr">✎ Corregido aquí · Producción escribió: «${esc(e.antes)}»</div>` : ''; };
+    const corregido = (id) => { const f = ppItemDe(prop.trabajo, id), e = f && f.item.editadoRmd; return e ? `<div class="rmd-nota rmd-pp-corr">Corregido aquí. Producción escribió: «${esc(e.antes)}»</div>` : ''; };
     // v1.134.0 (pedido de Carlos): filtros para revisar por partes y lo que Producción indicó que se anota en cada paso nuevo
     const avDe = (c) => [c.id, ...(c.pm || []).map((m) => m.id)].flatMap((id) => (an.avisos.get(id) || []).filter((a) => a.nivel !== 'info'));
     const marcasF = (c) => { const l = avDe(c), f = []; if (c.nuevo || (c.pm || []).some((m) => m.nuevo)) f.push('f-nuevo'); if (l.length) f.push('f-aviso'); if (c.comentario) f.push('f-com');
       if (l.some((a) => a.k === 'ceo')) f.push('f-ceo'); if (l.some((a) => a.k === 'doc')) f.push('f-doc'); if (l.some((a) => a.k === 'homolog' || a.k === 'terminos' || a.k === 'retirar' || a.k === 'asignapersonal')) f.push('f-homolog'); return f; };
     const cuentaF = (f) => an.cambios.filter((c) => marcasF(c).includes(f)).length;
-    const filtros = an.cambios.length > 4 ? `<div class="rmd-pp-filtros" role="toolbar" aria-label="Ver por partes">${[['', `Todos (${an.cambios.length})`], ['nuevo', `★ Pasos nuevos (${cuentaF('f-nuevo')})`], ['aviso', `⚠ Con avisos (${cuentaF('f-aviso')})`], ['ceo', `Calidad en Operaciones (${cuentaF('f-ceo')})`], ['doc', `Documentos vencidos (${cuentaF('f-doc')})`], ['homolog', `Por homologar (${cuentaF('f-homolog')})`], ['com', `Comentarios de Producción (${cuentaF('f-com')})`]]
-      .map(([k, t]) => `<button type="button" data-pf="${k}"${k ? (cuentaF('f-' + k) ? '' : ' disabled') : ' class="activo"'}>${t}</button>`).join('')}</div>` : '';
+    const filtros = an.cambios.length > 4 ? `<div class="rmd-cb-filtros" role="toolbar" aria-label="Ver por partes">${[['', 'Todos', an.cambios.length], ...[['nuevo', 'Pasos nuevos'], ['aviso', 'Con avisos'], ['ceo', 'Calidad en Operaciones'], ['doc', 'Documentos vencidos'], ['homolog', 'Por homologar'], ['com', 'Comentarios de Producción']].map(([k, t]) => [k, t, cuentaF('f-' + k)]).filter((x) => x[2])]
+      .map(([k, t, n]) => `<button type="button" data-pf="${k}" aria-pressed="${!k}">${t} <span>${n}</span></button>`).join('')}</div>` : '';
     const anota = (c) => { const r = c.registro && PPN.registroDe(c.registro), f = r && ppItemDe(prop.trabajo, c.id), x = f && f.item;
       return r ? `<span class="rmd-pp-anota" title="Lo indicó Producción en la plantilla">Producción anota: ${esc(r[1])} → ${esc((datos.tipos || {})[r[2]] || r[2])}${x && x.decN != null && x.decN !== '' ? ` · ${esc(x.decN)} dec.` : ''}${x && r[0] === 'rango' ? ` · ${esc(x.vi == null ? '—' : x.vi)} a ${esc(x.vf == null ? '—' : x.vf)}${x.margen != null && x.margen !== '' ? ' ± ' + esc(x.margen) : ''}` : ''}</span>` : c.registro ? `<span class="rmd-pp-anota">Producción anota: ${esc(PP_REGISTRO[c.registro] || c.registro)}</span>` : ''; };
-    const filas = an.cambios.map((c) => { const n = nuevoDe.get(c), conf = an.enSap.some((x) => x.id === c.id && an.conflictos.includes(x));
-      return `<tr class="rmd-pp-${c.accion} ${marcasF(c).join(' ')}"><td class="rmd-nowrap">${esc(c.numero || '')}</td><td>${esc(ppQue(c))}<br><span class="rmd-nota">${esc(c.lugar || '')}</span></td><td>${esc(c.antes || '')}${c.codigoAntes ? ` <span class="rmd-nota">(${esc(c.codigoAntes)})</span>` : ''}</td>
-        <td data-celda="${esc(c.id)}">${esc(ppDespues(c))}${c.codigo && c.accion !== 'mover' ? ` <span class="rmd-nota">(${esc(c.codigo)})</span>` : ''}${c.nuevo ? ` <span class="rmd-pp-crea">★ crear${n && n.existe && n.existe.length ? ` · ya existe: ${esc(n.existe.join(', '))}` : ''}</span>${anota(c)}` : c.registro && c.accion === 'agregar' ? anota(c) : ''}${c.insumo && c.accion === 'agregar' ? ' <div class="rmd-pp-av info">Se graba en el paso como «Agregar Insumo», con esta cantidad (insumo de la receta del RMD).</div>' : ''}${c.accion === 'cantidad' && c.receta ? ` <div class="rmd-pp-av aviso">⚠ No se escribe en SAP. ${esc(PPN.AVISO_CANT_LM)}</div>` : ''}${editable(c) ? ` <button type="button" class="rmd-pp-editar" data-ed="${esc(c.id)}" title="Corregir el texto o usar un paso que ya existe en SAP">Editar</button>` : ''}${corregido(c.id)}${c.pm && c.pm.length ? `<div class="rmd-nota">Procesos menores: ${c.pm.map((m) => `<span data-celda="${esc(m.id)}">${esc(m.texto)}${m.codigo ? ` (${esc(m.codigo)})` : ''}${m.nuevo ? ' ★' : ''}${m.insumo ? ' <span class="rmd-pp-av info">insumo: se graba en el paso</span>' : ` <button type="button" class="rmd-pp-editar" data-ed="${esc(m.id)}" title="Corregir el texto o usar un paso que ya existe en SAP">Editar</button>`}${corregido(m.id)}</span>`).join(' · ')}</div>` : ''}${avisoDe(c.id)}${conf ? '<div class="rmd-pp-av aviso">⚠ Cambió en SAP desde la plantilla</div>' : ''}</td>
-        <td>${esc(c.comentario || '')}</td></tr>`; }).join('');
+    const hayCom = an.cambios.some((c) => c.comentario), editar = (id) => ` <button type="button" class="rmd-pp-editar" data-ed="${esc(id)}" title="Corregir el texto o usar un paso que ya existe en SAP">Editar</button>`;
+    const filas = ppFilasPorLugar(an.cambios, hayCom ? 5 : 4, (c) => { const n = nuevoDe.get(c), conf = an.enSap.some((x) => x.id === c.id && an.conflictos.includes(x));
+      return `<tr data-id="${esc(c.id)}" class="${marcasF(c).join(' ')}"><td class="rmd-cb-n">${ppNumeroHtml(c)}</td><td class="rmd-cb-ac ac-${c.accion}">${esc(ppQue(c))}</td>
+        <td data-celda="${esc(c.id)}">${ppCambioHtml(c)}${c.nuevo ? ` <span class="rmd-pp-crea">paso nuevo${n && n.existe && n.existe.length ? `, ya existe: ${esc(n.existe.join(', '))}` : ''}</span>${anota(c)}` : c.registro && c.accion === 'agregar' ? anota(c) : ''}${c.accion === 'cantidad' && c.receta ? ` <div class="rmd-pp-av aviso">No se escribe en SAP. ${esc(PPN.AVISO_CANT_LM)}</div>` : ''}${editable(c) ? editar(c.id) : ''}${corregido(c.id)}${(c.pm || []).map((m) => `<div class="rmd-cb-det" data-celda="${esc(m.id)}">Con proceso menor: ${esc(m.texto)}${m.codigo ? ` (${esc(m.codigo)})` : ''}${m.nuevo ? ' <span class="rmd-pp-crea">nuevo</span>' : ''}${m.insumo ? '' : editar(m.id)}${corregido(m.id)}</div>`).join('')}${avisoDe(c.id)}${conf ? '<div class="rmd-pp-av aviso">Cambió en SAP desde la plantilla</div>' : ''}</td>
+        <td class="rmd-cb-cod">${c.nuevo ? '' : ppCodigosHtml(c)}</td>${hayCom ? `<td>${esc(c.comentario || '')}</td>` : ''}</tr>`; });
     const creada = extra.versionCreada ? `<div class="rmd-ing-nota"><b>Versión creada: RMD ${esc(extra.versionCreada.codigo)} v${esc(extra.versionCreada.version)} (${esc(extra.versionCreada.estado || 'Ingresado')})</b>. El borrador se revisó sobre esa versión.</div>` : '';
     // v1.142.0: el borrador manda; las notas dicen qué del destino se sobrescribe o se quita
     const rh = extra.rehecho, rehecho = rh ? `<div class="rmd-ing-nota ${rh.conflictos.length ? 'ambar' : ''}"><b>${rh.otro ? `Borrador de ${esc(rh.de)}${rh.deDesc ? ` (${esc(rh.deDesc)})` : ''} llevado a otro RMD: ${esc(r.codigo)} v${esc(r.version)}` : `Borrador llevado al RMD actual (${esc(rh.de)} → ${esc(r.codigo)} v${esc(r.version)})`}</b>: el borrador de Producción manda. El RMD queda como el borrador${an.cambios.length ? '' : ' (ya estaba igual: no hay nada que ingresar)'}; lo que hoy es distinto en SAP se sobrescribe. Después del ingreso se pueden hacer ajustes u homologaciones.
@@ -25857,9 +25887,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     v.cuerpo.innerHTML = `${cab}${creada}${rehecho}${correc}
       ${s.observacion ? `<p class="rmd-nota">Observación: ${esc(s.observacion)}</p>` : ''}<ul class="rmd-pp-checks">${lineas.join('')}</ul>
       <label class="rmd-pp-tildes"${on('detectartildes') || prop.trabajo.tildes ? '' : ' hidden'} title="Con esta opción, un texto con otras tildes cuenta como distinto (FRACCION ≠ FRACCIÓN): agregar o quitar una tilde queda como cambio y no se toma el paso sin tilde que ya existe en SAP"><input type="checkbox" class="rmd-pp-tildes-c"${prop.trabajo.tildes ? ' checked' : ''}> Distinguir tildes${prop.trabajo.tildes ? ' <span class="rmd-nota">(activada en el borrador)</span>' : ''}</label>
-      ${an.cambios.length || extra.desdeVista ? '' : '<p class="rmd-nota">El borrador no trae cambios.</p>'}${an.cambios.length ? `${filtros}<table class="rmd-tabla rmd-pp-t rmd-pp-tc"><thead><tr><th>N.°</th><th>Cambio</th><th>Antes</th><th>Después</th><th>Comentario de Producción</th></tr></thead><tbody>${filas}</tbody></table>` : ''}
+      ${an.cambios.length || extra.desdeVista ? '' : '<p class="rmd-nota">El borrador no trae cambios.</p>'}${an.cambios.length ? `${filtros}<table class="rmd-cb rmd-pp-tc">${hayCom ? '<thead><tr><th colspan="4"></th><th>Comentario de Producción</th></tr></thead>' : ''}${filas}</table>` : ''}
       ${an.enSap.length ? `<details class="rmd-pp-sap"><summary>Cambios hechos en SAP desde la plantilla (${an.enSap.length})</summary><table class="rmd-tabla rmd-pp-t"><tbody>${an.enSap.map((c) => `<tr><td class="rmd-nowrap">${esc(c.numero || '')}</td><td>${esc(ppQue(c))}<br><span class="rmd-nota">${esc(c.lugar || '')}</span></td><td>${esc(c.antes || '')}</td><td>${esc(ppDespues(c))}</td></tr>`).join('')}</tbody></table></details>` : ''}
-      ${extra.desdeVista && !an.cambios.length ? '' : '<p class="rmd-nota">«Ingresar en SAP…» escribe estos cambios en el RMD con las mismas escrituras del portal; antes muestra cada operación y pide confirmación.</p>'}`;
+`;
     // v1.124.0: Observaciones escritas en la vista: se guardan al final del ingreso (o solas si no hay otros cambios)
     const obsNueva = extra.desdeVista ? ppObsNueva(datos, prop) : null, soloObs = obsNueva != null && !an.cambios.length;
     if (obsNueva != null) v.cuerpo.querySelector('.rmd-pp-checks').insertAdjacentHTML('afterend', `<div class="rmd-ing-nota"><b>Observaciones nuevas</b> (se guardan con el Guardar de «Asociar fórmulas»${soloObs ? '' : ', al terminar el ingreso'}):<pre class="rmd-pp-obs">${esc(obsNueva)}</pre></div>`);
@@ -25868,7 +25898,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (!(await confirmar('¿Guardar las Observaciones?', `Se reemplazan las Observaciones del RMD ${an.destino.codigo} v${an.destino.version} con el texto de la vista, con el Guardar de «Asociar fórmulas» del portal.`, 'No uses el portal mientras se guarda.'))) return;
       bIngresar.disabled = true; const pr = document.createElement('p'); pr.className = 'rmd-progreso rmd-espera'; pr.textContent = 'Guardando las Observaciones…'; v.cuerpo.append(pr);
       try { const r2 = await ppGuardarObs(an.destino, obsNueva, datos.rmd); pr.className = 'rmd-progreso'; pr.textContent = `✓ Observaciones guardadas en SAP.${(r2.mensajes || []).length ? ' El portal dijo: ' + r2.mensajes.join(' · ') : ''}`;
-        bIngresar.style.display = 'none'; v.pie.querySelectorAll('button').forEach((b) => { if (b.textContent === 'Volver a la vista') b.style.display = 'none'; }); const c0 = v.cerrar; let ya = false; v.cerrar = () => { c0(); if (!ya && VISTA) { ya = true; ppVolverAlPortal(an.destino); } };   // v1.152.0: vuelve al portal
+        bIngresar.style.display = 'none'; v.pie.querySelectorAll('button').forEach((b) => { if (b.textContent === 'Seguir editando') b.style.display = 'none'; }); const c0 = v.cerrar; let ya = false; v.cerrar = () => { c0(); if (!ya && VISTA) { ya = true; ppVolverAlPortal(an.destino); } };   // v1.152.0: vuelve al portal
         v.pie.append(botonModal('Volver al portal', 'primario', () => v.cerrar())); }
       catch (e) { pr.className = 'rmd-progreso error'; pr.textContent = 'No se guardaron las Observaciones: ' + e.message; bIngresar.disabled = false; }
     }) : botonModal('Ingresar en SAP…', 'primario', () => abrirIngreso(datos, prop, an, { obs: obsNueva })); if (sinIngreso) { bIngresar.disabled = true; bIngresar.title = sinIngreso; }
@@ -25886,7 +25916,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     bHtml.title = 'Descarga el borrador como .html (el editor de Producción, con todos sus cambios) para hacer los últimos ajustes con esa vista; después se guarda y se vuelve a importar';
     window.__rmdStats.plantilla.abrirHtml = () => bHtml.click();
     v.__ppEd = { datos, prop, extra, bIngresar }; if (!v.__ppEdOn) { v.__ppEdOn = true; v.cuerpo.addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (b) ppEditarNuevo(v, b.dataset.ed);
-      const pf = e.target.closest('[data-pf]'); if (pf) { const t = v.cuerpo.querySelector('.rmd-pp-tc'); if (!t) return; if (pf.dataset.pf) t.dataset.f = pf.dataset.pf; else delete t.dataset.f; v.cuerpo.querySelectorAll('[data-pf]').forEach((y) => y.classList.toggle('activo', y === pf)); } }); }
+      const pf = e.target.closest('[data-pf]'); if (pf) { const t = v.cuerpo.querySelector('.rmd-pp-tc'); if (!t) return; ppFiltrarFilas(t, (tr) => !pf.dataset.pf || tr.classList.contains('f-' + pf.dataset.pf)); v.cuerpo.querySelectorAll('[data-pf]').forEach((y) => y.setAttribute('aria-pressed', String(y === pf))); } }); }
     // RMD cambiado desde la plantilla: opción de rehacer el borrador
     const bRehacer = botonModal('Llevar al RMD actual', 'primario', async () => {
       bRehacer.disabled = true; const aviso = document.createElement('p'); aviso.className = 'rmd-progreso'; aviso.textContent = 'Llevando el borrador al RMD actual (el borrador manda)…'; v.cuerpo.prepend(aviso);
@@ -25897,7 +25927,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     // v1.123.0: el borrador (de Producción o de la vista) en la vista simple dentro del portal, con la vista completa de Documentación Técnica
     // v1.130.0 (pedido de CINTIA): el borrador se abre en la misma Edición rápida del portal (con Observaciones, Depende, configuración y uso de pasos);
     // reemplaza a «Abrir como HTML», que abría el editor de Producción y daba otra interfaz
-    const bVista = extra.desdeVista ? botonModal('Volver a la vista', '', () => v.cerrar()) : botonModal('Abrir en Edición rápida', '', async () => {
+    const bVista = extra.desdeVista ? botonModal('Seguir editando', '', () => v.cerrar()) : botonModal('Abrir en Edición rápida', '', async () => {
       bVista.disabled = true; try { const ctrl = controladorPrincipal(), md = an.destino || datos.rmd, rmdV = { ...datos.rmd, mdId: md.mdId, codigo: String(md.codigo), version: md.version, estado: md.estado || datos.rmd.estado, observacion: md.observacion != null ? md.observacion : datos.rmd.observacion };
         const previa = await versionAnteriorDe(ctrl.getView().getModel('mainModelv2'), rmdV.mdId).catch(() => null);
         const [claves, puestos] = await Promise.all([ppClavesModelo(ctrl), ppPuestosRmd(ctrl, (datos.arbol && datos.arbol.recetas) || [])]); v.cerrar();
@@ -25906,7 +25936,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     bVista.title = extra.desdeVista ? 'Cierra esta revisión y vuelve a la vista para seguir editando' : 'Abre este borrador en la vista simple, aquí en el portal (con la vista completa de Documentación Técnica), para hacer los ajustes y guardar en SAP';
     const bOtro = botonModal('Importar en otro RMD…', '', () => ppPedirOtroRmd(v, datos, prop, extra)); bOtro.title = 'Importar este borrador en otro RMD Ingresado de la misma etapa (puede ser otro producto): el borrador manda';
     window.__rmdStats.plantilla.otroRmd = (codigo) => { ppPedirOtroRmd(v, datos, prop, extra); const i = v.cuerpo.querySelector('.rmd-pp-otro-cod'); if (codigo != null && i) { i.value = codigo; v.cuerpo.querySelector('.rmd-pp-otro [data-o="ir"]').click(); } };
-    v.pie.append(botonModal('Cerrar', '', () => v.cerrar()), ...(extra.desdeVista ? [] : [bOtro]), ...(extra.desdeVista ? [] : [botonModal('Exportar Excel', '', async () => { try { const x = ppExcel(datos, prop, an); descargarArchivo(x.nombre, await x.libro.generar(), TIPO_XLSX); } catch (e) { toast('No se pudo armar el Excel: ' + e.message, true); } })]), bVista, bIngresar);
+    if (!extra.desdeVista) v.pie.prepend(menuMas([bOtro, botonModal('Exportar Excel', '', async () => { try { const x = ppExcel(datos, prop, an); descargarArchivo(x.nombre, await x.libro.generar(), TIPO_XLSX); } catch (e) { toast('No se pudo armar el Excel: ' + e.message, true); } })]));
+    v.pie.append(...(extra.desdeVista ? [] : [botonModal('Cerrar', '', () => v.cerrar())]), bVista, bIngresar);
     v.__pp = { datos, prop, an };
     window.__rmdStats.plantilla.ultimo = { datos, prop, an };
   }
@@ -26133,6 +26164,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
             return;
           }
         }
+        if (!cambioTexto && igualSet(citaB, citaW) && igualSet(ini, fin)) return;   // ya estaba así en SAP: el ingreso no la toca
         manual.push(`Revisar en «Fórmulas» la fórmula ${fxNombre(o)}: después del ingreso su descripción cita ${citaW.join(', ')} y la fórmula usa ${fin.join(', ')}.`);
       });
     }
@@ -26728,10 +26760,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   // ---- Ventana «Ingresar en SAP» ----
   // Pasos y procesos menores de otra etiqueta que su lista (en Producción no se ven): los que se corrigen al ingresar y los que ya están así en SAP
   function ppHtmlOtraEtiqueta(l) {
-    if (!l || !l.length) return '<p class="rmd-nota rmd-ing-etq-ok">✓ Etiquetas: todos los pasos y procesos menores son de la etiqueta de su lista.</p>';
+    if (!l || !l.length) return '';
     const corr = l.filter((x) => x.que !== 'sap').length, sap = l.length - corr;
-    const que = (x) => (x.que === 'usa' ? `Se usa el ${esc(x.reemplazo)} (mismo texto, etiqueta de la lista)` : x.que === 'nuevo' ? '★ Se crea con el mismo texto en la etiqueta de la lista' : 'Ya está así en SAP: el borrador no lo toca (revísalo; «Corregir» en la ventana del RMD)');
-    return `<details class="rmd-ing-nota ambar rmd-ing-etq"${corr ? ' open' : ''}><summary><b>Etiqueta distinta a su lista: ${l.length} paso${l.length > 1 ? 's' : ''} / proceso${l.length > 1 ? 's' : ''} menor${l.length > 1 ? 'es' : ''}</b> (${corr ? `${corr} se corrige${corr > 1 ? 'n' : ''} al ingresar` : ''}${corr && sap ? ' · ' : ''}${sap ? `${sap} ya está${sap > 1 ? 'n' : ''} así en SAP` : ''})</summary>
+    const que = (x) => (x.que === 'usa' ? `Se usa el ${esc(x.reemplazo)} (mismo texto, etiqueta de la lista)` : x.que === 'nuevo' ? 'Se crea con el mismo texto en la etiqueta de la lista' : 'Ya está así en SAP: el borrador no lo toca (revísalo; «Corregir» en la ventana del RMD)');
+    return `<details class="rmd-cb-nota rmd-ing-etq"${corr ? ' open' : ''}><summary><b>Etiqueta distinta a su lista: ${l.length} paso${l.length > 1 ? 's' : ''} / proceso${l.length > 1 ? 's' : ''} menor${l.length > 1 ? 'es' : ''}</b> (${corr ? `${corr} se corrige${corr > 1 ? 'n' : ''} al ingresar` : ''}${corr && sap ? ' · ' : ''}${sap ? `${sap} ya está${sap > 1 ? 'n' : ''} así en SAP` : ''})</summary>
       <table class="rmd-tabla rmd-pp-t"><thead><tr><th>N°</th><th>Lista</th><th>Paso</th><th>Código</th><th>Texto</th><th>Etiqueta del código</th><th>Al ingresar</th></tr></thead><tbody>${l.map((x) => `<tr><td class="rmd-nowrap">${esc(x.numero)}</td><td>${esc(x.lugar)}</td><td>${x.clase === 'pm' ? `Proceso menor de ${esc(x.padre)}` : 'Paso'}</td><td class="rmd-nowrap">${esc(x.codigo)}</td><td>${esc(x.texto)}</td><td>${esc(x.etiqueta)}</td><td>${que(x)}</td></tr>`).join('')}</tbody></table></details>`;
   }
   async function abrirIngreso(datos, prop, an, opc = {}) {
@@ -26739,57 +26771,50 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (!modelo) { toast('Abre la lista «Configuración Manufactura Digital».', true); return null; }
     const v = ventana(`Ingresar en SAP · RMD ${an.destino.codigo} v${an.destino.version}`, { cancelar: () => { if (!ocupado) v.cerrar(); } }); let ocupado = false, detener = false;
     v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-pp-ing');
-    const pasos = (n) => `<ol class="rmd-ing-pasos">${['Revisión', 'Ingreso', 'Resultado'].map((t, i) => `<li class="${i + 1 < n ? 'hecho' : i + 1 === n ? 'actual' : ''}"><b>${i + 1}</b>${t}</li>`).join('')}</ol>`;
-    v.cuerpo.innerHTML = `${pasos(1)}<p class="rmd-progreso rmd-espera">Preparando las escrituras…</p>`;
-    const bCerrar = botonModal('Cerrar', '', () => { if (!ocupado) v.cerrar(); }); v.pie.append(bCerrar);
+    v.cuerpo.innerHTML = `<p class="rmd-progreso rmd-espera">Preparando las escrituras…</p>`;
+    const enVista = !!(VISTA && !(VISTA.emb && VISTA.emb.homol)), bCerrar = botonModal(enVista ? 'Seguir editando' : 'Cerrar', '', () => { if (!ocupado) v.cerrar(); }); v.pie.append(bCerrar);
     let plan;
     try { plan = await ppPlanEscritura(datos, prop, an, modelo, usuario); } catch (e) {
-      if (esSesionVencida(e) && !opc.reintento) { v.cuerpo.innerHTML = pasos(1); pedirSesionPortal(v.cuerpo, () => { v.cerrar(); abrirIngreso(datos, prop, an, { ...opc, reintento: true }); }); return null; }   // v1.153.0
-      v.cuerpo.innerHTML = `${pasos(1)}<p class="rmd-progreso error">No se pudo preparar: ${esc(e.message)}</p>`; return null; }
+      if (esSesionVencida(e) && !opc.reintento) { v.cuerpo.innerHTML = ''; pedirSesionPortal(v.cuerpo, () => { v.cerrar(); abrirIngreso(datos, prop, an, { ...opc, reintento: true }); }); return null; }   // v1.153.0
+      v.cuerpo.innerHTML = `<p class="rmd-progreso error">No se pudo preparar: ${esc(e.message)}</p>`; return null; }
     const est = { plan, diario: [], dif: null, ventana: v };
     window.__rmdStats.plantilla.ingreso = est;
-    if (plan.bloqueos.length) { v.cuerpo.innerHTML = `${pasos(1)}<p class="rmd-progreso error">No se puede ingresar todavía:</p><ul class="rmd-pp-checks">${plan.bloqueos.map((b) => `<li>✕ ${esc(b)}</li>`).join('')}</ul>`; return est; }
-    const FILTROS = { agregarPasos: (o) => o.accion === 'Agregar' && o.clase === 'paso', agregarPm: (o) => o.accion === 'Agregar' && o.clase === 'pm', quitar: (o) => o.accion === 'Quitar' && (o.clase === 'paso' || o.clase === 'pm'), cambiar: (o) => o.accion === 'Cambiar' && o.clase !== 'especificacion', espec: (o) => o.clase === 'especificacion', rango: (o) => o.accion === 'Rango',
-      casillas: (o) => o.accion === 'Casillas', orden: (o) => o.accion === 'Orden', equiposMas: (o) => o.accion === 'Agregar' && (o.clase === 'equipo' || o.clase === 'utensilio') && !/^copiar/.test(o.desc), equiposMenos: (o) => o.accion === 'Quitar' && (o.clase === 'equipo' || o.clase === 'utensilio'),
-      crear: (o) => o.accion === 'Crear', editar: (o) => o.accion === 'Editar', predecesores: (o) => o.accion === 'Predecesor', config: (o) => o.accion === 'Configuración' };
-    const corto = (o) => o.desc.replace(/^corregir en el catálogo el texto del\s+/i, '').replace(/\s+\(solo lo usa[^)]*\)/, '').replace(/^(agregar|quitar|cambiar|crear en SAP|rango de|casillas del|quién firma|«Depende» del|equipos y utensilios:)\s+/i, '').replace(/^(el|la|paso|proceso menor|equipo|utensilio|nuevo)\s+/i, '').replace(/\s+—\s+/, ' ').slice(0, 34);
-    const r = plan.resumen, tarjeta = (k, t, c) => { const l = plan.ops.filter(FILTROS[k]); if (!l.length) return ''; const det = [...new Set(l.map(corto))].slice(0, 2).join(' · ') + (l.length > 2 && k !== 'orden' ? ' …' : '');
-      return `<button type="button" class="rmd-ing-card ${c || ''}" data-f="${k}" title="Ver solo estas escrituras"><b>${l.length}</b><span>${t}</span><small>${esc(k === 'orden' ? `en ${new Set(l.map((o) => o.lugar)).size} lista(s)` : det)}</small></button>`; };
-    const tarjetas = [tarjeta('agregarPasos', 'pasos agregados', 'verde'), tarjeta('agregarPm', 'procesos menores agregados', 'verde'), tarjeta('quitar', 'quitados', 'rojo'), tarjeta('cambiar', 'pasos cambiados', 'ambar'), tarjeta('espec', 'especificaciones', 'ambar'), tarjeta('rango', 'rangos', 'ambar'), tarjeta('casillas', 'casillas (quién firma)', 'ambar'), tarjeta('orden', 'filas reordenadas', 'azul'),
-      tarjeta('equiposMas', 'equipos / utensilios agregados', 'verde'), tarjeta('equiposMenos', 'equipos / utensilios quitados', 'rojo'), tarjeta('crear', 'pasos nuevos en el catálogo', 'violeta'), tarjeta('editar', 'textos corregidos en el catálogo', 'violeta'), tarjeta('predecesores', 'predecesores enlazados', 'azul'), tarjeta('config', 'configuraciones (vista completa)', 'ambar')].join('');
-    let filtroTarjeta = null;
-    const agrupar = () => { const g = new Map(); plan.ops.filter((o) => !filtroTarjeta || FILTROS[filtroTarjeta](o)).forEach((o) => { if (!g.has(o.lugar)) g.set(o.lugar, []); g.get(o.lugar).push(o); }); return g; };
-    const filasOps = (l) => l.map((o) => { const d = est.diario.find((x) => x.n === o.n); return `<tr class="${d ? 'rmd-pp-e-' + d.estado : ''}"><td class="rmd-nowrap">${o.n}</td><td class="rmd-nowrap"><span class="rmd-ing-tag t-${esc(o.accion.toLowerCase())}">${esc(o.accion)}</span></td><td>${esc(o.desc)}${(() => { const hecho = d && d.estado === 'hecho', puede = o.ver && (hecho ? o.accion !== 'Quitar' : !o.verNuevo && !['Agregar', 'Crear'].includes(o.accion) && !(est.entrada)); return puede ? ` <button type="button" class="rmd-ing-ver" data-n="${o.n}" title="Abrir en SAP RMD">Ver en SAP ↗</button>` : ''; })()}${d && d.error ? `<div class="rmd-pp-av error">✕ ${esc(d.error)}</div>` : ''}</td><td class="rmd-nowrap">${d ? esc(d.estado) : ''}</td></tr>`; }).join('');
-    const grupos = () => [...agrupar()].map(([lugar, l]) => `<details class="rmd-ing-grupo" ${l.length <= 6 ? 'open' : ''}><summary><b>${esc(lugar)}</b> <span>${l.length} escritura${l.length > 1 ? 's' : ''}</span></summary><table class="rmd-tabla rmd-pp-t"><tbody>${filasOps(l)}</tbody></table></details>`).join('');
-    const listaAv = (t, l, c) => (l.length ? `<div class="rmd-ing-nota ${c}"><b>${t}</b><ul>${l.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '');
-    v.cuerpo.innerHTML = `${pasos(1)}<p class="rmd-ing-tit"><b>${plan.ops.length} escritura${plan.ops.length === 1 ? '' : 's'}</b> en el RMD <b>${esc(an.destino.codigo)} v${esc(an.destino.version)}</b> (${esc(an.destino.estado)}) · ${esc(an.destino.descripcion || '')}</p>
-      <div class="rmd-ing-cards">${tarjetas}</div><p class="rmd-ing-filtro" hidden></p>
-      ${listaAv('Revisa después en SAP', plan.avisos.concat(plan.manual), 'ambar')}
+    if (plan.bloqueos.length) { v.cuerpo.innerHTML = `<p class="rmd-progreso error">No se puede ingresar todavía:</p><ul class="rmd-cb-lista">${plan.bloqueos.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`; return est; }
+    const r = plan.resumen, plural = (n, a, b) => `${n} ${n === 1 ? a : b}`, nOps = plural(plan.ops.length, 'escritura', 'escrituras');
+    const cambios = an.cambios.filter((c) => c.accion !== 'comentario' && !c.receta), nCambios = plural(cambios.length, 'cambio', 'cambios');
+    const filasOps = () => { const g = new Map(); plan.ops.forEach((o) => { if (!g.has(o.lugar)) g.set(o.lugar, []); g.get(o.lugar).push(o); });
+      return [...g].map(([lugar, l]) => `<tbody><tr class="rmd-cb-lugar"><th colspan="4">${esc(lugar)}</th></tr>${l.map((o) => { const d = est.diario.find((x) => x.n === o.n), ver = o.ver && d && d.estado === 'hecho' && o.accion !== 'Quitar';
+        return `<tr class="${d ? 'rmd-pp-e-' + d.estado : ''}"><td class="rmd-nowrap">${o.n}</td><td class="rmd-nowrap">${esc(o.accion)}</td><td>${esc(o.desc)}${d && d.error ? `<div class="rmd-pp-av error">${esc(d.error)}</div>` : ''}</td><td class="rmd-nowrap">${ver ? `<button type="button" class="rmd-cb-ir" data-ver="${o.n}" title="Abrir el RMD en esta fila">Ver en SAP</button>` : d ? esc(d.estado) : ''}</td></tr>`; }).join('')}</tbody>`).join(''); };
+    const cuenta = new Map(); cambios.forEach((c) => cuenta.set(c.accion, (cuenta.get(c.accion) || 0) + 1));
+    const filtros = cuenta.size > 1 ? `<div class="rmd-cb-filtros" role="toolbar" aria-label="Ver por tipo de cambio">${[['', 'Todos', cambios.length], ...[...cuenta].map(([k, n]) => [k, PP_ACCION[k], n])].map(([k, t, n]) => `<button type="button" data-cf="${k}" aria-pressed="${!k}">${esc(t)} <span>${n}</span></button>`).join('')}</div>` : '';
+    const desplegable = (t, l, abierto) => (l.length ? `<details class="rmd-cb-nota"${abierto ? ' open' : ''}><summary>${t}</summary><ul>${l.join('')}</ul></details>` : '');
+    const despues = plan.avisos.concat(plan.manual), acepta = [plan.revision.length ? `acepto ${plan.revision.length === 1 ? 'la alerta' : `las ${plan.revision.length} alertas`} de la revisión` : '', r.crear ? `crear ${plural(r.crear, 'paso nuevo', 'pasos nuevos')} en el catálogo` : '', r.editar ? `corregir en el catálogo el texto de ${plural(r.editar, 'paso', 'pasos')} que solo usa este RMD` : ''].filter(Boolean);
+    const filaCambio = (c) => `<tr data-id="${esc(c.id)}" data-ac="${c.accion}"><td class="rmd-cb-n">${enVista ? `<button type="button" class="rmd-cb-ir" data-ir="${esc(c.id)}" title="Volver a la Edición rápida en esta fila">${ppNumeroHtml(c) || 'Ir'}</button>` : ppNumeroHtml(c)}</td><td class="rmd-cb-ac ac-${c.accion}">${esc(PP_ACCION[c.accion] || c.accion)}</td>
+      <td>${ppCambioHtml(c)}${(c.pm || []).map((m) => `<div class="rmd-cb-det">Con proceso menor: ${esc(m.texto)}${m.codigo ? ` (${esc(m.codigo)})` : ''}</div>`).join('')}</td><td class="rmd-cb-cod">${ppCodigosHtml(c)}</td></tr>`;
+    v.cuerpo.innerHTML = `<p class="rmd-ing-tit">${esc(an.destino.descripcion || '')} <span class="rmd-nota">${esc(an.destino.estado || '')}</span></p>
+      ${desplegable(`${plural(plan.revision.length, 'alerta', 'alertas')} de la revisión`, plan.revision.slice(0, 60).map((a) => `<li>${esc(a.texto)} <span class="rmd-nota">${esc(a.donde)}</span></li>`).concat(plan.revision.length > 60 ? [`<li>y ${plan.revision.length - 60} más</li>`] : []), true)}
       ${ppHtmlOtraEtiqueta(plan.otraEtiqueta)}
-      ${plan.revision.length ? `<details class="rmd-ing-nota ambar rmd-ing-rev" open><summary><b>Revisión con las reglas: ${plan.revision.length} alerta${plan.revision.length > 1 ? 's' : ''}</b> (no bloquean; se aceptan al confirmar)</summary><ul>${plan.revision.slice(0, 60).map((a) => `<li><span class="rmd-nota">${esc(a.donde)}</span><br>${esc(a.texto)}</li>`).join('')}${plan.revision.length > 60 ? `<li>… y ${plan.revision.length - 60} más</li>` : ''}</ul></details>` : '<p class="rmd-nota rmd-ing-rev-ok">✓ Revisión con las reglas: sin alertas en lo que se ingresa.</p>'}
-      <div class="rmd-ing-ops">${grupos()}</div>
-      <label class="rmd-ing-conf"><input type="checkbox" class="rmd-pp-ok"><span><b>Marca aquí para poder ingresar:</b> confirmo que quiero escribir estos cambios en el RMD ${esc(an.destino.codigo)} v${esc(an.destino.version)} de SAP${plan.revision.length ? ` y acepto las ${plan.revision.length} alerta${plan.revision.length > 1 ? 's' : ''} de la revisión` : ''}${plan.resumen.crear ? ` y crear ${r.crear} paso${r.crear > 1 ? 's' : ''} nuevo${r.crear > 1 ? 's' : ''} en el catálogo` : ''}${r.editar ? ` y corregir el texto de ${r.editar} paso${r.editar > 1 ? 's' : ''} del catálogo que solo usa este RMD` : ''}${opc.obs != null ? ' y, al terminar, guardar sus Observaciones nuevas (con el Guardar de «Asociar fórmulas»; «Deshacer ingreso» no las revierte)' : ''}.</span></label>
-      <div class="rmd-ing-avance"><div class="rmd-ing-barra" hidden><i></i></div><div class="rmd-progreso rmd-pp-prog"></div></div>`;
-    const cuerpo = v.cuerpo, prog = cuerpo.querySelector('.rmd-pp-prog'), ok = cuerpo.querySelector('.rmd-pp-ok'), barra = cuerpo.querySelector('.rmd-ing-barra'), bi = barra.querySelector('i');
-    const pintar = () => { const abiertos = new Set([...cuerpo.querySelectorAll('.rmd-ing-grupo[open] summary b')].map((x) => x.textContent)); cuerpo.querySelector('.rmd-ing-ops').innerHTML = grupos(); cuerpo.querySelectorAll('.rmd-ing-grupo').forEach((g) => { if (abiertos.has(g.querySelector('summary b').textContent)) g.open = true; }); };
+      ${desplegable(`${plural(despues.length, 'punto', 'puntos')} para revisar en SAP después de ingresar`, despues.map((m) => `<li>${esc(m)}</li>`), despues.length < 3)}
+      ${filtros}<table class="rmd-cb">${ppFilasPorLugar(cambios, 4, filaCambio)}</table>
+      ${opc.obs != null ? `<details class="rmd-cb-nota"><summary>Observaciones nuevas, se guardan al terminar</summary><pre class="rmd-pp-obs">${esc(opc.obs)}</pre></details>` : ''}
+      <details class="rmd-cb-nota rmd-ing-tec"><summary>Detalle de ${plan.ops.length === 1 ? 'la escritura' : `las ${nOps}`} en SAP</summary><table class="rmd-cb"></table></details>
+      ${acepta.length ? `<label class="rmd-ing-conf"><input type="checkbox" class="rmd-pp-ok"><span>${esc(acepta.join(', ').replace(/^./, (x) => x.toUpperCase()))}.</span></label>` : ''}
+      <div class="rmd-ing-avance"><div class="rmd-ing-barra" hidden><i></i></div><div class="rmd-progreso rmd-pp-prog" role="status"></div></div>`;
+    const cuerpo = v.cuerpo, prog = cuerpo.querySelector('.rmd-pp-prog'), ok = cuerpo.querySelector('.rmd-pp-ok'), barra = cuerpo.querySelector('.rmd-ing-barra'), bi = barra.querySelector('i'), tec = cuerpo.querySelector('.rmd-ing-tec');
+    const pintar = () => { tec.querySelector('table').innerHTML = filasOps(); }; pintar();
     cuerpo.addEventListener('click', async (ev) => {
-      const t = ev.target.closest('.rmd-ing-card'), l = ev.target.closest('.rmd-ing-ver'), q = ev.target.closest('.rmd-ing-filtro a');
-      if (t) { filtroTarjeta = filtroTarjeta === t.dataset.f ? null : t.dataset.f; actualizarFiltro(); }
-      else if (q) { filtroTarjeta = null; actualizarFiltro(); }
-      else if (l && !ocupado) { const o = plan.ops.find((x) => x.n === +l.dataset.n); if (o && o.ver) { est.volverVista = false; v.cerrar(); await ppIrASap(an.destino, o.ver); } }
+      const t = ev.target.closest('[data-cf]'), l = ev.target.closest('[data-ver]'), q = ev.target.closest('[data-ir]');
+      if (t) { cuerpo.querySelectorAll('[data-cf]').forEach((x) => x.setAttribute('aria-pressed', String(x === t))); ppFiltrarFilas(cuerpo.querySelector('.rmd-cb'), (tr) => !t.dataset.cf || tr.dataset.ac === t.dataset.cf); }
+      else if (q && !ocupado && !est.entrada && VISTA) { v.cerrar(); try { VISTA.marco.contentWindow.__pp.irA(q.dataset.ir); } catch (e) { /* la vista se cerró */ } }
+      else if (l && !ocupado) { const o = plan.ops.find((x) => x.n === +l.dataset.ver); if (o && o.ver) { est.volverVista = false; v.cerrar(); await ppIrASap(an.destino, o.ver); } }
     });
-    const actualizarFiltro = () => {
-      cuerpo.querySelectorAll('.rmd-ing-card').forEach((c) => c.classList.toggle('activa', c.dataset.f === filtroTarjeta));
-      const f = cuerpo.querySelector('.rmd-ing-filtro'); f.hidden = !filtroTarjeta; if (filtroTarjeta) f.innerHTML = `Mostrando ${plan.ops.filter(FILTROS[filtroTarjeta]).length} de ${plan.ops.length} escrituras · <a href="#" onclick="return false">Ver todas</a>`;
-      pintar(); cuerpo.querySelectorAll('.rmd-ing-grupo').forEach((g) => { g.open = !!filtroTarjeta || g.open; });
-    };
     const guardar = async (simular, diario, dif) => {
       if (simular || !diario.some((x) => x.estado === 'hecho')) return;
       const entrada = { id: ppUuid(), borrador: prop.guardado || '', mdId: an.destino.mdId, codigo: an.destino.codigo, version: an.destino.version, fecha: new Date().toISOString(), usuario, solicitud: (prop.solicitud || {}).nombre || '', ops: diario.map((d) => ({ n: d.n, desc: d.desc, estado: d.estado, accion: d.accion, inv: d.inv, paralelo: !!d.paralelo })), marcas: diario.filter((d) => d.estado === 'hecho' && d.marca).map((d) => [d.marca.id, d.marca.tipo]), comprobacion: dif };
       est.entrada = entrada; await ppDiarioGuardar(entrada);
     };
     const correr = async (simular) => {
-      if (ocupado) return; ocupado = true; detener = false; bIng.disabled = bSim.disabled = true; bDet.style.display = ''; prog.classList.remove('error'); barra.hidden = false; bi.style.width = '0%'; if (!simular && !opc.simular) cuerpo.querySelector('.rmd-ing-pasos').outerHTML = pasos(2);
+      if (ocupado) return; ocupado = true; detener = false; bIng.disabled = bSim.disabled = true; bDet.style.display = ''; prog.classList.remove('error'); barra.hidden = false; bi.style.width = '0%';
       try {
         if (!simular && !opc.simular) {
           if (dialogos().length > 1) throw new Error('cierra las ventanas del portal que estén abiertas (solo debe quedar esta).');
@@ -26811,33 +26836,35 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
           if (ceoCaAplica()) { setTxt(prog, 'Calidad en Operaciones: predecesor de CONDICIONES AMBIENTALES…'); try { est.ceo = await ceoDependerCa(modelo, an.destino.mdId); } catch (e) { est.ceo = { error: e.message }; } setTxt(prog, ''); }
           if (on('notasprep') || on('predauto')) { setTxt(prog, 'Predecesores automáticos (NOTAS IMPORTANTES y reglas de los últimos autorizados)…'); try { est.notas = await notasDependerPrep(modelo, an.destino.mdId); } catch (e) { est.notas = { error: e.message }; } setTxt(prog, ''); }
           if (opc.obs != null) { setTxt(prog, 'Guardando las Observaciones…'); try { const r2 = await ppGuardarObs(an.destino, opc.obs, datos.rmd); est.obs = { ok: true, mensajes: r2.mensajes || [] }; } catch (e) { est.obs = { ok: false, error: e.message }; } setTxt(prog, ''); }
-          cuerpo.querySelector('.rmd-ing-pasos').outerHTML = pasos(4); resultado(); }
-        bX.disabled = false;
+          resultado(Date.now() - t0); }
+        if (est.diario.length) bX.style.display = '';
+        if (mal) { tec.open = true; const f = tec.querySelector('.rmd-pp-e-error'); if (f) f.scrollIntoView({ block: 'center' }); }
+        if (est.entrada) { bDes.style.display = ''; bSim.style.display = 'none'; }   // también si se detuvo a medias
+        mas.actualizar();
       } catch (e) { setTxt(prog, 'No se escribió nada: ' + e.message); prog.classList.add('error');
         if (esSesionVencida(e)) pedirSesionPortal(cuerpo, () => { setTxt(prog, ''); prog.classList.remove('error'); correr(simular); }, { silencio: false }); }   // v1.153.0: con la sesión renovada se reintenta solo
-      finally { ocupado = false; if ((simular || opc.simular) && cuerpo.querySelector('.rmd-ing-pasos')) cuerpo.querySelector('.rmd-ing-pasos').outerHTML = pasos(1); bSim.disabled = false; bIng.disabled = est.diario.some((x) => x.estado === 'hecho'); bDet.style.display = 'none'; }
+      finally { ocupado = false; bSim.disabled = false; bIng.disabled = est.diario.some((x) => x.estado === 'hecho'); bDet.style.display = 'none'; }
     };
-    const resultado = () => {
-      const bien = !est.dif.length, rev = plan.avisos.concat(plan.manual);
-      const bloque = `<div class="rmd-ing-res ${bien ? 'ok' : 'mal'}"><b>${bien ? '✓ El RMD quedó como el borrador' : '⚠ El RMD quedó con diferencias'}</b><span>${(() => { const k = est.diario.filter((x) => x.estado === 'hecho').length; return `${k} escritura${k === 1 ? '' : 's'} hecha${k === 1 ? '' : 's'}`; })()}${plan.nuevos.length ? ` · ${plan.nuevos.length} paso${plan.nuevos.length > 1 ? 's' : ''} nuevo${plan.nuevos.length > 1 ? 's' : ''}: ${plan.nuevos.map((x) => x.codigo).join(', ')}` : ''}</span></div>
-        ${est.dif.length ? `<div class="rmd-ing-nota rojo"><b>Diferencias encontradas</b><ul>${est.dif.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : ''}
-        ${listaAv('Para revisar en SAP RMD (las filas ingresadas quedan marcadas en las ventanas de pasos)', rev, 'ambar')}
-        ${est.obs ? `<div class="rmd-ing-nota ${est.obs.ok ? '' : 'rojo'}"><b>${est.obs.ok ? '✓ Observaciones guardadas' : '✕ No se guardaron las Observaciones'}</b>${est.obs.ok ? (est.obs.mensajes.length ? ': ' + esc(est.obs.mensajes.join(' · ')) : '') : ': ' + esc(est.obs.error) + '. Escríbelas en «Asociar fórmulas» o vuelve a la vista y guarda otra vez.'}</div>` : ''}`;
-      cuerpo.querySelectorAll('.rmd-ing-nota').forEach((x) => x.remove()); cuerpo.querySelector('.rmd-ing-cards').insertAdjacentHTML('beforebegin', bloque);
+    const resultado = (ms) => {
+      const bien = !est.dif.length, k = est.diario.filter((x) => x.estado === 'hecho').length;
+      const bloque = `<div class="rmd-ing-res ${bien ? 'ok' : 'mal'}"><b>${bien ? 'El RMD quedó como el borrador' : 'El RMD quedó con diferencias'}</b><span>${plural(k, 'escritura hecha y comprobada', 'escrituras hechas y comprobadas')} en SAP en ${Math.max(1, Math.round(ms / 1000))} s${plan.nuevos.length ? `. ${plural(plan.nuevos.length, 'paso nuevo', 'pasos nuevos')}: ${esc(plan.nuevos.map((x) => x.codigo).join(', '))}` : ''}</span></div>
+        ${desplegable(plural(est.dif.length, 'diferencia encontrada', 'diferencias encontradas'), est.dif.map((m) => `<li>${esc(m)}</li>`), true)}
+        ${est.obs ? `<p class="rmd-nota${est.obs.ok ? '' : ' rmd-rec-rojo'}">${est.obs.ok ? `Observaciones guardadas${est.obs.mensajes.length ? ': ' + esc(est.obs.mensajes.join(' · ')) : ''}.` : `No se guardaron las Observaciones: ${esc(est.obs.error)}. Escríbelas en «Asociar fórmulas» o vuelve a la vista y guarda otra vez.`}</p>` : ''}`;
+      cuerpo.querySelector('.rmd-ing-tit').insertAdjacentHTML('afterend', bloque); cuerpo.scrollTop = 0; barra.hidden = true;
       setTxt(prog, ''); const conf = cuerpo.querySelector('.rmd-ing-conf'); if (conf) conf.style.display = 'none';        // v1.129.0: ya no se queda en «Comprobando el resultado…»
-      bAbrir.style.display = bDes.style.display = ''; bIng.style.display = bSim.style.display = 'none';
+      bAbrir.style.display = bDes.style.display = ''; bIng.style.display = bSim.style.display = 'none'; mas.actualizar();
       // v1.152.0 (pedido de Carlos): tras ingresar desde la Edición rápida, al cerrar esta ventana (con cualquier botón) se cierra la vista y se
       // vuelve al portal como estaba antes de abrirla (antes, v1.129.0, se volvía a cargar la Edición rápida leída otra vez de SAP)
       if (VISTA && !v.__trasIngreso) { v.__trasIngreso = true; const c0 = v.cerrar; v.cerrar = () => { c0(); if (est.volverVista !== false && VISTA) { est.volverVista = false; ppVolverAlPortal(an.destino); } };
-        v.pie.append(botonModal('Volver al portal', 'primario', () => v.cerrar())); }
+        bCerrar.style.display = 'none'; v.pie.append(botonModal('Volver al portal', 'primario', () => v.cerrar())); }
     };
-    const bIng = botonModal('Ingresar en SAP', 'primario', () => { if (!ok.checked) { const c = cuerpo.querySelector('.rmd-ing-conf'); c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.remove('rmd-ing-conf-flash'); void c.offsetWidth; c.classList.add('rmd-ing-conf-flash'); setTxt(prog, 'Marca la casilla de confirmación para poder ingresar.'); return; } correr(false); }), bSim = botonModal('Probar sin escribir', '', () => correr(true)), bDet = botonModal('Detener', '', () => { detener = true; }),
+    const bIng = botonModal(`Ingresar ${nCambios}`, 'primario', () => { if (ok && !ok.checked) { const c = cuerpo.querySelector('.rmd-ing-conf'); c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.remove('rmd-ing-conf-flash'); void c.offsetWidth; c.classList.add('rmd-ing-conf-flash'); setTxt(prog, 'Marca la casilla para poder ingresar.'); return; } correr(false); }), bSim = botonModal('Probar sin escribir', '', () => correr(true)), bDet = botonModal('Detener', '', () => { detener = true; }),
       bX = botonModal('Exportar registro', '', async () => { try { const x = ppExcelIngreso(datos, an.destino, est.diario, est.dif || [], plan.manual, plan.avisos); descargarArchivo(x.nombre, await x.libro.generar(), TIPO_XLSX); } catch (e) { toast('No se pudo armar el Excel: ' + e.message, true); } }),
-      bAbrir = botonModal('Abrir el RMD para revisar', 'primario', () => { est.volverVista = false; v.cerrar(); document.querySelectorAll('.rmd-modal-fondo').forEach((f) => f.remove()); if (VISTA) VISTA.cerrar(); setTimeout(() => abrirRmdPorCodigo(an.destino.codigo, 'configurar', an.destino.version), 200); }),
+      bAbrir = botonModal('Abrir el RMD', '', () => { est.volverVista = false; v.cerrar(); document.querySelectorAll('.rmd-modal-fondo').forEach((f) => f.remove()); if (VISTA) VISTA.cerrar(); setTimeout(() => abrirRmdPorCodigo(an.destino.codigo, 'configurar', an.destino.version), 200); }),
       bDes = botonModal('Deshacer ingreso', '', async () => { if (ocupado || !est.entrada) return; if (!(await confirmar('¿Deshacer el ingreso?', `Se revierten las ${est.entrada.ops.filter((o) => o.estado === 'hecho').length} escrituras de este ingreso, en orden inverso.`, 'Los pasos nuevos creados en el catálogo quedan de baja.', { si: 'Deshacer', no: 'Cancelar' }))) return;
         ocupado = true; bDes.disabled = true; barra.hidden = false; try { const er = await ppDeshacerIngreso(modelo, est.entrada, (h, t) => { bi.style.width = `${Math.round((h / t) * 100)}%`; setTxt(prog, `Deshaciendo ${h} de ${t}…`); }); setTxt(prog, er.length ? `Se deshizo con ${er.length} error(es): ${er.join(' | ')}` : 'Listo: el RMD volvió a como estaba antes del ingreso.'); prog.classList.toggle('error', !!er.length); } catch (e) { setTxt(prog, 'No se pudo deshacer: ' + e.message); prog.classList.add('error'); } finally { ocupado = false; } });
-    bDet.style.display = 'none'; bX.disabled = true; bAbrir.style.display = bDes.style.display = 'none'; ok.addEventListener('change', () => { cuerpo.querySelector('.rmd-ing-conf').classList.toggle('marcada', ok.checked); if (ok.checked) setTxt(prog, ''); });
-    v.pie.prepend(bX); v.pie.append(bDet, bDes, bAbrir, bSim, bIng);
+    bDet.style.display = 'none'; bX.style.display = 'none'; bAbrir.style.display = bDes.style.display = 'none'; if (ok) ok.addEventListener('change', () => { cuerpo.querySelector('.rmd-ing-conf').classList.toggle('marcada', ok.checked); if (ok.checked) setTxt(prog, ''); });
+    const mas = menuMas([bSim, bX]); v.pie.prepend(mas); v.pie.append(bDet, bDes, bAbrir, bIng);
     est.ejecutar = correr; est.deshacer = () => bDes.click();
     return est;
   }

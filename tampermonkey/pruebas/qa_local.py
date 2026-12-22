@@ -1011,7 +1011,7 @@ with sync_playwright() as p:
         ok = (not errs and not rango and cas == ["m-rpor", "m-vb"] and cambios == ["Realizado por:Sí,Visto bueno:Sí"] and anchos and anchos[0] == anchos[1] and area["tag"] == "SELECT" and area["ops"][1:] == ["SOLIDOS", "LIQUIDOS"]
               and envio["nombre"].startswith("Borrador RMD 2202600001 v3 ") and envio["correo"])
         return ok, json.dumps({ "rango": rango, "cas": cas, "cambios": cambios, "anchos": anchos, "area": area, "envio": envio, "errores": errs[:3] }, ensure_ascii=False)
-    @prueba("LN49 Borrador de Producción (v1.99): en el diálogo del paso, Aceptar / Cancelar y «Realizado por» / «Visto bueno» quedan siempre a la vista aunque la lista de pasos parecidos sea larga; el archivo, el título (nombre del PDF) y el Excel llevan la etapa y el producto; en la revisión del portal un paso «★ crear» se corrige con el buscador por uno que ya existe y deja la nota de lo que escribió Producción")
+    @prueba("LN49 Borrador de Producción (v1.99): en el diálogo del paso, Aceptar / Cancelar y «Realizado por» / «Visto bueno» quedan siempre a la vista aunque la lista de pasos parecidos sea larga; el archivo, el título (nombre del PDF) y el Excel llevan la etapa y el producto; en la revisión del portal un paso nuevo se corrige con el buscador por uno que ya existe y deja la nota de lo que escribió Producción")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
         html = pg.evaluate("async (d) => { const P = window.__rmdStats.plantilla, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { estadoFechaPor: 'Autorizado/ 2026-09-24 /NCUELLARL', areas: ['SOLIDOS'] }); return P.html(await P.empacar(paq), null, 'Prueba'); }", d0)
@@ -1043,7 +1043,7 @@ with sync_playwright() as p:
         ok = (not errs and vista["desborda"] and vista["aceptar"] and vista["cancelar"] and vista["rpor"] and vista["vb"] and arriba
               and titulo == "Borrador RMD 2202600001 v3 - FABRICACION - PRODUCTO DE PRUEBA 10 mg"
               and nombres == ["Borrador RMD 2202609243 v10 - FABRICACION - ANDREWS TRIPLE ACCION PVO GRANULADO - SALA 2 2026-10-28.html", "Plantilla RMD 1 v1 - A-B- C- 2026-10-28.html"]
-              and "★ crear" in r["antes"] and r["bloqueado"] and "2010" in r["sug"] and "2010" in r["estado"] and "(2010)" in r["despues"] and "★ crear" not in r["despues"] and "AGITAR 15 MIN." in r["despues"]
+              and "paso nuevo" in r["antes"] and r["bloqueado"] and "2010" in r["sug"] and "2010" in r["estado"] and r["item"]["codigo"] == "2010" and "paso nuevo" not in r["despues"] and "AGITAR 15 MIN." in r["despues"]
               and r["item"] == {"codigo": "2010", "nuevo": False, "texto": "AGITAR DURANTE 15 MINUTOS.", "ed": {"antes": "AGITAR 15 MIN."}} and r["ingresar"] and r["sigue"])
         return ok, json.dumps({"vista": vista, "arriba": arriba, "titulo": titulo, "nombres": nombres, "rev": r, "errores": errs[:3]}, ensure_ascii=False)[:1800]
     @prueba("LN62 Plantilla para Producción y Edición rápida · especificaciones y equipos (v1.139.0, pedido de Carlos): las especificaciones se editan (Descripción y Especificaciones) y se mueven dentro de su grupo; equipos y utensilios salen en el orden de SAP y se mueven (Subir, Bajar, Mover a…); el ingreso escribe MD_ES_ESPECIFICACION (ensayoHijo / especificacion y orden) y renumera equipos y utensilios; el rehacer sobre SAP conserva textos y orden; botones solo con texto")
@@ -1147,6 +1147,41 @@ with sync_playwright() as p:
               and "var(--rmd-superficie)" in css and "var(--rmd-texto)" in css and "#1d2733" not in css
               and "PP_TTL_PASOS" in js and "ppCatalogoAlDia(datos" in js)
         return ok, json.dumps({"r": r, "css": css}, ensure_ascii=False)[:2500]
+    @prueba("LN75 Ingresar en SAP (v1.228.0): una sola lista de cambios por lugar con lo que sale y lo que entra en el mismo texto; filtros por tipo solo si hay más de uno; el detalle de las escrituras va plegado; casilla solo si crea pasos o hay alertas; «Probar sin escribir» está en «Más» y no escribe")
+    def _():
+        d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
+        r = pg.evaluate("""async (d) => { const antes = window.sap; let escrituras = 0; const espera = (ms) => new Promise((ok) => setTimeout(ok, ms)); try {
+          function F(a, b, c) { if (a && typeof a === 'object') this.filters = a.filters; else { this.path = a; this.op = b; this.value = c; } }
+          const val = (fs, p) => { let v = null; (fs || []).forEach((f) => { if (f.path === p) v = f.value; (f.filters || []).forEach((g) => { if (g.path === p) v = v == null ? [g.value] : [].concat(v, g.value); }); }); return v; };
+          const PASOS = [{ pasoId: 'X2010', codigo: 2010, descripcion: 'AGITAR DURANTE 15 MINUTOS.', estructuraId_estructuraId: 'S-PROC', etiquetaId_etiquetaId: 'G-DOC', tipoDatoId_iMaestraId: 443, activo: true, estadoId_iMaestraId: 2 }];
+          const modelo = { getServiceMetadata: () => ({}), create: () => { escrituras++; }, update: () => { escrituras++; }, remove: () => { escrituras++; },
+            read: (ruta, o) => { const e = ruta.replace(/^\\//, ''), c = val(o.filters, 'codigo'), tx = val(o.filters, 'tolower(descripcion)'); let res = [];
+              if (e === 'ETIQUETA') res = [{ etiquetaId: 'G-DOC', descripcion: 'DOCUMENTACION' }, { etiquetaId: 'G-FAB', descripcion: 'FABRICACION' }];
+              else if (e === 'PASO' && tx == null) res = c != null ? PASOS.filter((p) => [].concat(c).map(String).includes(String(p.codigo))) : PASOS;
+              setTimeout(() => o.success({ results: res }), 2); } };
+          const vista = { getModel: (n) => (n === 'mainModelv2' ? modelo : null) }, reg = { btnExpIng: { mEventRegistry: { press: [{ oListener: { getView: () => vista } }] } } };
+          window.sap = { ui: { require: (n) => (n === 'sap/ui/model/Filter' ? F : n === 'sap/ui/model/FilterOperator' ? { EQ: 'EQ' } : null), getCore: () => ({ byId: (id) => reg[id] || null }) } };
+          document.getElementById('app').insertAdjacentHTML('afterbegin', '<button id="btnExpIng" title="Exportar">E</button>');
+          const P = window.__rmdStats.plantilla, N = P.nucleo, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA'), datos = { ...paq, rmd: { ...paq.rmd, mdId: 'MD1' } };
+          const abrir = async (toca, extra = {}) => { const W = JSON.parse(JSON.stringify(d.arbol)); toca(W.estructuras[2].etiquetas);
+            const an = { destino: { mdId: 'MD1', codigo: '2202600001', version: 3, estado: 'Ingresado', descripcion: 'PRODUCTO DE PRUEBA', estadoIdRmd_iMaestraId: 467, nivelTxt: 'FABRICACION' }, enSap: [], avisos: new Map(), cambios: N.cambios(d.arbol, W), actual: JSON.parse(JSON.stringify(d.arbol)), mapa: null };
+            const est = await P.ingresar(datos, { trabajo: W, guardado: 'x' }, an, extra); return est; };
+          const e1 = await abrir((T) => { Object.assign(T[0].pasos[2], { texto: 'AGITAR DURANTE 15 MINUTOS.', codigo: '2010', pasoId: 'X2010' }); T[1].pasos[0].quitado = true; }), v = e1.ventana, vis = () => [...v.cuerpo.querySelectorAll('.rmd-cb tr[data-id]')].filter((x) => x.offsetParent).length;
+          const boton = (t) => [...v.pie.querySelectorAll('button')].find((b) => b.textContent === t), pie = () => [...v.pie.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent);
+          const a = { bloqueos: e1.plan.bloqueos, filas: vis(), dif: (v.cuerpo.querySelector('.rmd-cb-ac.ac-cambiar + td') || {}).innerHTML, filtros: [...v.cuerpo.querySelectorAll('[data-cf]')].map((b) => b.textContent), casilla: (v.cuerpo.querySelector('.rmd-ing-conf') || {}).textContent, plegado: !v.cuerpo.querySelector('.rmd-ing-tec').open, pie: pie() };
+          v.cuerpo.querySelector('[data-cf="quitar"]').click(); a.filtrado = vis(); v.cuerpo.querySelector('[data-cf=""]').click();
+          boton('Más').click(); a.mas = pie(); boton('Probar sin escribir').click(); for (let i = 0; i < 60 && !/Simulaci/.test(v.cuerpo.querySelector('.rmd-pp-prog').textContent); i++) await espera(50); a.sim = v.cuerpo.querySelector('.rmd-pp-prog').textContent; a.sigue = pie();
+          v.cerrar();
+          const e2 = await abrir((T) => { Object.assign(T[0].pasos[2], { texto: 'AGITAR CON PALETA NUEVA.', codigo: null, pasoId: null, nuevo: true }); }), v2 = e2.ventana, ing = [...v2.pie.querySelectorAll('button')].find((b) => /^Ingresar/.test(b.textContent)); ing.click(); await espera(60);
+          const b = { casilla: (v2.cuerpo.querySelector('.rmd-ing-conf') || {}).textContent, frena: v2.cuerpo.querySelector('.rmd-pp-prog').textContent, filtros: v2.cuerpo.querySelectorAll('[data-cf]').length, ing: ing.textContent }; v2.cerrar();
+          return { a, b, escrituras };
+        } catch (e) { return { error: String(e && e.stack || e).slice(0, 700) }; } finally { window.sap = antes; const x = document.getElementById('btnExpIng'); if (x) x.remove(); } }""", d0)
+        if r.get("error"): return False, r["error"]
+        a, b = r["a"], r["b"]
+        ok = (not a["bloqueos"] and a["filas"] == 2 and "<del>10</del>" in (a["dif"] or "") and "<ins>15</ins>" in a["dif"] and a["filtros"][0] == "Todos 2" and len(a["filtros"]) == 3 and "alerta" in (a["casilla"] or "") and a["plegado"]
+              and a["pie"] == ["Más", "Cerrar", "Ingresar 2 cambios"] and a["filtrado"] == 1 and "Probar sin escribir" in a["mas"] and "no se envió nada" in a["sim"] and a["sigue"] == a["pie"]
+              and "1 paso nuevo en el catálogo" in (b["casilla"] or "") and "Marca la casilla" in b["frena"] and b["filtros"] == 0 and b["ing"] == "Ingresar 1 cambio" and r["escrituras"] == 0)
+        return ok, json.dumps(r, ensure_ascii=False)[:1800]
     @prueba("LN61 Ingreso del borrador · insumos en los pasos (v1.136.0, regla de Carlos): el cambio de cantidad de un insumo dentro de un paso se graba (cantidadInsumo de su fila); el insumo agregado (en un paso existente o en uno nuevo) se graba como «Agregar Insumo» del portal (aPasoInsumoPaso con el insumo de la receta del RMD, tipo de dato de los insumos, 3 decimales) y la receta recalcula cantidadRm; un insumo que no está en la receta bloquea")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
@@ -1253,7 +1288,7 @@ with sync_playwright() as p:
               and pm_vis and pm_act == "texto" and rm["tipo"] == 438 and str(rm["dec"]) == "2" and rm["cmb"] and "Tipo de dato" in rm["cmb"][0]
               and act2 == "rango" and "hoy: nada" in nota2 and "en este borrador: un valor que debe estar en un rango" in nota2 and r2 == {"tipo": 446, "registro": "", "cmb": 0})
         return ok, json.dumps({"alto": alto, "ayuda": [ayuda0, ayuda1], "visible": visible, "nota": nota, "act": act, "rango": rango_vis, "sigue": sigue, "r": r, "pm": [pm_vis, pm_act, rm], "act2": act2, "nota2": nota2, "r2": r2, "errores": errs[:3]}, ensure_ascii=False)[:2500]
-    @prueba("LN59 Importar borrador · por partes (v1.134.0): con más de 4 cambios la revisión del portal muestra los filtros (Todos, Pasos nuevos, Con avisos, Comentarios…) que dejan ver solo esas filas, y en el paso nuevo lo que Producción indicó que se anota («Producción anota: … → tipo · rango»)")
+    @prueba("LN59 Importar borrador · por partes (v1.134.0): con más de 4 cambios la revisión del portal muestra los filtros que tienen algo (Todos, Pasos nuevos, Con avisos, Comentarios…) que dejan ver solo esas filas, y en el paso nuevo lo que Producción indicó que se anota («Producción anota: … → tipo · rango»)")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
         r = pg.evaluate("""async (d) => { try { const P = window.__rmdStats.plantilla, N = P.nucleo, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA'), W = JSON.parse(JSON.stringify(d.arbol)), T = W.estructuras[2].etiquetas;
@@ -1262,12 +1297,12 @@ with sync_playwright() as p:
           const an = (dt, pr) => { const c = N.cambios(dt.arbol, pr.trabajo); return { destino: { mdId: 'MD1', codigo: '2202600001', version: 3, estado: 'Ingresado' }, base: { estado: 'Ingresado' }, lin: { versiones: [] }, cambios: c, avisos: N.avisos(pr.trabajo, {}), enSap: [], conflictos: [], nuevos: c.filter((x) => x.nuevo).map((x) => ({ c: x, texto: x.despues })) }; };
           const prop = { solicitud: { nombre: 'Ana' }, guardado: new Date().toISOString(), trabajo: W }, v = P.revisar(paq, prop, an(paq, prop), async (dt, pr) => an(dt, pr));
           await new Promise((ok) => setTimeout(ok, 200));
-          const visibles = () => [...v.cuerpo.querySelectorAll('.rmd-pp-tc tbody tr')].filter((tr) => getComputedStyle(tr).display !== 'none').length;
-          const bots = [...v.cuerpo.querySelectorAll('.rmd-pp-filtros [data-pf]')].map((b) => b.dataset.pf + ':' + b.textContent.trim() + (b.disabled ? ':off' : ''));
+          const visibles = () => [...v.cuerpo.querySelectorAll('.rmd-pp-tc tr[data-id]')].filter((tr) => getComputedStyle(tr).display !== 'none').length;
+          const bots = [...v.cuerpo.querySelectorAll('.rmd-cb-filtros [data-pf]')].map((b) => b.dataset.pf + ':' + b.textContent.trim());
           const todos = visibles(); v.cuerpo.querySelector('[data-pf="nuevo"]').click(); const nuevos = visibles(); v.cuerpo.querySelector('[data-pf="com"]').click(); const coms = visibles(); v.cuerpo.querySelector('[data-pf=""]').click(); const otraVez = visibles();
           const anota = [...v.cuerpo.querySelectorAll('.rmd-pp-anota')].map((x) => x.textContent); v.cerrar();
           return { bots, todos, nuevos, coms, otraVez, anota }; } catch (e) { return { error: String(e) }; } }""", d0)
-        ok = (not r.get("error") and len(r["bots"]) == 7 and r["todos"] >= 5 and r["nuevos"] == 2 and r["coms"] == 1 and r["otraVez"] == r["todos"]
+        ok = (not r.get("error") and {b.split(":")[0] for b in r["bots"]} >= {"", "nuevo", "com"} and not any(b.endswith(" 0") for b in r["bots"]) and r["todos"] >= 5 and r["nuevos"] == 2 and r["coms"] == 1 and r["otraVez"] == r["todos"]
               and any("Rango" in a and "20 a 25" in a for a in r["anota"]) and any("2 dec." in a for a in r["anota"]))
         return ok, json.dumps(r, ensure_ascii=False)[:1500]
     @prueba("LN50 Borrador de Producción · insumos (v1.102): «＋ Insumo» en un paso de fabricación lista los insumos de la receta, propone lo que falta repartir y queda como «Agregar (insumo)»; «✎ Cantidad» ajusta un insumo ya puesto (cambio «Cantidad»; desde la v1.136.0 sin el aviso de la Lista de Materiales: en un paso se graba), una cantidad inválida es error y pasarse de la receta avisa; ppSinInsumosNuevos (ya sin uso en el ingreso, ver LN61) sigue sacando el insumo nuevo")
