@@ -184,5 +184,7 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
 - [versiones-no-pisar](versiones-no-pisar.md): Mecanismo para que las versiones del userscript no se pisen: linea // INCLUYE, interfaz nueva-version, chequeo de GitHub
 - [vigentes-cargador-cc-sp](vigentes-cargador-cc-sp.md): 1.186.0-1.192.0: Vigentes (especificaciones), CC en vivo de SharePoint, cargador autoactualizable desde GitHub
 - [vista-simple-ingreso](vista-simple-ingreso.md): «Edición rápida» (v1.123.0+): editor tipo borrador dentro del portal con vista completa DT; decisiones y sesión vencida
+- [producto-nuevo-1229](producto-nuevo-1229.md): plantilla e ingreso de un producto nuevo desde un RMD base (1.229.0)
+- [ingresar-en-sap-1228](ingresar-en-sap-1228.md): ventana «Ingresar en SAP» e importación en una sola lista (1.228.0)
 - [edicion-rapida-1227](edicion-rapida-1227.md): Edición rápida 1.227.0, avisos en una línea, panel Revisión, buscar y reemplazar
 - [rediseno-interfaz-1226](rediseno-interfaz-1226.md): Rediseño sobrio de todas las mejoras (1.226.0) y retiro del esqueleto (1.225.0)
