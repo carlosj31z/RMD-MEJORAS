@@ -19769,6 +19769,15 @@
     if (doc.info && typeof doc.info === 'object') doc.info.subject = texto; else doc.info = { subject: texto };
     return doc;
   }
+  // cantidadRm no sale en el PDF y SAP la reescribe en la versión anterior al copiarla: no cuenta como cambio del contenido
+  function autHistSinCantRm(items) {
+    (items || []).forEach((x) => {
+      if (x.marca !== 'modificado' || x.aud !== 'listo' || !Array.isArray(x.entradas)) return;
+      x.entradas = x.entradas.map((y) => ({ ...y, cambios: y.cambios.filter((c) => c.k !== 'cantidadRm') })).filter((y) => y.cambios.length);
+      if (!x.entradas.length) x.estado = 'igual';
+    });
+    return items;
+  }
   // Cambios de recetas después de ref: solo altas y bajas (al suspender el portal vuelve a guardar las filas de MD_RECETA)
   function autHistRecetas(recetas, ref, margen) {
     const ms = (v) => (v ? +new Date(v) : 0), out = [];
@@ -19836,6 +19845,7 @@
         const raw = await tzPostLeer(modelo, m), arbol = tzPostArbol(raw, ev.ts); arbol.tipos.forEach((x, k) => E.cat.tipos.set(k, x));
         const items = tzPostNodos(arbol).filter((x) => x.marca), avance = caja.querySelector('.rmd-progreso');
         if (items.length) await tzPostDetalles(modelo, items, Math.max(tzMs(m.fechaRegistro) - 3600000, ev.ts - 45 * 86400000), ev.ts, tzFormato(E.cat), (h, t) => { if (avance) avance.textContent = `Leyendo la auditoría de lo guardado después de autorizar… ${h} de ${t}`; });
+        autHistSinCantRm(items);
         const reales = items.filter((x) => ['agregado', 'quitado', 'modificado'].includes(tzPostClase(x))).map((x) => ({ marca: tzPostClase(x), texto: `${x.lugar ? x.lugar + ' › ' : ''}${textoNodo(x)}`, quien: x.quien, cuando: x.cuando }));
         if (!recetas) throw new Error('no se pudieron leer las recetas del RMD');
         reales.push(...autHistRecetas(recetas, ev.ts, TZ_POST_MARGEN));

@@ -10,7 +10,7 @@ process.env.TZ = 'America/Lima';
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const fuente = fs.readFileSync(path.join(aqui, '..', 'rmd-ui-mejoras.user.js'), 'utf8');
 const bloque = (ini, fin) => { const a = fuente.indexOf(ini), b = fuente.indexOf(fin); if (a < 0 || b < a) throw new Error('no encuentro el bloque ' + ini); return fuente.slice(a, b); };
-const A = new Function(bloque('// ==AUT-HIST-INICIO==', '// ==AUT-HIST-FIN==') + '\nreturn { autHistEventos, autHistEstadoFechaPor, autHistPonerEstado, autHistLinea, autHistAgregarLinea, autHistRecetas, autHistDia };')();
+const A = new Function(bloque('// ==AUT-HIST-INICIO==', '// ==AUT-HIST-FIN==') + '\nreturn { autHistEventos, autHistEstadoFechaPor, autHistPonerEstado, autHistLinea, autHistAgregarLinea, autHistRecetas, autHistDia, autHistSinCantRm };')();
 
 let fallas = 0;
 const ok = (nombre, cond, detalle = '') => { console.log((cond ? 'PASA  ' : 'FALLA ') + nombre + (cond || !detalle ? '' : ' — ' + detalle)); if (!cond) fallas++; };
@@ -72,6 +72,16 @@ const cr = A.autHistRecetas([
   rec('AL AUTORIZAR', '2026-11-02T15:01:00Z', '2026-11-02T15:01:00Z'),     // dentro del margen
 ], ref, M);
 ok('D1 recetas agregadas y quitadas después', J(cr.map((x) => [x.marca, x.texto])) === J([['agregado', 'Receta NUEVA'], ['quitado', 'Receta QUITADA']]), J(cr));
+
+// 5. Solo cantidadRm (SAP al copiar la versión, caso GRAVERGOL 2202609525 v7): no es cambio
+const it = [
+  { marca: 'modificado', aud: 'listo', estado: 'modificado', entradas: [{ ts: 1, cambios: [{ k: 'cantidadRm', antes: '(sin registro previo)', despues: '0' }] }] },
+  { marca: 'modificado', aud: 'listo', estado: 'modificado', entradas: [{ ts: 1, cambios: [{ k: 'cantidadRm' }, { k: 'CompQty', antes: '1', despues: '2' }] }] },
+  { marca: 'modificado', aud: 'error', estado: undefined, entradas: undefined }];
+A.autHistSinCantRm(it);
+ok('E1 solo cantidadRm = igual', it[0].estado === 'igual' && it[0].entradas.length === 0);
+ok('E2 con otro campo sigue modificado', it[1].estado === 'modificado' && it[1].entradas[0].cambios.length === 1 && it[1].entradas[0].cambios[0].k === 'CompQty');
+ok('E3 sin auditoría no se toca', it[2].estado === undefined);
 
 console.log(fallas ? `\n${fallas} fallas` : '\nTodo pasa');
 process.exit(fallas ? 1 : 0);
