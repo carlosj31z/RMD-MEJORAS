@@ -850,28 +850,26 @@
   .rmd-matraz { --mz: #8a96a3; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: 4px; cursor: pointer; position: relative; }
   .rmd-matraz.rmd-mz-nada { cursor: default; }
   .rmd-matraz:hover, .rmd-matraz:focus-visible { background: color-mix(in srgb, var(--mz) 16%, transparent); outline: none; }
-  .rmd-mz-cab, .rmd-mz-flot { --mz: #8a96a3; }
-  .rmd-matraz[data-est="ok"], .rmd-mz-cab[data-est="ok"], .rmd-mz-flot.ok { --mz: #1f9d55; }
-  .rmd-matraz[data-est="cambio"], .rmd-mz-cab[data-est="cambio"], .rmd-mz-flot.cambio { --mz: #e0352b; }
-  .rmd-matraz[data-est="rev"], .rmd-mz-cab[data-est="rev"], .rmd-mz-flot.rev { --mz: #0a6ed1; }
-  .rmd-matraz[data-est="pend"], .rmd-mz-cab[data-est="pend"], .rmd-mz-flot.pend { --mz: #8a96a3; }
+  .rmd-mz-cab, .rmd-mz-flot { --mz: var(--rmd-apagado); }
+  .rmd-matraz[data-est="ok"], .rmd-mz-cab[data-est="ok"], .rmd-mz-flot.ok { --mz: var(--rmd-verde); }
+  .rmd-matraz[data-est="cambio"], .rmd-mz-cab[data-est="cambio"], .rmd-mz-flot.cambio { --mz: var(--rmd-rojo); }
+  .rmd-matraz[data-est="rev"], .rmd-mz-cab[data-est="rev"], .rmd-mz-flot.rev { --mz: var(--rmd-acento-texto); }
+  .rmd-matraz[data-est="pend"], .rmd-mz-cab[data-est="pend"], .rmd-mz-flot.pend { --mz: var(--rmd-apagado); }
   .rmd-mz-svg { overflow: visible; }
   .rmd-mz-vidrio { fill: color-mix(in srgb, var(--mz) 8%, transparent); stroke: var(--mz); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .rmd-mz-liq { fill: var(--mz); opacity: .9; transition: fill .3s; }
-  .rmd-matraz[data-est="pend"] .rmd-mz-liq { opacity: .35; }
+  .rmd-mz-liq { fill: var(--mz); opacity: .35; }
+  .rmd-matraz[data-est="pend"] .rmd-mz-liq { opacity: 0; } .rmd-matraz[data-est="cambio"] .rmd-mz-liq { opacity: 1; }
   
   
   .rmd-mz-flot { display: flex; align-items: center; gap: 6px; color: var(--mz); }
-  .rmd-mz-v .rmd-mz-cab { display: flex; align-items: center; gap: 16px; padding: 14px 16px; margin: 0 0 12px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--mz) 35%, var(--rmd-borde));
-    background: var(--rmd-barra); }
-  .rmd-mz-grande { flex: 0 0 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--mz) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mz) 30%, transparent); }
+  .rmd-mz-v .rmd-mz-cab { margin: 0 0 12px; }
   .rmd-mz-cab-txt { min-width: 0; } .rmd-mz-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; }
   .rmd-mz-sub { color: var(--rmd-apagado); margin: 2px 0 6px; } .rmd-mz-veredicto { font-size: 14px; } .rmd-mz-veredicto b { color: var(--mz); }
   .rmd-mz-recetas { display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; }
   .rmd-mz-rec { border: 1px solid var(--rmd-borde); border-radius: 4px; padding: 10px 12px; background: var(--rmd-superficie); }
   .rmd-mz-rec.cambio { border-color: color-mix(in srgb, var(--rmd-rojo) 45%, var(--rmd-borde)); }
   .rmd-mz-rec-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .rmd-mz-rec-res { margin-left: auto; color: var(--rmd-apagado); font-size: 13px; }
-  .rmd-mz-chip { display: inline-block; padding: 1px 9px; border-radius: 4px; font: 600 12px/18px var(--rmd-fuente); color: #fff; background: #1f9d55; } .rmd-mz-chip.cambio { background: #e0352b; }
+  .rmd-mz-chip { color: var(--rmd-verde); font-weight: 600; } .rmd-mz-chip.cambio { color: var(--rmd-rojo); }
   .rmd-mz-rec-ok { margin: 6px 0 0; color: var(--rmd-apagado); } .rmd-mz-rec-det { margin-top: 8px; font-size: 13px; }
   .rmd-mz-accion { margin-top: 12px; padding: 10px 12px; border-radius: 4px; background: color-mix(in srgb, var(--rmd-acento) 7%, transparent); border: 1px dashed color-mix(in srgb, var(--rmd-acento) 40%, transparent); }
   .rmd-mz-como { margin-bottom: 8px; } .rmd-mz-nota-fila { display: flex; align-items: center; gap: 6px; } .rmd-mz-nota { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 5px 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 13px var(--rmd-fuente); }
@@ -1016,7 +1014,7 @@
   .rmd-mismov-chip { padding: 3px 10px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 4px; background: transparent; color: var(--rmd-texto, inherit); font: 500 13px var(--rmd-fuente); cursor: pointer; }
   .rmd-mismov-chip.ingresado { color: var(--rmd-acento-texto); } .rmd-mismov-chip.autorizado { color: var(--rmd-verde); } .rmd-mismov-chip.suspendido { color: var(--rmd-ambar); } .rmd-mismov-chip.otros, .rmd-mismov-chip.inactivo { color: var(--rmd-apagado); }
   .rmd-mismov-chip[aria-pressed="true"] { background: color-mix(in srgb, currentColor 14%, transparent); border-color: currentColor; }
-  .rmd-mismov-estado { display: inline-block; padding: 1px 8px; border-radius: 4px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: color-mix(in srgb, currentColor 9%, transparent); font-weight: 600; font-size: 12px; }
+  .rmd-mismov-estado { font-weight: 600; font-size: 13px; }
   .rmd-mismov-estado.ingresado { color: var(--rmd-acento-texto); } .rmd-mismov-estado.autorizado { color: var(--rmd-verde); } .rmd-mismov-estado.suspendido { color: var(--rmd-ambar); } .rmd-mismov-estado.otros, .rmd-mismov-estado.inactivo { color: var(--rmd-apagado); }
   .rmd-mismov-ver, .rmd-mismov-sub { color: var(--rmd-apagado); font-size: 12px; }
   .rmd-estado.ingresado { color: var(--rmd-acento-texto); } .rmd-estado.autorizado { color: var(--rmd-verde); } .rmd-estado.suspendido { color: var(--rmd-ambar); } .rmd-estado.otro, .rmd-estado.inactivo { color: var(--rmd-apagado); }
@@ -1193,7 +1191,7 @@
   .rmd-nm-et { color: var(--rmd-apagado); font-size: 12px; font-weight: 600; }
   .rmd-nm-cod { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid var(--rmd-borde); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 600 13px/18px ui-monospace, Consolas, monospace; }
   .rmd-nm-cod input, .rmd-nm-cod select { box-sizing: content-box; height: 18px; margin: 0 1px; padding: 0 2px; border: 0; border-bottom: 1px dashed var(--rmd-acento-texto); border-radius: 0; background: transparent; color: var(--rmd-acento-texto); font: inherit; cursor: pointer; }
-  .rmd-nm-cod input { width: 2.2ch; cursor: text; } .rmd-nm-cod select option { background: var(--rmd-superficie); color: var(--rmd-texto); }
+  .rmd-nm-cod input { width: 2.2ch; text-transform: uppercase; cursor: text; } .rmd-nm-cod select option { background: var(--rmd-superficie); color: var(--rmd-texto); }
   .rmd-nm-cod input:focus, .rmd-nm-cod select:focus { outline: 0; border-bottom-style: solid; }
   .rmd-nm-pista { color: var(--rmd-apagado); font-size: 13px; } .rmd-nm-pista b { color: var(--rmd-texto); font-family: ui-monospace, Consolas, monospace; }
   .rmd-nm-usar { margin-left: auto; padding: 4px 12px; border: 0; border-radius: 4px; background: var(--rmd-acento); color: #fff; font: 600 12px/16px var(--rmd-fuente); cursor: pointer; }
@@ -1669,6 +1667,7 @@
   .rmd-modal :is(table, .rmd-cont-kpi) { font-variant-numeric: tabular-nums; }
   .rmd-modal-pie .rmd-pie-izq { margin-right: auto; border-color: transparent; }
   .rmd-lista-angosta { overflow-x: auto; }
+  .rmd-cr-rec div { display: grid; grid-template-columns: 124px minmax(120px, 1fr); gap: 0 12px; } .rmd-cr-rec div.rmd-nota { display: block; }
   `;
   const estilo = document.createElement('style'); estilo.textContent = CSS; document.head.appendChild(estilo);
   const html = document.documentElement;
@@ -10757,7 +10756,7 @@
       const cab = `<header class="rmd-sgm-cab"><div><h4>Seguimiento del backlog</h4><p>Status RMD · Seguimiento del mes${c ? ` · ${esc(nomMes(c.mes))}, del ${txtDia(c.desde)} al ${txtDia(c.hasta)}` : ''}</p></div>
           <div class="rmd-sgm-acc"><span class="rmd-sgm-hora">${c && c.generado ? `Status RMD a las ${hora(new Date(c.generado))}` : ''}</span>
           <button type="button" class="rmd-btn" data-enviar${window.__rmdEnviandoStatus ? ' disabled' : ''} title="Lee SAP y lo envía a Status RMD (se abre en otra pestaña); al terminar, el cuadro se actualiza aquí"><span>Actualizar con SAP</span></button>
-          <button type="button" class="rmd-btn primario" data-copiar${c && c.tsv ? '' : ' disabled'} title="Copia todo el cuadro, igual que «Copiar valores» de Status RMD">Copiar</button></div></header>`;
+          <button type="button" class="rmd-btn" data-copiar${c && c.tsv ? '' : ' disabled'} title="Copia todo el cuadro, igual que «Copiar valores» de Status RMD">Copiar</button></div></header>`;
       if (!c) { secBk.innerHTML = cab + (errBk ? `<p class="rmd-progreso error">${esc(errBk)}</p>` : `<p class="rmd-sgm-vacio">${bkEn ? 'Status RMD aún no publica el cuadro. Usa «Actualizar con SAP» o abre la pestaña Backlog de Status RMD con las dos plantas.' : 'Leyendo Status RMD…'}</p>`); return; }
       const fila = (f) => `<tr class="t-${f.t}${f.gran ? ' gran' : ''}${f.t === 'cab' && f.pl ? ' corte' : ''}"><th scope="row" class="pl">${esc(f.pl)}</th><td class="que">${esc(f.nom)}</td><td class="n cant">${n(f.cant)}</td>
         ${f.vals.map((x, k) => `<td class="n${claseDia(c.dias[k], hoy)}${signo(f, x)}">${n(x)}</td>`).join('')}<td class="n aut${signo(f, f.aut)}">${n(f.aut)}</td><td class="n pend">${n(f.pend)}</td><td class="n">${pct(f.pct)}</td></tr>`;
@@ -14863,7 +14862,7 @@
   // de esa comparación en vivo. Clic: se ve lo que es diferente a SAP y desde ahí se saca y mete la receta (Eliminar Receta → Agregar
   // Producto, la misma función de «Cambio de material»); no se crea versión nueva y el Estado no cambia.
   const MATRAZ = { res: new Map(), ventana: null }, MATRAZ_TTL = 30 * 60000;
-  const MATRAZ_SVG = (grande) => `<svg viewBox="0 0 20 22" width="${grande ? 44 : 17}" height="${grande ? 48 : 19}" aria-hidden="true" class="rmd-mz-svg">
+  const MATRAZ_SVG = () => `<svg viewBox="0 0 20 22" width="17" height="19" aria-hidden="true" class="rmd-mz-svg">
     <path class="rmd-mz-liq" d="M4.3 14.2h11.4l2.1 3.7c.7 1.3-.2 2.6-1.6 2.6H3.8c-1.4 0-2.3-1.3-1.6-2.6z"/>
     <path class="rmd-mz-vidrio" d="M7.2 1.6h5.6M7.9 1.6v7L2.2 17.9c-.8 1.4.2 2.6 1.6 2.6h12.4c1.4 0 2.4-1.2 1.6-2.6L12.1 8.6v-7"/></svg>`;
   const matrazAplica = (estado) => /^(ingres|autoriz)/i.test(String(estado || '').trim());
@@ -14965,7 +14964,7 @@
     const autorizado = /^autoriz/i.test(estado); let trabajando = false, res = null;
     const v = ventana(`Receta frente a SAP · ${o.codigo}`, { reporte: true, cancelar: () => { if (!trabajando) v.cerrar(); } }), tarjeta = v.fondo.querySelector('.rmd-modal');
     tarjeta.classList.add('rmd-mz-v'); MATRAZ.ventana = v; const cerrarOrig = v.cerrar; v.cerrar = () => { if (MATRAZ.ventana === v) MATRAZ.ventana = null; cerrarOrig(); };
-    v.cuerpo.innerHTML = `<div class="rmd-mz-cab" data-est="rev"><span class="rmd-mz-grande">${MATRAZ_SVG(true)}</span><div class="rmd-mz-cab-txt"><div class="rmd-mz-titulo"><b>${esc(o.codigo)}</b> <span class="rmd-mismov-ver">v${esc(o.version)}</span> <span class="rmd-mismov-estado ${misMovGrupo(estado).toLowerCase()}">${esc(estado)}</span></div>
+    v.cuerpo.innerHTML = `<div class="rmd-mz-cab" data-est="rev"><div class="rmd-mz-cab-txt"><div class="rmd-mz-titulo"><b>${esc(o.codigo)}</b> <span class="rmd-mismov-ver">v${esc(o.version)}</span> <span class="rmd-mismov-estado ${misMovGrupo(estado).toLowerCase()}">${esc(estado)}</span></div>
         <div class="rmd-mz-sub">${esc(String(o.descripcion || '').trim())}${o.nivelTxt ? ` · ${esc(o.nivelTxt)}` : ''}</div><div class="rmd-mz-veredicto"></div></div></div>
       <div class="rmd-mz-recetas"></div>
       <div class="rmd-mz-accion" hidden><div class="rmd-mz-como"><b>Sacar y meter la receta</b> quita del RMD la receta que cambió y la vuelve a asociar en el momento (como <b>Eliminar Receta → Agregar Producto</b> en «Asociar fórmulas»), para que el RMD tenga la lista de materiales que SAP tiene hoy. Es la <b>misma versión</b>: no se crea versión nueva y el Estado no cambia.${autorizado ? ' Como es un RMD <b>Autorizado</b>, igual que a mano, el portal anula el documento de la receta en el DMS y lo vuelve a enviar.' : ''}</div>
@@ -14981,7 +14980,7 @@
       const cambio = x.dif.length || x.textoCab || x.rutaAvisa;
       if (!cambio) return `<section class="rmd-mz-rec ok"><div class="rmd-mz-rec-cab"><span class="rmd-mz-chip ok">Coincide con SAP</span><b>${esc(x.receta)}</b> <span class="rmd-nota">${esc(x.texto)}</span></div>
         <p class="rmd-mz-rec-ok">La lista de materiales del RMD es igual a la de SAP hoy (${x.rmd} componente${x.rmd === 1 ? '' : 's'}).</p></section>`;
-      return `<section class="rmd-mz-rec cambio"><div class="rmd-mz-rec-cab"><span class="rmd-mz-chip cambio">Cambió en SAP</span><b>${esc(x.receta)}</b> <span class="rmd-nota">${esc(x.texto)}</span><span class="rmd-mz-rec-res">${esc([resumenLista(x), x.rutaAvisa && 'hoja de ruta distinta'].filter(Boolean).join(' · '))}</span></div>
+      return `<section class="rmd-mz-rec cambio"><div class="rmd-mz-rec-cab"><span class="rmd-mz-chip cambio">Cambió en SAP</span><b>${esc(x.receta)}</b> <span class="rmd-nota">${esc(x.texto)}</span>${x.rutaAvisa ? '<span class="rmd-mz-rec-res">hoja de ruta distinta</span>' : ''}</div>
         <div class="rmd-mz-rec-det">${detalleRecetaHtml(x).replace(/^<div class="rmd-rec-cab">[\s\S]*?<\/div>/, '')}</div></section>`;
     };
     v.repintarCab = () => { const e = matrazEstado(o.mdId, estado); if (e && !trabajando) cab.dataset.est = e.k; };
@@ -18806,13 +18805,12 @@
       bObs.disabled = hayTrabajo || !pendientes.length; setTxt(bObs, pendientes.length ? `Agregar observación a ${pendientes.length}` : 'Agregar observación');
       if (!filas.length) { tabla.innerHTML = `<p class="rmd-nota">${grupos.length ? 'Ningún RMD coincide con el filtro.' : d && (d.ultima.ing || d.ultima.aut) ? '✓ Ningún RMD tiene cambios de receta pendientes.' : 'Pulsa «Revisar Ingresados» (rápido) o «Revisar todos» para empezar.'}</p>`; return; }
       const sinObs = filas.filter((g) => !g.obs);
-      tabla.innerHTML = `<table class="rmd-tabla rmd-cr-t"><thead><tr><th class="rmd-cr-sel"><input type="checkbox" data-a="todas" ${sinObs.length && sinObs.every((g) => sel.has(g.mdId)) ? 'checked' : ''} aria-label="Seleccionar todos"></th><th>RMD</th><th>Estado</th><th>Recetas</th><th>Qué cambió</th><th>Fecha en SAP</th><th>Detectado</th><th>Observación a agregar</th><th></th></tr></thead><tbody>${filas.map((g) => {
+      tabla.innerHTML = `<table class="rmd-tabla rmd-cr-t"><thead><tr><th class="rmd-cr-sel"><input type="checkbox" data-a="todas" ${sinObs.length && sinObs.every((g) => sel.has(g.mdId)) ? 'checked' : ''} aria-label="Seleccionar todos"></th><th>RMD</th><th>Estado</th><th class="rmd-cr-rec" colspan="2"><div><span>Receta</span><span>Qué cambió</span></div></th><th>Fecha en SAP</th><th>Detectado</th><th>Observación a agregar</th><th></th></tr></thead><tbody>${filas.map((g) => {
         const r = RS.resultados.get(g.mdId), abierto = abiertos.has(g.mdId), linea = g.obs ? g.obs.linea : lineaDe(g, hoyDia);
         return `<tr class="rmd-cr-fila${abierto ? ' abierta' : ''}" data-md="${esc(g.mdId)}"><td class="rmd-cr-sel"><input type="checkbox" data-a="sel" ${sel.has(g.mdId) ? 'checked' : ''} ${g.obs || hayTrabajo ? 'disabled' : ''} aria-label="Seleccionar ${esc(g.codigo)}"></td>
           <td><b>${esc(g.codigo)}</b> <span class="rmd-nota">v${esc(g.version)}</span><br><span class="rmd-nota">${esc(g.descripcion)}</span></td>
           <td class="rmd-nowrap">${esc(g.estado)}</td>
-          <td>${g.recetas.map((h) => `<span class="rmd-nowrap">${esc(h.receta)}</span>`).join('<br>')}</td>
-          <td>${g.recetas.map((h) => `${esc(rsResumenReceta(h).replace(/^Lista de materiales: /, ''))}`).join('<br>')}</td>
+          <td class="rmd-cr-rec" colspan="2">${g.recetas.slice(0, 4).map((h) => `<div><span class="rmd-nowrap">${esc(h.receta)}</span><span>${esc(rsResumenReceta(h).replace(/^Lista de materiales: /, ''))}</span></div>`).join('')}${g.recetas.length > 4 ? `<div class="rmd-nota">y ${g.recetas.length - 4} recetas más</div>` : ''}</td>
           <td class="rmd-nowrap">${esc(rsFechaSap(g.fechaSap)) || '<span class="rmd-nota" title="SAP no informa la fecha del cambio del texto de la lista">—</span>'}</td>
           <td class="rmd-nowrap">${esc(rsCuando(g.detectado))}</td>
           <td class="rmd-cr-obs">${r ? esc(r) : g.obs ? `<span title="${esc(g.obs.linea)}">✓ ${esc(fechaHoraCorta(g.obs.t).slice(0, 10))}</span>` : ini ? `<input type="text" class="rmd-cr-obs-in" data-a="obs" value="${esc(editadas.has(g.mdId) ? editadas.get(g.mdId) : linea)}" title="Puedes editar el texto antes de agregarlo" aria-label="Observación de ${esc(g.codigo)}">` : ''}</td>
@@ -23817,7 +23815,7 @@
 .pp-reg-falta{display:none;color:#c62828;font-size:12px;margin-top:4px}.pp-reg.falta .pp-reg-falta{display:block}
 .pp-reg-info{margin:6px 0;padding:6px 10px;border-radius:4px;background:#f4f4f4;font-size:12.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .pp-reg-info[hidden],.pp-reg[hidden]{display:none}
-.pp-sug-tit.ceo{color:#1b5e20;font-weight:600}.pp-sug-it.ceo{border: 1px solid color-mix(in srgb, #2e7d32}.pp-sug-it.ceo .pct{color:#2e7d32 45%, var(--bd2));font-weight:600}
+.pp-sug-tit.ceo{color:#1b5e20;font-weight:600}.pp-sug-it.ceo{border-color:color-mix(in srgb, #2e7d32 45%, var(--bd2))}.pp-sug-it.ceo .pct{color:#2e7d32;font-weight:600}
 .pp-tag.falta{background:#fdecea;color:#b71c1c;border:1px dashed #e57373;cursor:pointer;font:inherit;font-size:inherit}
 .pp-usar{margin-left:6px;padding:1px 8px;border:1px solid #2e7d32;border-radius:4px;background:#fff;color:#1b5e20;cursor:pointer;font:inherit;font-size:12px}
 .pp-usar:hover{background:#e8f5e9}
@@ -23850,11 +23848,11 @@ button { font: inherit; cursor: pointer; } button:disabled { cursor: default; op
 .pp-panel-lista { overflow: auto; padding: 6px 8px 12px; }
 .pp-cmb { display: block; width: 100%; margin: 3px 0; padding: 7px 9px; border: 1px solid var(--bd2); border-radius: 4px; background: #fafbfc; text-align: left; color: var(--tx); font-size: 12.5px; }
 .pp-cmb:hover { border-color: var(--bd); } .pp-cmb span { color: var(--ap); } .pp-cmb-n { font-weight: 600; color: var(--tx) !important; }
-.pp-cmb.agregar { border-color: var(--agr); } .pp-cmb.quitar { border-color: var(--qui); } .pp-cmb.cambiar, .pp-cmb.valores { border-color: var(--cam); } .pp-cmb.mover { border-color: var(--mov); } .pp-cmb.comentario { border-color: var(--ap); }
+.pp-cmb.agregar { border-color: color-mix(in srgb, var(--agr) 45%, var(--bd2)); } .pp-cmb.quitar { border-color: color-mix(in srgb, var(--qui) 45%, var(--bd2)); } .pp-cmb.cambiar, .pp-cmb.valores { border-color: color-mix(in srgb, var(--cam) 45%, var(--bd2)); } .pp-cmb.mover { border-color: color-mix(in srgb, var(--mov) 45%, var(--bd2)); } .pp-cmb.comentario { border-color: color-mix(in srgb, var(--ap) 45%, var(--bd2)); }
 .pp-ref { border-bottom: 1px solid var(--bd2); } .pp-ref-cab { padding: 12px 14px 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .pp-ref-cab span { color: var(--ap); font-size: 12px; }
 .pp-ref-cuerpo { max-height: 46vh; overflow: auto; padding: 0 10px 10px; } .pp-ref-lista { margin: 8px 4px 4px; font-size: 12.5px; font-weight: 600; color: var(--ap); }
 .pp-ref-it { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; padding: 5px 6px; border: 1px solid var(--bd2); border-radius: 4px; background: var(--hoja); }
-.pp-ref-it.k-solo, .pp-ref-it.k-lista-solo { border-color: var(--qui); } .pp-ref-it.k-falta, .pp-ref-it.k-lista-falta { border-color: var(--agr); }
+.pp-ref-it.k-solo, .pp-ref-it.k-lista-solo { border-color: color-mix(in srgb, var(--qui) 45%, var(--bd2)); } .pp-ref-it.k-falta, .pp-ref-it.k-lista-falta { border-color: color-mix(in srgb, var(--agr) 45%, var(--bd2)); }
 .pp-ref-ir { flex: 1 1 auto; min-width: 0; text-align: left; border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--tx); cursor: pointer; }
 .pp-ref-t { display: block; font-size: 12px; color: var(--ap); } .pp-ref-a, .pp-ref-b { display: block; } .pp-ref-it.k-dist .pp-ref-a { color: var(--qui); } .pp-ref-it mark { background: var(--cam-f); color: inherit; font-weight: 600; padding: 0 1px; } .pp-ref-it.k-dist .pp-ref-b, .pp-ref-it.k-falta .pp-ref-b { color: var(--agr); }
 .pp-ref-it .pp-usar { flex: 0 0 auto; }
@@ -23864,7 +23862,7 @@ tr.pp-ref-dist > td:first-child { box-shadow: inset 4px 0 0 var(--cam); } tr.pp-
 .pp-doc { background: var(--hoja); border: 1px solid var(--bd); box-shadow: 0 1px 6px rgba(0,0,0,.08); padding: 26px 160px 40px 30px; }
 .pp-pagina { width: 760px; border-collapse: collapse; } .pp-pagina > thead > tr > td, .pp-pagina > tbody > tr > td { padding: 0; vertical-align: top; }
 .pp-pagina, .pp-pagina table { font-family: Roboto, "Segoe UI", Arial, sans-serif; color: #000; }
-.pp-enc { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 14px; font-size: 12.5px; font-weight: 600; color: #000; }
+.pp-enc { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 14px; font-size: 12.5px; font-weight: 700; color: #000; }
 .pp-enc td { border: 1px solid var(--linea); padding: 3px 6px; vertical-align: middle; overflow-wrap: anywhere; }
 .pp-enc .logo { border-bottom: 0; height: 40px; padding: 4px 8px 0; } .pp-enc .logo img { height: 32px; display: block; } .pp-logo-tx { color: #c8102e; font-style: italic; font-size: 17px; }
 .pp-enc .rm { border-top: 0; } .pp-enc .g { font-size: 14px; } .pp-enc .c { text-align: center; } .pp-enc .desc { padding: 18px 8px; }
@@ -23876,17 +23874,17 @@ tr.pp-ref-dist > td:first-child { box-shadow: inset 4px 0 0 var(--cam); } tr.pp-
 .pp-val td { border: 1px solid var(--linea); padding: 4px 6px; }
 .pp-sub { margin: 16px 0 6px; font-size: 13.5px; font-weight: 600; }
 .pp-nota-der { text-align: right; font-size: 12px; margin: 2px 0; } .pp-nota-der.fila { margin-top: -2px; }
-.pp-grid td, .pp-grid th { border: 1px solid var(--linea); } .pp-th th { font-weight: 600; text-align: center; font-size: 13px; } .pp-grid td.c { text-align: center; } .pp-grid td.d { text-align: right; }
+.pp-grid td, .pp-grid th { border: 1px solid var(--linea); } .pp-th th { font-weight: 700; text-align: center; font-size: 13px; } .pp-grid td.c { text-align: center; } .pp-grid td.d { text-align: right; }
 .pp-ico-check { width: 17px; height: 17px; vertical-align: middle; }
 .pp-ins th, .pp-ins td { padding: 3px 3px; } .pp-ins .pp-th th { font-size: 11.5px; }
 .pp-cuadro { border: 1px solid var(--linea); } .pp-cuadro td { border: 0; } .pp-c-guion { text-align: center; }
-.pp-ver td { border: 1px solid var(--linea) !important; font-weight: 600; font-size: 13px; padding: 10px 6px 6px !important; }
+.pp-ver td { border: 1px solid var(--linea) !important; font-weight: 700; font-size: 13px; padding: 10px 6px 6px !important; }
 .pp-etq-cab { width: 100%; border-collapse: collapse; margin: 12px 0 2px; } .pp-etq-tit { font-size: 15px; font-weight: 400; padding: 6px 0; } .pp-etq-cab .pp-nota-der { vertical-align: middle; }
 .pp-proc { border: 1px solid var(--linea); }   /* recuadro cerrado por los cuatro lados */ .pp-proc tr.pp-paso > td { border-top: 1px solid var(--linea); } .pp-proc tr.pp-paso:first-child > td { border-top: 0; }
 .pp-c-num { white-space: nowrap; } .pp-c-pm { padding-left: 2px !important; color: #222; } .pp-c-pm.tab { padding-left: 22px !important; } .pp-c-cant { white-space: nowrap; }
 .pp-caja { display: block; height: 20px; border: 1px solid var(--linea); margin: 2px 0; } .pp-c-chk { text-align: right; } .pp-check { display: inline-block; width: 18px; height: 18px; border: 1px solid var(--linea); margin: 2px 0; vertical-align: top; }
-.pp-mini { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 10.5px; } .pp-mini th, .pp-mini td { border: 1px solid var(--linea); text-align: center; padding: 1px 2px; height: 15px; font-weight: 600; }
-.pp-esp .pp-grupo td { font-weight: 600; border-bottom: 0; } .pp-esp tr:not(.pp-grupo):not(.pp-th):not(.pp-ver) td { border-top: 0; border-bottom: 0; }
+.pp-mini { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 10.5px; } .pp-mini th, .pp-mini td { border: 1px solid var(--linea); text-align: center; padding: 1px 2px; height: 15px; font-weight: 700; }
+.pp-esp .pp-grupo td { font-weight: 700; border-bottom: 0; } .pp-esp tr:not(.pp-grupo):not(.pp-th):not(.pp-ver) td { border-top: 0; border-bottom: 0; }
 .pp-firmas2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .pp-firma td { height: 22px; } .pp-vacio { color: var(--ap); font-style: italic; }
 .pp-com-tit { border: 0; background: none; color: var(--acento); opacity: .2; padding: 0 4px; font-size: 12px; } .pp-sub:hover .pp-com-tit, .pp-etq-tit:hover .pp-com-tit, .pp-com-tit:focus-visible { opacity: 1; }
 /* marcas del borrador */
@@ -24018,7 +24016,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-cfg .pp-campo select, .pp-cfg .pp-campo input:not([type]) { width: 100%; } .pp-cfg-fila { display: flex; gap: 6px; } .pp-cfg-fila select { flex: 1; min-width: 0; } .pp-cfg-fila button { flex: none; height: 30px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; }
 .pp-cfg-notif { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .pp-cfg-notif .pp-nota { grid-column: 1 / -1; } .pp-cfg-notif.apagado { opacity: .5; } .pp-cfg input[type=color] { width: 44px; height: 26px; padding: 0 2px; vertical-align: middle; }
 .pp-cfg-av { min-height: 4px; }
-.pp-barra-vista { }
+
 /* v1.193.0 (pedido de Carlos): encabezado fijo de la plantilla para Producción más bajo */
 .pp-barra-prod { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 5px 14px; }
 .pp-barra-prod .pp-titulo { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; }
@@ -24043,7 +24041,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-obs textarea { width: 100%; box-sizing: border-box; resize: vertical; max-height: 190px; font: 12px/16px Consolas, "Courier New", monospace; padding: 5px 7px; border: 1px solid var(--bd2); border-radius: 4px; }
 .pp-obs textarea[readonly] { background: #f6f8fa; } .pp-obs-bot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .pp-obs-bot button, .pp-obs-der button { font-size: 11px; padding: 1px 8px; }
 .pp-obs-der { max-height: 210px; overflow: auto; } .pp-obs-l { margin: 0 0 3px; } .pp-obs-l.ok { color: #1e7a3c; } .pp-obs-l.av { color: #8a5a00; } .pp-obs-l.info { color: var(--ap); }
-.pp-obs-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 2px 0 6px; font-family: Consolas, "Courier New", monospace; } .pp-obs-gen input { width: 2.6em; } .pp-obs-gen button { margin-left: 6px; font-family: var(--fuente); } .pp-obs-gen small { flex-basis: 100%; font-family: var(--fuente); color: var(--ap); }
+.pp-obs-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 2px 0 6px; font-family: Consolas, "Courier New", monospace; } .pp-obs-gen input { width: 2.6em; text-transform: uppercase; } .pp-obs-gen button { margin-left: 6px; font-family: var(--fuente); } .pp-obs-gen small { flex-basis: 100%; font-family: var(--fuente); color: var(--ap); }
 .pp-obs-cc { display: inline-block; margin: 0 3px 2px 0; padding: 0 6px; border: 1px solid #9cc7a8; border-radius: 4px; background: #eef8f1; } .pp-obs-cc.viejo { opacity: .6; }
 .pp-obs-modal .pp-obs { margin: 0; border-left-width: 1px; } .pp-obs-modal .pp-obs-plegar { display: none; } .pp-obs-modal #pp-obs-ta { min-height: 9em; }
 .pp-agr-q { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 5px 8px; font: inherit; } .pp-agr-lista { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow: auto; } .pp-agr-lista button { text-align: left; padding: 6px 10px; font: inherit; border: 1px solid var(--bd2); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; } .pp-agr-lista button:hover { background: rgba(10, 110, 209, .08); } .pp-agr-lista button[hidden] { display: none; }
