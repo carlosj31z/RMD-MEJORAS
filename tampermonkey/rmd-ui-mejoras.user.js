@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.226.0
+// @version      1.227.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.226.0';                                                       // mantener igual a @version
+  const VERSION = '1.227.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -20828,6 +20828,7 @@
     const VACIAS = new Set('DE LA EL Y EN LOS LAS DEL A AL CON POR PARA SEGUN LO O U SE QUE SU SUS UN UNA E N NO'.split(' '));
     const normalizar = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9%°]+/g, ' ').replace(/\s+/g, ' ').trim();
     // v1.146.0 (pedido de Carlos): palabras duplicadas seguidas («COINCIDAN COINCIDAN») -> ['COINCIDAN']
+    const sinPalabraRepetida = (t) => { let a = String(t), b; do { b = a; a = a.replace(/(?<![\p{L}\p{N}])(\p{L}{2,})\s+\1(?![\p{L}\p{N}])/giu, '$1'); } while (a !== b); return a; };
     const palabrasRepetidas = (t) => { const s = String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(), out = new Set(), rx = /(?<![\p{L}\p{N}])(\p{L}{2,})\s+\1(?![\p{L}\p{N}])/gu; let m; while ((m = rx.exec(s))) out.add(m[1]); return [...out]; };
     // v1.146.0 (reglas de Carlos): nota del supervisor solo en «Realizado por y Visto bueno» (441) con V.B.; Calidad en Operaciones; punto de muestreo
     // v1.164.0 (reglas por planta, pedido de Carlos 28/11): en ATE el 441 también cierra con una nota específica del jefe; «CALCULO DE RENDIMIENTO (%)»
@@ -21172,7 +21173,7 @@
         const t = String(x.texto || '').trim();
         if (!t) { add(x.id, 'error', 'Falta el texto.'); return; }
         const pr = x.insumo ? [] : palabrasRepetidas(t);
-        if (pr.length) add(x.id, 'aviso', `Palabra repetida seguida (${pr.map((w) => w + ' ' + w).join(', ')}): borra una.`, 'dup');
+        if (pr.length) add(x.id, 'aviso', `Palabra repetida seguida (${pr.map((w) => w + ' ' + w).join(', ')}): borra una.`, 'dup', null, { sugerido: sinPalabraRepetida(t) });
         if (!x.insumo && RX_ASIGNA_PERSONAL_N.test(normalizar(t))) add(x.id, 'aviso', `Por retirar: el ${esPm ? 'proceso menor' : 'paso'} «SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS…» no va en los RMD. Quítalo con el botón.`, 'asignapersonal');
         const ct = x.insumo ? [] : palabrasConTilde(t);
         if (ct.length) { const ya = igualQueSap(x) && !TILDES, l = [...new Set(ct)].slice(0, 6).join(', ');
@@ -21204,7 +21205,7 @@
           if (hpCeo && redundante(hpCeo, hp.codigo)) { /* ya es el paso homologado */ }
           else if (hpCeo) add(x.id, 'aviso', `Paso homologado de Calidad en Operaciones: se reemplaza por el ${hpCeo.codigo} «${hpCeo.texto}».`, 'ceo', hpCeo.codigo);
           else if (hp && redundante(enCatalogo(hp.codigo, estr, etq || null), hp.codigo)) { /* ya está homologado en esta etapa */ }
-          else if (hp) { const cat = enCatalogo(hp.codigo, estr, etq || null); add(x.id, ate && !RX_DOC_VIEJO.test(n) ? 'info' : 'aviso', `${ate && !RX_DOC_VIEJO.test(n) ? 'ATE (informativo): ' : ''}Por homologar: el equipo reemplaza el paso ${x.codigo} por el ${cat ? cat.codigo : hp.codigo} «${hp.texto}». ${cat ? 'Selecciónalo con el botón.' : 'No existe en esta etapa: créalo con ese texto.'}`, 'homolog', cat && cat.codigo); }
+          else if (hp) { const cat = enCatalogo(hp.codigo, estr, etq || null); add(x.id, ate && !RX_DOC_VIEJO.test(n) ? 'info' : 'aviso', `${ate && !RX_DOC_VIEJO.test(n) ? 'ATE (informativo): ' : ''}Por homologar: el equipo reemplaza el paso ${x.codigo} por el ${cat ? cat.codigo : hp.codigo} «${hp.texto}». ${cat ? 'Selecciónalo con el botón.' : 'No existe en esta etapa: créalo con ese texto.'}`, 'homolog', cat && cat.codigo, cat ? null : { sugerido: hp.texto }); }
           else if (!prod) { const h = homologarTexto(t, { etapa: ctx.etapa, planta: ctx.planta });
             // v1.149.0 (CC de ACO de LIMA, pedido de Carlos): si todo el texto es «REGISTRAR EN LA SOLAPA CORRESPONDIENTE», se retira la fila
             if (h.reglas.length && h.texto && mismoTexto(h.texto, t)) { /* v1.182.0: el texto homologado dice lo mismo (solo cambian mayúsculas, tildes o espacios) */ }
@@ -21652,39 +21653,39 @@
         if (!esPm && tipo === DT_NOTIF) { if (vacio(d.clv)) add(x.id, 'error', 'Tipo «Notificación»: falta la Clave Modelo.'); if (vacio(d.puesto)) add(x.id, 'aviso', 'Tipo «Notificación»: falta el Puesto de trabajo.'); }
         if (!esPm && tipo !== DT_NOTIF && (!vacio(d.clv) || !vacio(d.puesto))) add(x.id, 'info', 'Clave Modelo y Puesto de trabajo solo se graban en pasos de tipo «Notificación»: con este tipo quedan vacíos.');
         const rendAte = !esPm && tipo === 445 && plA === 'A' && RX_REND_CALC.test(normalizar(x.texto));   // v1.164.0: en ATE el cálculo de rendimiento va sin Edit
-        if (rendAte && d.edit) add(x.id, 'aviso', 'En ATE «CALCULO DE RENDIMIENTO (%)» va sin «Edit» (así se autoriza en ATE).');
-        if (!esPm && DT_TIPOS_CON_EDIT.has(tipo) && !d.edit && !rendAte) add(x.id, 'aviso', 'Este tipo de dato registra un valor: suele llevar «Edit».');
-        if (!esPm && DT_TIPOS_SIN_EDIT.has(tipo) && d.edit) add(x.id, 'aviso', 'Con este tipo de dato no se marca «Edit».');
-        if (!esPm && (tipo === 439 || tipo === 441) && !x.rpor) add(x.id, 'aviso', 'Tipo «Realizado por»: falta marcar «R. Por».');
-        if (!esPm && (tipo === 440 || tipo === 441) && !x.vb) add(x.id, 'aviso', 'Tipo «Visto bueno»: falta marcar «V.B.».');
-        if (!esPm && d.pmop) add(x.id, 'aviso', '«PM OP» no se marca en ningún paso.');
+        if (rendAte && d.edit) add(x.id, 'aviso', 'En ATE «CALCULO DE RENDIMIENTO (%)» va sin «Edit» (así se autoriza en ATE).', 'cfg', null, { pon: { dt: { edit: false }, tx: 'Quitar «Edit»' } });
+        if (!esPm && DT_TIPOS_CON_EDIT.has(tipo) && !d.edit && !rendAte) add(x.id, 'aviso', 'Este tipo de dato registra un valor: suele llevar «Edit».', 'cfg', null, { pon: { dt: { edit: true }, tx: 'Marcar «Edit»' } });
+        if (!esPm && DT_TIPOS_SIN_EDIT.has(tipo) && d.edit) add(x.id, 'aviso', 'Con este tipo de dato no se marca «Edit».', 'cfg', null, { pon: { dt: { edit: false }, tx: 'Quitar «Edit»' } });
+        if (!esPm && (tipo === 439 || tipo === 441) && !x.rpor) add(x.id, 'aviso', 'Tipo «Realizado por»: falta marcar «R. Por».', 'cfg', null, { pon: { item: { rpor: true }, tx: 'Marcar «R. Por»' } });
+        if (!esPm && (tipo === 440 || tipo === 441) && !x.vb) add(x.id, 'aviso', 'Tipo «Visto bueno»: falta marcar «V.B.».', 'cfg', null, { pon: { item: { vb: true }, tx: 'Marcar «V.B.»', deUno: true } });
+        if (!esPm && d.pmop) add(x.id, 'aviso', '«PM OP» no se marca en ningún paso.', 'cfg', null, { pon: { dt: { pmop: false }, tx: 'Quitar «PM OP»' } });
         if (!vacio(d.color) && !/^#?[0-9a-f]{6}$/i.test(String(d.color).trim())) add(x.id, 'error', 'Color: usa el formato #RRGGBB.');
         if (esPm) return;
         const dep = String(d.dep || ''), sinPred = todos.get(x.id).sinPred;
-        if (sinPred) { if (dep) add(x.id, 'aviso', `En ${sinPred} los pasos no llevan predecesor: vacía «Depende».`); return; }
+        if (sinPred) { if (dep) add(x.id, 'aviso', `En ${sinPred} los pasos no llevan predecesor: vacía «Depende».`, 'pred', null, { pred: '' }); return; }
         const pn = prepNotas.get(x.id);                                          // v1.187.0: primer paso de una lista de preparación
-        if (pn) { if (!pn.ok) add(x.id, 'aviso', `El primer paso de ${pn.lista} depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO${pn.notaCodigo ? ` (${pn.notaCodigo})` : ''}: se pone solo al guardar en SAP, o elígelo en «Depende».`); return; }
+        if (pn) { if (!pn.ok) add(x.id, 'aviso', `El primer paso de ${pn.lista} depende del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO${pn.notaCodigo ? ` (${pn.notaCodigo})` : ''}: se pone solo al guardar en SAP, o elígelo en «Depende».`, 'pred', null, { pred: pn.nota }); return; }
         const pa = predAuto.get(String(x.id));                                    // v1.189.0: reglas de predecesor de los últimos autorizados
-        if (pa) { add(x.id, 'aviso', `${pa.msg} (regla automática): se pone solo al guardar en SAP, o elígelo en «Depende».`); return; }
+        if (pa) { add(x.id, 'aviso', `${pa.msg} (regla automática): se pone solo al guardar en SAP, o elígelo en «Depende».`, 'pred', null, { pred: pa.nota }); return; }
         if (tipo && tipo !== DT_SIN_TIPO && esPasoCeo(x)) {
           const ca = pasoCondicionesDe(todos.get(x.id).e);
           if (ca && ca.id !== x.id && dep === ca.id) return;                         // depende de CONDICIONES AMBIENTALES: correcto (Carlos: sin aviso; se pone solo con CJESUSZ)
         }
-        if (dep && dep === x.id) add(x.id, 'error', 'Depende de sí mismo: en Producción nunca se habilita.');
-        else if (dep && quitados.has(dep)) add(x.id, 'error', 'Depende de un paso que se quita: elige otro predecesor.');
-        else if (dep && todos.has(dep)) { const pd = todos.get(dep), mismo = pd.l === todos.get(x.id).l; if (mismo && pd.l.indexOf(pd.p) > pd.l.indexOf(x)) add(x.id, 'error', 'Depende de un paso posterior: en Producción nunca se habilita.'); if (+((pd.p.dt || {}).tipo) === DT_SIN_TIPO) add(x.id, 'aviso', 'El predecesor es un «Sin tipo de dato»: debe depender del paso anterior con tipo de dato.'); }
+        if (dep && dep === x.id) add(x.id, 'error', 'Depende de sí mismo: en Producción nunca se habilita.', 'pred', null, { pred: null });
+        else if (dep && quitados.has(dep)) add(x.id, 'error', 'Depende de un paso que se quita: elige otro predecesor.', 'pred', null, { pred: null });
+        else if (dep && todos.has(dep)) { const pd = todos.get(dep), mismo = pd.l === todos.get(x.id).l; if (mismo && pd.l.indexOf(pd.p) > pd.l.indexOf(x)) add(x.id, 'error', 'Depende de un paso posterior: en Producción nunca se habilita.', 'pred', null, { pred: null }); if (+((pd.p.dt || {}).tipo) === DT_SIN_TIPO) add(x.id, 'aviso', 'El predecesor es un «Sin tipo de dato»: debe depender del paso anterior con tipo de dato.', 'pred', null, { pred: null }); }
         else if (!dep && tipo && tipo !== DT_SIN_TIPO && !PASO_INDEPENDIENTE.test(planoNom(x.texto))) { const l = todos.get(x.id).l, i = l.indexOf(x), antes = vivos(l.slice(0, i)).some((y) => y.dt && +y.dt.tipo !== DT_SIN_TIPO);
-          if (antes) add(x.id, 'aviso', 'Falta el predecesor (Depende): todo paso con tipo de dato depende de un paso anterior con tipo de dato, salvo los condicionales o en paralelo.');
+          if (antes) add(x.id, 'aviso', 'Falta el predecesor (Depende): todo paso con tipo de dato depende de un paso anterior con tipo de dato, salvo los condicionales o en paralelo.', 'pred', null, { pred: null });
           // v1.164.0 (LIMA): el primero de la lista también lleva predecesor (de la lista anterior) si antes en la estructura hay un paso con tipo de dato
           else if (plA === 'L' && orden.slice(0, orden.indexOf(x.id)).some((id) => { const o = todos.get(id); return o.e === todos.get(x.id).e && !o.sinPred && o.p.dt && +o.p.dt.tipo && +o.p.dt.tipo !== DT_SIN_TIPO; }))
-            add(x.id, 'aviso', 'En LIMA todo paso con tipo de dato lleva predecesor, también el primero de la lista (p. ej. «FECHA / HORA INICIO»): asígnale el último paso con tipo de dato de la lista anterior.'); }
+            add(x.id, 'aviso', 'En LIMA todo paso con tipo de dato lleva predecesor, también el primero de la lista (p. ej. «FECHA / HORA INICIO»): asígnale el último paso con tipo de dato de la lista anterior.', 'pred', null, { pred: null }); }
       };
       orden.forEach((id) => { const { p } = todos.get(id); fila(p, false); vivos(p.pm).forEach((m) => fila(m, true));
         // v1.146.0 (reglas de Carlos): lo que llena Calidad en Operaciones con tipo de dato lleva Estado CC y Edit; «TOMAR LA MUESTRA DESDE…» va sin tipo de dato
         const ceo = RX_PASO_CEO.test(normalizar(p.texto));
         vivos(p.pm).forEach((m) => { const d = m.dt; if (!d || m.insumo) return; const tipo = +d.tipo || 0, txt = normalizar(m.texto);
-          if (RX_PUNTO_MUESTREO.test(txt)) { if (tipo && tipo !== DT_SIN_TIPO) add(m.id, 'aviso', 'El punto de muestreo es una instrucción: tipo de dato «Sin tipo de dato».'); return; }
-          if (ceo && !RX_RESP_PROD.test(txt) && tipo && tipo !== DT_SIN_TIPO && (!d.cc || !d.edit)) add(m.id, 'aviso', `Lo llena Calidad en Operaciones y tiene tipo de dato: marca ${[!d.cc ? '«Estado CC»' : '', !d.edit ? '«Edit»' : ''].filter(Boolean).join(' y ')}.`); });
+          if (RX_PUNTO_MUESTREO.test(txt)) { if (tipo && tipo !== DT_SIN_TIPO) add(m.id, 'aviso', 'El punto de muestreo es una instrucción: tipo de dato «Sin tipo de dato».', 'cfg', null, { pon: { dt: { tipo: DT_SIN_TIPO, edit: false, dec: null }, tx: 'Poner «Sin tipo de dato»' } }); return; }
+          if (ceo && !RX_RESP_PROD.test(txt) && tipo && tipo !== DT_SIN_TIPO && (!d.cc || !d.edit)) add(m.id, 'aviso', `Lo llena Calidad en Operaciones y tiene tipo de dato: marca ${[!d.cc ? '«Estado CC»' : '', !d.edit ? '«Edit»' : ''].filter(Boolean).join(' y ')}.`, 'cfg', null, { pon: { dt: { cc: true, edit: true }, tx: 'Marcar las casillas' } }); });
       });
     }
     // Rehace el borrador sobre `actual`; conflictos si SAP y Producción tocaron lo mismo. mapa: id base -> id actual (otra versión).
@@ -22060,16 +22061,18 @@
       return (INSUMOS = [...m.values()]); };
 
     // ---------- dibujo ----------
+    let primera = true;
     function pintarTodo() {
       PPN.tildes(!!W.tildes);
-      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }); if (EMB) AV.forEach((l) => l.forEach(textoVista));
+      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, modo: PROD ? 'produccion' : '' }); if (EMB) { AV.forEach((l) => l.forEach(textoVista)); depurarAvisos(); } NUM_W = null;
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
       indexarDt();
+      if (EMB && primera) { primera = false; if (!CMB.length && [...AV.values()].flat().some((a) => a.nivel !== 'info')) filtro = 'avisos'; }
       const y = window.scrollY; podarMarcados(); podarPm();
-      app.innerHTML = `${htmlBarra()}${htmlAvisosGenerales()}<div class="pp-cuerpo"><main class="pp-doc${SELECCION ? ' con-sel' : ''}${MARCADOS.size ? ' multi' : ''}${MARC_PM.size ? ' multipm' : ''}" id="pp-doc">${htmlDoc()}</main><aside class="pp-panel${panelAbierto ? ' abierto' : ''}" id="pp-panel">${htmlPanel()}</aside></div><section class="pp-solo-impresion">${htmlImpresion()}</section>
-        <button type="button" class="pp-cajon" data-a="panel" aria-expanded="${panelAbierto}">${panelAbierto ? 'Cerrar' : `Cambios <b>${contar().total}</b>`}</button>${htmlMulti()}`;
-      window.scrollTo(0, y);
+      app.innerHTML = `${htmlBarra()}${htmlAvisosGenerales()}<div class="pp-cuerpo"><main class="pp-doc${SELECCION ? ' con-sel' : ''}${MARCADOS.size ? ' multi' : ''}${MARC_PM.size ? ' multipm' : ''}${ACC_MAS ? ' acc-mas' : ''}" id="pp-doc">${htmlDoc()}</main><aside class="pp-panel${panelAbierto ? ' abierto' : ''}" id="pp-panel">${htmlPanel()}</aside></div><section class="pp-solo-impresion">${htmlImpresion()}</section>
+        <button type="button" class="pp-cajon" data-a="panel" aria-expanded="${panelAbierto}">${panelAbierto ? 'Cerrar' : EMB ? `Revisión <b>${contar().errores + contar().avisos}</b>` : `Cambios <b>${contar().total}</b>`}</button>${htmlMulti()}`;
+      aplicarVer(); window.scrollTo(0, y);
       if (SELECCION) { const tr = document.querySelector(`.pp-doc tr[data-id="${CSS.escape(SELECCION)}"]`); if (tr) tr.classList.add('sel'); else SELECCION = null; }
       pintarSel(); refMarcarFilas(); if (obsModalRef) obsModalRef();   // v1.165.0: ventana de Observaciones abierta desde la comparación
       document.title = `${sucio ? '● ' : ''}${PPN.nombreArchivo('Borrador', PQ.rmd, new Date()).replace(/ \d{4}-\d\d-\d\d$/, '')}`;   // también nombre sugerido del PDF
@@ -22087,11 +22090,11 @@
       const partes = [];
       if (avisoInicial) partes.push(`<div class="pp-aviso-gen aviso">⚠ ${esc(avisoInicial)}</div>`);
       // v1.134.0 (pedido de Carlos): documentos citados vencidos, a la vista desde el inicio
-      { const docs = new Set(); AV.forEach((l) => l.forEach((a) => { if (a.k === 'doc') { const m = /^Documento (\S+):/.exec(a.texto); if (m) docs.add(m[1]); } }));
+      if (!EMB) { const docs = new Set(); AV.forEach((l) => l.forEach((a) => { if (a.k === 'doc') { const m = /^Documento (\S+):/.exec(a.texto); if (m) docs.add(m[1]); } }));
         if (docs.size) partes.push(`<div class="pp-aviso-gen aviso">⚠ ${docs.size === 1 ? 'Un documento citado está vencido o ya no figura' : `${docs.size} documentos citados están vencidos o ya no figuran`} como vigente${docs.size === 1 ? '' : 's'}: <b>${[...docs].sort().map(esc).join(', ')}</b>. <button type="button" data-a="siguiente-aviso" data-k="doc">Ver dónde</button></div>`); }
       let ver = false; try { ver = localStorage.getItem(CLAVE_AYUDA) === '1'; } catch (e) { ver = false; }
       if (OBS) { partes.push(htmlObs()); ver = true; }                     // en la vista del portal: Observaciones en lugar de «Cómo se usa» (que queda en «Ayuda»)
-      if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos. Los <b>procesos menores</b> se duplican con <b>⧉ Duplicar</b> en su fila (o <b>⧉ Duplicar procesos menores</b> en el paso): se marcan los que van y las copias quedan en ese mismo paso.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
+      if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos. Los <b>procesos menores</b> se duplican con <b>⧉ Duplicar</b> en su fila (o <b>⧉ Duplicar procesos menores</b> en el paso): se marcan los que van y las copias quedan en ese mismo paso.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>A</b> aplicar la corrección del aviso, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer.</li><li><b>Avisos</b>: cada uno va en una línea; clic en ella para ver el detalle y <b>Aplicar</b> para corregirlo. En el panel <b>Revisión</b> están por tipo y se aplican varios a la vez. <b>F8</b> va al siguiente y <b>Shift+F8</b> al anterior.</li><li><b>Buscar y reemplazar</b> (<b>Ctrl+H</b>) cambia un texto en todo el RMD, con vista previa. <b>Ver solo avisos</b> o <b>solo cambios</b> deja a la vista esas filas.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
       else if (!EMB && ((!ver && !ayudaAuto) || ayudaAbierta)) partes.push(`<div class="pp-ayuda"><b>Cómo se usa</b><ol><li><b>Toca una fila</b> para ver sus botones: <b>✎ Editar</b>, <b>＋ Paso debajo</b>, <b>✕ Quitar</b>, <b>Comentar</b> y más (subir, bajar, mover, duplicar, copiar). Para copiar procesos menores: <b>⧉ Duplicar</b> en uno de ellos, marca en la lista los que van y pulsa <b>Duplicar</b>; las copias quedan en el mismo paso. Doble clic edita el texto. Al final de cada lista está <b>＋ Agregar paso al final</b>.</li><li><b>Al escribir un paso</b> aparecen los que ya existen en SAP: elige uno si dice lo mismo. Si es nuevo (<b>★</b>), <b>indica qué se anota</b>: nada, una firma, un check, fecha y hora, un número… Así sabemos qué casilla lleva en el RMD.</li><li><b>⚠ por revisar</b> te lleva a lo que conviene mirar: pasos homologados de Calidad en Operaciones, documentos vencidos o pasos que ya existen. <b>✕ por corregir</b> es lo que falta completar.</li><li>Para terminar: <b>Solicitud</b> (quién pide el cambio y por qué) y <b>Generar PDF</b>; el PDF se ingresa por solicitud o se envía a <b>Documentación Técnica</b> y lleva todo para importar tus cambios. <b>Guardar borrador</b> es opcional, para seguir otro día.</li><li>Tus cambios se guardan solos en este navegador: si se cierra la página, al abrir el archivo otra vez puedes recuperarlos.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
       return partes.join('');
     }
@@ -22158,7 +22161,7 @@
         + (PORTA ? bt('pegar', `Pegar debajo (${PORTA.length})`, 'Pegar debajo de esta fila los pasos copiados', 'w') : '') : '')
       + (clase === 'pm' ? bt('duplicar-pm', 'Duplicar', 'Elegir qué procesos menores de este paso se duplican (este ya va marcado) y dónde van las copias') : '')
       + (clase === 'paso' && conPm ? bt('duplicar-pms', 'Duplicar procesos menores', 'Elegir qué procesos menores de este paso se duplican y dónde van las copias', 'w') : '')
-      + bt('quitar', 'Quitar', 'Quitar esta fila', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD')}</span>`;
+      + bt('quitar', 'Quitar', 'Quitar esta fila', 'qui') + bt('comentar', 'Comentar', 'Comentario para el equipo RMD') + (EMB && (clase === 'paso' || clase === 'pm') ? '<button type="button" class="pp-acc-mas w" data-acc-mas="1"></button>' : '')}</span>`;
     function marcasDe(x, b) {
       const out = [];
       if (!b) out.push('<span class="pp-tag agr">Nuevo</span>'); else if (x.quitado) out.push('<span class="pp-tag qui">Quitado</span>');
@@ -22191,7 +22194,204 @@
       if (a.exactos) return `<div class="pp-opciones">${fila(orden[0], false, true)}${orden.length > 1 ? `<details class="pp-mas"><summary>Ver ${orden.length - 1} paso${orden.length > 2 ? 's' : ''} más con el mismo texto</summary>${orden.slice(1).map((c) => fila(c, false, false)).join('')}</details>` : ''}</div>`;
       return `<div class="pp-opciones"><div class="pp-op-nota">Parecidos, con texto distinto: compáralo antes de usarlo.</div>${orden.map((c) => fila(c, true, false)).join('')}</div>`;
     };
-    const htmlAvisos = (id) => (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join('');
+    // ---------- avisos de la Edición rápida: una línea por aviso, detalle al abrirlo, corrección con un clic ----------
+    // tipo de aviso -> [grupo, etiqueta de la línea, título del grupo en el panel]
+    const AV_TIPOS = { homolog: ['homolog', 'Homologar', 'Pasos por homologar'], terminos: ['terminos', 'Términos', 'Términos por homologar'], ceo: ['ceo', 'Calidad', 'Calidad en Operaciones'], retirar: ['retirar', 'Retirar', 'Por retirar'], asignapersonal: ['retirar', 'Retirar', 'Por retirar'],
+      doc: ['doc', 'Documento', 'Documentos no vigentes'], dup: ['dup', 'Repetido', 'Repetidos'], existe: ['existe', 'Ya existe', 'Ya existen en SAP'], notafalta: ['nota', 'Nota', 'Nota del jefe o supervisor'], notafin: ['nota', 'Nota', 'Nota del jefe o supervisor'], notavb: ['nota', 'Nota', 'Nota del jefe o supervisor'],
+      notif: ['notif', 'Notificación', 'Notificación'], fx: ['fx', 'Fórmula', 'Fórmulas'], pred: ['pred', 'Depende', 'Predecesores'], ceoca: ['pred', 'Depende', 'Predecesores'], cfg: ['cfg', 'Configuración', 'Configuración del paso'], cant: ['cant', 'Cantidad', 'Cantidades de insumos'], rango: ['rango', 'Rango', 'Rangos'] };
+    const avTipo = (a) => AV_TIPOS[a.k] || ['otros', a.nivel === 'error' ? 'Corregir' : 'Revisar', 'Otros'];
+    const ORDEN_GRUPOS = ['notif', 'homolog', 'terminos', 'ceo', 'retirar', 'nota', 'doc', 'pred', 'cfg', 'fx', 'rango', 'cant', 'existe', 'dup', 'otros'];
+    const sinK = (a) => a.nivel === 'info' && !a.k && /^(Paso nuevo|Igual al paso nuevo)/.test(a.texto);      // lo mismo que dice la marca «★»
+    const AV_AB = new Set(), GR_AB = new Map(), CLAVE_OMI = () => `rmdAvisosOmitidos:${PQ.rmd.codigo}:${PQ.rmd.version}`, claveOmi = (id, a) => `${id}|${a.k || ''}|${a.texto}`;
+    let OMI = null, OMITIDOS = 0, VER = '';
+    const omitidos = () => { if (!OMI) { try { OMI = new Set(JSON.parse(localStorage.getItem(CLAVE_OMI()) || '[]')); } catch (e) { OMI = new Set(); } } return OMI; };
+    const guardarOmi = () => { try { if (OMI.size) localStorage.setItem(CLAVE_OMI(), JSON.stringify([...OMI])); else localStorage.removeItem(CLAVE_OMI()); } catch (e) { /* sin almacenamiento */ } };
+    // los errores nunca se omiten
+    function depurarAvisos() {
+      const o = omitidos(); OMITIDOS = 0;
+      AV.forEach((l, id) => { const f = l.filter((a) => { if (sinK(a)) return false; if (a.nivel !== 'error' && o.has(claveOmi(id, a))) { OMITIDOS++; return false; } return true; }); if (f.length) AV.set(id, f); else AV.delete(id); });
+    }
+    function omitir(id, i) { const a = (AV.get(id) || [])[i]; if (!a || a.nivel === 'error') return; omitidos().add(claveOmi(id, a)); guardarOmi(); cerrarDetalles(id); pintarTodo(); }
+    const cerrarDetalles = (id) => [...AV_AB].forEach((k) => { if (k.startsWith(`${id}|`)) AV_AB.delete(k); });
+    // --- cambios que aplica un aviso (se llaman dentro de «cambio») ---
+    function ponerPaso(id, codigo) {
+      const f = encontrar(id), c = BUS.porCodigo(codigo); if (!f || !c || c.estr !== f.e.estructuraId) return false; const v = f.item, b = BI.get(id);
+      v.texto = c.texto; v.codigo = String(c.codigo); v.nuevo = false; v.etqCat = c.etq; v.tipo = c.tipo; delete v.registro; delete v.decN;
+      v.pasoId = b && String(b.codigo) === String(c.codigo) ? b.pasoId : null; if (PROD) v.edit = b && String(b.codigo) === String(c.codigo) ? !!b.edit : PPN.DT_TIPOS_CON_EDIT.has(+c.tipo);
+      return true;
+    }
+    // paso del catálogo con ese texto exacto en la misma sección y etapa
+    function pasoConTexto(id, t) {
+      const f = encontrar(id); if (!f) return null;
+      return BUS.exactos(t).find((c) => c.estr === f.e.estructuraId && (!f.t || c.etq === f.t.etiquetaId) && crudoTx(c.texto) === crudoTx(t)) || null;
+    }
+    function ponerTexto(id, t) {
+      const f = encontrar(id); if (!f) return; const v = f.item, b = BI.get(id), ex = pasoConTexto(id, t);
+      if (b && crudoTx(t) === crudoTx(b.texto)) { v.texto = b.texto; v.codigo = b.codigo; v.pasoId = b.pasoId; v.nuevo = false; v.etqCat = b.etqCat; v.tipo = b.tipo; }
+      else if (ex) ponerPaso(id, ex.codigo);
+      else { v.texto = t; v.codigo = null; v.pasoId = null; v.nuevo = true; v.etqCat = null; v.tipo = b ? b.tipo : (v.tipo || null); }
+    }
+    function ponerQuitado(id) { const f = encontrar(id); if (!f) return; if (!BI.has(id)) f.lista.splice(f.lista.findIndex((y) => y.id === id), 1); else f.item.quitado = true; }
+    function ponerDep(id, pred) { const v = encontrar(id).item, y = pred && IDXP.get(pred); v.dt = { ...(v.dt || dtInicial(v, false)), dep: pred || '', depFijo: true, depTxt: y ? String(y.p.codigo || '') : '' }; }
+    function ponerNotif(id, n) { const v = encontrar(id).item; v.dt = { ...(v.dt || dtInicial(v, false)), tipo: PPN.DT_NOTIF, clv: n.clv, puesto: n.puesto, edit: n.edit, dec: n.dec }; v.tipo = PPN.DT_NOTIF; v.edit = n.edit; v.vi = null; v.vf = null; v.margen = null; }
+    function ponerNota(id, codigo) { const c = BUS.porCodigo(codigo), v = encontrar(id).item; if (!v.pm) v.pm = []; v.pm.push({ id: `n:${seq++}`, texto: c.texto, codigo: String(c.codigo), pasoId: null, nuevo: false, etqCat: c.etq, tipo: c.tipo, comentario: '' }); }
+    function ponerAlFinal(id) { const g = encontrar(id), i = g.lista.indexOf(g.item); if (i >= 0) { g.lista.splice(i, 1); g.lista.push(g.item); } }
+    function ponerConfig(id, p) { const f = encontrar(id), v = f.item; if (p.dt) { v.dt = { ...(v.dt || dtInicial(v, f.clase === 'pm')), ...p.dt }; v.edit = v.dt.edit; v.tipo = v.dt.tipo; } if (p.item) Object.assign(v, p.item); }
+    // qué hace el botón de un aviso: { tx, tit, despues (texto), codigo, deUno (no entra en «Aplicar varios»), hacer }
+    function arreglo(id, a) {
+      const f = encontrar(id); if (!f) return null;
+      const cods = [...new Set([...(a.usar ? [a.usar] : []), ...(a.opciones || [])].map(String))].filter((c) => { const p = BUS.porCodigo(c); return p && p.estr === f.e.estructuraId; });
+      if (cods.length) { const c = cods.slice().sort((x, y) => pesoUso(y) - pesoUso(x))[0], p = BUS.porCodigo(c); return { tx: 'Aplicar', tit: `Usar el paso ${c}: ${p.texto}`, despues: p.texto, codigo: c, hacer: () => ponerPaso(id, c) }; }
+      if (a.sugerido) { const ex = pasoConTexto(id, a.sugerido); return { tx: 'Aplicar', tit: a.sugerido, despues: a.sugerido, codigo: ex ? String(ex.codigo) : null, hacer: () => ponerTexto(id, a.sugerido) }; }
+      if (a.k === 'retirar' || a.k === 'asignapersonal') return { tx: 'Quitar', hacer: () => ponerQuitado(id) };
+      if (a.k === 'notavb') return { tx: 'Quitar', hacer: () => ponerQuitado(id) };
+      if (a.k === 'dup' && f.clase !== 'estructura') return { tx: 'Quitar', deUno: true, hacer: () => ponerQuitado(id) };
+      if (a.agregar && BUS.porCodigo(a.agregar)) return { tx: 'Agregar al final', tit: BUS.porCodigo(a.agregar).texto, codigo: String(a.agregar), hacer: () => ponerNota(id, a.agregar) };
+      if (a.alFinal) return { tx: 'Mover al final', hacer: () => ponerAlFinal(id) };
+      if (a.k === 'notif' && a.notif) return { tx: 'Pasar a Notificación', tit: `Clave Modelo ${a.notif.clv || ''}${a.notif.puesto ? ', Puesto de trabajo ' + a.notif.puesto : ''}`, deUno: true, hacer: () => ponerNotif(id, a.notif) };
+      if (a.pon) return { tx: a.pon.tx, deUno: !!a.pon.deUno, hacer: () => ponerConfig(id, a.pon) };
+      const pred = a.ca ? a.ca : a.pred === null ? depSugerido(f.item) || undefined : a.pred;
+      if ((a.k === 'pred' || a.k === 'ceoca') && pred !== undefined && f.clase === 'paso') { if (!pred) return { tx: 'Sin predecesor', hacer: () => ponerDep(id, '') };
+        const y = IDXP.get(pred); if (!y || y.p.quitado || pred === id) return null; return { tx: `Depender de ${NUMW.get(pred) || y.p.codigo || 'ese paso'}`, tit: String(y.p.texto || ''), hacer: () => ponerDep(id, pred) }; }
+      return null;
+    }
+    // palabras que cambian entre dos textos: [{ de, a }]
+    function tramosCambio(antes, despues) {
+      const x = String(antes || '').split(/\s+/).filter(Boolean), y = String(despues || '').split(/\s+/).filter(Boolean), out = []; let i = 0, j = 0;
+      [...refLcs(x.map(refClave), y.map(refClave)), [x.length, y.length]].forEach(([p, q]) => { if (p > i || q > j) out.push({ de: x.slice(i, p).join(' '), a: y.slice(j, q).join(' '), n: Math.max(p - i, q - j) }); i = p + 1; j = q + 1; });
+      return { tramos: out, total: Math.max(x.length, y.length, 1) };
+    }
+    const recorte = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n).trim() + '…' : t; };
+    function htmlCambioCorto(antes, despues, codigo) {
+      const { tramos, total } = tramosCambio(antes, despues);
+      if (!tramos.length) return 'Cambia la puntuación o los espacios';
+      if (tramos.reduce((k, t) => k + t.n, 0) > total * 0.6 || tramos.length > 3) return `${codigo ? `por el paso ${esc(codigo)}: ` : ''}<ins>${esc(recorte(despues, 80))}</ins>`;
+      const veces = new Map(); tramos.forEach((t) => { const k = `${refClave(t.de)}|${refClave(t.a)}`; if (veces.has(k)) veces.get(k).x++; else veces.set(k, { t, x: 1 }); });
+      return [...veces.values()].map(({ t, x }) => (t.de && t.a ? `<del>${esc(recorte(t.de, 40))}</del> → <ins>${esc(recorte(t.a, 40))}</ins>` : t.a ? `agregar <ins>${esc(recorte(t.a, 40))}</ins>` : `quitar <del>${esc(recorte(t.de, 40))}</del>`) + (x > 1 ? ` (${x} veces)` : '')).join(', ');
+    }
+    const textoAv = (a) => String(a.texto).replace(/^(ATE \(informativo\): |Ya está así en SAP: )+/, '');
+    function cortoAv(id, a, r) {
+      const f = encontrar(id), t = textoAv(a);
+      if (r && r.despues) return htmlCambioCorto(f.item.texto, r.despues, r.codigo);
+      let m = /^Documento (\S+): (.*?)\. Revisa/.exec(t); if (m) return `<b>${esc(m[1])}</b> ${esc(m[2])}`;
+      if (a.k === 'asignapersonal' || a.k === 'retirar') return 'ya no va en los RMD';
+      if (a.k === 'notafalta') return 'falta la nota del jefe o supervisor al final';
+      if (a.k === 'notafin') return 'debe ser el último proceso menor';
+      if (a.k === 'notavb') return 'no corresponde: el paso no lleva V.B.';
+      if (a.k === 'cfg') return esc(t.replace(/^Tipo «[^»]+»: /, '').replace(/\.$/, ''));
+      if (a.k === 'pred' && /^(Falta el predecesor|Paso sin predecesor|En LIMA todo paso)/.test(t)) return 'falta el predecesor';
+      m = t.replace(new RegExp(`^${avTipo(a)[1]}( incompleta)?[:,] `), '').replace(/^Por (retirar|homologar): /, '').split(/(?<=[a-záéíóúñ»)\]])[.;] |: se pone solo|: (?=vacía|asígnale|todo paso|en Producción)/)[0].replace(/\.$/, '');
+      return esc(m);
+    }
+    const motivoAv = (a) => { const t = textoAv(a); if (a.k === 'terminos') return t.split(' Debe decir «')[0].replace(/^Términos por homologar: /, ''); if (a.k === 'homolog') return t.split(' «')[0].replace(/^Por homologar: el equipo reemplaza/, 'Se reemplaza') + '.'; return t; };
+    const btArreglo = (id, i, r) => (r ? `<button type="button" class="pp-av-ok" data-a="av-ok" data-id="${esc(id)}" data-i="${i}" title="${esc(r.tit || r.tx)}">${esc(r.tx)}</button>` : '');
+    function htmlDetalleAv(id, i, a, r) {
+      const f = encontrar(id); let cmp = '';
+      if (r && r.despues) { const [x, y] = refResaltar(f.item.texto, r.despues);
+        cmp = `<dl class="pp-av-cmp"><dt>Ahora</dt><dd>${x}</dd><dt>Después</dt><dd>${y}</dd></dl><p class="pp-av-exp">${r.codigo ? `Usa el paso ${esc(r.codigo)}, que ya existe en SAP.` : 'No hay un paso con ese texto en esta etapa: queda como paso nuevo.'}</p>`; }
+      return `<div class="pp-av-det">${cmp}<p class="pp-av-exp">${esc(motivoAv(a))}</p>${(a.opciones || []).length > 1 ? htmlOpciones(id, a) : ''}<div class="pp-av-bot">${a.nivel === 'error' ? '' : `<button type="button" data-a="av-omitir" data-id="${esc(id)}" data-i="${i}" title="No lo muestra más en la Edición rápida de este RMD, en este navegador">Omitir</button>`}<button type="button" data-a="siguiente-aviso" title="F8">Siguiente aviso</button></div></div>`;
+    }
+    function htmlAvisosVista(id) {
+      const l = AV.get(id); if (!l) return '';
+      const linea = (a, i) => { const k = `${id}|${i}`, ab = AV_AB.has(k), r = arreglo(id, a); if (a.opciones) pedirUso(a.opciones);
+        return `<div class="pp-aviso pp-av ${a.nivel}${ab ? ' ab' : ''}"><div class="pp-av-l"><button type="button" class="pp-av-t" data-a="av-det" data-id="${esc(id)}" data-i="${i}" aria-expanded="${ab}" title="Ver el detalle"><b>${esc(avTipo(a)[1])}</b> <span>${cortoAv(id, a, r)}</span></button>${btArreglo(id, i, r)}</div>${ab ? htmlDetalleAv(id, i, a, r) : ''}</div>`; };
+      const fuertes = [], notas = []; l.forEach((a, i) => (a.nivel === 'info' ? notas : fuertes).push([a, i])); fuertes.sort(([a], [b]) => (a.nivel === 'error' ? 0 : 1) - (b.nivel === 'error' ? 0 : 1));
+      const kn = `${id}|notas`, ver = AV_AB.has(kn);
+      return fuertes.map(([a, i]) => linea(a, i)).join('') + (notas.length ? `<button type="button" class="pp-av-notas" data-a="av-notas" data-id="${esc(id)}" aria-expanded="${ver}" title="${esc(notas.map(([a]) => a.texto).join('\n'))}">${ver ? 'Ocultar' : 'Ver'} ${notas.length === 1 ? 'la sugerencia' : `${notas.length} sugerencias`}</button>${ver ? notas.map(([a, i]) => linea(a, i)).join('') : ''}` : '');
+    }
+    function aplicarAviso(id, i) {
+      const a = (AV.get(id) || [])[i], r = a && arreglo(id, a); if (!r) return;
+      cerrarDetalles(id); cambio(() => r.hacer());
+      setTimeout(() => { if (encontrar(id)) seleccionar(id); }, 0);
+    }
+    // grupos del panel: errores propios, avisos por tipo y sugerencias (nivel info con corrección)
+    function gruposAvisos() {
+      const filas = ordenDoc(), g = new Map(), poner = (k, tit, nivel, id, a, i) => { if (!g.has(k)) g.set(k, { k, tit, nivel, its: [] }); g.get(k).its.push({ id, a, i, r: arreglo(id, a) }); };
+      const ini = erroresIniciales();
+      filas.forEach((id) => (AV.get(id) || []).forEach((a, i) => {
+        if (a.nivel === 'error') { if (ini.has(id + '|' + a.texto)) poner('sap', 'Errores que ya venían de SAP', 'aviso', id, a, i); else poner('error', 'Por corregir antes de guardar', 'error', id, a, i); }
+        else if (a.nivel === 'aviso') poner(avTipo(a)[0], avTipo(a)[2], 'aviso', id, a, i);
+        else if (arreglo(id, a)) poner('info', 'Sugerencias opcionales', 'info', id, a, i); }));
+      const pos = (k) => (k === 'error' ? -1 : k === 'sap' ? 90 : k === 'info' ? 99 : ORDEN_GRUPOS.indexOf(k));
+      return [...g.values()].sort((a, b) => pos(a.k) - pos(b.k));
+    }
+    const enLote = (gr) => gr.its.filter((x) => x.r && !x.r.deUno);
+    const ordenDoc = () => { const out = []; [...W.estructuras].sort(PPN.porOrden).forEach((e) => { out.push(e.id); const l = (ps) => (ps || []).forEach((p) => { out.push(p.id); (p.pm || []).forEach((m) => out.push(m.id)); });
+      (e.equipos || []).concat(e.utensilios || [], e.espec || []).forEach((x) => out.push(x.id)); (e.insumos || []).forEach((x) => out.push(PPN.insClave(x))); l(e.pasos); [...(e.etiquetas || [])].sort(PPN.porOrden).forEach((t) => { out.push(t.id); l(t.pasos); }); }); return [...new Set(out)]; };
+    function htmlRevision() {
+      const gs = gruposAvisos(), pie = OMITIDOS ? `<p class="pp-nota">${OMITIDOS === 1 ? '1 aviso omitido' : `${OMITIDOS} avisos omitidos`}. <button type="button" class="pp-enlace" data-a="av-restaurar">Mostrar otra vez</button></p>` : '';
+      if (!gs.length) return `<p class="pp-nota">Sin avisos por revisar.</p>${pie}`;
+      const lote = gs.filter((g) => g.k !== 'info').flatMap(enLote);
+      return (lote.length > 1 ? `<button type="button" class="pp-rev-todo" data-a="av-varios" data-g="">Revisar y aplicar ${lote.length} correcciones…</button>` : '') + gs.map((g, n) => { const ab = GR_AB.has(g.k) ? GR_AB.get(g.k) : g.k === 'error' || n === 0 && g.k !== 'info', l = enLote(g);
+        return `<section class="pp-rev ${g.nivel}"><div class="pp-rev-cab"><button type="button" class="pp-rev-t" data-a="av-grupo" data-g="${g.k}" aria-expanded="${ab}">${esc(g.tit)} <b>${g.its.length}</b></button>${l.length > 1 ? `<button type="button" class="pp-av-ok" data-a="av-varios" data-g="${g.k}">Aplicar ${l.length}…</button>` : ''}</div>${ab ? g.its.map((x) => {
+          return `<div class="pp-rev-it"><button type="button" class="pp-rev-ir" data-ir="${esc(x.id)}"><b>${esc(numeroDe(x.id))}</b> ${cortoAv(x.id, x.a, x.r)}</button>${btArreglo(x.id, x.i, x.r)}</div>`; }).join('') : ''}</section>`; }).join('') + pie;
+    }
+    const numeroDe = (id) => { const f = encontrar(id); if (!f) return ''; const n = PPN_NUM(); return f.clase === 'pm' ? `${n.get(f.padre.id) || ''} › ${f.padre.pm.filter((m) => !m.quitado).indexOf(f.item) + 1}` : n.get(id) || recorte(f.item.desc || f.item.nombre || f.item.texto || '', 24); };
+    let NUM_W = null; const PPN_NUM = () => { if (!NUM_W || NUM_W.w !== W) NUM_W = { w: W, m: PPN.numerar(W.estructuras, BASE.estructuras) }; return NUM_W.m; };
+    // vista previa con casillas: se usa para los avisos y para «Buscar y reemplazar»
+    const htmlPrevia = (x, i) => `<label class="pp-lote-it"><input type="checkbox" data-n="${i}"${x.marcado === false ? '' : ' checked'}><span><b>${esc(numeroDe(x.id))}</b>${x.etq ? ` <em>${esc(x.etq)}</em>` : ''}${x.despues != null ? (([p, q]) => `<span class="pp-lote-a">${p}</span><span class="pp-lote-d">${q || '(sin texto)'}</span>`)(refResaltar(x.antes, x.despues)) : `<span class="pp-lote-a">${esc(recorte(x.antes, 140))}</span><span class="pp-lote-d">${esc(x.que)}</span>`}${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</span></label>`;
+    function aplicarVarios(k) {
+      const gs = gruposAvisos(), vistos = new Set(), its = (k ? gs.filter((g) => g.k === k) : gs.filter((g) => g.k !== 'info')).flatMap(enLote)
+        .filter((x) => { const c = x.id + (x.r.despues != null || x.r.tx === 'Quitar' ? '|texto' : `|${x.r.tx}`); if (vistos.has(c)) return false; vistos.add(c); return true; })
+        .map((x) => ({ ...x, antes: String(encontrar(x.id).item.texto || ''), despues: x.r.despues, que: x.r.tx, etq: k ? '' : avTipo(x.a)[1], nota: x.r.despues == null ? '' : x.r.codigo ? `Paso ${x.r.codigo}` : 'Paso nuevo' }));
+      if (!its.length) return; const g = k && gs.find((y) => y.k === k);
+      modal(`<h3>Aplicar correcciones<span>${esc(g ? g.tit : 'Todos los tipos')}. Desmarca las que no quieras; se deshacen juntas con Ctrl+Z.</span></h3>
+        <div class="pp-lote-cab"><button type="button" data-l="todos">Marcar todas</button><button type="button" data-l="ninguna">Ninguna</button></div><div class="pp-lote">${its.map(htmlPrevia).join('')}</div>
+        <div class="pp-pie"><button type="button" data-l="cancelar">Cancelar</button><button type="button" class="primario" data-l="aplicar"></button></div>`, (m, cerrar) => loteVentana(m, cerrar, () => its, 'Aplicar', (sel) => {
+        AV_AB.clear(); cambio(() => sel.forEach((x) => { if (encontrar(x.id)) x.r.hacer(); })); aviso(`${sel.length === 1 ? 'Se aplicó 1 corrección' : `Se aplicaron ${sel.length} correcciones`}. Con «Deshacer» vuelven como estaban.`); }));
+    }
+    function loteVentana(m, cerrar, items, verbo, hacer) {
+      const bt0 = $('[data-l="aplicar"]', m), cajas = () => $$('input[data-n]', m), contarL = () => { const n = cajas().filter((c) => c.checked).length; bt0.disabled = !n; bt0.textContent = n ? `${verbo} ${n}` : verbo; };
+      m.addEventListener('change', contarL); m.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (!b) return; const a = b.dataset.l;
+        if (a === 'cancelar') cerrar(); else if (a === 'todos' || a === 'ninguna') { cajas().forEach((c) => { c.checked = a === 'todos'; }); contarL(); }
+        else if (a === 'aplicar') { const its = items(), sel = cajas().filter((c) => c.checked).map((c) => its[+c.dataset.n]); if (!sel.length) return; cerrar(); hacer(sel); } });
+      contarL(); return contarL;
+    }
+    // Buscar y reemplazar en pasos y procesos menores (sin distinguir mayúsculas ni tildes)
+    let BUSCADO = { q: '', r: '', donde: '', entera: false };
+    const llano = (t) => String(t || '').split('').map((c) => (/[ñÑ]/.test(c) ? 'Ñ' : (c.normalize('NFD')[0] || c).toUpperCase()[0] || c)).join('');
+    function coincidencias(t, q, entera) {
+      const h = llano(t), n = llano(q), out = []; if (!n) return out; const letra = (c) => !!c && /[A-Z0-9Ñ]/.test(c);
+      for (let i = h.indexOf(n); i >= 0; i = h.indexOf(n, i + n.length)) if (!entera || (!letra(h[i - 1]) && !letra(h[i + n.length]))) out.push(i); return out;
+    }
+    function reemplazarEn(t, q, r, entera) {
+      const l = coincidencias(t, q, entera), rep = t === t.toUpperCase() && /[A-ZÑ]/.test(t) ? r.toUpperCase() : r; let out = '', i = 0;
+      l.forEach((p) => { out += t.slice(i, p) + rep; i = p + q.length; }); out += t.slice(i);
+      return rep ? out : out.replace(/ {2,}/g, ' ').replace(/ +([,.;:)])/g, '$1').trim();
+    }
+    function buscarReemplazar() {
+      const B = BUSCADO; let its = [];
+      modal(`<h3>Buscar y reemplazar<span>En los pasos y procesos menores. No distingue mayúsculas ni tildes.</span></h3>
+        <div class="pp-br"><label class="pp-campo">Buscar<input id="b-q" autocomplete="off" value="${esc(B.q)}"></label><label class="pp-campo">Reemplazar por<input id="b-r" autocomplete="off" value="${esc(B.r)}" placeholder="Vacío: quita lo buscado"></label>
+        <label class="pp-campo">Dónde<select id="b-d">${[['', 'Todo'], ['paso', 'Solo pasos'], ['pm', 'Solo procesos menores']].map(([v, n]) => `<option value="${v}"${v === B.donde ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+        <div class="pp-lote-cab"><label><input type="checkbox" id="b-e"${B.entera ? ' checked' : ''}> Palabra completa</label><span class="pp-nota" id="b-n"></span><button type="button" data-l="todos">Marcar todas</button><button type="button" data-l="ninguna">Ninguna</button></div>
+        <div class="pp-lote pp-lote-br"></div><div class="pp-pie"><button type="button" data-l="cancelar">Cerrar</button><button type="button" class="primario" data-l="aplicar"></button></div>`, (m, cerrar) => {
+        const lista = $('.pp-lote', m); let t0 = 0;
+        const contarL = loteVentana(m, cerrar, () => its, 'Reemplazar', (sel) => { cambio(() => sel.forEach((x) => ponerTexto(x.id, x.despues))); aviso(`Se reemplazó en ${sel.length} ${sel.length === 1 ? 'texto' : 'textos'}. Con «Deshacer» vuelven como estaban.`); });
+        const pintar = () => {
+          B.q = $('#b-q', m).value; B.r = $('#b-r', m).value; B.donde = $('#b-d', m).value; B.entera = $('#b-e', m).checked; its = [];
+          if (B.q.trim()) ordenDoc().forEach((id) => { const f = encontrar(id); if (!f || (f.clase !== 'paso' && f.clase !== 'pm') || f.item.insumo || f.item.quitado || (B.donde && f.clase !== B.donde)) return;
+            const t = String(f.item.texto || ''); if (!coincidencias(t, B.q, B.entera).length) return; const d = reemplazarEn(t, B.q, B.r, B.entera); if (d === t) return;
+            const ex = d ? pasoConTexto(id, d) : null; its.push({ id, antes: t, despues: d, marcado: d ? undefined : false, nota: !d ? 'Quedaría sin texto: quita el paso en su lugar' : ex ? `Paso ${ex.codigo}, ya existe en SAP` : 'Paso nuevo' }); });
+          lista.innerHTML = its.map((x, i) => (x.despues ? `<div class="pp-lote-fila">${htmlPrevia(x, i)}<button type="button" class="pp-enlace" data-ver="${esc(x.id)}">Ir al paso</button></div>` : `<div class="pp-lote-it"><span><b>${esc(numeroDe(x.id))}</b> ${esc(x.antes)}<small>${esc(x.nota)}</small></span></div>`)).join('');
+          $('#b-n', m).textContent = !B.q.trim() ? '' : its.length ? `${its.length} ${its.length === 1 ? 'texto' : 'textos'}` : 'Sin resultados'; contarL(); };
+        m.addEventListener('input', (e) => { if (e.target.dataset.n != null) return; clearTimeout(t0); t0 = setTimeout(pintar, 150); });
+        lista.addEventListener('click', (e) => { const v = e.target.closest('[data-ver]'); if (v) { e.preventDefault(); cerrar(); irA(v.dataset.ver); seleccionar(v.dataset.ver); } });
+        pintar(); setTimeout(() => { const q = $('#b-q', m); if (q.value !== B.q || $('#b-r', m).matches(':focus')) return; q.focus(); q.select(); }, 20);
+      });
+    }
+    // «Ver»: deja en la hoja solo las filas con avisos o con cambios (y el paso al que pertenecen)
+    function aplicarVer() {
+      const doc = $('#pp-doc'); if (!doc || !EMB) return;
+      const ids = new Set(VER === 'avisos' ? [...AV.entries()].filter(([, l]) => l.some((a) => a.nivel !== 'info')).map(([id]) => id) : VER === 'cambios' ? CMB.map((c) => c.id) : []);
+      if (VER && !ids.size) { aviso(VER === 'avisos' ? 'No quedan avisos: se muestra todo el RMD.' : 'No hay cambios: se muestra todo el RMD.'); VER = ''; }
+      doc.classList.toggle('pp-filtrado', !!VER); const s = $('#pp-ver'); if (s) s.value = VER; if (!VER) { $$('.pp-fuera', doc).forEach((x) => x.classList.remove('pp-fuera')); return; }
+      [...ids].forEach((id) => { const f = encontrar(id); if (f && f.padre) ids.add(f.padre.id); });
+      $$('tr[data-id]', doc).forEach((tr) => tr.classList.toggle('pp-fuera', !ids.has(tr.dataset.id)));
+      $$('.pp-etq, .pp-est', doc).forEach((x) => x.classList.toggle('pp-fuera', !ids.has(x.dataset.id) && !$('tr[data-id]:not(.pp-fuera)', x)));
+    }
+    let ACC_MAS = false; try { ACC_MAS = localStorage.getItem('rmdVistaAccMas') === '1'; } catch (e) { /* sin almacenamiento */ }
+    const htmlAvisos = (id) => (EMB ? htmlAvisosVista(id) : (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join(''));
     const htmlComentario = (x) => (x.comentario ? `<div class="pp-coment"><b>Comentario:</b> ${esc(x.comentario)}</div>` : '');
     const htmlAntes = (x, b) => (b && !x.quitado && cambiado(x, b) ? `<div class="pp-antes">Antes: ${esc(b.texto)}${b.codigo ? ` (paso ${esc(b.codigo)})` : ''}</div>` : '');
     function htmlRango(x) {
@@ -22525,13 +22725,14 @@
     function htmlPanel() {
       const n = contar(), conAviso = [...AV.entries()].filter(([, l]) => l.some((a) => a.nivel !== 'info'));
       const lista = filtro === 'nuevos' ? CMB.filter((c) => c.nuevo || (c.pm && c.pm.some((m) => m.nuevo))) : filtro === 'avisos' ? [] : CMB;
-      const chips = [['todos', `Cambios ${n.total}`], ['nuevos', `${PROD ? 'Pasos nuevos' : 'A crear'} ${n.nuevos}`], ['avisos', `Avisos ${conAviso.length}`]].map(([k, t]) => `<button type="button" data-filtro="${k}" class="${filtro === k ? 'activo' : ''}">${t}</button>`).join('');
+      const chips = [...(EMB ? [['avisos', `Avisos ${n.errores + n.avisos}`]] : []), ['todos', `Cambios ${n.total}`], ['nuevos', `${PROD ? 'Pasos nuevos' : 'A crear'} ${n.nuevos}`], ...(EMB ? [] : [['avisos', `Avisos ${conAviso.length}`]])].map(([k, t]) => `<button type="button" data-filtro="${k}" class="${filtro === k ? 'activo' : ''}">${t}</button>`).join('');
       const corto = (t) => { t = String(t || ''); return t.length > 90 ? t.slice(0, 90) + '…' : t; };
       let cuerpo;
-      if (filtro === 'avisos') cuerpo = conAviso.length ? conAviso.map(([id, l]) => { const f = encontrar(id); return `<button type="button" class="pp-cmb" data-ir="${esc(id)}"><b>${esc(f ? (f.item.texto || f.item.nombre || f.item.desc || '') : '').slice(0, 70)}</b>${l.filter((a) => a.nivel !== 'info').map((a) => `<span class="pp-cmb-av ${a.nivel}">${esc(a.texto)}</span>`).join('')}</button>`; }).join('') : '<p class="pp-nota">Sin avisos.</p>';
+      if (filtro === 'avisos' && EMB) cuerpo = htmlRevision();
+      else if (filtro === 'avisos') cuerpo = conAviso.length ? conAviso.map(([id, l]) => { const f = encontrar(id); return `<button type="button" class="pp-cmb" data-ir="${esc(id)}"><b>${esc(f ? (f.item.texto || f.item.nombre || f.item.desc || '') : '').slice(0, 70)}</b>${l.filter((a) => a.nivel !== 'info').map((a) => `<span class="pp-cmb-av ${a.nivel}">${esc(a.texto)}</span>`).join('')}</button>`; }).join('') : '<p class="pp-nota">Sin avisos.</p>';
       else cuerpo = lista.length ? lista.map((c) => `<button type="button" class="pp-cmb ${c.accion}" data-ir="${esc(c.id)}"><span class="pp-cmb-n">${esc(c.numero || '')}</span> <b>${ETQ_ACCION[c.accion]}${c.insumo ? ' (insumo)' : c.clase === 'pm' ? ' (proceso menor)' : c.clase === 'equipo' || c.clase === 'utensilio' ? ' (' + c.clase + ')' : c.clase === 'etiqueta' || c.clase === 'estructura' ? ' (sección)' : c.clase === 'especificacion' ? ' (especificación)' : ''}</b>${c.nuevo ? ` <span class="pp-tag crea">${PROD ? '★ nuevo' : '★ se creará'}</span>` : ''}<br><span>${esc(corto(c.accion === 'quitar' ? c.antes : c.accion === 'comentario' ? c.comentario : c.accion === 'config' ? `${c.texto ? String(c.texto).slice(0, 40) + ': ' : ''}${(c.campos || []).map((y) => `${y.campo} ${y.antes} → ${y.despues}`).join('; ')}` : c.despues || c.texto))}</span></button>`).join('') : `<p class="pp-nota">${filtro === 'nuevos' ? 'No hay pasos nuevos a crear.' : 'Todavía no hay cambios.'}</p>`;
       if (filtro === 'todos' && obsCambiada()) cuerpo = `<button type="button" class="pp-cmb cambiar" data-a="ir-obs"><b>Observaciones</b><br><span>Cambiadas: se guardan con «Guardar en SAP»</span></button>` + (lista.length ? cuerpo : '');   // v1.129.0: cuentan en «Cambios»
-      return `${htmlRef()}<div id="pp-sel-cfg">${htmlSelCfg()}</div><div class="pp-panel-cab"><b>${EMB ? 'Cambios por guardar' : 'Cambios del borrador'}</b><div class="pp-chips">${chips}</div></div><div class="pp-panel-lista">${cuerpo}</div>`;
+      return `${htmlRef()}<div id="pp-sel-cfg">${htmlSelCfg()}</div><div class="pp-panel-cab"><b>${EMB ? 'Revisión' : 'Cambios del borrador'}</b><div class="pp-chips">${chips}</div></div><div class="pp-panel-lista">${cuerpo}</div>`;
     }
     const htmlPegarFinal = (ref) => (PORTA ? `<button type="button" class="pp-mas pp-pegar" data-a="pegar-final" data-lista="${esc(ref)}">Pegar aquí al final ${PORTA.length === 1 ? 'el paso copiado' : `los ${PORTA.length} pasos copiados`}</button>` : '');
     // Barra de varios pasos: aparece con pasos marcados o copiados
@@ -22847,14 +23048,17 @@
         <button type="button" data-a="cerrar-vista" class="pp-bot-sec" title="Volver al portal (lo editado queda guardado en este navegador)">Cerrar</button>
         <button type="button" data-a="sap" class="primario" title="Revisa los cambios con las reglas del portal, muestra cada escritura y pide confirmación antes de escribir en SAP (Ctrl+Enter)">Guardar en SAP…</button></div>
         <div class="pp-botones pp-herr">${htmlIrA()}
+        <select id="pp-ver" class="pp-ver" aria-label="Qué filas se ven" title="Deja a la vista solo las filas con avisos o con cambios">${[['', 'Ver todo el RMD'], ['avisos', 'Ver solo avisos'], ['cambios', 'Ver solo cambios']].map(([v, t]) => `<option value="${v}"${v === VER ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <button type="button" data-a="buscar-reemplazar" title="Busca un texto en todos los pasos y lo reemplaza con vista previa (Ctrl+H)">Buscar y reemplazar</button>
         <label class="pp-detectar" title="Muestra y deja editar la configuración de cada paso: tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color"><input type="checkbox" id="pp-vista-dt"${DT ? ' checked' : ''}> Vista completa (DOC)</label>
+        <details class="pp-menu"><summary>Más</summary><div>
         <label class="pp-detectar" title="Marca en rojo las palabras con tilde de los pasos (en los pasos ninguna palabra lleva tilde). Apagada por defecto"><input type="checkbox" id="pp-detectar"${PPN.detectarTildes() ? ' checked' : ''}> Detectar tildes</label>
         ${(() => { const nt = conTilde().length; return nt ? `<button type="button" data-a="quitar-tildes" class="pp-quitar-tildes">Quitar tildes (${nt})</button>` : ''; })()}
         ${(() => { const nm = enMayusculas().length; return nm ? `<button type="button" data-a="minusculas-todo" title="Pasa a minúsculas todos los pasos y procesos menores en MAYÚSCULAS de este RMD: mayúscula al iniciar cada oración, comas y signos tal cual, tildes donde corresponden, unidades (pH, mL) y códigos sin cambiar. Revisa el resultado antes de guardar">Todo en minúsculas (${nm})</button>` : ''; })()}
-        <button type="button" data-a="ayuda" title="Cómo se usa esta página">Ayuda</button>
-        <button type="button" data-a="resumen" title="Copia en texto los cambios, errores y avisos para compartirlos o revisarlos más rápido">Copiar resumen</button></div>
+        <button type="button" data-a="resumen" title="Copia en texto los cambios, errores y avisos para compartirlos o revisarlos más rápido">Copiar resumen</button>
+        <button type="button" data-a="ayuda" title="Cómo se usa esta página">Ayuda</button></div></details></div>
         <div class="pp-resumen"><span class="pp-pend-btn">${n.total} cambio${n.total === 1 ? '' : 's'}</span>${(() => { const pr = erroresPropios().reduce((k, [, l]) => k + l.filter((x) => x.nivel === 'error').length, 0), her = n.errores - pr;   // v1.129.0: lo que ya venía de SAP aparte (no frena)
-          return (pr ? `<button type="button" class="pp-pend-btn err" data-a="pendientes">✕ ${pr} por corregir</button>` : '') + (her > 0 ? `<button type="button" class="pp-pend-btn avi" data-a="pendientes" title="Errores que el RMD ya tenía en SAP: no frenan «Guardar en SAP»">${her} de SAP por revisar</button>` : ''); })()}${n.avisos ? `<span class="pp-pend-btn avi">${n.avisos} aviso${n.avisos === 1 ? '' : 's'}</span>` : ''}${n.nuevos ? `<span class="pp-pend-btn crea">★ ${n.nuevos} paso${n.nuevos === 1 ? '' : 's'} nuevo${n.nuevos === 1 ? '' : 's'}</span>` : ''}</div></header>`;
+          return (pr ? `<button type="button" class="pp-pend-btn err" data-a="pendientes">✕ ${pr} por corregir</button>` : '') + (her > 0 ? `<button type="button" class="pp-pend-btn avi" data-a="pendientes" title="Errores que el RMD ya tenía en SAP: no frenan «Guardar en SAP»">${her} de SAP por revisar</button>` : ''); })()}${n.avisos ? `<button type="button" class="pp-pend-btn avi" data-a="ver-avisos" title="Ver los avisos por tipo (F8 va al siguiente)">${n.avisos} aviso${n.avisos === 1 ? '' : 's'}</button>` : ''}${n.nuevos ? `<span class="pp-pend-btn crea">★ ${n.nuevos} paso${n.nuevos === 1 ? '' : 's'} nuevo${n.nuevos === 1 ? '' : 's'}</span>` : ''}</div></header>`;
     }
     const propActual = () => { const r = PQ.rmd, n = contar(); return { formato: 1, tipo: 'borrador-rmd', vista: DT ? 'dt' : 'simple', base: { mdId: r.mdId, codigo: r.codigo, version: r.version, huella: PQ.huella }, guardado: new Date().toISOString(),
       solicitud: SOL && SOL.nombre ? SOL : { nombre: (EMB && EMB.usuario) || '', area: 'DOCUMENTACION TECNICA', motivo: 'Ingreso desde la vista simple' }, trabajo: W, resumen: { cambios: n.total, nuevos: n.nuevos, errores: n.errores, avisos: n.avisos } }; };
@@ -23280,6 +23484,7 @@
 
     // ---------- acciones ----------
     function irA(id) {
+      if (VER) { const o = document.querySelector(`.pp-doc [data-id="${CSS.escape(id)}"]`); if (!o || o.closest('.pp-fuera')) { VER = ''; aplicarVer(); } }
       const el = document.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!el) return;
       el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('pp-destello'); void el.offsetWidth; el.classList.add('pp-destello');
     }
@@ -23388,8 +23593,7 @@
     function pasarANotificacion(id) {
       const f = encontrar(id); if (!f || f.clase === 'pm') return;
       const av = (AV.get(id) || []).find((x) => x.k === 'notif' && x.notif); if (!av) return; const n = av.notif;
-      cambio(() => { const v = encontrar(id).item; v.dt = { ...(v.dt || dtInicial(v, false)), tipo: PPN.DT_NOTIF, clv: n.clv, puesto: n.puesto, edit: n.edit, dec: n.dec };
-        v.tipo = PPN.DT_NOTIF; v.edit = n.edit; v.vi = null; v.vf = null; v.margen = null; });
+      cambio(() => ponerNotif(id, n));
       setTimeout(() => { irA(id); seleccionar(id); }, 30);
     }
     function dependerDe(id, pred) {
@@ -23399,31 +23603,31 @@
     }
     function notaAlFinal(id) {
       const f = encontrar(id); if (!f || f.clase !== 'pm') return;
-      cambio(() => { const g = encontrar(id), l = g.lista, i = l.indexOf(g.item); if (i < 0) return; l.splice(i, 1); l.push(g.item); });
+      cambio(() => ponerAlFinal(id));
       setTimeout(() => { irA(id); seleccionar(id); }, 30);
     }
     function usarPaso(id, codigo) {
       const f = encontrar(id), c = BUS.porCodigo(codigo); if (!f || !c) { aviso('Ese paso no está en el catálogo de esta plantilla.'); return; }
       if (c.estr !== f.e.estructuraId) { aviso('Ese paso es de otra sección del RMD.'); return; }
-      cambio(() => { const v = encontrar(id).item, b = BI.get(id); v.texto = c.texto; v.codigo = String(c.codigo); v.nuevo = false; v.etqCat = c.etq; v.tipo = c.tipo; delete v.registro; delete v.decN;
-        v.pasoId = b && String(b.codigo) === String(c.codigo) ? b.pasoId : null; if (PROD) v.edit = b && String(b.codigo) === String(c.codigo) ? !!b.edit : PPN.DT_TIPOS_CON_EDIT.has(+c.tipo); });
+      cambio(() => ponerPaso(id, c.codigo));
       setTimeout(() => { irA(id); seleccionar(id); }, 30);
     }
     // v1.149.0 (pedido de Carlos): pone el texto homologado sugerido (sin paso idéntico en el catálogo: queda como paso nuevo, salvo que sea el de SAP)
     function usarTextoSugerido(id) {
       const a = (AV.get(id) || []).find((y) => y.sugerido); if (!a) return;
-      const t = a.sugerido;
-      cambio(() => { const v = encontrar(id).item, b = BI.get(id); v.texto = t;
-        if (b && PPN.igualTexto(t, b.texto)) { v.codigo = b.codigo; v.pasoId = b.pasoId; v.nuevo = false; v.etqCat = b.etqCat; v.tipo = b.tipo; }
-        else { v.codigo = null; v.pasoId = null; v.nuevo = true; v.etqCat = null; v.tipo = b ? b.tipo : (v.tipo || null); } });
+      cambio(() => ponerTexto(id, a.sugerido));
       setTimeout(() => { irA(id); seleccionar(id); }, 30);
     }
     // v1.134.0: «⚠ por revisar» recorre en orden los pasos con un aviso (o solo los de un tipo, p. ej. documentos vencidos)
     let ultAviso = null;
-    function siguienteAviso(k) {
-      const filas = $$('.pp-doc [data-id]').map((el) => el.dataset.id).filter((id, i, a) => a.indexOf(id) === i && (AV.get(id) || []).some((x) => x.nivel === 'aviso' && (!k || x.k === k)));
+    function siguienteAviso(k, dir = 1) {
+      const filas = $$('.pp-doc [data-id]').map((el) => el.dataset.id).filter((id, i, a) => a.indexOf(id) === i && (AV.get(id) || []).some((x) => (x.nivel === 'aviso' || (EMB && x.nivel === 'error')) && (!k || x.k === k)));
       if (!filas.length) { aviso('No hay avisos por revisar.'); return; }
-      const i = filas.indexOf(ultAviso), sig = filas[(i + 1) % filas.length]; ultAviso = sig; irA(sig); seleccionar(sig);
+      let i = filas.indexOf(EMB && SELECCION ? SELECCION : ultAviso);
+      if (i < 0 && EMB && SELECCION) { const o = ordenDoc(), p = o.indexOf(SELECCION), j = filas.findIndex((id) => o.indexOf(id) > p); i = dir > 0 ? (j < 0 ? filas.length : j) - 1 : j < 0 ? 0 : j; }
+      const sig = filas[(i + dir + filas.length) % filas.length]; ultAviso = sig;
+      if (EMB) { AV_AB.clear(); const n = AV.get(sig).findIndex((x) => x.nivel !== 'info'); if (n >= 0) AV_AB.add(`${sig}|${n}`); SELECCION = null; pintarTodo(); }
+      irA(sig); seleccionar(sig);
     }
     function seleccionar(id) {
       SELECCION = id || null; $$('.pp-doc tr.sel').forEach((x) => x.classList.remove('sel'));
@@ -23470,7 +23674,7 @@
         v.dt = d; v.edit = d.edit; });
     }
     function quitar(id) {
-      cambio(() => { const f = encontrar(id); if (!BI.has(id)) { f.lista.splice(f.lista.findIndex((y) => y.id === id), 1); return; } f.item.quitado = true; });
+      cambio(() => ponerQuitado(id));
     }
     // ---------- varios pasos: marcar, duplicar, copiar y pegar, mover y quitar en conjunto ----------
     // Copia de un paso con su estructura (procesos menores e insumos): ids nuevos; el comentario no se copia.
@@ -23654,6 +23858,7 @@
       obsT = setTimeout(() => { guardarLocal(); const d = document.querySelector('.pp-obs-der'); if (d) d.innerHTML = htmlObsRevision(); }, 250); });
     app.addEventListener('change', (ev) => { if (ev.target.dataset && ev.target.dataset.sc && ev.target.closest('#pp-sel-cfg')) { cambioSel(ev.target); return; }
       if (ev.target.id === 'pp-obs-ta') { clearTimeout(obsT); guardarLocal(); pintarTodo(); return; }
+      if (ev.target.id === 'pp-ver') { VER = ev.target.value; aplicarVer(); window.scrollTo(0, 0); return; }
       if (ev.target.id === 'pp-vista-dt') { DT = ev.target.checked; try { localStorage.setItem(CLAVE_DT, DT ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } pintarTodo(); return; }
       if (ev.target.id === 'pp-detectar') { const v = ev.target.checked; PPN.detectarTildes(v); try { if (v) localStorage.setItem(CLAVE_DETECTAR, '1'); else localStorage.removeItem(CLAVE_DETECTAR); } catch (e) { /* sin almacenamiento */ } pintarTodo(); return; }
       if (ev.target.id === 'pp-tildes') { const v = ev.target.checked; cambio(() => { if (v) W.tildes = true; else delete W.tildes; }); } });   // Shift+clic marca un tramo sin seleccionar texto
@@ -23664,8 +23869,9 @@
     app.addEventListener('click', (ev) => {
       const fb = ev.target.closest('[data-filtro]'); if (fb) { filtro = fb.dataset.filtro; $('#pp-panel').innerHTML = htmlPanel(); return; }
       const ir = ev.target.closest('[data-ir]'); if (ir) { if (panelAbierto && !REF && window.matchMedia('(max-width: 1340px)').matches) { panelAbierto = false; pintarTodo(); } irA(ir.dataset.ir); seleccionar(ir.dataset.ir); return; }
+      const am = ev.target.closest('[data-acc-mas]'); if (am) { ACC_MAS = !ACC_MAS; try { localStorage.setItem('rmdVistaAccMas', ACC_MAS ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } $('#pp-doc').classList.toggle('acc-mas', ACC_MAS); return; }
       const b = ev.target.closest('button[data-a]');
-      if (!b) { if (ev.target.closest('select, input, textarea, a, label, .pp-panel')) return; const tr = ev.target.closest('.pp-doc tr[data-id]');
+      if (!b) { if (ev.target.closest('select, input, textarea, a, label, summary, .pp-panel, .pp-av-det')) return; const tr = ev.target.closest('.pp-doc tr[data-id]');
         if (tr && tr.matches('.pp-paso:not(.qui)') && (ev.ctrlKey || ev.metaKey || ev.shiftKey || MARCADOS.size)) { marcar(tr.dataset.id, ev.shiftKey); seleccionar(tr.dataset.id); return; }
         if (tr && tr.matches('.pp-pm:not(.qui)') && (ev.ctrlKey || ev.metaKey || ev.shiftKey || MARC_PM.size)) { marcarPm(tr.dataset.id, ev.shiftKey); seleccionar(tr.dataset.id); return; }
         seleccionar(tr ? tr.dataset.id : null); return; }
@@ -23726,6 +23932,14 @@
       else if (a === 'dep-ca') dependerDe(id, b.dataset.ca);
       else if (a === 'pasar-notif') pasarANotificacion(id);
       else if (a === 'siguiente-aviso') siguienteAviso(b.dataset.k || '');
+      else if (a === 'av-det' || a === 'av-notas') { const k = `${id}|${a === 'av-notas' ? 'notas' : b.dataset.i}`; if (AV_AB.has(k)) AV_AB.delete(k); else AV_AB.add(k); pintarTodo(); }
+      else if (a === 'av-ok') aplicarAviso(id, +b.dataset.i);
+      else if (a === 'av-omitir') omitir(id, +b.dataset.i);
+      else if (a === 'av-restaurar') { omitidos().clear(); guardarOmi(); pintarTodo(); }
+      else if (a === 'av-grupo') { GR_AB.set(b.dataset.g, b.getAttribute('aria-expanded') !== 'true'); $('.pp-panel-lista').innerHTML = htmlRevision(); }
+      else if (a === 'av-varios') aplicarVarios(b.dataset.g);
+      else if (a === 'ver-avisos') { filtro = 'avisos'; panelAbierto = true; pintarTodo(); }
+      else if (a === 'buscar-reemplazar') buscarReemplazar();
       else if (a === 'ayuda-ok') { ayudaAbierta = false; try { localStorage.setItem(CLAVE_AYUDA, '1'); } catch (x) { } pintarTodo(); }
     });
     app.addEventListener('change', (ev) => { const sel = ev.target.closest('select.pp-ir'); if (!sel || !sel.value) return; const id = sel.value; sel.value = ''; irA(id); });
@@ -23736,6 +23950,8 @@
       if (e.defaultPrevented || document.querySelector('.pp-modal-fondo, .pp-dt-pop')) return;
       const enCampo = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); setTimeout(guardarEnSap, 0); return; }
+      if (e.key === 'F8') { e.preventDefault(); siguienteAviso('', e.shiftKey ? -1 : 1); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'h') { e.preventDefault(); buscarReemplazar(); return; }
       if (enCampo || e.ctrlKey || e.metaKey || !SELECCION) return;
       const tr = document.querySelector(`.pp-doc tr[data-id="${CSS.escape(SELECCION)}"]`); if (!tr) return;
       const pulsar = (a) => { const b = tr.querySelector(`[data-a="${a}"]`); if (b) { e.preventDefault(); b.click(); return true; } return false; };
@@ -23747,6 +23963,7 @@
       if (e.key === 'Delete') { pulsar('quitar'); return; }
       const k = e.key.toLowerCase();
       if (k === 't') { const b = tr.querySelector('[data-a="dt-rapido"]'); if (b) { e.preventDefault(); configRapida(SELECCION, b); } return; }
+      if (k === 'a') { const b = tr.querySelector('[data-a="av-ok"]'); if (b) { e.preventDefault(); b.click(); } return; }
       if (k === 'd') { const b = tr.querySelector('[data-a="dep-rapido"]:not(.no)'); if (b) { e.preventDefault(); depRapido(SELECCION, b); } return; }
     });
     app.addEventListener('keydown', (ev) => { const tr = ev.target.closest && ev.target.closest('.pp-doc tr[data-id]'); if (!tr || ev.target !== tr) return;
@@ -23758,6 +23975,7 @@
       if (k === 'c' && (MARCADOS.size || elegido)) { e.preventDefault(); copiar(MARCADOS.size ? marcados() : [elegido]); }
       else if (k === 'v' && PORTA && elegido) { e.preventDefault(); pegar(elegido, null); } });
     if (!EMB) ocultarAyudaAlBajar();
+    else document.addEventListener('mousedown', (e) => { const d = document.querySelector('.pp-menu[open]'); if (d && !d.contains(e.target)) d.open = false; });
     window.addEventListener('afterprint', () => { if (imprimiendo) { imprimiendo = false; pdfHecho = true; pintarTodo(); } });
     function deshacerUno() { const s = deshacer.pop(); if (!s) return; W = s.W; SOL = s.SOL; sucio = true; guardarLocal(); pintarTodo(); }
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !document.querySelector('.pp-modal-fondo') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); deshacerUno(); } });
@@ -24108,6 +24326,32 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-fx-agregar { margin-top: 10px; } .pp-fx-agregar select { display: block; width: 100%; margin-top: 3px; padding: 5px 6px; border: 1px solid var(--bd); border-radius: 4px; font: inherit; font-weight: 400; }
 .pp-fx-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; } .pp-fx-fila button { height: 28px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; font: inherit; } .pp-fx-fila button:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
 .pp-fx-fila .pp-fx-op { min-width: 30px; padding: 0 6px; font-weight: 600; } .pp-fx-num { height: 28px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 4px; font: inherit; }
+/* avisos en una línea, panel de revisión, buscar y reemplazar */
+.pp-aviso.pp-av { margin: 3px 0 0; color: var(--tx); font: 12px/17px var(--fuente); }
+.pp-av-l { display: flex; align-items: center; gap: 6px; } .pp-av-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.pp-av-t b { margin-right: 4px; font-weight: 600; color: var(--cam); } .pp-av.error .pp-av-t b { color: var(--qui); } .pp-av.info .pp-av-t b { color: var(--ap); } .pp-av-t:hover span { text-decoration: underline; text-underline-offset: 2px; } .pp-av.ab .pp-av-t { white-space: normal; }
+.pp-av del, .pp-rev del { color: var(--qui); text-decoration: line-through; } .pp-av ins, .pp-rev ins { color: var(--agr); text-decoration: none; }
+.pp-av-ok { flex: none; height: 20px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; color: var(--acento); font: 12px/18px var(--fuente); white-space: nowrap; } .pp-av-ok:hover { border-color: var(--acento); background: #eaf2fb; }
+.pp-av-notas, .pp-enlace { padding: 0; border: 0; background: none; color: var(--acento); font: 12px/17px var(--fuente); } .pp-av-notas { display: block; margin-top: 2px; color: var(--ap); } .pp-av-notas:hover, .pp-enlace:hover { text-decoration: underline; }
+.pp-av-det { margin: 3px 0 5px; padding: 6px 8px; border: 1px solid var(--bd2); border-radius: 4px; background: #fff; cursor: default; } .pp-av-cmp { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; margin: 0 0 4px; } .pp-av-cmp dt { color: var(--ap); } .pp-av-cmp dd { margin: 0; }
+.pp-av-cmp mark, .pp-lote mark { background: var(--qui-f); color: inherit; padding: 0 1px; } .pp-av-cmp dd:last-child mark, .pp-lote-d mark { background: var(--agr-f); }
+.pp-av-exp { margin: 0 0 4px; color: var(--ap); } .pp-av-bot { display: flex; gap: 12px; } .pp-av-bot button { padding: 0; border: 0; background: none; color: var(--acento); font: inherit; } .pp-av-bot button:hover { text-decoration: underline; }
+.pp-rev { padding: 2px 0; border-bottom: 1px solid var(--bd2); font-size: 12.5px; } .pp-rev:last-of-type { border-bottom: 0; } .pp-rev-cab { display: flex; align-items: center; gap: 6px; }
+.pp-rev-t { flex: 1 1 auto; min-width: 0; padding: 6px 4px; border: 0; background: none; color: var(--tx); font: inherit; font-weight: 600; text-align: left; } .pp-rev-t::before { content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 8px 2px 2px; border: solid var(--ap); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); } .pp-rev-t[aria-expanded="true"]::before { transform: rotate(45deg); }
+.pp-rev-t b { margin-left: 4px; color: var(--cam); } .pp-rev.error .pp-rev-t b { color: var(--qui); } .pp-rev.info .pp-rev-t b { color: var(--ap); }
+.pp-rev-it { display: flex; align-items: flex-start; gap: 6px; padding: 3px 0 4px 15px; } .pp-rev-ir { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--tx); font: 12px/17px var(--fuente); text-align: left; overflow-wrap: anywhere; } .pp-rev-ir:hover { color: var(--acento); } .pp-rev-ir b { font-weight: 600; }
+.pp-rev-todo { width: 100%; height: 30px; margin: 4px 0 6px; border: 1px solid var(--acento); border-radius: 4px; background: #fff; color: var(--acento); font: 600 12.5px var(--fuente); } .pp-rev-todo:hover { background: #eaf2fb; }
+.pp-lote { max-height: 52vh; overflow: auto; border: 1px solid var(--bd2); border-radius: 4px; } .pp-lote-br { height: 44vh; } .pp-lote-it { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--bd2); font: 12.5px/18px var(--fuente); } .pp-lote-it input { margin: 3px 0 0; } .pp-lote-it > span { flex: 1 1 auto; min-width: 0; } .pp-lote-it em { color: var(--cam); font-style: normal; } .pp-lote-it small { display: block; color: var(--ap); font-size: 12px; }
+.pp-lote-a, .pp-lote-d { display: block; overflow-wrap: anywhere; } .pp-lote-a { color: var(--ap); } .pp-lote-fila { display: flex; align-items: flex-start; border-bottom: 1px solid var(--bd2); } .pp-lote-fila > label { flex: 1 1 auto; min-width: 0; border-bottom: 0; } .pp-lote-fila > .pp-enlace { flex: none; margin: 8px 12px 0 0; }
+.pp-lote-cab { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font-size: 12.5px; } .pp-lote-cab button { padding: 0; border: 0; background: none; color: var(--acento); font: inherit; } .pp-lote-cab button:hover { text-decoration: underline; } .pp-lote-cab .pp-nota { flex: 1; margin: 0; }
+.pp-br { display: grid; grid-template-columns: 1fr 1fr 170px; gap: 0 12px; } @media (max-width: 700px) { .pp-br { grid-template-columns: 1fr; } }
+.pp-doc.pp-filtrado .pp-fuera, .pp-doc.pp-filtrado tr.pp-ver, .pp-doc.pp-filtrado .pp-mas, .pp-doc.pp-filtrado .pp-enc { display: none; }
+.pp-vista .pp-doc:not(.acc-mas) .pp-acc :is([data-a="subir"], [data-a="bajar"], [data-a="mover-a"], [data-a="duplicar"], [data-a="copiar"], [data-a="marcar"], [data-a="duplicar-pm"], [data-a="duplicar-pms"], [data-a="agregar-ins"]) { display: none; }
+.pp-vista .pp-acc { max-width: 152px; } .pp-acc .pp-acc-mas { order: 9; color: var(--ap); } .pp-acc-mas::before { content: 'Más acciones'; } .acc-mas .pp-acc-mas::before { content: 'Menos acciones'; }
+.pp-barra-vista .pp-herr .pp-ir { max-width: 170px; } .pp-barra-vista .pp-ver { height: 28px; padding: 0 8px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; color: var(--tx); font: inherit; font-size: 12.5px; }
+.pp-menu { position: relative; } .pp-menu > summary { display: flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 4px; font-size: 12.5px; list-style: none; cursor: pointer; } .pp-menu > summary::-webkit-details-marker { display: none; } .pp-menu > summary:hover, .pp-menu[open] > summary { background: #eaf2fb; color: var(--acento); }
+.pp-menu > div { position: absolute; right: 0; top: 32px; z-index: 30; display: grid; min-width: 220px; padding: 4px; border: 1px solid var(--bd); border-radius: 4px; background: #fff; box-shadow: 0 4px 14px rgba(30,40,50,.16); } .pp-barra-vista .pp-menu > div > * { width: 100%; margin: 0; text-align: left; }
+.pp-barra-vista button.pp-pend-btn.avi { cursor: pointer; } .pp-barra-vista button.pp-pend-btn.avi:hover { border-color: var(--cam); }
 @media (pointer: coarse) { .pp-acc { width: 168px; } .pp-acc button { height: 34px; font-size: 13px; } .pp-flujo li > button { min-height: 40px; } }
 @media print {
   @page { size: A4; margin: 10mm 9mm 12mm; }

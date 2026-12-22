@@ -1835,7 +1835,7 @@ with sync_playwright() as p:
         bloqueo = {"guardada": pg.evaluate("() => window.__vistaGuardada"), "pend": fr.evaluate("""() => { const m = document.querySelector('.pp-modal'); return m && { titulo: (m.querySelector('h3') || {}).textContent || '', n: m.querySelectorAll('.pp-pend .pp-cmb').length }; }""")}
         fr.click(".pp-modal [data-a=cancelar]"); fr.wait_for_timeout(150)
         # Notificación de FMENFA01 completa (INICIO y FIN en SETPRE, PROCESO y SETPOST): sin errores propios
-        fr.click("[data-a=pasar-notif][data-id=P10]"); fr.wait_for_timeout(200)
+        fr.click("tr[data-id=P10] [data-a=av-ok][title^=\"Clave Modelo\"]"); fr.wait_for_timeout(200)
         for num, clv in (("2.1.2", "PROCESO"), ("2.1.3", "PROCESO"), ("2.2.1", "SETPOST"), ("2.2.2", "SETPOST")):
             fr.evaluate("() => " + fila(num) + ".querySelector('[data-a=config]').click()"); fr.wait_for_selector("#c-tipo")
             fr.select_option("#c-tipo", "447"); fr.fill("#c-clv", clv); fr.fill("#c-puesto", "FMENFA01"); fr.click(".pp-modal [data-a=aceptar]"); fr.wait_for_timeout(150)
@@ -1952,7 +1952,7 @@ with sync_playwright() as p:
         fr.click("[data-a=obs-aplicar]"); fr.wait_for_timeout(150)
         fr.fill("#pp-obs-ini", "CJ"); fr.select_option("#pp-obs-fase", "F3"); fr.click("[data-a=obs-nom]"); fr.wait_for_timeout(150)
         v2 = fr.evaluate("() => ({ ta: document.querySelector('#pp-obs-ta').value, rev: document.querySelector('.pp-obs-der').textContent, total: window.__pp.estado().contar.total, resumen: window.__pp.textoResumen() })")
-        fr.click("[data-a=ayuda]"); fr.wait_for_timeout(100); ayuda = fr.evaluate("() => !!document.querySelector('.pp-ayuda')")
+        fr.click(".pp-menu summary"); fr.click("[data-a=ayuda]"); fr.wait_for_timeout(100); ayuda = fr.evaluate("() => !!document.querySelector('.pp-ayuda')")
         fr.click("[data-a=sap]"); pg.wait_for_timeout(200)
         g = pg.evaluate("() => window.__vistaGuardada && window.__vistaGuardada.trabajo.obs")
         pg.evaluate("() => window.__rmdStats.vista && window.__rmdStats.vista.cerrar()"); pg.wait_for_timeout(150)
@@ -2098,6 +2098,37 @@ with sync_playwright() as p:
           return { ops: ops.map((o) => o.a), dt0, dt1, okDt, acc: [...acc], malo, info }; }""", d0)
         ok = ("vista-dt" in r["ops"] and "resumen" in r["ops"] and "sap" not in r["ops"] and "cerrar-vista" not in r["ops"] and r["okDt"] and r["dt1"] != r["dt0"]
               and "copiar" in r["acc"] and not r["malo"])
+        return ok, json.dumps(r, ensure_ascii=False)[:1500]
+
+    @prueba("LN74 Avisos de la Edición rápida (v1.227.0): cada aviso en una línea con su corrección; detalle con antes y después al abrirlo; «Revisar y aplicar» corrige varios con vista previa y se deshacen juntos; «Omitir» lo oculta y «Mostrar otra vez» lo devuelve; «Buscar y reemplazar» enlaza el paso que ya existe con ese texto; «Ver solo cambios» deja esas filas; F8 y A")
+    def _():
+        d0 = pg.evaluate("(" + PP_DT_JS + ")((" + PP_DATOS_JS + ")())")
+        pg.evaluate("""async (d) => { const P = window.__rmdStats.plantilla, t = d.arbol.estructuras[2].etiquetas[0].pasos; Object.assign(t[1], { codigo: '9001', texto: 'VERIFICAR EL DESPEJE SEGUN POE PDOC-104 VIGENTE.' }); Object.assign(t[1].pm[0], { codigo: '9002', texto: 'NUMERO DE DE REPORTE:' });
+          d.md.sucursalId.contenido = 'PLANTA LIMA'; d.cat.pasos.push(['9001', 'S-PROC', 'G-DOC', 446, t[1].texto], ['9002', 'S-PROC', 'G-DOC', 433, 'NUMERO DE DE REPORTE:'], ['9003', 'S-PROC', 'G-DOC', 446, 'VERIFICAR EL DESPEJE SEGUN PROCEDIMIENTO PDOC-104 VIGENTE.']);
+          const paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { areas: ['SOLIDOS'] }); paq.rmd.estado = 'Ingresado'; await P.montarVista(paq, null, { claves: [], puestos: [] }); }""", d0)
+        fr = None
+        for _ in range(60):
+            fr = next((f for f in pg.frames if f != pg.main_frame), None)
+            try:
+                if fr and fr.evaluate("() => !!document.querySelector('.pp-doc')"): break
+            except Exception: pass
+            pg.wait_for_timeout(250)
+        T = lambda i: fr.evaluate("(i) => { const x = __pp.encontrar(i).item; return [x.codigo, x.texto]; }", i)
+        N = lambda: fr.evaluate("() => __pp.estado().contar")
+        r = {"linea": fr.inner_text("tr[data-id=P11] .pp-av-t"), "alto": fr.evaluate("() => Math.max(...[...document.querySelectorAll('.pp-doc .pp-av')].map((x) => x.offsetHeight))"), "n0": N()}
+        fr.click("tr[data-id=P11] .pp-av-t"); r["detalle"] = fr.inner_text("tr[data-id=P11] .pp-av-cmp")
+        fr.click(".pp-rev-todo"); r["previa"] = fr.locator(".pp-lote-it").count(); fr.click(".pp-modal .primario"); fr.wait_for_timeout(150)
+        r["p11"], r["m1"], r["n1"] = T("P11"), T("M1"), N()
+        fr.click("[data-a=deshacer]"); fr.wait_for_timeout(100); r["vuelve"] = [T("P11")[0], T("M1")[0], N()["total"]]
+        av = N()["avisos"]; fr.click("tr[data-id=P11] .pp-av-t"); fr.click("tr[data-id=P11] [data-a=av-omitir]"); fr.wait_for_timeout(100); r["omitir"] = av - N()["avisos"]
+        fr.click("[data-a=av-restaurar]"); fr.wait_for_timeout(100); r["restaurar"] = av - N()["avisos"]
+        fr.click("[data-a=buscar-reemplazar]"); fr.fill("#b-q", "10 minutos"); fr.fill("#b-r", "15 minutos"); fr.wait_for_timeout(300); fr.click(".pp-modal .primario"); fr.wait_for_timeout(150); r["br"] = T("P12")
+        fr.select_option("#pp-ver", "cambios"); fr.wait_for_timeout(100); r["ver"] = fr.evaluate("() => [...document.querySelectorAll('.pp-doc tr[data-id]')].filter((x) => x.offsetParent).map((x) => x.dataset.id)"); fr.select_option("#pp-ver", "")
+        fr.evaluate("() => { document.activeElement.blur(); __pp.seleccionar('P10'); }"); fr.locator("body").press("F8"); fr.wait_for_timeout(150); r["f8"] = fr.evaluate("() => __pp.estado().seleccion"); 
+        fr.locator("body").press("a"); fr.wait_for_timeout(150); r["a"] = T("P11")[0]
+        fr.evaluate("() => localStorage.clear()"); pg.evaluate("() => window.__rmdStats.vista && window.__rmdStats.vista.cerrar()"); pg.wait_for_timeout(150)
+        ok = ("POE → PROCEDIMIENTO" in r["linea"] and r["alto"] <= 26 and "Después" in r["detalle"] and r["previa"] >= 2 and r["p11"][0] == "9003" and r["m1"][1] == "NUMERO DE REPORTE:" and r["n1"]["avisos"] < r["n0"]["avisos"]
+              and r["vuelve"] == ["9001", "9002", 0] and r["omitir"] == 1 and r["restaurar"] == 0 and r["br"] == ["2010", "AGITAR DURANTE 15 MINUTOS."] and r["ver"] == ["P12"] and r["f8"] == "P11" and r["a"] == "9003")
         return ok, json.dumps(r, ensure_ascii=False)[:1500]
 
     PP_CTX.close()
