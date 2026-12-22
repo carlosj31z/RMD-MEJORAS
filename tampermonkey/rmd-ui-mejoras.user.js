@@ -25446,7 +25446,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         <label class="rmd-pp-campo">Usar otro RMD base <input class="rmd-pn-otro" inputmode="numeric" autocomplete="off" placeholder="Código del RMD"></label></div>
       <details class="rmd-cb-nota"><summary>Opciones</summary><label class="rmd-nota"><input type="checkbox" class="rmd-pp-forzar"> Volver a leer de SAP las estructuras, etiquetas, equipos y utensilios. Los pasos se leen siempre.</label></details>
       <p class="rmd-progreso rmd-pp-estado" role="status"></p></section>
-      <section data-panel="importar" hidden><p class="rmd-nota">Abre lo que devolvió Producción. Primero revisas los cambios; nada se escribe en SAP hasta que los ingreses.</p>
+      <section data-panel="importar" hidden><p class="rmd-nota">Abre lo que devolvió Producción. Primero revisas los cambios; nada se escribe en SAP hasta que tú lo confirmes.</p>
       <div class="rmd-pp-soltar">Arrastra aquí el PDF o el .html de Producción</div>
       <details class="rmd-cb-nota rmd-pp-pdfhtml"><summary>Convertir PDF en HTML</summary>
         <p class="rmd-nota">Para que Producción siga editando un borrador que solo tiene en PDF. Elige o arrastra aquí los PDF. No escribe en SAP. No sirve un PDF escaneado o impreso con otro programa.</p>
@@ -27075,7 +27075,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const cuenta = new Map(); cambios.forEach((c) => cuenta.set(c.accion, (cuenta.get(c.accion) || 0) + 1));
     const filtros = cuenta.size > 1 ? `<div class="rmd-cb-filtros" role="toolbar" aria-label="Ver por tipo de cambio">${[['', 'Todos', cambios.length], ...[...cuenta].map(([k, n]) => [k, PP_ACCION[k], n])].map(([k, t, n]) => `<button type="button" data-cf="${k}" aria-pressed="${!k}">${esc(t)} <span>${n}</span></button>`).join('')}</div>` : '';
     const desplegable = (t, l, abierto) => (l.length ? `<details class="rmd-cb-nota"${abierto ? ' open' : ''}><summary>${t}</summary><ul>${l.join('')}</ul></details>` : '');
-    const despues = plan.avisos.concat(plan.manual), acepta = [plan.revision.length ? `acepto ${plan.revision.length === 1 ? 'la alerta' : `las ${plan.revision.length} alertas`} de la revisión` : '', r.crear ? `crear ${plural(r.crear, 'paso nuevo', 'pasos nuevos')} en el catálogo` : '', r.editar ? `corregir en el catálogo el texto de ${plural(r.editar, 'paso', 'pasos')} que solo usa este RMD` : ''].filter(Boolean);
+    const despues = plan.avisos.concat(plan.manual), acepta = [plan.revision.length ? `aceptar ${plan.revision.length === 1 ? 'la alerta' : `las ${plan.revision.length} alertas`} de la revisión` : '', r.crear ? `crear ${plural(r.crear, 'paso nuevo', 'pasos nuevos')} en el catálogo` : '', r.editar ? `corregir en el catálogo el texto de ${plural(r.editar, 'paso', 'pasos')} que solo usa este RMD` : ''].filter(Boolean);
     const filaCambio = (c) => `<tr data-id="${esc(c.id)}" data-ac="${c.accion}"><td class="rmd-cb-n">${enVista ? `<button type="button" class="rmd-cb-ir" data-ir="${esc(c.id)}" title="Volver a la Edición rápida en esta fila">${ppNumeroHtml(c) || 'Ver'}</button>` : ppNumeroHtml(c)}</td><td class="rmd-cb-ac ac-${c.accion}">${esc(PP_ACCION[c.accion] || c.accion)}</td>
       <td>${ppCambioHtml(c)}${(c.pm || []).map((m) => `<div class="rmd-cb-det">Con proceso menor: ${esc(m.texto)}${m.codigo ? ` (${esc(m.codigo)})` : ''}</div>`).join('')}</td><td class="rmd-cb-cod">${ppCodigosHtml(c)}</td></tr>`;
     v.cuerpo.innerHTML = `<p class="rmd-ing-tit">${esc(an.destino.descripcion || '')} <span class="rmd-nota">${esc(an.destino.estado || '')}</span></p>
@@ -27085,7 +27085,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       ${filtros}<table class="rmd-cb">${ppFilasPorLugar(cambios, 4, filaCambio)}</table>
       ${opc.obs != null ? `<details class="rmd-cb-nota"><summary>Observaciones nuevas, se guardan al terminar</summary><pre class="rmd-pp-obs">${esc(opc.obs)}</pre></details>` : ''}
       <details class="rmd-cb-nota rmd-ing-tec"><summary>Detalle de ${plan.ops.length === 1 ? 'la escritura' : `las ${nOps}`} en SAP</summary><table class="rmd-cb"></table></details>
-      ${acepta.length ? `<label class="rmd-ing-conf"><input type="checkbox" class="rmd-pp-ok"><span>${esc(acepta.join(', ').replace(/^./, (x) => x.toUpperCase()))}.</span></label>` : ''}
+      ${acepta.length ? `<label class="rmd-ing-conf"><input type="checkbox" class="rmd-pp-ok"><span>${esc('Confirmo: ' + acepta.join(', ').replace(/, ([^,]*)$/, ' y $1'))}.</span></label>` : ''}
       <div class="rmd-ing-avance"><div class="rmd-ing-barra" hidden><i></i></div><div class="rmd-progreso rmd-pp-prog" role="status"></div></div>`;
     const cuerpo = v.cuerpo, prog = cuerpo.querySelector('.rmd-pp-prog'), ok = cuerpo.querySelector('.rmd-pp-ok'), barra = cuerpo.querySelector('.rmd-ing-barra'), bi = barra.querySelector('i'), tec = cuerpo.querySelector('.rmd-ing-tec');
     const pintar = () => { tec.querySelector('table').innerHTML = filasOps(); }; pintar();
