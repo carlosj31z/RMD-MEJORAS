@@ -22345,7 +22345,7 @@
       const l = AV.get(id); if (!l) return '';
       const linea = (a, i) => { const k = `${id}|${i}`, ab = AV_AB.has(k), r = arreglo(id, a); if (a.opciones) pedirUso(a.opciones);
         return `<div class="pp-aviso pp-av ${a.nivel}${ab ? ' ab' : ''}"><div class="pp-av-l"><button type="button" class="pp-av-t" data-a="av-det" data-id="${esc(id)}" data-i="${i}" aria-expanded="${ab}" title="Ver el detalle"><b>${esc(avTipo(a)[1])}</b> <span>${cortoAv(id, a, r)}</span></button>${btArreglo(id, i, r)}</div>${ab ? htmlDetalleAv(id, i, a, r) : ''}</div>`; };
-      const fuertes = [], notas = []; l.forEach((a, i) => (a.nivel === 'info' ? notas : fuertes).push([a, i])); fuertes.sort(([a], [b]) => (a.nivel === 'error' ? 0 : 1) - (b.nivel === 'error' ? 0 : 1));
+      const fuertes = [], notas = []; l.forEach((a, i) => (a.nivel === 'info' && !arreglo(id, a) ? notas : fuertes).push([a, i]));   // una sugerencia que se puede aplicar se ve ya con su botón fuertes.sort(([a], [b]) => (a.nivel === 'error' ? 0 : 1) - (b.nivel === 'error' ? 0 : 1));
       const kn = `${id}|notas`, ver = AV_AB.has(kn);
       return fuertes.map(([a, i]) => linea(a, i)).join('') + (notas.length ? `<button type="button" class="pp-av-notas" data-a="av-notas" data-id="${esc(id)}" aria-expanded="${ver}" title="${esc(notas.map(([a]) => a.texto).join('\n'))}">${ver ? 'Ocultar' : 'Ver'} ${notas.length === 1 ? 'la sugerencia' : `${notas.length} sugerencias`}</button>${ver ? notas.map(([a, i]) => linea(a, i)).join('') : ''}` : '');
     }

@@ -1522,7 +1522,7 @@ with sync_playwright() as p:
               and len(dos) == len(uno) + 2 and ids(dos)[:2] == ids(uno)[:2] and all(x.startswith("n:") for x in ids(dos)[2:4]) and ids(dos)[4:] == ids(uno)[2:]
               and ids(subido) != ids(dos) and len(quitado) == len(uno) and ids(deshecho) == ids(subido) and trasPaso == [0, 1])
         return ok, json.dumps({"pid": pid, "antes": antes, "uno": uno, "ventana": ventana, "tres": tres, "txtBtn": txtBtn, "rep": rep, "marc1": marc1, "barra": barra, "marc2": marc2, "dos": dos, "subido": subido, "quitado": quitado, "deshecho": deshecho, "trasPaso": trasPaso, "errores": errs[:3]}, ensure_ascii=False)
-    @prueba("LN75 Equipos y utensilios · arrastrar para mover (v1.231.0, plantilla y Edición rápida): cada fila no quitada es arrastrable; soltarla en la mitad de arriba de otra fila la pone antes y en la de abajo después; queda «Movido» con el mismo orden que Subir / Bajar; una fila quitada no se arrastra; soltar sobre un paso no hace nada; Ctrl+Z deshace y Ctrl+Y / Ctrl+Shift+Z / «Rehacer» rehacen; un cambio nuevo borra lo que se podía rehacer")
+    @prueba("LN76 Equipos y utensilios · arrastrar para mover (v1.231.0, plantilla y Edición rápida): cada fila no quitada es arrastrable; soltarla en la mitad de arriba de otra fila la pone antes y en la de abajo después; queda «Movido» con el mismo orden que Subir / Bajar; una fila quitada no se arrastra; soltar sobre un paso no hace nada; Ctrl+Z deshace y Ctrl+Y / Ctrl+Shift+Z / «Rehacer» rehacen; un cambio nuevo borra lo que se podía rehacer")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
         E2 = d0["arbol"]["estructuras"][1]
