@@ -1522,7 +1522,7 @@ with sync_playwright() as p:
               and len(dos) == len(uno) + 2 and ids(dos)[:2] == ids(uno)[:2] and all(x.startswith("n:") for x in ids(dos)[2:4]) and ids(dos)[4:] == ids(uno)[2:]
               and ids(subido) != ids(dos) and len(quitado) == len(uno) and ids(deshecho) == ids(subido) and trasPaso == [0, 1])
         return ok, json.dumps({"pid": pid, "antes": antes, "uno": uno, "ventana": ventana, "tres": tres, "txtBtn": txtBtn, "rep": rep, "marc1": marc1, "barra": barra, "marc2": marc2, "dos": dos, "subido": subido, "quitado": quitado, "deshecho": deshecho, "trasPaso": trasPaso, "errores": errs[:3]}, ensure_ascii=False)
-    @prueba("LN75 Equipos y utensilios · arrastrar para mover (v1.231.0, plantilla y Edición rápida): cada fila no quitada es arrastrable; soltarla en la mitad de arriba de otra fila la pone antes y en la de abajo después; queda «Movido» con el mismo orden que Subir / Bajar; una fila quitada no se arrastra; soltar sobre un paso no hace nada; Ctrl+Z deshace")
+    @prueba("LN75 Equipos y utensilios · arrastrar para mover (v1.231.0, plantilla y Edición rápida): cada fila no quitada es arrastrable; soltarla en la mitad de arriba de otra fila la pone antes y en la de abajo después; queda «Movido» con el mismo orden que Subir / Bajar; una fila quitada no se arrastra; soltar sobre un paso no hace nada; Ctrl+Z deshace y Ctrl+Y / Ctrl+Shift+Z / «Rehacer» rehacen; un cambio nuevo borra lo que se podía rehacer")
     def _():
         d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
         E2 = d0["arbol"]["estructuras"][1]
@@ -1544,10 +1544,16 @@ with sync_playwright() as p:
         e.evaluate("() => document.querySelector('tr[data-id=\"U1\"] [data-a=quitar]').click()"); e.wait_for_timeout(120)
         quit = e.evaluate("() => document.querySelector('tr[data-id=\"U1\"]').getAttribute('draggable')")
         e.keyboard.press("Control+z"); e.wait_for_timeout(120); e.keyboard.press("Control+z"); e.wait_for_timeout(120); f4 = filas()
+        reh = lambda: e.evaluate("() => { const b = document.querySelector('.pp-barra [data-a=rehacer]'); return b ? !b.disabled : null; }")
+        rh0 = reh(); e.keyboard.press("Control+y"); e.wait_for_timeout(120); f5 = filas()
+        e.keyboard.press("Control+Shift+z"); e.wait_for_timeout(120); qui = e.evaluate("() => document.querySelector('tr[data-id=\"U1\"]').getAttribute('draggable')"); rh1 = reh()
+        e.keyboard.press("Control+z"); e.wait_for_timeout(120); rh2 = reh(); arrastrar("U1", "Q1", False); e.wait_for_timeout(120); f6 = filas(); rh3 = reh()
+        e.click(".pp-barra [data-a=deshacer]"); e.wait_for_timeout(120); e.click(".pp-barra [data-a=rehacer]"); e.wait_for_timeout(120); f7 = filas()
         e.close()
         ok = (not errs and f0 == ["Q1", "U1", "Q2"] and dr == ["true", "true", "true"] and m1 is True and f1 == ["Q2", "Q1", "U1"] and m2 is True and f2 == ["Q1", "U1", "Q2"]
-              and m3 is False and f3 == f2 and quit is None and f4 == ["Q2", "Q1", "U1"])
-        return ok, json.dumps({"f": [f0, f1, f2, f3, f4], "dr": dr, "m": [m1, m2, m3], "tags": tags, "quit": quit, "errores": errs[:3]}, ensure_ascii=False)
+              and m3 is False and f3 == f2 and quit is None and f4 == ["Q2", "Q1", "U1"]
+              and rh0 is True and f5 == ["Q1", "U1", "Q2"] and qui is None and rh1 is False and rh2 is True and f6 == ["U1", "Q1", "Q2"] and rh3 is False and f7 == f6)
+        return ok, json.dumps({"f": [f0, f1, f2, f3, f4, f5, f6, f7], "rh": [rh0, rh1, rh2, rh3], "qui": qui, "dr": dr, "m": [m1, m2, m3], "tags": tags, "quit": quit, "errores": errs[:3]}, ensure_ascii=False)
     @prueba("LN32 Importar el borrador a prueba de errores (v1.45): se reconoce por su contenido (da igual el nombre o la extensión del archivo), aguanta BOM, saltos de línea y atributos distintos, y cada daño (cortado, dañado, sin borrador, de otra plantilla, no es un borrador) se explica con su mensaje")
     def _():
         if not PP_GUARDADO: return False, "LN28 no dejó archivo"

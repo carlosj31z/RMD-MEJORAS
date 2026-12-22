@@ -21944,7 +21944,8 @@
     const OBS = (EMB && EMB.obs) || null;                              // v1.124.0: Observaciones del RMD (nomenclatura, CC, pendientes, notas)
     let DT = !!(EMB && EMB.dt);                                         // vista completa de Documentación Técnica
     let PQ, BASE, W, SOL, BUS, EQ = [], MIEMBROS = new Map(), ETQ = new Map(), BI = new Map(), CMB = [], AV = new Map(), MOV = new Set(), UNI = new Map(), NUM_BASE = new Map(), sucio = false, seq = 1, filtro = 'todos';
-    const deshacer = [];
+    const deshacer = [], rehacer = [];
+    const apilar = (e) => { deshacer.push(e); if (deshacer.length > 60) deshacer.shift(); rehacer.length = 0; };   // un cambio nuevo borra lo que se podía rehacer
     let avisoInicial = '', pdfHecho = false, guardadoUna = false, imprimiendo = false, SELECCION = null, panelAbierto = false;
     let MARC_PM = new Set(), ANCLA_PM = null;                            // procesos menores marcados (de un solo paso)
     let MARCADOS = new Set(), ANCLA = null, PORTA = null;               // varios pasos marcados (Ctrl/Shift+clic) y pasos copiados para pegar
@@ -21996,7 +21997,7 @@
     }
 
     // ---------- estado ----------
-    function cambio(fn) { const rb = document.querySelector('.pp-recuperar'); if (rb && !cambio.recuperando) rb.remove(); deshacer.push(clon({ W, SOL })); if (deshacer.length > 60) deshacer.shift(); fn(); sucio = true; pdfHecho = false; guardarLocal(); pintarTodo(); }
+    function cambio(fn) { const rb = document.querySelector('.pp-recuperar'); if (rb && !cambio.recuperando) rb.remove(); apilar(clon({ W, SOL })); fn(); sucio = true; pdfHecho = false; guardarLocal(); pintarTodo(); }
     // pasos y procesos menores (sin insumos ni quitados) que llevan tilde: [{ x, e, t }]
     function conTilde() {
       const out = [], vivos = (l) => (l || []).filter((y) => !y.quitado);
@@ -22130,7 +22131,7 @@
         if (docs.size) partes.push(`<div class="pp-aviso-gen aviso">⚠ ${docs.size === 1 ? 'Un documento citado está vencido o ya no figura' : `${docs.size} documentos citados están vencidos o ya no figuran`} como vigente${docs.size === 1 ? '' : 's'}: <b>${[...docs].sort().map(esc).join(', ')}</b>. <button type="button" data-a="siguiente-aviso" data-k="doc">Ver dónde</button></div>`); }
       let ver = false; try { ver = localStorage.getItem(CLAVE_AYUDA) === '1'; } catch (e) { ver = false; }
       if (OBS) { partes.push(htmlObs()); ver = true; }                     // en la vista del portal: Observaciones en lugar de «Cómo se usa» (que queda en «Ayuda»)
-      if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos. Los <b>procesos menores</b> se duplican con <b>⧉ Duplicar</b> en su fila (o <b>⧉ Duplicar procesos menores</b> en el paso): se marcan los que van y las copias quedan en ese mismo paso.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>A</b> aplicar la corrección del aviso, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer.</li><li><b>Avisos</b>: cada uno va en una línea; clic en ella para ver el detalle y <b>Aplicar</b> para corregirlo. En el panel <b>Revisión</b> están por tipo y se aplican varios a la vez. <b>F8</b> va al siguiente y <b>Shift+F8</b> al anterior.</li><li><b>Buscar y reemplazar</b> (<b>Ctrl+H</b>) cambia un texto en todo el RMD, con vista previa. <b>Ver solo avisos</b> o <b>solo cambios</b> deja a la vista esas filas.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
+      if (EMB && ayudaAbierta) partes.push(`<div class="pp-ayuda"><b>Cómo se usa la Edición rápida</b><ol><li><b>Haz clic en una fila</b>: a su derecha aparecen <b>Editar</b>, <b>⚙ Configuración</b> (tipo de dato, decimales, Depende, casillas, rango y color), <b>Paso debajo</b>, <b>Mover a…</b>, <b>Subir</b>/<b>Bajar</b>, <b>Duplicar</b>, <b>Copiar</b> y <b>Quitar</b>. Doble clic edita el texto.</li><li><b>Varios pasos a la vez</b>: <b>Ctrl+clic</b> marca pasos y <b>Shift+clic</b> un tramo; abajo aparece la barra para duplicarlos, copiarlos, moverlos o quitarlos juntos. Los <b>procesos menores</b> se duplican con <b>⧉ Duplicar</b> en su fila (o <b>⧉ Duplicar procesos menores</b> en el paso): se marcan los que van y las copias quedan en ese mismo paso.</li><li>Al escribir aparecen los pasos que ya existen en SAP: elige uno para no duplicar. Si no existe queda <b>★</b> y se crea en el catálogo al guardar.</li><li><b>✕ por corregir</b> frena el guardado: son errores de lo que cambiaste. Lo que ya venía así de SAP sale aparte y no frena.</li><li><b>Guardar en SAP…</b> (o <b>Ctrl+Enter</b>) muestra cada escritura y pide confirmación; al terminar puedes volver a la vista o <b>Deshacer ingreso</b>. Hasta entonces lo editado se guarda solo en este navegador.</li><li><b>Teclado</b>, con un paso seleccionado: <b>↑/↓</b> el anterior o el siguiente, <b>Alt+↑/↓</b> subirlo o bajarlo, <b>Enter</b> editar el texto, <b>T</b> tipo de dato y valores, <b>D</b> Depende, <b>A</b> aplicar la corrección del aviso, <b>Supr</b> quitar, <b>Ctrl+Z</b> deshacer y <b>Ctrl+Y</b> rehacer.</li><li><b>Avisos</b>: cada uno va en una línea; clic en ella para ver el detalle y <b>Aplicar</b> para corregirlo. En el panel <b>Revisión</b> están por tipo y se aplican varios a la vez. <b>F8</b> va al siguiente y <b>Shift+F8</b> al anterior.</li><li><b>Buscar y reemplazar</b> (<b>Ctrl+H</b>) cambia un texto en todo el RMD, con vista previa. <b>Ver solo avisos</b> o <b>solo cambios</b> deja a la vista esas filas.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
       else if (!EMB && ((!ver && !ayudaAuto) || ayudaAbierta)) partes.push(`<div class="pp-ayuda"><b>Cómo se usa</b><ol><li><b>Toca una fila</b> para ver sus botones: <b>✎ Editar</b>, <b>＋ Paso debajo</b>, <b>✕ Quitar</b>, <b>Comentar</b> y más (subir, bajar, mover, duplicar, copiar). Para copiar procesos menores: <b>⧉ Duplicar</b> en uno de ellos, marca en la lista los que van y pulsa <b>Duplicar</b>; las copias quedan en el mismo paso. Doble clic edita el texto. Al final de cada lista está <b>＋ Agregar paso al final</b>.</li><li><b>Al escribir un paso</b> aparecen los que ya existen en SAP: elige uno si dice lo mismo. Si es nuevo (<b>★</b>), <b>indica qué se anota</b>: nada, una firma, un check, fecha y hora, un número… Así sabemos qué casilla lleva en el RMD.</li><li><b>⚠ por revisar</b> te lleva a lo que conviene mirar: pasos homologados de Calidad en Operaciones, documentos vencidos o pasos que ya existen. <b>✕ por corregir</b> es lo que falta completar.</li><li>Para terminar: <b>Solicitud</b> (quién pide el cambio y por qué) y <b>Generar PDF</b>; el PDF se ingresa por solicitud o se envía a <b>Documentación Técnica</b> y lleva todo para importar tus cambios. <b>Guardar borrador</b> es opcional, para seguir otro día.</li><li>Tus cambios se guardan solos en este navegador: si se cierra la página, al abrir el archivo otra vez puedes recuperarlos.</li></ol><button type="button" data-a="ayuda-ok">Entendido</button></div>`);
       return partes.join('');
     }
@@ -22149,6 +22150,7 @@
       return `<header class="pp-barra pp-barra-prod"><div class="pp-titulo"><b>Borrador de Producción · RMD ${esc(r.codigo)} v${esc(r.version)}</b><span>${esc(r.descripcion)} · ${esc(r.etapa)} · ${esc(r.planta)}</span></div>
         <div class="pp-botones"><span class="pp-sucio" title="Hay una copia automática en este navegador, pero el archivo para enviar aún no se descargó">${sucio ? '● Sin guardar en archivo' : ''}</span>${htmlIrA()}
         <button type="button" data-a="deshacer" ${deshacer.length ? '' : 'disabled'} title="Deshacer el último cambio (Ctrl+Z)">Deshacer</button>
+        <button type="button" data-a="rehacer" ${rehacer.length ? '' : 'disabled'} title="Rehacer lo deshecho (Ctrl+Y)">Rehacer</button>
         <button type="button" data-a="ayuda" title="Cómo se usa esta página">Ayuda</button>
         <button type="button" data-a="guardar" title="Descarga un archivo con tu borrador para seguir editándolo otro día">Guardar borrador</button>
         <button type="button" data-a="pdf" class="primario" title="Genera el PDF con los cambios marcados: es lo que se envía a Documentación Técnica (lleva los datos para importarlo)">Generar PDF</button></div>
@@ -22722,7 +22724,7 @@
     // v1.159.0 (pedido de Carlos): «Comparar dos RMD» edita aquí sin mostrar la Edición rápida: la vista queda oculta y la comparación usa estas funciones
     if (REF && EMB && typeof EMB.homol === 'function') setTimeout(() => EMB.homol({
       items: () => REF_ITEMS.map((it) => ({ k: it.k, tipo: it.tipo, pm: !!it.pm, insumo: !!it.insumo, eq: it.eq || null, lista: it.lista || '', texto: it.texto || '', refTexto: it.refTexto || '', refCodigo: it.refCodigo || null })),
-      accion: (a, k) => refAccion(a, k), deshacer: () => deshacerUno(), cambios: () => contar().total, hayDeshacer: () => deshacer.length > 0,
+      accion: (a, k) => refAccion(a, k), deshacer: () => deshacerUno(), rehacer: () => rehacerUno(), hayRehacer: () => rehacer.length > 0, cambios: () => contar().total, hayDeshacer: () => deshacer.length > 0,
       errores: () => erroresPropios().map(([id, l]) => { const f = encontrar(id), t = f && f.item ? String(f.item.texto || f.item.desc || '') : ''; return `${t.slice(0, 80)}: ${l.filter((x) => x.nivel === 'error').map((x) => x.texto).join(' ')}`; }),
       guardar: () => { if (erroresPropios().length) return false; guardarEnSap(); return true; },
       // v1.160.0 (pedido de Carlos): todas las acciones de cada fila (editar, configuración, agregar, mover, quitar…) desde la comparación
@@ -22762,7 +22764,7 @@
         const caja = m.querySelector('.pp-obs-modal');
         const refrescar = () => { if (!caja.isConnected) { obsModalRef = null; return; } const ta = caja.querySelector('#pp-obs-ta'), t = obsTexto(); if (ta && ta.value !== t && caja.getRootNode().activeElement !== ta) ta.value = t; const d = caja.querySelector('.pp-obs-der'); if (d) d.innerHTML = htmlObsRevision(); };
         obsModalRef = refrescar;
-        caja.addEventListener('input', (ev) => { if (ev.target.id !== 'pp-obs-ta' || !OBS.editable) return; if (!antes) { antes = clon({ W, SOL }); deshacer.push(antes); if (deshacer.length > 60) deshacer.shift(); }
+        caja.addEventListener('input', (ev) => { if (ev.target.id !== 'pp-obs-ta' || !OBS.editable) return; if (!antes) { antes = clon({ W, SOL }); apilar(antes); }
           W.obs = ev.target.value; sucio = true; pdfHecho = false; clearTimeout(obsT); obsT = setTimeout(() => { guardarLocal(); pintarTodo(); }, 300); });
         caja.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-a]'); if (!b || !/^obs-/.test(b.dataset.a) || b.dataset.a === 'obs-plegar') return; antes = null; obsAccion(b.dataset.a, b); setTimeout(refrescar, 0); });
         m.addEventListener('click', (ev) => { if (ev.target.closest('button[data-x]')) { clearTimeout(obsT); guardarLocal(); pintarTodo(); cerrar(); obsModalRef = null; } });
@@ -23092,6 +23094,7 @@
       return `<header class="pp-barra pp-barra-vista${BARRA_MIN ? ' pp-barra-min' : ''}"><div class="pp-titulo"><b title="${esc(`RMD ${r.codigo} v${r.version} · ${r.descripcion}`)}">Edición rápida · RMD ${esc(r.codigo)} v${esc(r.version)}</b><span>${esc(r.descripcion)} · ${esc(r.etapa)} · ${esc(r.planta)} · ${esc(r.estado || '')}</span></div>
         <div class="pp-botones pp-bot-pri"><span class="pp-sucio" title="Hay una copia automática en este navegador; nada se escribe en SAP hasta «Guardar en SAP»">${sucio && n.total ? 'Sin guardar en SAP' : ''}</span>
         <button type="button" data-a="deshacer" ${deshacer.length ? '' : 'disabled'} title="Deshacer el último cambio (Ctrl+Z)">Deshacer</button>
+        <button type="button" data-a="rehacer" ${rehacer.length ? '' : 'disabled'} title="Rehacer lo deshecho (Ctrl+Y)">Rehacer</button>
         <button type="button" data-a="barra-min" class="pp-bot-sec" title="Minimiza o muestra esta cabecera para dejar más espacio al RMD">${TX_BARRA_MIN()}</button>
         <button type="button" data-a="cerrar-vista" class="pp-bot-sec" title="Volver al portal (lo editado queda guardado en este navegador)">Cerrar</button>
         <button type="button" data-a="sap" class="primario" title="Revisa los cambios con las reglas del portal, muestra cada escritura y pide confirmación antes de escribir en SAP (Ctrl+Enter)">Guardar en SAP…</button></div>
@@ -23169,7 +23172,7 @@
     }
     // pone texto al final (o en lugar de todo) y deja seleccionada la parte a escribir
     function obsPoner(nuevo, sel) {
-      deshacer.push(clon({ W, SOL })); if (deshacer.length > 60) deshacer.shift();     // v1.129.0: «Deshacer» también vuelve atrás las Observaciones
+      apilar(clon({ W, SOL }));     // v1.129.0: «Deshacer» también vuelve atrás las Observaciones
       W.obs = nuevo; sucio = true; pdfHecho = false; guardarLocal(); pintarTodo();
       const ta = document.getElementById('pp-obs-ta'); if (!ta) return; ta.focus();
       if (sel) ta.setSelectionRange(sel[0], sel[1]); ta.scrollTop = ta.scrollHeight;
@@ -23924,7 +23927,7 @@
     // Observaciones: al escribir solo se repinta su revisión (sin perder el foco); al salir del cuadro, todo
     let obsT = 0, obsAntes = null;
     app.addEventListener('focusin', (ev) => { if (ev.target.id === 'pp-obs-ta') obsAntes = clon({ W, SOL }); });
-    app.addEventListener('input', (ev) => { if (ev.target.id !== 'pp-obs-ta' || !OBS || !OBS.editable) return; if (obsAntes) { deshacer.push(obsAntes); if (deshacer.length > 60) deshacer.shift(); obsAntes = null; } W.obs = ev.target.value; sucio = true; pdfHecho = false; clearTimeout(obsT);
+    app.addEventListener('input', (ev) => { if (ev.target.id !== 'pp-obs-ta' || !OBS || !OBS.editable) return; if (obsAntes) { apilar(obsAntes); obsAntes = null; } W.obs = ev.target.value; sucio = true; pdfHecho = false; clearTimeout(obsT);
       obsT = setTimeout(() => { guardarLocal(); const d = document.querySelector('.pp-obs-der'); if (d) d.innerHTML = htmlObsRevision(); }, 250); });
     app.addEventListener('change', (ev) => { if (ev.target.dataset && ev.target.dataset.sc && ev.target.closest('#pp-sel-cfg')) { cambioSel(ev.target); return; }
       if (ev.target.id === 'pp-obs-ta') { clearTimeout(obsT); guardarLocal(); pintarTodo(); return; }
@@ -23953,6 +23956,7 @@
       else if (a === 'mover-a') moverA(id);
       else if (a === 'solicitud') abrirSolicitud('');
       else if (a === 'deshacer') deshacerUno();
+      else if (a === 'rehacer') rehacerUno();
       else if (a === 'editar') editar({ id });
       else if (a === 'editar-esp') editarEsp(id);
       else if (a === 'config') editarConfig(id);
@@ -24048,8 +24052,13 @@
     if (!EMB) ocultarAyudaAlBajar();
     else document.addEventListener('mousedown', (e) => { const d = document.querySelector('.pp-menu[open]'); if (d && !d.contains(e.target)) d.open = false; });
     window.addEventListener('afterprint', () => { if (imprimiendo) { imprimiendo = false; pdfHecho = true; pintarTodo(); } });
-    function deshacerUno() { const s = deshacer.pop(); if (!s) return; W = s.W; SOL = s.SOL; sucio = true; guardarLocal(); pintarTodo(); }
-    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !document.querySelector('.pp-modal-fondo') && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); deshacerUno(); } });
+    function deshacerUno() { const s = deshacer.pop(); if (!s) return; rehacer.push(clon({ W, SOL })); W = s.W; SOL = s.SOL; sucio = true; guardarLocal(); pintarTodo(); }
+    function rehacerUno() { const s = rehacer.pop(); if (!s) return; deshacer.push(clon({ W, SOL })); W = s.W; SOL = s.SOL; sucio = true; guardarLocal(); pintarTodo(); }
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || document.querySelector('.pp-modal-fondo') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); deshacerUno(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); rehacerUno(); }
+    });
     window.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (PQ && !document.querySelector('.pp-modal-fondo')) { if (EMB) aviso('Lo editado se guarda solo en este navegador. Para escribirlo en SAP usa «Guardar en SAP…».'); else guardar(); } } });
     const errorGlobal = (m) => { if (document.querySelector('.pp-toast.error')) return; const x = document.createElement('div'); x.className = 'pp-toast error'; x.textContent = 'Ocurrió un error inesperado. Tus cambios se guardaron solos en este navegador: recarga la página (F5) y elige «Recuperarlos».'; document.body.appendChild(x); setTimeout(() => x.remove(), 12000); try { console.error(m); } catch (e) { } };
     window.addEventListener('error', (e) => errorGlobal(e.message)); window.addEventListener('unhandledrejection', (e) => errorGlobal(e.reason));
@@ -24317,7 +24326,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-barra-prod .pp-pend-btn { padding: 1px 8px; }
 @media (min-width: 1341px) { body:has(.pp-barra-prod) .pp-panel { top: 66px; max-height: calc(100vh - 82px); } }
 .pp-barra-min { padding: 4px 12px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.pp-barra-min .pp-titulo span, .pp-barra-min .pp-botones > :not([data-a="barra-min"]):not([data-a="sap"]):not([data-a="deshacer"]):not(.pp-sucio), .pp-barra-min .pp-resumen > :not(.err) { display: none; }
+.pp-barra-min .pp-titulo span, .pp-barra-min .pp-botones > :not([data-a="barra-min"]):not([data-a="sap"]):not([data-a="deshacer"]):not([data-a="rehacer"]):not(.pp-sucio), .pp-barra-min .pp-resumen > :not(.err) { display: none; }
 .pp-barra-min .pp-titulo b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .pp-barra-min .pp-botones { flex-wrap: nowrap; gap: 6px; } .pp-barra-min .pp-botones button { height: 26px; padding: 0 10px; }
 .pp-barra-min .pp-resumen:not(:has(.err)) { display: none; }
