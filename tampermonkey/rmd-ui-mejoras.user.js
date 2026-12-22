@@ -21270,7 +21270,7 @@
         const vistos = new Map(), copias = new Set(vivos(l).filter((y) => y.copiaDe).map((y) => y.id));   // copias de pasos (duplicar un lote): repetir el código es lo esperado
         const porId = new Map(vivos(l).map((y) => [y.id, y]));
         // v1.165.0: el mismo código solo cuenta como repetido contra un paso anterior con el mismo contenido (vistos: código -> ids)
-        vivos(l).forEach((x) => { revisar(x, estr, etq, false); if (x.codigo) { const ya = vistos.get(String(x.codigo)) || [], otro = ya.find((id) => mismoContenido(x, porId.get(id))); if (otro && !(igualQueSap(x) && enBase.get(otro) === String(x.codigo))) { const copia = copias.has(x.id) || copias.has(otro); add(x.id, copia ? 'info' : 'aviso', `${copia ? 'Copia: e' : 'E'}l paso ${x.codigo} ${copia ? 'también' : 'ya'} está en esta lista (${numeros.get(otro) || 'más arriba'}).`, 'dup'); } else if (!otro) vistos.set(String(x.codigo), ya.concat(x.id)); }
+        vivos(l).forEach((x) => { revisar(x, estr, etq, false); if (x.codigo) { const ya = vistos.get(String(x.codigo)) || [], otro = ya.find((id) => mismoContenido(x, porId.get(id))); if (otro && !(enBase.has(x.id) && enBase.get(x.id) && enBase.get(otro) === enBase.get(x.id))) { const copia = copias.has(x.id) || copias.has(otro); add(x.id, copia ? 'info' : 'aviso', `${copia ? 'Copia: e' : 'E'}l paso ${x.codigo} ${copia ? 'también' : 'ya'} está en esta lista (${numeros.get(otro) || 'más arriba'}).`, 'dup'); } else if (!otro) vistos.set(String(x.codigo), ya.concat(x.id)); }
           vivos(x.pm).filter((m) => !m.insumo).forEach((m) => revisar(m, estr, etq, true));
           // v1.146.0 (pedido de Carlos): repetidos = incoherencia, aunque ya estén así en SAP
           // v1.165.0 (regla de Carlos): solo si además sus procesos menores (e insumos) son los mismos
@@ -22232,20 +22232,31 @@
       else { v.texto = t; v.codigo = null; v.pasoId = null; v.nuevo = true; v.etqCat = null; v.tipo = b ? b.tipo : (v.tipo || null); }
     }
     function ponerQuitado(id) { const f = encontrar(id); if (!f) return; if (!BI.has(id)) f.lista.splice(f.lista.findIndex((y) => y.id === id), 1); else f.item.quitado = true; }
+    // quita la fila de un aviso y deja a los pasos que dependían de ella con su predecesor
+    function ponerQuitadoYEnlace(id) {
+      const f = encontrar(id); if (!f) return; const de = f.clase === 'paso' ? [...IDXP.values()].map((y) => y.p).filter((p) => !p.quitado && p.id !== id && p.dt && String(p.dt.dep || '') === String(id)) : [];
+      const suyo = f.item.dt && IDXP.get(String(f.item.dt.dep || '')); ponerQuitado(id);
+      de.forEach((p) => { const y = suyo && !suyo.p.quitado && suyo.p.id !== p.id ? suyo.p.id : depSugerido(p); if (y && y !== id) ponerDep(p.id, y); });
+    }
     function ponerDep(id, pred) { const v = encontrar(id).item, y = pred && IDXP.get(pred); v.dt = { ...(v.dt || dtInicial(v, false)), dep: pred || '', depFijo: true, depTxt: y ? String(y.p.codigo || '') : '' }; }
     function ponerNotif(id, n) { const v = encontrar(id).item; v.dt = { ...(v.dt || dtInicial(v, false)), tipo: PPN.DT_NOTIF, clv: n.clv, puesto: n.puesto, edit: n.edit, dec: n.dec }; v.tipo = PPN.DT_NOTIF; v.edit = n.edit; v.vi = null; v.vf = null; v.margen = null; }
     function ponerNota(id, codigo) { const c = BUS.porCodigo(codigo), v = encontrar(id).item; if (!v.pm) v.pm = []; v.pm.push({ id: `n:${seq++}`, texto: c.texto, codigo: String(c.codigo), pasoId: null, nuevo: false, etqCat: c.etq, tipo: c.tipo, comentario: '' }); }
     function ponerAlFinal(id) { const g = encontrar(id), i = g.lista.indexOf(g.item); if (i >= 0) { g.lista.splice(i, 1); g.lista.push(g.item); } }
     function ponerConfig(id, p) { const f = encontrar(id), v = f.item; if (p.dt) { v.dt = { ...(v.dt || dtInicial(v, f.clase === 'pm')), ...p.dt }; v.edit = v.dt.edit; v.tipo = v.dt.tipo; } if (p.item) Object.assign(v, p.item); }
+    // si el paso propuesto aún tiene términos por homologar y ya existe el definitivo en la misma etapa, se usa ese
+    function pasoFinal(id, c, a) {
+      const R = PQ && PQ.rmd, p = BUS.porCodigo(c); if (a.k !== 'homolog' || !R || !/LIMA/i.test(R.planta || '')) return c;
+      const h = PPN.homologarTexto(p.texto, { etapa: R.etapa, planta: R.planta }), y = h.reglas.length && h.texto ? pasoConTexto(id, h.texto) : null; return y ? String(y.codigo) : c;
+    }
     // qué hace el botón de un aviso: { tx, tit, despues (texto), codigo, deUno (no entra en «Aplicar varios»), hacer }
     function arreglo(id, a) {
       const f = encontrar(id); if (!f) return null;
       const cods = [...new Set([...(a.usar ? [a.usar] : []), ...(a.opciones || [])].map(String))].filter((c) => { const p = BUS.porCodigo(c); return p && p.estr === f.e.estructuraId; });
-      if (cods.length) { const c = cods.slice().sort((x, y) => pesoUso(y) - pesoUso(x))[0], p = BUS.porCodigo(c); return { tx: 'Aplicar', tit: `Usar el paso ${c}: ${p.texto}`, despues: p.texto, codigo: c, hacer: () => ponerPaso(id, c) }; }
+      if (cods.length) { const c = pasoFinal(id, cods.slice().sort((x, y) => pesoUso(y) - pesoUso(x))[0], a), p = BUS.porCodigo(c); return { tx: 'Aplicar', tit: `Usar el paso ${c}: ${p.texto}`, despues: p.texto, codigo: c, hacer: () => ponerPaso(id, c) }; }
       if (a.sugerido) { const ex = pasoConTexto(id, a.sugerido); return { tx: 'Aplicar', tit: a.sugerido, despues: a.sugerido, codigo: ex ? String(ex.codigo) : null, hacer: () => ponerTexto(id, a.sugerido) }; }
-      if (a.k === 'retirar' || a.k === 'asignapersonal') return { tx: 'Quitar', hacer: () => ponerQuitado(id) };
-      if (a.k === 'notavb') return { tx: 'Quitar', hacer: () => ponerQuitado(id) };
-      if (a.k === 'dup' && f.clase !== 'estructura') return { tx: 'Quitar', deUno: true, hacer: () => ponerQuitado(id) };
+      if (a.k === 'retirar' || a.k === 'asignapersonal') return { tx: 'Quitar', hacer: () => ponerQuitadoYEnlace(id) };
+      if (a.k === 'notavb') return { tx: 'Quitar', hacer: () => ponerQuitadoYEnlace(id) };
+      if (a.k === 'dup' && f.clase !== 'estructura') return { tx: 'Quitar', deUno: true, hacer: () => ponerQuitadoYEnlace(id) };
       if (a.agregar && BUS.porCodigo(a.agregar)) return { tx: 'Agregar al final', tit: BUS.porCodigo(a.agregar).texto, codigo: String(a.agregar), hacer: () => ponerNota(id, a.agregar) };
       if (a.alFinal) return { tx: 'Mover al final', hacer: () => ponerAlFinal(id) };
       if (a.k === 'notif' && a.notif) return { tx: 'Pasar a Notificación', tit: `Clave Modelo ${a.notif.clv || ''}${a.notif.puesto ? ', Puesto de trabajo ' + a.notif.puesto : ''}`, deUno: true, hacer: () => ponerNotif(id, a.notif) };
@@ -22279,6 +22290,7 @@
       if (a.k === 'notafin') return 'debe ser el último proceso menor';
       if (a.k === 'notavb') return 'no corresponde: el paso no lleva V.B.';
       if (a.k === 'cfg') return esc(t.replace(/^Tipo «[^»]+»: /, '').replace(/\.$/, ''));
+      m = a.k === 'pred' && t.match(/depende del último paso de (?:la lista )?([A-ZÁÉÍÓÚÑ ]+[A-ZÑ])/); if (m) return `va después de ${esc(m[1].replace(' DURANTE EL PROCESO', ''))}`;
       if (a.k === 'pred' && /^(Falta el predecesor|Paso sin predecesor|En LIMA todo paso)/.test(t)) return 'falta el predecesor';
       m = t.replace(new RegExp(`^${avTipo(a)[1]}( incompleta)?[:,] `), '').replace(/^Por (retirar|homologar): /, '').split(/(?<=[a-záéíóúñ»)\]])[.;] |: se pone solo|: (?=vacía|asígnale|todo paso|en Producción)/)[0].replace(/\.$/, '');
       return esc(m);

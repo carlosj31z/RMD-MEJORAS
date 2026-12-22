@@ -2126,9 +2126,11 @@ with sync_playwright() as p:
         fr.select_option("#pp-ver", "cambios"); fr.wait_for_timeout(100); r["ver"] = fr.evaluate("() => [...document.querySelectorAll('.pp-doc tr[data-id]')].filter((x) => x.offsetParent).map((x) => x.dataset.id)"); fr.select_option("#pp-ver", "")
         fr.evaluate("() => { document.activeElement.blur(); __pp.seleccionar('P10'); }"); fr.locator("body").press("F8"); fr.wait_for_timeout(150); r["f8"] = fr.evaluate("() => __pp.estado().seleccion"); 
         fr.locator("body").press("a"); fr.wait_for_timeout(150); r["a"] = T("P11")[0]
+        fr.evaluate("""() => { const x = __pp.encontrar('P11').item; x.texto = 'SOLICITAR AL JEFE O SUPERVISOR DE TURNO, ASIGNE LOS NOMBRES DE LAS PERSONAS QUE LLEVARAN A CABO EL PROCESO.'; x.dt.dep = 'P10'; __pp.encontrar('P12').item.dt.dep = 'P11'; __pp.quitar('P13'); }"""); fr.wait_for_timeout(100)
+        fr.click("tr[data-id=P11] [data-a=av-ok]"); fr.wait_for_timeout(100); r["enlace"] = fr.evaluate("() => { const f = __pp.encontrar('P12').item; return [f.dt.dep, __pp.estado().contar.errores]; }")
         fr.evaluate("() => localStorage.clear()"); pg.evaluate("() => window.__rmdStats.vista && window.__rmdStats.vista.cerrar()"); pg.wait_for_timeout(150)
         ok = ("POE → PROCEDIMIENTO" in r["linea"] and r["alto"] <= 26 and "Después" in r["detalle"] and r["previa"] >= 2 and r["p11"][0] == "9003" and r["m1"][1] == "NUMERO DE REPORTE:" and r["n1"]["avisos"] < r["n0"]["avisos"]
-              and r["vuelve"] == ["9001", "9002", 0] and r["omitir"] == 1 and r["restaurar"] == 0 and r["br"] == ["2010", "AGITAR DURANTE 15 MINUTOS."] and r["ver"] == ["P12"] and r["f8"] == "P11" and r["a"] == "9003")
+              and r["vuelve"] == ["9001", "9002", 0] and r["omitir"] == 1 and r["restaurar"] == 0 and r["br"] == ["2010", "AGITAR DURANTE 15 MINUTOS."] and r["ver"] == ["P12"] and r["f8"] == "P11" and r["a"] == "9003" and r["enlace"] == ["P10", 0])
         return ok, json.dumps(r, ensure_ascii=False)[:1500]
 
     PP_CTX.close()
