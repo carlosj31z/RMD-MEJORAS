@@ -5689,6 +5689,391 @@
   })();
   // ==XLSX-FIN==
 
+  // ==FICHALOG-INICIO==
+  // Fichas logísticas (SharePoint …/04.-RMD/OTROS DOCUMENTOS/Fichas Logisticas) frente a los RMD de Acondicionado.
+  // Bloque sin dependencias del portal (se prueba en Node con pruebas/qa_fichas_logisticas.mjs):
+  //  - pdfLineas: texto de un PDF con posición (ToUnicode, anchos de letra, Form XObject, object streams; solo FlateDecode)
+  //  - leerFicha: campos de las plantillas FALM-220-00, «Actualizado al…» y FIEM-200-00
+  //  - datosRmd: lo que el RMD dice de encajado y paletizado
+  //  - comparar: filas ficha ↔ RMD
+  const FichaLog = (() => {
+    // ---------- PDF ----------
+    const latin1 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
+    const bytes = (s) => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
+    async function inflar(u8, raw) {
+      const ds = new DecompressionStream(raw ? 'deflate-raw' : 'deflate'), lector = new Blob([raw ? u8.subarray(2) : u8]).stream().pipeThrough(ds).getReader(), partes = [];
+      let n = 0;
+      try { for (;;) { const { done, value } = await lector.read(); if (done) break; partes.push(value); n += value.length; } } catch (e) { if (!n && !raw) return inflar(u8, true); }
+      const out = new Uint8Array(n); let o = 0; partes.forEach((p) => { out.set(p, o); o += p.length; }); return out;
+    }
+    const BLANCO = /[\0\t\n\f\r ]/, DELIM = /[()<>[\]{}/%]/;
+    // lector de objetos PDF sobre una cadena latin1
+    function Lector(s, i = 0) { this.s = s; this.i = i; }
+    Lector.prototype.saltar = function () {
+      const s = this.s;
+      for (;;) { while (this.i < s.length && BLANCO.test(s[this.i])) this.i++; if (s[this.i] === '%') { while (this.i < s.length && s[this.i] !== '\n' && s[this.i] !== '\r') this.i++; } else break; }
+    };
+    Lector.prototype.palabra = function () { const s = this.s, a = this.i; while (this.i < s.length && !BLANCO.test(s[this.i]) && !DELIM.test(s[this.i])) this.i++; return s.slice(a, this.i); };
+    Lector.prototype.cadena = function () {           // (literal) → bytes en cadena latin1
+      const s = this.s; let prof = 1, out = ''; this.i++;
+      while (this.i < s.length) {
+        const c = s[this.i++];
+        if (c === '\\') {
+          const d = s[this.i++];
+          if (d === 'n') out += '\n'; else if (d === 'r') out += '\r'; else if (d === 't') out += '\t'; else if (d === 'b') out += '\b'; else if (d === 'f') out += '\f';
+          else if (d === '\r') { if (s[this.i] === '\n') this.i++; } else if (d === '\n') { /* continuación */ }
+          else if (d >= '0' && d <= '7') { let o = d; for (let k = 0; k < 2 && s[this.i] >= '0' && s[this.i] <= '7'; k++) o += s[this.i++]; out += String.fromCharCode(parseInt(o, 8) & 255); }
+          else out += d;
+        } else if (c === '(') { prof++; out += c; } else if (c === ')') { if (--prof === 0) break; out += c; } else out += c;
+      }
+      return { str: out };
+    };
+    Lector.prototype.hex = function () {
+      const s = this.s, f = s.indexOf('>', this.i); let h = s.slice(this.i + 1, f).replace(/[^0-9a-fA-F]/g, ''); this.i = f + 1;
+      if (h.length % 2) h += '0'; let out = ''; for (let k = 0; k < h.length; k += 2) out += String.fromCharCode(parseInt(h.substr(k, 2), 16)); return { str: out, hex: true };
+    };
+    // valor PDF: números, nombres {n}, cadenas {str}, arreglos, diccionarios (Map), referencias {ref}, operadores {op}
+    Lector.prototype.valor = function () {
+      this.saltar(); const s = this.s, c = s[this.i];
+      if (c === undefined) return undefined;
+      if (c === '/') { this.i++; return { n: this.palabra().replace(/#([0-9a-fA-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16))) }; }
+      if (c === '(') return this.cadena();
+      if (c === '<') { if (s[this.i + 1] === '<') { this.i += 2; const d = new Map(); for (;;) { this.saltar(); if (s[this.i] === '>' && s[this.i + 1] === '>') { this.i += 2; break; } if (this.i >= s.length) break; const k = this.valor(); if (!k || k.n == null) { if (!k) break; continue; } d.set(k.n, this.valor()); } return d; } return this.hex(); }
+      if (c === '[') { this.i++; const a = []; for (;;) { this.saltar(); if (s[this.i] === ']') { this.i++; break; } if (this.i >= s.length) break; const v = this.valor(); if (v === undefined) break; a.push(v); } return a; }
+      if (c === ']' || c === '>' || c === ')' || c === '{' || c === '}') { this.i++; return { op: c }; }
+      const p = this.palabra();
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(p)) {
+        if (/^\d+$/.test(p)) {                          // ¿referencia «n g R»?
+          const g = this.i, m = /^\s+(\d+)\s+R(?![^\0\t\n\f\r ()<>[\]{}/%])/.exec(s.slice(g, g + 24)); if (m) { this.i = g + m[0].length; return { ref: +p }; }
+        }
+        return +p;
+      }
+      if (p === 'true') return true; if (p === 'false') return false; if (p === 'null') return null;
+      if (!p) { this.i++; return { op: c }; }
+      return { op: p };
+    };
+
+    class Pdf {
+      constructor(u8) { this.u8 = u8; this.s = latin1(u8); this.obj = new Map(); this.cache = new Map(); }
+      async cargar() {
+        const s = this.s, re = /(\d+)\s+(\d+)\s+obj\b/g; let m;
+        while ((m = re.exec(s))) {
+          const L = new Lector(s, re.lastIndex), v = L.valor(); L.saltar();
+          let st = null;
+          if (v instanceof Map && s.startsWith('stream', L.i)) {
+            let a = L.i + 6; if (s[a] === '\r') a++; if (s[a] === '\n') a++;
+            st = { a, len: v.get('Length') };
+          }
+          this.obj.set(+m[1], { v, st });
+          if (st && typeof st.len === 'number') re.lastIndex = Math.max(re.lastIndex, st.a + st.len);
+        }
+        for (const [, o] of this.obj) {                 // largo de cada stream
+          if (!o.st) continue; let len = o.st.len;
+          if (len && len.ref != null) { const r = this.obj.get(len.ref); len = r && typeof r.v === 'number' ? r.v : null; }
+          const fin = s.indexOf('endstream', o.st.a);
+          if (typeof len !== 'number' || len < 0 || o.st.a + len > s.length || (fin >= 0 && o.st.a + len > fin + 2)) len = fin >= 0 ? fin - o.st.a : s.length - o.st.a;
+          o.st.len = len;
+        }
+        for (const [, o] of [...this.obj]) {            // object streams
+          if (!(o.v instanceof Map) || !o.st || (o.v.get('Type') || {}).n !== 'ObjStm') continue;
+          const d = await this.datos(o); if (!d) continue; const t = latin1(d), n = o.v.get('N') || 0, primero = o.v.get('First') || 0;
+          const cab = t.slice(0, primero).trim().split(/\s+/).map(Number);
+          for (let k = 0; k < n; k++) { const num = cab[2 * k], off = cab[2 * k + 1]; if (this.obj.has(num)) continue; this.obj.set(num, { v: new Lector(t, primero + off).valor(), st: null }); }
+        }
+        return this;
+      }
+      res(v) { let k = 0; while (v && v.ref != null && k++ < 20) { const o = this.obj.get(v.ref); v = o ? o.v : null; } return v; }
+      st(v) { let k = 0; while (v && v.ref != null && k++ < 20) { const o = this.obj.get(v.ref); if (!o) return null; if (o.st) return o; v = o.v; } return null; }
+      async datos(o) {
+        if (!o || !o.st) return null; if (this.cache.has(o)) return this.cache.get(o);
+        let d = this.u8.subarray(o.st.a, o.st.a + o.st.len); const f = this.res(o.v.get('Filter')), filtros = Array.isArray(f) ? f.map((x) => this.res(x)) : f ? [f] : [];
+        for (const x of filtros) { if (x && x.n === 'FlateDecode') d = await inflar(d); else { d = null; break; } }
+        this.cache.set(o, d); return d;
+      }
+      paginas() {
+        const cat = [...this.obj.values()].map((o) => o.v).find((v) => v instanceof Map && (v.get('Type') || {}).n === 'Catalog'), out = [], vistos = new Set();
+        const rec = (nodo, her) => {
+          const d = this.res(nodo); if (!(d instanceof Map) || vistos.has(d)) return; vistos.add(d);
+          const h = { res: d.get('Resources') || her.res, caja: d.get('MediaBox') || her.caja };
+          if ((d.get('Type') || {}).n === 'Pages' || d.has('Kids')) (this.res(d.get('Kids')) || []).forEach((k) => rec(k, h)); else out.push({ d, ...h });
+        };
+        if (cat) rec(cat.get('Pages'), {});
+        if (!out.length) [...this.obj.values()].forEach((o) => { if (o.v instanceof Map && (o.v.get('Type') || {}).n === 'Page') out.push({ d: o.v, res: o.v.get('Resources'), caja: o.v.get('MediaBox') }); });
+        return out;
+      }
+    }
+
+    // ---------- fuentes ----------
+    async function cmapDe(pdf, ref) {
+      const o = pdf.st(ref); const d = o && await pdf.datos(o); if (!d) return null;
+      const t = latin1(d), mapa = new Map(), lens = new Set();
+      const hexA = (h) => parseInt(h, 16), uni = (h) => { let r = ''; for (let k = 0; k + 4 <= h.length; k += 4) r += String.fromCharCode(parseInt(h.substr(k, 4), 16)); return r; };
+      for (const b of t.matchAll(/begincodespacerange([\s\S]*?)endcodespacerange/g)) for (const m of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g)) lens.add(m[1].length / 2);
+      for (const b of t.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const m of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>/g)) { mapa.set(hexA(m[1]), uni(m[2])); lens.add(m[1].length / 2); }
+      for (const b of t.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+        for (const m of b[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<([0-9a-fA-F]+)>|\[([^\]]*)\])/g)) {
+          const a = hexA(m[1]), z = hexA(m[2]); lens.add(m[1].length / 2);
+          if (m[4] != null) { const base = m[4], ult = parseInt(base.slice(-4), 16), pre = base.slice(0, -4); for (let c = a; c <= z && c - a < 65536; c++) mapa.set(c, uni(pre + (ult + c - a).toString(16).padStart(4, '0'))); }
+          else { const l = [...m[5].matchAll(/<([0-9a-fA-F]*)>/g)].map((x) => uni(x[1])); for (let c = a; c <= z && c - a < l.length; c++) mapa.set(c, l[c - a]); }
+        }
+      }
+      return { mapa, lens: [...lens].sort((x, y) => x - y) };
+    }
+    const WIN = { 128: '€', 130: '‚', 132: '„', 133: '…', 145: '‘', 146: '’', 147: '“', 148: '”', 149: '•', 150: '–', 151: '—', 153: '™' };
+    const GLIFOS = { aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', ntilde: 'ñ', Ntilde: 'Ñ', degree: '°', ordmasculine: 'º', ordfeminine: 'ª', udieresis: 'ü', Udieresis: 'Ü', space: ' ', bullet: '•', endash: '–', emdash: '—', quoteright: '’', quoteleft: '‘', percent: '%', period: '.', comma: ',', hyphen: '-', colon: ':', slash: '/' };
+    async function fuenteDe(pdf, ref, memo) {
+      if (memo.has(ref)) return memo.get(ref);
+      const d = pdf.res(ref) || new Map(), sub = (d.get('Subtype') || {}).n, f = { tipo0: sub === 'Type0', cmap: null, anchos: new Map(), dw: 1000, prim: 0, lst: null, dif: new Map(), uno: true };
+      f.cmap = d.get('ToUnicode') ? await cmapDe(pdf, d.get('ToUnicode')) : null;
+      if (f.tipo0) {
+        f.uno = false; const desc = pdf.res((pdf.res(d.get('DescendantFonts')) || [])[0]);
+        if (desc instanceof Map) {
+          if (typeof pdf.res(desc.get('DW')) === 'number') f.dw = pdf.res(desc.get('DW'));
+          const w = pdf.res(desc.get('W')) || [];
+          for (let k = 0; k < w.length;) { const a = pdf.res(w[k]), b = pdf.res(w[k + 1]); if (Array.isArray(b)) { b.forEach((x, j) => f.anchos.set(a + j, pdf.res(x))); k += 2; } else { const val = pdf.res(w[k + 2]); for (let c = a; c <= b; c++) f.anchos.set(c, val); k += 3; } }
+        }
+      } else {
+        f.prim = pdf.res(d.get('FirstChar')) || 0; f.lst = (pdf.res(d.get('Widths')) || []).map((x) => pdf.res(x));
+        const enc = pdf.res(d.get('Encoding'));
+        if (enc instanceof Map) { let c = 0; (pdf.res(enc.get('Differences')) || []).forEach((x) => { if (typeof x === 'number') c = x; else if (x && x.n) { if (GLIFOS[x.n] || x.n.length === 1) f.dif.set(c, GLIFOS[x.n] || x.n); c++; } }); }
+      }
+      memo.set(ref, f); return f;
+    }
+    function decodificar(f, str) {           // → [{u (texto), w (ancho/1000), esp (código 32 de un byte)}]
+      const out = [];
+      if (f.tipo0 || (f.cmap && f.cmap.lens.length && f.cmap.lens[0] > 1)) {
+        const lens = f.cmap && f.cmap.lens.length ? f.cmap.lens : [2];
+        for (let i = 0; i < str.length;) {
+          let hecho = false;
+          for (const L of lens) { if (i + L > str.length) continue; let c = 0; for (let k = 0; k < L; k++) c = c * 256 + str.charCodeAt(i + k); if (!f.cmap || f.cmap.mapa.has(c) || L === lens[lens.length - 1]) { out.push({ u: f.cmap ? f.cmap.mapa.get(c) || '' : '', w: (f.anchos.has(c) ? f.anchos.get(c) : f.dw) / 1000, esp: false }); i += L; hecho = true; break; } }
+          if (!hecho) i++;
+        }
+      } else {
+        for (let i = 0; i < str.length; i++) {
+          const c = str.charCodeAt(i), u = f.cmap && f.cmap.mapa.has(c) ? f.cmap.mapa.get(c) : f.dif.has(c) ? f.dif.get(c) : WIN[c] || String.fromCharCode(c);
+          const w = f.lst && c - f.prim >= 0 && c - f.prim < f.lst.length ? f.lst[c - f.prim] : 500;
+          out.push({ u, w: (w || 0) / 1000, esp: c === 32 });
+        }
+      }
+      return out;
+    }
+
+    // ---------- contenido de página ----------
+    const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+    async function correr(pdf, datos, recursos, ctm0, trozos, memo, prof) {
+      if (!datos || prof > 6) return;
+      const s = latin1(datos), L = new Lector(s), pila = [], gs = [];
+      let ctm = ctm0.slice(), tm = [1, 0, 0, 1, 0, 0], tlm = tm, fuente = null, tam = 1, tc = 0, tw = 0, th = 1, tl = 0, sigue = false;
+      const res = pdf.res(recursos) || new Map(), fuentes = pdf.res(res.get('Font')) || new Map(), xo = pdf.res(res.get('XObject')) || new Map();
+      const mostrar = (str) => {
+        if (!fuente) return; const g = decodificar(fuente, str); if (!g.length) return;
+        const m = mul(tm, ctm), x = m[4], y = m[5], esc = Math.hypot(m[2], m[3]) * tam || tam;
+        let txt = '', av = 0;
+        g.forEach((c) => { txt += c.u; const d = (c.w * tam + tc + (c.esp ? tw : 0)) * th; av += d; });
+        tm = mul([1, 0, 0, 1, av, 0], tm);
+        const m2 = mul(tm, ctm), x2 = m2[4];
+        const ult = trozos[trozos.length - 1];
+        if (sigue && ult && Math.abs(ult.y - y) < esc * 0.3 && Math.abs(ult.x2 - x) < esc * 0.6) { ult.t += txt; ult.x2 = x2; }
+        else trozos.push({ x, y, x2, t: txt, tam: esc });
+        sigue = true;
+      };
+      for (let vuelta = 0; vuelta < 2e6; vuelta++) {
+        const v = L.valor(); if (v === undefined) break;
+        if (!v || v.op == null) { pila.push(v); continue; }
+        const op = v.op, a = pila.splice(0);
+        switch (op) {
+          case 'q': gs.push(ctm.slice()); break;
+          case 'Q': if (gs.length) ctm = gs.pop(); break;
+          case 'cm': if (a.length >= 6) ctm = mul(a.slice(-6), ctm); break;
+          case 'BT': tm = [1, 0, 0, 1, 0, 0]; tlm = tm; sigue = false; break;
+          case 'ET': sigue = false; break;
+          case 'Tf': if (a.length >= 2) { const n = a[a.length - 2]; tam = a[a.length - 1]; const r = n && n.n != null ? fuentes.get(n.n) : null; fuente = r ? await fuenteDe(pdf, r, memo) : null; } break;
+          case 'Tc': tc = a[0] || 0; break; case 'Tw': tw = a[0] || 0; break; case 'Tz': th = (a[0] == null ? 100 : a[0]) / 100; break; case 'TL': tl = a[0] || 0; break;
+          case 'Td': tlm = mul([1, 0, 0, 1, a[0] || 0, a[1] || 0], tlm); tm = tlm; sigue = false; break;
+          case 'TD': tl = -(a[1] || 0); tlm = mul([1, 0, 0, 1, a[0] || 0, a[1] || 0], tlm); tm = tlm; sigue = false; break;
+          case 'Tm': if (a.length >= 6) { tlm = a.slice(-6); tm = tlm; } sigue = false; break;
+          case 'T*': tlm = mul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm; sigue = false; break;
+          case 'Tj': if (a.length && a[a.length - 1].str != null) mostrar(a[a.length - 1].str); break;
+          case "'": tlm = mul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm; sigue = false; if (a.length) mostrar(a[a.length - 1].str || ''); break;
+          case '"': tw = a[0] || 0; tc = a[1] || 0; tlm = mul([1, 0, 0, 1, 0, -tl], tlm); tm = tlm; sigue = false; if (a.length) mostrar(a[a.length - 1].str || ''); break;
+          case 'TJ': { const arr = a[a.length - 1]; if (Array.isArray(arr)) arr.forEach((e) => { if (typeof e === 'number') { const d = (-e / 1000) * tam * th; tm = mul([1, 0, 0, 1, d, 0], tm); if (e < -250 && trozos.length && sigue) trozos[trozos.length - 1].t += ' '; } else if (e && e.str != null) mostrar(e.str); }); break; }
+          case 'Do': {
+            const n = a[a.length - 1], o = n && n.n != null ? pdf.st(xo.get(n.n)) : null;
+            if (o && (o.v.get('Subtype') || {}).n === 'Form') { const mt = pdf.res(o.v.get('Matrix')); await correr(pdf, await pdf.datos(o), o.v.get('Resources') || recursos, Array.isArray(mt) ? mul(mt, ctm) : ctm, trozos, memo, prof + 1); }
+            break;
+          }
+          case 'BI': { const f = s.indexOf('EI', L.i); L.i = f < 0 ? s.length : f + 2; break; }
+          default: break;
+        }
+      }
+    }
+    // líneas de cada página: [{ p, y, celdas: [{ x, t }] }] de arriba abajo; celdas separadas por huecos anchos
+    async function pdfLineas(u8) {
+      const pdf = await new Pdf(u8).cargar(), memo = new Map(), paginas = [];
+      for (const [ip, pg] of pdf.paginas().entries()) {
+        const trozos = [], cont = pdf.res(pg.d.get('Contents')), lista = Array.isArray(cont) ? cont : [pg.d.get('Contents')];
+        const partes = []; for (const c of lista) { const d = await pdf.datos(pdf.st(c)); if (d) partes.push(latin1(d)); }
+        await correr(pdf, bytes(partes.join('\n')), pg.res, [1, 0, 0, 1, 0, 0], trozos, memo, 0);
+        const caja = (pdf.res(pg.caja) || [0, 0, 612, 792]).map((x) => pdf.res(x)), ancho = Math.abs(caja[2] - caja[0]) || 612;
+        const filas = [];
+        trozos.filter((t) => t.t.trim()).sort((a, b) => b.y - a.y || a.x - b.x).forEach((t) => {
+          const f = filas.find((r) => Math.abs(r.y - t.y) <= Math.max(1.5, t.tam * 0.35)); if (f) f.tr.push(t); else filas.push({ y: t.y, tr: [t] });
+        });
+        const lineas = filas.sort((a, b) => b.y - a.y).map((f) => {
+          const tr = f.tr.sort((a, b) => a.x - b.x), celdas = [];
+          tr.forEach((t) => { const u = celdas[celdas.length - 1], hueco = u ? t.x - u.x2 : Infinity;
+            if (u && hueco < t.tam * 0.25) { u.t += t.t; u.x2 = Math.max(u.x2, t.x2); } else if (u && hueco < t.tam * 1.2) { u.t += ' ' + t.t; u.x2 = Math.max(u.x2, t.x2); } else celdas.push({ x: t.x, x2: t.x2, t: t.t }); });
+          return { p: ip + 1, y: f.y, celdas: celdas.map((c) => ({ x: Math.round((c.x / ancho) * 1000) / 1000, t: c.t.replace(/\s+/g, ' ').trim() })).filter((c) => c.t) };
+        }).filter((l) => l.celdas.length);
+        paginas.push(lineas);
+      }
+      return paginas;
+    }
+    const textoDeLineas = (paginas) => paginas.map((ls, i) => `--- página ${i + 1} ---\n` + ls.map((l) => l.celdas.map((c) => c.t).join(' | ')).join('\n')).join('\n');
+
+    // ---------- ficha ----------
+    const llave = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9%]/g, '');
+    const num = (t) => { let s = String(t == null ? '' : t).trim().replace(/\s+/g, ''); if (!s || s === '-' || !/\d/.test(s)) return null; s = s.replace(/%$/, '');
+      if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); else if (/^\d+,\d+$/.test(s)) s = s.replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : null; };
+    const texto = (t) => { const s = String(t == null ? '' : t).trim(); return s && s !== '-' ? s : null; };
+    const SECCIONES = [
+      [/^dimensiones(ustock|ustk|delproductounidadventa|delproducto)/, 'us'], [/^(dimensionesdelembalaje|embalaje$)/, 'emb'],
+      [/^distribucion(en|de)(unidadesen)?masterpack/, 'dist'], [/^dimensionespaletizado/, 'pal'], [/^(holguras|espaciolibreteorico)/, 'holg'],
+      [/^distribucionenelpallet|^armadodel/, 'dibujo'], [/^(apilamiento|almacenamiento|complementosdepaletizado)$/, 'otro'], [/^observacion/, 'obs'],
+    ];
+    const UNICOS = {
+      bultosporcama: 'bultosCama', camadasporpallet: 'camadas', bultosporpallet: 'bultosPallet', masterstockporpaleta: 'unidPallet', masterstkporpaleta: 'unidPallet',
+      tipoderack: 'rack', alturautilcm: 'alturaUtil', parihuelasporlote: 'porLote', palletsporlote: 'porLote', tipoparihuela: 'tipoParihuela',
+      codigodeparihuela: 'codParihuela', codigodeesquineros: 'codEsquineros', codigodeplataforma: 'codPlataforma', holguraalolargocm: 'holgL', holguraaloanchocm: 'holgA',
+      holguraaloaltocm: 'holgH', '%utilizacionpallet': 'utilPallet', utilizacionpallet: 'utilPallet', '%utilizacion': 'utilEmb', unidadstock: 'unidad', masterustock: 'masterU',
+      descripcion: 'descripcion', tipodeembalaje: 'tipoEmbalaje', estado: 'estado', tipodearte: 'tipoArte',
+    };
+    const DIM = { codigo: 'codigo', version: 'version', largocm: 'l', anchocm: 'a', altocm: 'h', pesototalkg: 'peso', pesototalkg_: 'peso' };
+    const ORDINAL = { primera: 1, primer: 1, segunda: 2, tercera: 3, tercer: 3, cuarta: 4, quinta: 5, sexta: 6, septima: 7, setima: 7, octava: 8, novena: 9, decima: 10 };
+    function leerFicha(paginas, nombreArchivo) {
+      const f = { numero: null, fecha: null, estado: null, descripcion: null, plantilla: null, us: {}, emb: {}, dist: {}, pal: {}, codigos: [], obs: [], avisos: [] };
+      const todas = paginas.flat(), lineasTxt = todas.map((l) => l.celdas.map((c) => c.t).join(' | '));
+      const plano = lineasTxt.join('\n'), plk = llave(plano);
+      f.plantilla = /fiem200/.test(plk) ? 'FIEM-200-00' : /falm220/.test(plk) ? 'FALM-220-00' : /actualizadoal/.test(plk) ? 'Actualizado al' : '';
+      const mN = /FICHA\s*LOG[IÍ]STICA\s*\|?\s*N\s*[°º]?\s*\|?\s*(\d+(?:\s*-\s*V\s*\d+)?)/i.exec(plano) || /N\s*[°º]\s*(\d+(?:-V\d+)?)/.exec(nombreArchivo || '');
+      if (mN) f.numero = mN[1].replace(/\s+/g, '').toUpperCase();
+      const fechas = [...plano.matchAll(/(20\d\d)-(\d\d)-(\d\d)/g)].map((m) => m[0]).sort(); if (fechas.length) f.fecha = fechas[fechas.length - 1];
+      const sec = { izq: null, der: null }; let palVisto = false, enObs = false;
+      const destino = (col, campo) => {
+        const orden = ['us', 'emb', 'pal']; let s = sec[col];
+        if (!orden.includes(s)) s = palVisto ? 'pal' : sec.izq === 'emb' || sec.der === 'emb' ? 'emb' : 'us';
+        for (let k = orden.indexOf(s); k < orden.length; k++) if (f[orden[k]][campo] === undefined) return orden[k];
+        return null;
+      };
+      todas.forEach((l) => {
+        const cs = l.celdas, juntas = llave(cs.map((c) => c.t).join(' '));
+        if (/^\d+\.?-/.test(cs[0].t) && enObs) { f.obs.push(cs.map((c) => c.t).join(' ')); return; }
+        if (enObs && f.obs.length && !/^(laficha|codigo|elaborado|revisado|validado|nota|pagina|\d\/\d)/.test(juntas) && cs.length === 1 && !/^\d{10}/.test(cs[0].t)) { f.obs[f.obs.length - 1] += ' ' + cs[0].t; return; }
+        if (/^\d{10}$/.test(cs[0].t)) { f.codigos.push({ codigo: cs[0].t, desc: cs.slice(1).map((c) => c.t).join(' ') }); return; }
+        for (let i = 0; i < cs.length; i++) {
+          const k = llave(cs[i].t), col = cs[i].x < 0.5 ? 'izq' : 'der';
+          const s = SECCIONES.find(([re]) => re.test(k));
+          if (s) { sec[col] = s[1]; if (s[1] === 'pal') palVisto = true; enObs = s[1] === 'obs'; if (s[1] === 'holg' && /^(holguras)$|^holgurasteoricas$/.test(k) && col === 'izq') { /* la derecha sigue */ } continue; }
+          const v = i + 1 < cs.length ? cs[i + 1].t : null;
+          if (UNICOS[k]) { if (f[UNICOS[k]] === undefined || f[UNICOS[k]] === null) f[UNICOS[k]] = v; i++; continue; }
+          if (DIM[k]) { const d = destino(col, DIM[k]); if (d) f[d][DIM[k]] = v; i++; continue; }
+          if ((k === 'largo' || k === 'ancho' || k === 'alto') && (sec[col] === 'dist' || sec.izq === 'dist')) { f.dist[k] = v; i++; continue; }
+        }
+      });
+      // texto al pie de cada campo
+      ['bultosCama', 'camadas', 'bultosPallet', 'unidPallet', 'masterU', 'alturaUtil', 'porLote', 'holgL', 'holgA', 'holgH'].forEach((c) => { f[c] = num(f[c]); });
+      ['us', 'emb', 'pal'].forEach((b) => ['l', 'a', 'h', 'peso'].forEach((c) => { if (f[b][c] !== undefined) f[b][c] = num(f[b][c]); }));
+      ['largo', 'ancho', 'alto'].forEach((c) => { f.dist[c] = num(f.dist[c]); });
+      ['rack', 'unidad', 'descripcion', 'tipoEmbalaje', 'estado', 'tipoArte', 'tipoParihuela', 'codParihuela', 'codEsquineros', 'codPlataforma', 'utilPallet', 'utilEmb'].forEach((c) => { f[c] = texto(f[c]); });
+      ['us', 'emb'].forEach((b) => { f[b].codigo = texto(f[b].codigo); f[b].version = texto(f[b].version); });
+      if (!f.descripcion) { const d = /DESCRIPCI[OÓ]N\s*\|\s*([^\n|]+)/i.exec(plano); if (d) f.descripcion = d[1].trim(); }
+      // observaciones: cruzar, ECT, código de la caja
+      const obs = f.obs.join('\n');
+      const cr = /cruzar\s+(?:desde|a\s+partir\s+de|en)\s+(?:la\s+|el\s+)?(\S+)\s+(?:cama|camada|nivel)/i.exec(obs.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      if (cr) { const w = cr[1].toLowerCase(); f.cruzar = /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w; }
+      else if (/no\s+cruzar|sin\s+cruzar/i.test(obs)) f.cruzar = 'no';
+      const ect = /ECT[^:\n]*:\s*(?:M[ií]n\.?\s*)?(\d+)/i.exec(obs); if (ect) f.ect = +ect[1];
+      const cj = /caja\s+de\s+embalaje[^:\n]*:\s*(\d{10})/i.exec(obs); if (cj && !f.emb.codigo) f.emb.codigo = cj[1];
+      // coherencia de la ficha
+      const { largo, ancho, alto } = f.dist;
+      if (largo && ancho && alto && f.masterU && largo * ancho * alto !== f.masterU) f.avisos.push(`La distribución ${largo} × ${ancho} × ${alto} = ${largo * ancho * alto}, pero la ficha dice ${f.masterU} unidades por caja.`);
+      if (f.bultosCama && f.camadas && f.bultosPallet && f.bultosCama * f.camadas !== f.bultosPallet) f.avisos.push(`${f.bultosCama} cajas por cama × ${f.camadas} camadas = ${f.bultosCama * f.camadas}, pero la ficha dice ${f.bultosPallet} cajas por pallet.`);
+      if (f.bultosPallet && f.masterU && f.unidPallet && f.bultosPallet * f.masterU !== f.unidPallet) f.avisos.push(`${f.bultosPallet} cajas × ${f.masterU} unidades = ${f.bultosPallet * f.masterU}, pero la ficha dice ${f.unidPallet} unidades por pallet.`);
+      return f;
+    }
+    async function leerFichaPdf(u8, nombre) { const p = await pdfLineas(u8); const f = leerFicha(p, nombre); return f; }
+
+    // ---------- nombre del archivo ----------
+    function deNombre(nombre) {
+      const n = String(nombre || ''), m = /N\s*[°º]?\s*(\d+)(?:\s*-\s*V\s*(\d+))?/i.exec(n);
+      return { numero: m ? m[1] : null, ver: m && m[2] ? +m[2] : 1, codigos: [...n.matchAll(/(?<!\d)(6\d{9})(?!\d)/g)].map((x) => x[1]), pdf: /\.pdf$/i.test(n) };
+    }
+
+    // ---------- RMD ----------
+    const sinT = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ');
+    const N = '(\\d{1,4}(?:[.,]\\d{3})*)', entero = (t) => (t == null ? null : +String(t).replace(/[.,]/g, ''));
+    // lineas: [{ num, texto, pm }] en el orden del RMD (pasos y procesos menores). Cada paso se lee junto con sus procesos menores
+    // («03 CAJAS DE LARGO / 03 CAJAS DE ANCHO / 02 NIVELES» suelen ir en procesos menores del paso de embalaje).
+    function datosRmd(lineas) {
+      const r = { dist: null, contiene: null, niveles: null, porNivel: null, porPlataforma: null, cruzar: null, fuentes: {} };
+      const bloques = [];
+      lineas.forEach((l) => { const t = sinT(l.texto); if (!l.pm || !bloques.length) bloques.push({ num: l.num, texto: l.texto, t }); else { const b = bloques[bloques.length - 1]; b.t += ' ; ' + t; b.texto += ' / ' + l.texto; } });
+      const poner = (campo, valor, b) => { if (r[campo] == null && valor != null && !(Array.isArray(valor) && valor.some((x) => !x))) { r[campo] = valor; r.fuentes[campo] = { num: b.num, texto: b.texto }; } };
+      const P = '(?:[A-Z]+\\s+){0,3}?', PLAT = '(?:PARIHUELAS?|PLATAFORMAS?|PALLETS?|PALETAS?|PALETS?)', CAJ = '(?:CAJAS?|BULTOS?)(?:\\s+(?:DE\\s+)?(?:EMBALAJE|CORRUGAD[AO]S?|MASTER))?';
+      const re = (s) => new RegExp(s);
+      const uno = (t, ...ps) => { for (const p of ps) { const m = re(p).exec(t); if (m) return entero(m[1]); } return null; };
+      bloques.forEach((b) => {
+        const t = b.t;
+        // distribución dentro de la caja de embalaje
+        let m = re(`DISTRIBU\\w*[^0-9;]{0,60}${N}\\s*X\\s*${N}\\s*X\\s*${N}`).exec(t);
+        if (m) poner('dist', [entero(m[1]), entero(m[2]), entero(m[3])], b);
+        else {
+          const lar = uno(t, `${N}\\s*${P}(?:DE|A\\s+LO)\\s+LARGO`, `LARGO\\s*:\\s*${N}`), anc = uno(t, `${N}\\s*${P}(?:DE|A\\s+LO)\\s+ANCHO`, `ANCHO\\s*:\\s*${N}`);
+          if (lar != null && anc != null && !re(`POR\\s+${PLAT}`).test(t.slice(0, 0))) {
+            const alt = uno(t, `${N}\\s*${P}(?:DE|A\\s+LO)\\s+ALTO`, `ALTO\\s*:\\s*${N}`, `${N}\\s+(?:NIVELES|PISOS|CAMAS|CAMADAS)(?!\\s+(?:POR|DE\\s+APILAMIENTO))`);
+            poner('dist', [lar, anc, alt], b);
+          }
+        }
+        let n = uno(t, `(?:CAJA|CAJAS)\\s+(?:DE\\s+)?(?:EMBALAJE|CORRUGAD[AO]S?|MASTER)\\s+(?:CONTIENE|CONTENDRA|LLEVA|TENDRA)\\s*:?\\s*${N}`,
+          `(?:CANTIDAD|UNIDADES|CAJAS)\\s+POR\\s+CAJA\\s+(?:DE\\s+)?(?:EMBALAJE|CORRUGADA|MASTER)\\s*:?\\s*${N}`,
+          `EMBALAR\\s+(?:EN\\s+CAJAS?\\s+(?:DE\\s+EMBALAJE\\s+)?)?(?:DE|POR|X)\\s*${N}\\s*(?:CAJAS|UNIDADES|FRASCOS|AMPOLLAS|TUBOS|SACHETS|BLISTERS)`);
+        poner('contiene', n, b);
+        n = uno(t, `${N}\\s*${CAJ}\\s+POR\\s+(?:NIVEL|CAMA|CAMADA|PISO)\\b`, `${CAJ}\\s+POR\\s+(?:NIVEL|CAMA|CAMADA|PISO)\\s*:?\\s*${N}`);
+        poner('porNivel', n, b);
+        n = uno(t, `${N}\\s*(?:PISOS|NIVELES|CAMAS|CAMADAS)\\s+(?:POR|EN\\s+(?:LA|EL|CADA))\\s+${PLAT}`,
+          `(?:NIVEL(?:ES)?\\s+MAXIMO\\s+DE\\s+APILAMIENTO|APILAMIENTO\\s+MAXIMO|NUMERO\\s+DE\\s+NIVELES|N[°º]?\\s*DE\\s+NIVELES|MAXIMO\\s+DE\\s+NIVELES|(?:PISOS|NIVELES|CAMAS|CAMADAS)\\s+POR\\s+${PLAT})\\s*:?\\s*(?:DE\\s+)?${N}`,
+          `APILAR\\s+(?:COMO\\s+)?MAXIMO\\s+(?:HASTA\\s+)?${N}\\s+(?:NIVELES|CAMAS|CAMADAS|PISOS)`);
+        poner('niveles', n, b);
+        n = uno(t, `${N}\\s*${CAJ}\\s+(?:POR|EN\\s+CADA)\\s+${PLAT}`, `(?:TOTAL\\s+DE\\s+)?${CAJ}\\s+POR\\s+${PLAT}\\s*:?\\s*${N}`);
+        poner('porPlataforma', n, b);
+        if ((m = /CRUZAR\s+(?:LAS\s+CAJAS\s+)?(?:DESDE|A\s+PARTIR\s+DE|EN)\s+(?:LA\s+|EL\s+)?(\S+)\s+(?:CAMA|CAMADA|NIVEL|PISO)/.exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
+      });
+      return r;
+    }
+    // filas de la comparación: { clave, que, ficha, rmd, estado: 'igual' | 'distinto' | 'falta' | 'info', detalle, fuente }
+    function comparar(f, r, insumos) {
+      const filas = [], d = f.dist || {}, fd = d.largo && d.ancho && d.alto ? [d.largo, d.ancho, d.alto] : null;
+      const fila = (clave, que, vf, vr, igual, fuente, nota) => filas.push({ clave, que, ficha: vf, rmd: vr, estado: vf == null ? 'info' : vr == null ? 'falta' : igual ? 'igual' : 'distinto', fuente: fuente || null, nota: nota || '' });
+      const fmtD = (x) => (x ? x.map((n) => String(n).padStart(2, '0')).join(' × ') : null);
+      let notaD = '';
+      if (fd && r.dist && fmtD(fd) !== fmtD(r.dist) && [...fd].sort((a, b) => a - b).join() === [...r.dist].sort((a, b) => a - b).join()) notaD = 'Mismos números en otro orden (largo, ancho, alto).';
+      fila('dist', 'Distribución en la caja de embalaje (largo × ancho × alto)', fmtD(fd), fmtD(r.dist), fmtD(fd) === fmtD(r.dist), r.fuentes.dist, notaD);
+      fila('contiene', 'Unidades por caja de embalaje', f.masterU, r.contiene, f.masterU === r.contiene, r.fuentes.contiene);
+      fila('porNivel', 'Cajas de embalaje por nivel (bultos por cama)', f.bultosCama, r.porNivel, f.bultosCama === r.porNivel, r.fuentes.porNivel);
+      fila('niveles', 'Niveles de apilamiento (camadas por pallet)', f.camadas, r.niveles, f.camadas === r.niveles, r.fuentes.niveles);
+      const plat = r.porPlataforma != null ? r.porPlataforma : r.porNivel != null && r.niveles != null ? r.porNivel * r.niveles : null;
+      fila('porPlataforma', 'Cajas de embalaje por plataforma', f.bultosPallet, plat, f.bultosPallet === plat, r.fuentes.porPlataforma, r.porPlataforma == null && plat != null ? 'Calculado: cajas por nivel × niveles.' : '');
+      if (f.cruzar != null || r.cruzar != null) fila('cruzar', 'Cruzar las cajas desde la cama', f.cruzar, r.cruzar, String(f.cruzar) === String(r.cruzar), r.fuentes.cruzar);
+      if (f.emb && f.emb.codigo) {
+        const cajas = (insumos || []).filter((i) => /^11\d{8}$/.test(String(i.comp || '')) && /CAJA|CORRUG|EMBALAJE|MASTER/i.test(i.desc || ''));
+        const esta = (insumos || []).some((i) => String(i.comp || '') === f.emb.codigo);
+        filas.push({ clave: 'caja', que: 'Código de la caja de embalaje en la receta', ficha: f.emb.codigo, rmd: esta ? f.emb.codigo : cajas.length ? cajas.map((i) => `${i.comp} ${i.desc || ''}`.trim()).join('; ') : null, estado: !insumos ? 'info' : esta ? 'igual' : cajas.length ? 'distinto' : 'falta', fuente: null, nota: insumos ? '' : 'Sin receta asociada.' });
+      }
+      return filas;
+    }
+    return { pdfLineas, textoDeLineas, leerFicha, leerFichaPdf, deNombre, datosRmd, comparar, num, llave };
+  })();
+  // ==FICHALOG-FIN==
   // ==ESPVIG-INICIO==
   // v1.186.0 (pedido de Carlos): especificaciones VIGENTES de las «Tablas de muestreo y especificaciones» de Garantía de la Calidad (SharePoint
   // CORPORATIVO-GARANTIADELACALIDAD › 07. DOCUMENTACION SGC › TABLAS DE MUESTREO Q&O › VIGENTE › EDITABLE). Solo cálculo: leer la carpeta lo hace quien llama.
