@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.229.0
+// @version      1.230.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.229.0';                                                       // mantener igual a @version
+  const VERSION = '1.230.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -47,6 +47,7 @@
     ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, el ícono «Flujo de Aprobación» lleva un clip verde: al hacer clic en el clip se puede subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
+    ['pdfautorizado', 'Descargar como estaba autorizado', 'En «Trazabilidad RMD», cada autorización de la trazabilidad de SAP tiene su botón para descargar el PDF del RMD (con su receta) con la fecha y el usuario de esa autorización en el encabezado y una línea de copia histórica. Avisa si algo cambió después de autorizar.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
     ['predauto', 'Predecesores de los últimos autorizados', 'Reglas automáticas (1.189.0): en un RMD Ingresado se ponen solos al abrir «Configurar el RMD» y al terminar un ingreso: títulos sin predecesor; el paso que dependía de un título pasa al paso anterior al título; un paso sin predecesor en medio de una lista depende del anterior; el primer paso de NOTAS IMPORTANTES depende del último de PRECAUCIONES; en ACONDICIONADO de LIMA el despeje de línea depende de «REVISAR TODOS LOS MATERIALES…» de NOTAS.'],
     ['notasprep', 'Predecesor desde NOTAS IMPORTANTES', 'Desde la 1.187.0, en un RMD Ingresado, el primer paso de DOCUMENTACION, de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL pasa solo a depender del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (al abrir «Configurar el RMD» y al terminar un ingreso).'],
@@ -644,7 +645,7 @@
   .rmd-tz { margin: 8px 12px; color: var(--rmd-texto); font: 13px var(--rmd-fuente); text-align: left; } .rmd-tz.est .rmd-tz-cuerpo, .rmd-tz.est .rmd-tz-excel { display: none; }
   .rmd-tz .rmd-cr-chips button[data-t]:not([data-t=est])::before { margin-right: 6px; opacity: .85; } .rmd-tz .rmd-cr-chips button[data-t=vers]::before { content: '\\21BB'; } .rmd-tz .rmd-cr-chips button[data-t=ver]::before { content: '\\21D4'; } .rmd-tz .rmd-cr-chips button[data-t=his]::before { content: '\\270E'; } .rmd-tz-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 16px; margin: 4px 0 10px; padding: 8px 12px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); }
   .rmd-tz-ficha span { display: block; color: var(--rmd-apagado); font-size: 12px; } .rmd-tz-ficha b { font-weight: 600; word-break: break-word; } .rmd-tz-t tr.rmd-tz-actual > td { background: rgba(27,141,236,.14); }
-  .rmd-tz-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; } .rmd-tz-resumen { margin: 2px 0 8px; color: var(--rmd-apagado); }
+  .rmd-tz-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; } .rmd-tz-aut { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 8px; } .rmd-tz:not(.est) .rmd-tz-aut { display: none; } .rmd-tz-aut-rot { color: var(--rmd-apagado); margin-right: 4px; } .rmd-tz-aut-v .rmd-link { display: block; margin-top: 2px; } .rmd-aut-lista { margin: 4px 0 0 18px; padding: 0; } .rmd-aut-lista li { margin: 2px 0; } .rmd-tz-resumen { margin: 2px 0 8px; color: var(--rmd-apagado); }
   .rmd-tz-sel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; } .rmd-tz-sel label { display: inline-flex; align-items: center; gap: 6px; }
   .rmd-tz-sel select { height: 30px; max-width: 380px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 13px var(--rmd-fuente); }
   .rmd-tz-acc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .rmd-tz-t { font-size: 13px; } .rmd-tz-antes { color: var(--rmd-apagado); } .rmd-tz-desp { font-weight: 600; }
@@ -19725,6 +19726,67 @@
       info: { title: `Historial post autorización RMD ${info.codigo}` } };
   }
   window.__rmdStats.tzPost = { dif: tzDifArbol, arbol: tzPostArbol, entradas: tzPostEntradas, pdf: tzPostPdfDoc, clase: tzPostClase, revEntradas: tzRevEntradas };   // pruebas
+  // ---- Descargar el RMD como estaba autorizado (Trazabilidad) ----
+  // Estado, fecha y usuario salen solo de las filas «Autorizado» de MD_TRAZABILIDAD de esa versión: no se escriben ni se eligen.
+  // ==AUT-HIST-INICIO==
+  const AUT_HIST_RX_ESTADO = /^\s*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+\/ \d{4}-\d{2}-\d{2} \/\S*\s*$/;   // celda «Estado / Fecha / Por» del encabezado
+  const autHistDia = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  // filas de MD_TRAZABILIDAD (estadoTrazab expandido) → autorizaciones de esa versión, de la más antigua a la más reciente
+  function autHistEventos(filas) {
+    return (filas || []).filter((r) => r && r.activo !== false && /^autorizad/i.test(String((r.estadoTrazab && r.estadoTrazab.contenido) || '').trim()) && r.fechaRegistro && !isNaN(new Date(r.fechaRegistro)))
+      .map((r) => ({ id: String(r.idTrazabilidad), ts: +new Date(r.fechaRegistro), usuario: String(r.usuarioRegistro || '').trim() })).sort((a, b) => a.ts - b.ts);
+  }
+  const autHistEstadoFechaPor = (ev) => `Autorizado/ ${autHistDia(ev.ts)} /${ev.usuario}`;
+  // Cambia la celda «Estado / Fecha / Por» del documento pdfMake (contenido, encabezado y pie, también si son funciones); devuelve cuántas cambió
+  function autHistPonerEstado(doc, texto) {
+    let n = 0;
+    const rec = (x) => {
+      if (typeof x === 'string') { if (AUT_HIST_RX_ESTADO.test(x)) { n++; return texto; } return x; }
+      if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) x[i] = rec(x[i]); return x; }
+      if (x && typeof x === 'object') { Object.keys(x).forEach((k) => { if (typeof x[k] !== 'function') x[k] = rec(x[k]); }); return x; }
+      return x;
+    };
+    ['content', 'header', 'footer'].forEach((k) => {
+      if (typeof doc[k] !== 'function') { if (doc[k] != null) doc[k] = rec(doc[k]); return; }
+      const f = doc[k]; try { rec(f(1, 1, doc.pageSize || { width: 595.28, height: 841.89 })); } catch (e) { /* se cuenta al dibujar */ }   // prueba: ¿la página trae la celda?
+      doc[k] = function (...a) { return rec(f.apply(this, a)); };
+    });
+    return n;
+  }
+  // Nota del PDF: solo si hoy no está Autorizado o si el contenido cambió (o no se pudo revisar); vacía = sin nota
+  function autHistLinea({ estadoHoy, descargado, revision }) {
+    const fd = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+    const partes = [];
+    if (!/^\s*autorizad/i.test(estadoHoy || '')) partes.push(`Hoy: ${String(estadoHoy || 'sin estado').trim()}`);
+    if (!revision || revision.error) partes.push('No se pudo comprobar si el contenido cambió después de la autorización');
+    else if (revision.cambios) partes.push('Contenido modificado después de la autorización');
+    return partes.length ? `${partes.join(' · ')} (descargado el ${fd(descargado)})` : '';
+  }
+  function autHistAgregarLinea(doc, texto) {
+    if (!texto) return doc;
+    const l = { text: texto, fontSize: 6.5, color: '#555555', margin: [0, 0, 0, 4] };
+    doc.content = Array.isArray(doc.content) ? [l, ...doc.content] : [l, doc.content];
+    if (doc.info && typeof doc.info === 'object') doc.info.subject = texto; else doc.info = { subject: texto };
+    return doc;
+  }
+  // cantidadRm no sale en el PDF y SAP la reescribe en la versión anterior al copiarla: no cuenta como cambio del contenido
+  function autHistSinCantRm(items) {
+    (items || []).forEach((x) => {
+      if (x.marca !== 'modificado' || x.aud !== 'listo' || !Array.isArray(x.entradas)) return;
+      x.entradas = x.entradas.map((y) => ({ ...y, cambios: y.cambios.filter((c) => c.k !== 'cantidadRm') })).filter((y) => y.cambios.length);
+      if (!x.entradas.length) x.estado = 'igual';
+    });
+    return items;
+  }
+  // Cambios de recetas después de ref: solo altas y bajas (al suspender el portal vuelve a guardar las filas de MD_RECETA)
+  function autHistRecetas(recetas, ref, margen) {
+    const ms = (v) => (v ? +new Date(v) : 0), out = [];
+    (recetas || []).forEach((r) => { const t = String((r.recetaId && r.recetaId.Text1) || r.recetaId_recetaId || '').trim();
+      if (r.activo === false && ms(r.fechaActualiza) > ref + margen && ms(r.fechaRegistro) <= ref + margen) out.push({ marca: 'quitado', texto: `Receta ${t}`, quien: r.usuarioActualiza || '', cuando: ms(r.fechaActualiza) });
+      else if (r.activo !== false && ms(r.fechaRegistro) > ref + margen) out.push({ marca: 'agregado', texto: `Receta ${t}`, quien: r.usuarioRegistro || '', cuando: ms(r.fechaRegistro) }); });
+    return out;
+  }
+  // ==AUT-HIST-FIN==
   // ---- Panel en «Trazabilidad del RMD» ----
   function montarHistorial(d, codigo) {
     const ctrl = controladorPrincipal(), modelo = ctrl && ctrl.getView().getModel('mainModelv2'); if (!modelo) return;
@@ -19732,11 +19794,11 @@
     const raiz = document.createElement('div'); raiz.className = 'rmd-tz est'; raiz.dataset.codigo = codigo; cont.insertBefore(raiz, cont.firstChild); d.__rmdTz = raiz; raiz.dataset.titulo = tzTituloDe(d).replace(/^Trazabilidad del RMD:\s*/i, '');
     d.classList.add('rmd-tz-dlg');
     raiz.innerHTML = `<div class="rmd-tz-barra"><div class="rmd-cr-chips" role="tablist"><button type="button" role="tab" data-t="est" class="activo" aria-selected="true">Trazabilidad</button><button type="button" role="tab" data-t="vers" aria-selected="false">Historia del producto</button><button type="button" role="tab" data-t="ver" aria-selected="false">Diferencia entre versiones</button><button type="button" role="tab" data-t="his" aria-selected="false">Historial post autorización</button></div>
-      <button type="button" class="rmd-btn rmd-tz-excel rmd-tz-pdf" title="PDF como la hoja de la plantilla: la versión nueva completa, con lo quitado tachado en rojo, lo nuevo en verde y lo modificado en ámbar (sin la cabecera)">Exportar PDF</button><button type="button" class="rmd-btn rmd-tz-excel" title="Excel con la comparación y el historial cargado">Exportar Excel</button></div><div class="rmd-tz-cuerpo"></div>`;
+      <button type="button" class="rmd-btn rmd-tz-excel rmd-tz-pdf" title="PDF como la hoja de la plantilla: la versión nueva completa, con lo quitado tachado en rojo, lo nuevo en verde y lo modificado en ámbar (sin la cabecera)">Exportar PDF</button><button type="button" class="rmd-btn rmd-tz-excel" title="Excel con la comparación y el historial cargado">Exportar Excel</button></div><div class="rmd-tz-aut" aria-live="polite" hidden></div><div class="rmd-tz-cuerpo"></div>`;
     ['pointerdown', 'mousedown', 'touchstart'].forEach((ev) => raiz.addEventListener(ev, (x) => x.stopPropagation()));
     const cuerpo = raiz.querySelector('.rmd-tz-cuerpo'), tabs = raiz.querySelector('.rmd-cr-chips');
     const E = { tab: 'est', iniciado: false, cat: null, linaje: null, desde: '', hasta: '', cambios: null, comparacion: '', cargando: '', error: '', seccion: 'Todas', tipo: 'Todos', soloOrden: false, consulta: '',
-      post: null, paFiltro: 'cambios', paOrden: false, paQ: '', paQRaw: '', paAbiertos: new Set(), cancelar: false, versionCache: new Map() };
+      post: null, paFiltro: 'cambios', paOrden: false, paQ: '', paQRaw: '', paAbiertos: new Set(), cancelar: false, versionCache: new Map(), aut: new Map() };
     // estados de la tabla nativa (Estado · Registrado · Usuario Registro)
     const estadosNativos = () => [...d.querySelectorAll('table tbody tr')].filter((tr) => !raiz.contains(tr) && !/SubRow/.test(tr.className))
       .map((tr) => [...tr.children].map((td) => norm(td.textContent)).filter(Boolean)).filter((c) => c.length >= 3).map((c) => [c[0], c[1], c[2]]);
@@ -19747,6 +19809,71 @@
     const nomVersion = (m) => `v${m.version} · ${m.codigo} · ${m.estado}`;
     const asegurar = async () => { if (!E.cat) E.cat = await tzCatalogos(modelo); if (!E.linaje) E.linaje = await tzLinaje(modelo, codigo, E.cat); return E; };
     const leerV = async (m) => { if (!E.versionCache.has(m.mdId)) E.versionCache.set(m.mdId, await tzLeerVersion(modelo, m, E.cat)); return E.versionCache.get(m.mdId); };
+    // ---- Descargar como estaba autorizado ----
+    const autOn = on('pdfautorizado'), cajaAut = raiz.querySelector('.rmd-tz-aut');
+    const cargarAut = async (mds) => {
+      const faltan = mds.map((m) => m.mdId).filter((id) => id && !E.aut.has(id)); if (!faltan.length) return;
+      const filas = await leerPorIds(modelo, 'MD_TRAZABILIDAD', 'mdId_mdId', faltan, { $expand: 'estadoTrazab', $select: 'idTrazabilidad,mdId_mdId,fechaRegistro,usuarioRegistro,activo,estadoTrazab/contenido' });
+      faltan.forEach((id) => E.aut.set(id, autHistEventos(filas.filter((r) => r.mdId_mdId === id))));
+    };
+    const fechaCorta = (ts) => tzCuando(new Date(ts)).slice(0, 10);
+    const botonesAut = (m, cls, corto) => (E.aut.get(m.mdId) || []).map((ev) => `<button type="button" class="${cls}" data-a="aut-pdf" data-id="${esc(m.mdId)}" data-ev="${esc(ev.id)}" title="PDF de v${esc(m.version)} con «Autorizado / ${esc(autHistDia(ev.ts))} / ${esc(ev.usuario)}» en el encabezado (trazabilidad de SAP)">${corto ? 'PDF' : 'PDF autorizado'} ${esc(fechaCorta(ev.ts))}</button>`).join(' ');
+    async function pintarAut() {
+      if (!autOn) return; cajaAut.hidden = false; cajaAut.innerHTML = '<span class="rmd-nota">Buscando las autorizaciones en la trazabilidad…</span>';
+      try {
+        await asegurar(); const m = E.linaje.actual; await cargarAut([m]); const evs = E.aut.get(m.mdId) || [];
+        cajaAut.innerHTML = evs.length ? `<span class="rmd-tz-aut-rot">Descargar como estaba autorizado</span>${botonesAut(m, 'rmd-btn')}`
+          : `<span class="rmd-nota">v${esc(m.version)} no tiene autorizaciones en la trazabilidad de SAP: no hay un estado autorizado que descargar.</span>`;
+      } catch (e) { cajaAut.innerHTML = `<span class="rmd-nota">No se pudieron leer las autorizaciones: ${esc(e.message)}</span>`; }
+    }
+    async function abrirDescargaAut(m, ev) {
+      let cerrado = false, revision = null, ocupado = false;
+      const v = ventana('Descargar como estaba autorizado', { cancelar: () => { if (!ocupado) { cerrado = true; v.cerrar(); } } });
+      const recetas = await leerTodoDe(modelo, 'MD_RECETA', [new (sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter)('mdId_mdId', 'EQ', m.mdId)], { $expand: 'recetaId' }).catch(() => null);
+      const activas = (recetas || []).filter((r) => r.activo !== false && r.recetaId), nomRec = (r) => `${String(r.recetaId.Matnr || '').trim()} ${String(r.recetaId.Text1 || '').trim()}`.trim();
+      const selRec = activas.length > 1 ? `<label>Receta <select class="rmd-aut-rec">${activas.map((r) => `<option value="${esc(r.mdRecetaId)}">${esc(nomRec(r))}</option>`).join('')}<option value="">Solo el master</option></select></label>`
+        : activas.length ? `Con la receta <b>${esc(nomRec(activas[0]))}</b>` : 'Sin receta asociada: solo el master';
+      v.cuerpo.innerHTML = `<div class="rmd-tz-ficha"><div><span>RMD</span><b>${esc(m.codigo)} v${esc(m.version)}</b></div><div><span>Descripción</span><b>${esc(m.descripcion)}</b></div>
+          <div><span>Autorizado (trazabilidad de SAP)</span><b>${esc(tzCuando(new Date(ev.ts)))} · ${esc(ev.usuario || 'sin usuario')}</b></div><div><span>Estado hoy</span><b>${esc(m.estado || '—')}</b></div></div>
+        <p>${selRec}</p><p class="rmd-nota">El encabezado dirá «${esc(autHistEstadoFechaPor(ev))}».${/^\s*autorizad/i.test(m.estado || '') ? '' : ` Arriba del contenido irá una nota pequeña: «Hoy: ${esc(m.estado || 'sin estado')}».`}</p>
+        <div class="rmd-aut-rev"><p class="rmd-progreso rmd-espera" data-orbe="searching">Revisando si el RMD cambió después de esa autorización…</p></div>`;
+      const caja = v.cuerpo.querySelector('.rmd-aut-rev');
+      const bDesc = botonModal('Descargar PDF', 'primario', () => descargar()), bCerrar = botonModal('Cerrar', '', () => { if (!ocupado) { cerrado = true; v.cerrar(); } });
+      bDesc.disabled = true; v.pie.append(bCerrar, bDesc);
+      try {
+        await asegurar();
+        const raw = await tzPostLeer(modelo, m), arbol = tzPostArbol(raw, ev.ts); arbol.tipos.forEach((x, k) => E.cat.tipos.set(k, x));
+        const items = tzPostNodos(arbol).filter((x) => x.marca), avance = caja.querySelector('.rmd-progreso');
+        if (items.length) await tzPostDetalles(modelo, items, Math.max(tzMs(m.fechaRegistro) - 3600000, ev.ts - 45 * 86400000), ev.ts, tzFormato(E.cat), (h, t) => { if (avance) avance.textContent = `Leyendo la auditoría de lo guardado después de autorizar… ${h} de ${t}`; });
+        autHistSinCantRm(items);
+        const reales = items.filter((x) => ['agregado', 'quitado', 'modificado'].includes(tzPostClase(x))).map((x) => ({ marca: tzPostClase(x), texto: `${x.lugar ? x.lugar + ' › ' : ''}${textoNodo(x)}`, quien: x.quien, cuando: x.cuando }));
+        if (!recetas) throw new Error('no se pudieron leer las recetas del RMD');
+        reales.push(...autHistRecetas(recetas, ev.ts, TZ_POST_MARGEN));
+        revision = { cambios: reales.length, lista: reales };
+      } catch (e) { revision = { error: e.message }; }
+      if (cerrado) return;
+      caja.innerHTML = revision.error ? `<p class="rmd-progreso error">No se pudo comprobar si el contenido cambió después de la autorización (${esc(revision.error)}). Una nota pequeña arriba del contenido lo dirá.</p>`
+        : !revision.cambios ? '<p class="rmd-nota">✓ Pasos, procesos menores, equipos, especificaciones, insumos y recetas sin cambios desde esa autorización: el contenido es el que se autorizó.</p>'
+        : `<p class="rmd-progreso error">Después de esa autorización ${revision.cambios === 1 ? 'cambió 1 elemento' : `cambiaron ${revision.cambios} elementos`}. SAP no guarda una copia del RMD autorizado, así que el PDF sale con el contenido de hoy y una nota pequeña arriba del contenido lo dirá:</p>
+          <ul class="rmd-aut-lista">${revision.lista.slice(0, 15).map((x) => `<li><span class="rmd-pa-tag ${esc(x.marca)}">${esc(TZ_POST_TXT[x.marca] || x.marca)}</span> ${esc(x.texto)}${x.quien || x.cuando ? ` <span class="rmd-nota">(${esc(usuarioVisible(x.quien) || '—')}${x.cuando ? ', ' + esc(tzCuando(new Date(x.cuando))) : ''})</span>` : ''}</li>`).join('')}</ul>${revision.lista.length > 15 ? `<p class="rmd-nota">… y ${revision.lista.length - 15} más.</p>` : ''}`;
+      bDesc.disabled = false;
+      async function descargar() {
+        if (ocupado) return; ocupado = true; bDesc.disabled = true; bCerrar.disabled = true; bDesc.textContent = 'Armando el PDF…';
+        try {
+          const sel = v.cuerpo.querySelector('.rmd-aut-rec'), rec = sel ? sel.value || false : activas.length ? String(activas[0].mdRecetaId) : false;
+          const { doc, crear } = await contDoc(modelo, m.mdId, rec);
+          if (!autHistPonerEstado(doc, autHistEstadoFechaPor(ev))) throw new Error('el PDF del portal no trae la celda «Estado / Fecha / Por»; no se descargó para no entregar un encabezado sin la fecha de autorización');
+          autHistAgregarLinea(doc, autHistLinea({ estadoHoy: m.estado, descargado: Date.now(), revision }));
+          const blob = await blobDe({ createPdf: crear }, doc), nombre = `RMD ${m.codigo} v${m.version} autorizado ${autHistDia(ev.ts)} - copia historica.pdf`;
+          descargarArchivo(nombre, new Uint8Array(await blob.arrayBuffer()), 'application/pdf');
+          window.__rmdStats.pdfAutorizado = { mdId: m.mdId, ev: ev.id, nombre, bytes: blob.size, cambios: revision && revision.cambios, error: revision && revision.error };
+          toast(`PDF de ${m.codigo} v${m.version} como estaba autorizado el ${fechaCorta(ev.ts)}: ${nombre}.`); cerrado = true; v.cerrar();
+        } catch (e) { toast('No se pudo armar el PDF: ' + e.message, true); bDesc.disabled = false; bCerrar.disabled = false; bDesc.textContent = 'Descargar PDF'; }
+        finally { ocupado = false; }
+      }
+    }
+    cajaAut.addEventListener('click', (e) => { const b = e.target.closest('[data-a="aut-pdf"]'); if (b) abrirAutDe(b); });
+    const abrirAutDe = (b) => { const m = E.linaje && E.linaje.versiones.find((x) => x.mdId === b.dataset.id), ev = m && (E.aut.get(m.mdId) || []).find((x) => x.id === b.dataset.ev); if (m && ev) abrirDescargaAut(m, ev).catch((er) => toast('No se pudo abrir: ' + er.message, true)); };
     async function comparar() {
       E.cargando = 'Leyendo las versiones…'; E.error = ''; pintar();
       try {
@@ -19907,7 +20034,7 @@
       if (E.error) return `<p class="rmd-progreso error">${esc(E.error)}</p>`;
       if (!E.linaje) return `<p class="rmd-progreso rmd-espera" data-orbe="searching">${esc(E.cargando || 'Leyendo las versiones del RMD…')}</p>`;
       const f = historiaProducto(), act = E.linaje.actual;
-      return `${ficha(act)}<p class="rmd-tz-resumen">Las versiones del producto, de la última a la primera, con sus observaciones de «Asociar fórmulas» (sin las canceladas). «Ver diferencias» compara la versión con su origen.</p>${f.length ? `<table class="rmd-tabla rmd-tz-t rmd-tz-vers"><thead><tr><th>Código</th><th>Versión</th><th>Estado</th><th>Versión origen</th><th>Registrada</th><th class="rmd-tz-obs-col">Observaciones</th><th></th></tr></thead><tbody>${f.map((x) => `<tr class="${x.mdId === act.mdId ? 'rmd-tz-actual' : ''}"><td><span class="rmd-nowrap">${esc(x.codigo)}</span>${norm(x.descripcion) !== norm(act.descripcion) ? `<br><span class="rmd-nota">${esc(x.descripcion)}</span>` : ''}</td><td class="rmd-tz-num">v${esc(x.version)}</td><td class="rmd-nowrap"><span class="rmd-tz-est ${SIN_ACENTOS(x.estado || '').toLowerCase()}">${esc(x.estado)}</span></td><td class="rmd-nowrap">${esc(x.origen || '—')}</td><td class="rmd-nowrap">${esc(tzCuando(x.fecha))}${x.usuario ? `<br><span class="rmd-nota">${esc(usuarioVisible(x.usuario))}</span>` : ''}</td><td class="rmd-tz-obs-col">${htmlObs(x.obs)}</td><td class="rmd-nowrap">${x.origen ? `<button type="button" class="rmd-link" data-a="difver" data-id="${esc(x.mdId)}">Ver diferencias</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="rmd-nota">Sin datos</p>'}`;
+      return `${ficha(act)}<p class="rmd-tz-resumen">Las versiones del producto, de la última a la primera, con sus observaciones de «Asociar fórmulas» (sin las canceladas). «Ver diferencias» compara la versión con su origen.</p>${f.length ? `<table class="rmd-tabla rmd-tz-t rmd-tz-vers"><thead><tr><th>Código</th><th>Versión</th><th>Estado</th><th>Versión origen</th><th>Registrada</th><th class="rmd-tz-obs-col">Observaciones</th><th></th></tr></thead><tbody>${f.map((x) => `<tr class="${x.mdId === act.mdId ? 'rmd-tz-actual' : ''}"><td><span class="rmd-nowrap">${esc(x.codigo)}</span>${norm(x.descripcion) !== norm(act.descripcion) ? `<br><span class="rmd-nota">${esc(x.descripcion)}</span>` : ''}</td><td class="rmd-tz-num">v${esc(x.version)}</td><td class="rmd-nowrap"><span class="rmd-tz-est ${SIN_ACENTOS(x.estado || '').toLowerCase()}">${esc(x.estado)}</span></td><td class="rmd-nowrap">${esc(x.origen || '—')}</td><td class="rmd-nowrap">${esc(tzCuando(x.fecha))}${x.usuario ? `<br><span class="rmd-nota">${esc(usuarioVisible(x.usuario))}</span>` : ''}</td><td class="rmd-tz-obs-col">${htmlObs(x.obs)}</td><td class="rmd-nowrap">${x.origen ? `<button type="button" class="rmd-link" data-a="difver" data-id="${esc(x.mdId)}">Ver diferencias</button>` : ''}${autOn ? `<div class="rmd-tz-aut-v">${botonesAut(x, 'rmd-link', true)}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="rmd-nota">Sin datos</p>'}`;
     }
     function htmlVersiones() {
       if (E.error) return `<p class="rmd-progreso error">${esc(E.error)}</p>`;
@@ -19927,7 +20054,7 @@
     // ---- Eventos ----
     tabs.addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-t]'); if (!b) return; E.tab = b.dataset.t; pintar();
-      if (E.tab === 'vers') { E.cargando = 'Leyendo las versiones del RMD…'; pintar(); try { await asegurar(); } catch (x) { E.error = 'No se pudo leer: ' + x.message; } E.cargando = ''; pintar(); }
+      if (E.tab === 'vers') { E.cargando = 'Leyendo las versiones del RMD…'; pintar(); try { await asegurar(); if (autOn) await cargarAut(E.linaje.versiones).catch(() => {}); } catch (x) { E.error = 'No se pudo leer: ' + x.message; } E.cargando = ''; pintar(); }
       if (E.tab === 'ver' && !E.iniciado) { E.iniciado = true; iniciar(); }
       if (E.tab === 'his') iniciarPost();
       actualizarBotonPdf();
@@ -19938,6 +20065,7 @@
     cuerpo.addEventListener('input', (e) => { const f = e.target.dataset.f; if (f === 'consulta') { E.consulta = SIN_ACENTOS(e.target.value).trim(); pintar(); } else if (f === 'paQ') { E.paQRaw = e.target.value; E.paQ = SIN_ACENTOS(e.target.value).trim(); pintar(); } });
     cuerpo.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'aut-pdf') { abrirAutDe(b); return; }
       if (a === 'difver') { const m = E.linaje.versiones.find((x) => x.mdId === b.dataset.id), o = m && origenDe(m); if (!o) return; E.hasta = m.mdId; E.desde = o.mdId; E.iniciado = true; E.tab = 'ver'; comparar(); }
       else if (a === 'comparar') comparar(); else if (a === 'seccion' || a === 'tipo') { E[a] = b.dataset.v; pintar(); }
       else if (a === 'pa-filtro') { E.paFiltro = b.dataset.v; pintar(); }
@@ -19967,7 +20095,8 @@
       } catch (err) { toast('No se pudo armar el Excel: ' + err.message, true); } finally { btn.disabled = false; }
     });
     cuerpo.addEventListener('change', (e) => { if (e.target.dataset.f === 'desde' || e.target.dataset.f === 'hasta') comparar(); });
-    raiz.__tz = { E, filasVersiones, comparar, pintar, iniciar, iniciarPost, pdfPost, filasPostExcel, excel: () => tzArmarExcel({ codigo, descripcion: E.linaje ? E.linaje.actual.descripcion : '', cambios: E.cambios || [], comparacion: E.comparacion, post: filasPostExcel(), estados: estadosNativos(), versiones: historiaProducto(), revertidos: filasRevExcel() }), filasRevExcel };
+    raiz.__tz = { E, abrirDescargaAut, pintarAut, filasVersiones, comparar, pintar, iniciar, iniciarPost, pdfPost, filasPostExcel, excel: () => tzArmarExcel({ codigo, descripcion: E.linaje ? E.linaje.actual.descripcion : '', cambios: E.cambios || [], comparacion: E.comparacion, post: filasPostExcel(), estados: estadosNativos(), versiones: historiaProducto(), revertidos: filasRevExcel() }), filasRevExcel };
+    pintarAut();
   }
   const TZ_ESC = { puesto: false, pausa: 0 };
   function gestionarTrazabilidad() {
