@@ -1522,6 +1522,32 @@ with sync_playwright() as p:
               and len(dos) == len(uno) + 2 and ids(dos)[:2] == ids(uno)[:2] and all(x.startswith("n:") for x in ids(dos)[2:4]) and ids(dos)[4:] == ids(uno)[2:]
               and ids(subido) != ids(dos) and len(quitado) == len(uno) and ids(deshecho) == ids(subido) and trasPaso == [0, 1])
         return ok, json.dumps({"pid": pid, "antes": antes, "uno": uno, "ventana": ventana, "tres": tres, "txtBtn": txtBtn, "rep": rep, "marc1": marc1, "barra": barra, "marc2": marc2, "dos": dos, "subido": subido, "quitado": quitado, "deshecho": deshecho, "trasPaso": trasPaso, "errores": errs[:3]}, ensure_ascii=False)
+    @prueba("LN75 Equipos y utensilios · arrastrar para mover (v1.231.0, plantilla y Edición rápida): cada fila no quitada es arrastrable; soltarla en la mitad de arriba de otra fila la pone antes y en la de abajo después; queda «Movido» con el mismo orden que Subir / Bajar; una fila quitada no se arrastra; soltar sobre un paso no hace nada; Ctrl+Z deshace")
+    def _():
+        d0 = pg.evaluate("(" + PP_DATOS_JS + ")()")
+        E2 = d0["arbol"]["estructuras"][1]
+        E2["equipos"] = [{"id": "Q1", "equipoId": "EQ1", "codigo": "10000675", "ref": "PL1-SEL-E013", "desc": "REACTOR DE 400 L", "orden": 1}, {"id": "Q2", "equipoId": "EQ2", "codigo": "40100796", "ref": "SEL-BAL-08", "desc": "BALANZA-OHAUS-R31P30", "orden": 3}]
+        E2["utensilios"] = [{"id": "U1", "utensilioId": "U1", "agrupadorId": None, "codigo": "SEL-U005", "desc": "BALDE DE ACERO INOXIDABLE DE 10 L", "orden": 2}]
+        html = pg.evaluate("async (d) => { const P = window.__rmdStats.plantilla, paq = P.paquete(d.md, d.arbol, d.cat, 'PRUEBA', { areas: ['SOLIDOS'] }); return P.html(await P.empacar(paq), null, 'Prueba'); }", d0)
+        e = PP_CTX.new_page(); e.set_viewport_size({"width": 1400, "height": 900}); errs = []; e.on("pageerror", lambda x: errs.append(str(x)[:200]))
+        e.set_content(html); e.wait_for_selector(".pp-doc", timeout=15000)
+        filas = lambda: e.evaluate("() => [...document.querySelectorAll('section[data-id=\"E2\"] tr[data-id]')].map((t) => t.dataset.id)")
+        arrastrar = lambda de, a, abajo: e.evaluate("""([de, a, abajo]) => { const q = (id) => document.querySelector(`tr[data-id="${id}"]`), o = q(de), t = q(a); if (!o || !t) return 'sin fila';
+          const dt = new DataTransfer(), r = t.getBoundingClientRect(), y = abajo ? r.bottom - 2 : r.top + 2, ev = (tipo, el) => el.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.left + 20, clientY: y }));
+          ev('dragstart', o); ev('dragover', t); const marca = t.classList.contains(abajo ? 'pp-soltar-despues' : 'pp-soltar-antes'); ev('drop', t); ev('dragend', o); return marca; }""", [de, a, abajo])
+        f0 = filas(); dr = e.evaluate("() => ['Q1','U1','Q2'].map((id) => document.querySelector(`tr[data-id=\"${id}\"]`).getAttribute('draggable'))")
+        m1 = arrastrar("Q2", "Q1", False); e.wait_for_timeout(120); f1 = filas()            # Q2 antes de Q1
+        m2 = arrastrar("Q2", "U1", True); e.wait_for_timeout(120); f2 = filas()             # Q2 después de U1 (al final)
+        tags = e.evaluate("() => [...document.querySelectorAll('tr[data-id=\"Q2\"] .pp-tag')].map((x) => x.textContent)")
+        paso = e.evaluate("() => { const p = document.querySelector('.pp-doc tr.pp-paso[data-id]'); return p ? p.dataset.id : ''; }")
+        m3 = arrastrar("Q1", paso, False) if paso else None; e.wait_for_timeout(120); f3 = filas()
+        e.evaluate("() => document.querySelector('tr[data-id=\"U1\"] [data-a=quitar]').click()"); e.wait_for_timeout(120)
+        quit = e.evaluate("() => document.querySelector('tr[data-id=\"U1\"]').getAttribute('draggable')")
+        e.keyboard.press("Control+z"); e.wait_for_timeout(120); e.keyboard.press("Control+z"); e.wait_for_timeout(120); f4 = filas()
+        e.close()
+        ok = (not errs and f0 == ["Q1", "U1", "Q2"] and dr == ["true", "true", "true"] and m1 is True and f1 == ["Q2", "Q1", "U1"] and m2 is True and f2 == ["Q1", "U1", "Q2"]
+              and m3 is False and f3 == f2 and quit is None and f4 == ["Q2", "Q1", "U1"])
+        return ok, json.dumps({"f": [f0, f1, f2, f3, f4], "dr": dr, "m": [m1, m2, m3], "tags": tags, "quit": quit, "errores": errs[:3]}, ensure_ascii=False)
     @prueba("LN32 Importar el borrador a prueba de errores (v1.45): se reconoce por su contenido (da igual el nombre o la extensión del archivo), aguanta BOM, saltos de línea y atributos distintos, y cada daño (cortado, dañado, sin borrador, de otra plantilla, no es un borrador) se explica con su mensaje")
     def _():
         if not PP_GUARDADO: return False, "LN28 no dejó archivo"

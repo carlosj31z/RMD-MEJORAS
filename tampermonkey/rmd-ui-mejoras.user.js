@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.229.0
+// @version      1.231.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.229.0';                                                       // mantener igual a @version
+  const VERSION = '1.231.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -22521,7 +22521,7 @@
     function htmlEquipos(e) {
       const fila = (k, x) => { const b = BI.get(x.id), acc = x.quitado ? `<span class="pp-acc">${bt('restaurar', '↺ Volver a poner', 'Deshace el quitado', 'w')}</span>` : `<span class="pp-acc">${bt('mover-a', 'Mover a…', 'Elegir en qué posición del listado va', 'w')}${bt('subir', 'Subir', 'Subir una posición')}${bt('bajar', 'Bajar', 'Bajar una posición')}${bt('quitar', '✕ Quitar', 'Quitar esta fila', 'qui')}${bt('comentar', 'Comentar', 'Comentario para el equipo RMD')}</span>`;
         const codigo = x.nuevo ? (x.codigo || '—') : k === 'utensilios' && !x.utensilioId ? 'AGRUPADOR' : x.codigo;
-        return `<tr class="${estadoCl(x, b)}" data-id="${esc(x.id)}" tabindex="0"><td class="pp-c-tx"><span class="pp-tx">${esc(x.desc)}</span>${htmlMiembros(x)}${marcasDe(x, b)}${htmlAvisos(x.id)}${htmlComentario(x)}</td><td class="c">${esc(codigo)}</td><td class="c">${esc(k === 'equipos' ? (x.ref || '-') : '-')}</td><td class="ult">${acc}</td></tr>`; };
+        return `<tr class="pp-eq ${estadoCl(x, b)}" data-id="${esc(x.id)}" tabindex="0"${x.quitado ? '' : ' draggable="true"'}><td class="pp-c-tx"><span class="pp-tx">${esc(x.desc)}</span>${htmlMiembros(x)}${marcasDe(x, b)}${htmlAvisos(x.id)}${htmlComentario(x)}</td><td class="c">${esc(codigo)}</td><td class="c">${esc(k === 'equipos' ? (x.ref || '-') : '-')}</td><td class="ult">${acc}</td></tr>`; };
       const filas = PPN.eqSecuencia(e).map((y) => fila(y.k, y.x)).join('');   // v1.139.0: en el orden de SAP (se puede mover)
       const ver = e.verificadoPor ? '<tr class="pp-ver"><td>VERIFICADO POR:</td><td colspan="3">FECHA:</td></tr>' : '';
       return `<div class="pp-nota-der fila">(Colocar check en caso de conformidad)</div><table class="pp-t pp-grid">${cols([300, 80, 105, 25])}<tr class="pp-th"><th>Descripción</th><th>Código</th><th>Código de referencia</th><th>${ICO_CHECK}</th></tr>${filas}${ver}</table>
@@ -23899,6 +23899,28 @@
     app.addEventListener('drop', (ev) => { if (!ARRASTRE) return; const d = destinoSoltar(ev), ids = ARRASTRE; ARRASTRE = null; limpiarSoltar(); if (!d) return; ev.preventDefault(); colocar(ids, d.lista, d.tras, ev.ctrlKey || ev.metaKey || ev.altKey); });
     app.addEventListener('dragend', () => { ARRASTRE = null; limpiarSoltar(); $$('.pp-arrastrando').forEach((x) => x.classList.remove('pp-arrastrando')); });
     app.addEventListener('mousedown', (ev) => { if (ev.shiftKey && ev.target.closest('.pp-doc tr.pp-paso')) ev.preventDefault(); });
+    // Arrastrar equipos y utensilios dentro de su listado (mismo orden que «Subir / Bajar / Mover a…»)
+    let ARR_EQ = null;
+    const limpiarEq = () => $$('.pp-eq.pp-soltar-antes, .pp-eq.pp-soltar-despues').forEach((x) => x.classList.remove('pp-soltar-antes', 'pp-soltar-despues'));
+    function destinoEq(ev) {
+      const tr = ev.target.closest && ev.target.closest('.pp-doc tr.pp-eq[data-id]'); if (!tr || !ARR_EQ || tr.dataset.id === ARR_EQ) return null;
+      const sq = secuenciaOtra(ARR_EQ); if (!sq || !sq.mov.some((y) => y.id === tr.dataset.id)) return null;
+      const r = tr.getBoundingClientRect(); return { el: tr, id: tr.dataset.id, antes: ev.clientY < r.top + r.height / 2 };
+    }
+    app.addEventListener('dragstart', (ev) => {
+      const tr = ev.target.closest && ev.target.closest('.pp-doc tr.pp-eq[draggable="true"]'); if (!tr) return;
+      ARR_EQ = tr.dataset.id; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', 'equipo'); } catch (x) { }
+      setTimeout(() => tr.classList.add('pp-arrastrando'), 0);
+    });
+    app.addEventListener('dragover', (ev) => { if (!ARR_EQ) return; const d = destinoEq(ev); limpiarEq(); if (!d) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; d.el.classList.add(d.antes ? 'pp-soltar-antes' : 'pp-soltar-despues'); });
+    app.addEventListener('drop', (ev) => {
+      if (!ARR_EQ) return; const d = destinoEq(ev), id = ARR_EQ; ARR_EQ = null; limpiarEq(); if (!d) return; ev.preventDefault();
+      const sq = secuenciaOtra(id), l0 = sq.mov.map((y) => y.id), l = l0.filter((y) => y !== id); l.splice(l.indexOf(d.id) + (d.antes ? 0 : 1), 0, id);
+      if (l.join('\u0001') === l0.join('\u0001')) return;
+      cambio(() => { const s2 = secuenciaOtra(id), porId = new Map(s2.mov.map((y) => [y.id, y])); s2.aplicar(l.map((k) => porId.get(k))); });
+      setTimeout(() => seleccionar(id), 30);
+    });
+    app.addEventListener('dragend', () => { ARR_EQ = null; limpiarEq(); $$('.pp-eq.pp-arrastrando').forEach((x) => x.classList.remove('pp-arrastrando')); });
     // Observaciones: al escribir solo se repinta su revisión (sin perder el foco); al salir del cuadro, todo
     let obsT = 0, obsAntes = null;
     app.addEventListener('focusin', (ev) => { if (ev.target.id === 'pp-obs-ta') obsAntes = clon({ W, SOL }); });
@@ -24186,7 +24208,7 @@ td.ult { position: relative; }
 .pp-doc.multi tr.pp-paso.marc > td:first-child::before { content: '☑'; } .pp-doc tr.marc > td { background: #e3eefc !important; } .pp-doc tr.marc > td:first-child { box-shadow: inset 4px 0 0 var(--acento); }
 .pp-doc.multipm tr.pp-pm.herm > td:first-child { position: relative; } .pp-doc.multipm tr.pp-pm.herm > td:first-child::before { content: '☐'; position: absolute; left: -22px; top: 2px; color: var(--acento); font: 15px/1 "Segoe UI Symbol", var(--fuente); }
 .pp-doc.multipm tr.pp-pm.marc > td:first-child::before { content: '☑'; } .pp-doc.multipm tr.pp-pm.herm { cursor: pointer; }
-.pp-doc.multi tr.pp-paso:not(.qui) { cursor: pointer; } .pp-doc tr.pp-paso[draggable="true"] { cursor: grab; } tr.pp-arrastrando > td { opacity: .45; }
+.pp-doc.multi tr.pp-paso:not(.qui) { cursor: pointer; } .pp-doc tr.pp-paso[draggable="true"] { cursor: grab; } .pp-doc tr.pp-eq[draggable="true"] > td:first-child { cursor: grab; } tr.pp-arrastrando > td { opacity: .45; }
 tr.pp-soltar-antes > td { box-shadow: inset 0 3px 0 var(--acento) !important; } tr.pp-soltar-despues > td { box-shadow: inset 0 -3px 0 var(--acento) !important; } .pp-mas.pp-soltar { border-style: solid; background: rgba(10,102,194,.16); }
 .pp-mas.pp-pegar { border-color: color-mix(in srgb, var(--crea) 50%, transparent); background: var(--crea-f); color: var(--crea); } .pp-mas.pp-pegar:hover { background: #ead9fb; }
 .pp-multi { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 35; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: min(980px, calc(100vw - 32px)); padding: 8px 12px; background: #fff; border: 1px solid var(--acento); border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 12.5px; }
