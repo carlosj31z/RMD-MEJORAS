@@ -6090,7 +6090,7 @@
           `${N}\\s*${R_UNID}(?:\\s+(?:POR|X|DE)\\s+(?:UN|UNA|\\d+)\\s+[A-Z]+)?\\s+DENTRO\\s+DE\\s+(?:UNA|LA|CADA)\\s+CAJA\\s+${R_EMB}`,
           `(?:CANTIDAD|UNIDADES|CAJAS)\\s+POR\\s+CAJA\\s+${R_EMB}\\s*:?\\s*${N}`,
           `EMBALAR\\s+(?:EN\\s+CAJAS?\\s+(?:DE\\s+EMBALAJE\\s+)?)?(?:DE|POR|X)\\s*${N}\\s*${R_UNID}`,
-          `A\\s+RAZON\\s+DE\\s+${N}\\s*${R_UNID}\\s+POR\\s+CAJA\\b`, ...(pallet ? [] : [`COLOCAR\\s+DENTRO\\s+${N}\\s*${R_UNID}`])), b);
+          `CAJAS?\\s+${R_EMB}[^;.]{0,80}?COLOCAR\\s+DENTRO\\s+${N}\\s*${R_UNID}`), b);
         if (r.contiene == null && encaja && !pallet && (m = new RegExp(`${N}\\s*PAQUETES?\\s*X\\s*${N}\\s*CAJAS`).exec(t))) poner('contiene', entero(m[1]) * entero(m[2]), b);
         if (pallet) {
           const niv = leer(t, `${N}\\s*${R_PISO}\\s+(?:POR|EN\\s+(?:LA|EL|CADA))\\s+${R_PLAT}`,
@@ -6108,6 +6108,7 @@
       if (r.porNivel == null) dudosos.forEach(([b, l]) => poner('porNivel', l, b));   // «N CAJAS POR PISO» en un paso que no nombra la parihuela
       // dos presentaciones en el mismo RMD («CAJA X 24: …» / «CAJA X 72: …»): cada una con sus propios datos
       const op = lineas.map((l) => { const m = RX_OPCION.exec(sinT(l.texto)); return m ? +m[1] : null; }), ops = [...new Set(op.filter(Boolean))];
+      if (ops.length > 1 && r.contiene == null) lineas.forEach((l, i) => { if (op[i]) poner('contiene', op[i], l); });
       if (ops.length > 1) r.opciones = ops.map((n) => ({ n, datos: { ...datosRmd(lineas.filter((l, i) => op[i] == null || op[i] === n)), contiene: n } }));
       return r;
     }
