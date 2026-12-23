@@ -216,7 +216,13 @@
   let dlgPasada = null;                                                // visibles durante una pasada (se calcula una vez)
   const dialogos = () => (dlgPasada ? dlgPasada.slice() : dialogosVisibles());
   const anotarError = (nombre, e) => { const s = window.__rmdStats; if (s) s.errores = (s.errores || []).slice(-9).concat(nombre + ': ' + ((e && e.message) || e)); };
-  const aislar = (nombre, f) => { try { return f(); } catch (e) { anotarError(nombre, e); return undefined; } };
+  // Medidor: tiempo por mejora en esta sesión (pestaña «Rendimiento» del panel; __rmdStats.perf)
+  const PERF = { inicio: performance.now(), fn: new Map(), pasadas: 0, parciales: 0, propias: 0, lecturas: { pedidas: 0, compartidas: 0 } };
+  const medir = (nombre, f) => {
+    const t = performance.now();
+    try { return f(); } finally { const ms = performance.now() - t, x = PERF.fn.get(nombre) || { n: 0, ms: 0, max: 0 }; x.n++; x.ms += ms; if (ms > x.max) x.max = ms; PERF.fn.set(nombre, x); }
+  };
+  const aislar = (nombre, f) => { try { return medir(nombre, f); } catch (e) { anotarError(nombre, e); return undefined; } };
 
   // ==SOLICITUD-RAPIDA==
   // v1.147.0 (pedido de Carlos): la app «Solicitud de Manufactura Digital» (mif.rmd.solicitud) tardaba ~30 s: al elegir SOLICITUD espera la lista
@@ -448,6 +454,7 @@
   /* ── Comparar dos RMD (lado a lado) ── */
   .rmd-modal.rmd-cmp-ventana { width: min(1100px, 96vw); }
   .rmd-cmp-ventana .rmd-modal-cuerpo { overflow: visible; min-height: 300px; }
+  .rmd-rend table { border-collapse: collapse; width: 100%; font-size: 13px; margin-bottom: 12px; } .rmd-rend th, .rmd-rend td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--rmd-borde); } .rmd-rend-tabla td:not(:first-child), .rmd-rend-tabla th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .rmd-rend-res th { font-weight: 400; color: var(--rmd-apagado); width: 45%; } .rmd-rend-lenta td:first-child { font-weight: 600; }
   .rmd-cmp-filtros { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: end; margin: 0 0 10px; font-size: 13px; }
   .rmd-cmp-filtros label { display: flex; flex-direction: column; gap: 3px; color: var(--rmd-apagado); } .rmd-cmp-filtros label.rmd-cmp-chk { flex-direction: row; align-items: center; gap: 6px; color: var(--rmd-texto); padding-bottom: 6px; }
   .rmd-cmp-filtros select { min-width: 150px; max-width: 240px; min-height: 30px; padding: 3px 6px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 13px var(--rmd-fuente); }
@@ -3593,6 +3600,7 @@
 
   let pendiente = false;
   window.__rmdStats = { ajustes: 0, listas: () => dialogos().map((d) => d.__rmdListaEfectiva || ''), reglasDeFila, espec: { abrir: abrirModificarEspec }, ponerCambios };   // pruebas
+  window.__rmdStats.perf = PERF;
   window.__rmdStats.faseVb = { reglaFaseVb, numeroFase, casillasVbDe, cache: VB_CASILLAS };   // pruebas
   window.__rmdStats.encajar = { uno: encajarEnPantalla, todo: encajarTodo };   // pruebas
   // Al desactivar las mejoras se retira todo lo añadido
@@ -3665,10 +3673,17 @@
   let habiaVentanaPM = false;
   // métricas: __rmdStats.ajusteMs / ajusteMax / ajusteTotalMs
   let ajusteIni = 0;
-  function ajustarTodo() {
-    const t0 = performance.now(); ajusteIni = t0; const previo = dlgPasada, previoE = exportarMemo; dlgPasada = dialogosVisibles(); exportarMemo = null;
+  // Despacho por zona: una pasada que solo viene de cambios dentro de ventanas no corre lo de la lista principal, y al revés.
+  // Sin zona (llamada directa, temporizador, ventana que se abre o se cierra) corre todo.
+  let zonaPasada = null;
+  const SOLO_DIALOGO = new Set([gestionarDocumentosCitados, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasMultiples, gestionarPuestoRecetas,
+    gestionarEdicionPasos, gestionarNotifPasos, gestionarTrazabilidad, gestionarFormulasLista]);
+  const SOLO_PAGINA = new Set([gestionarColumnasLista, gestionarRevisores, gestionarAlertaRecetas, gestionarBotonesLista, gestionarSaludo]);
+  function ajustarTodo(zona) {
+    const t0 = performance.now(); ajusteIni = t0; const previo = dlgPasada, previoE = exportarMemo, previoZ = zonaPasada; dlgPasada = dialogosVisibles(); exportarMemo = null;
+    zonaPasada = zona && !(zona.dlg && zona.pag) ? zona : null; PERF.pasadas++; if (zonaPasada) PERF.parciales++;
     try { ajustarTodoCuerpo(); } finally {
-      dlgPasada = previo; exportarMemo = previoE;
+      dlgPasada = previo; exportarMemo = previoE; zonaPasada = previoZ;
       const s = window.__rmdStats, ms = performance.now() - t0; s.ajusteMs = Math.round(ms * 10) / 10; s.ajusteMax = Math.max(s.ajusteMax || 0, s.ajusteMs); s.ajusteTotalMs = Math.round((s.ajusteTotalMs || 0) + ms);
     }
   }
@@ -3680,22 +3695,45 @@
     const hayVentanaPM = dialogos().some(esDialogoPM); if (habiaVentanaPM && !hayVentanaPM) pmSucio = Date.now(); habiaVentanaPM = hayVentanaPM;
     const nDlg = dialogos().length; if (nDlg < dialogosAntes) generacionRmd++; dialogosAntes = nDlg;
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
-    document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
+    if (!zonaPasada || zonaPasada.dlg) document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
     [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
-      try { f(); } catch (e) { anotarError(f.name, e); }
+      if (zonaPasada && ((!zonaPasada.dlg && SOLO_DIALOGO.has(f)) || (!zonaPasada.pag && SOLO_PAGINA.has(f)))) return;
+      try { medir(f.name, f); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
   }
   const esPropio = (n) => n.nodeType === 1 && ((n.id && n.id.startsWith('rmd')) || /(^|\s)rmd-/.test(n.getAttribute('class') || ''));
-  function programarAjuste() {
+  let zonaPend = null;
+  function programarAjuste(zona) {
+    const z = zona || { dlg: true, pag: true };
+    zonaPend = zonaPend ? { dlg: zonaPend.dlg || z.dlg, pag: zonaPend.pag || z.pag } : { dlg: z.dlg, pag: z.pag };
     if (pendiente) return; pendiente = true; ultimaActividad = Date.now();
-    setTimeout(() => { pendiente = false; ajustarTodo(); }, 30);   // setTimeout (no rAF) para que corra con la pestaña en segundo plano
+    setTimeout(() => { pendiente = false; const zz = zonaPend; zonaPend = null; ajustarTodo(zz); }, 30);   // setTimeout (no rAF) para que corra con la pestaña en segundo plano
   }
+  // Cambios que hizo el propio script (nodos suyos agregados o quitados, textos dentro de ellos): no piden otra pasada
+  const mutacionPropia = (m) => {
+    if (m.type === 'attributes') return esPropio(m.target);
+    if (m.type === 'characterData') { const p = m.target.parentElement; return !!p && esPropio(p); }
+    const nodos = [...m.addedNodes, ...m.removedNodes];
+    return nodos.length > 0 && nodos.every((n) => n.nodeType === 1 ? esPropio(n) : n.nodeType === 3 && esPropio(m.target));
+  };
+  // dlg = dentro de una ventana; pag = página del portal fuera del área estática de UI5; lo demás (área estática, ventana que entra o sale) = las dos
+  const zonaDe = (m) => {
+    const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    if (!el || !el.closest) return { dlg: true, pag: true };
+    if (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.classList && n.classList.contains('sapMDialog'))) return { dlg: true, pag: true };
+    if (el.closest('.sapMDialog')) return { dlg: true, pag: false };
+    if (el.closest('#sap-ui-static, .sapMPopover, .sapMSelectList, .sapMMenu, .sapUiMnu')) return { dlg: true, pag: true };
+    return { dlg: false, pag: true };
+  };
   new MutationObserver((ms) => {
-    if (pendiente) return;
-    if (ms.every((m) => m.type === 'attributes' && esPropio(m.target))) return;   // atributos de elementos del script: no requieren otra pasada
-    programarAjuste();
+    if (pendiente && zonaPend && zonaPend.dlg && zonaPend.pag) return;   // ya viene una pasada completa
+    const ajenas = ms.filter((m) => !mutacionPropia(m));
+    if (!ajenas.length) { PERF.propias++; return; }
+    let z = { dlg: false, pag: false };
+    for (const m of ajenas) { const x = zonaDe(m); z = { dlg: z.dlg || x.dlg, pag: z.pag || x.pag }; if (z.dlg && z.pag) break; }
+    programarAjuste(z);
   }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-checked', 'readonly', 'disabled', 'aria-readonly', 'aria-disabled'] });  // aria-checked: casillas tardías; readonly/disabled: campos habilitados después
   // UI5 rellena valores sin cambiar el DOM: se compara una firma de las tablas
   let firmaPrev = '';
@@ -7543,7 +7581,32 @@
   // pruebas: .xlsx en base64
   const aBase64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   // Todas las filas de una entidad (páginas de 1000, límite del servicio)
-  async function leerTodoDe(modeloPortal, entidad, filtros, params) { return conLectura(modeloPortal, (modelo) => leerTodoCon(modelo, entidad, filtros, params)); }
+  // Lecturas compartidas: dos mejoras que piden la misma tabla con los mismos filtros en menos de 20 s reciben una sola lectura del servidor
+  const LECTURAS = new Map(), LECTURA_TTL = 20000;
+  const claveFiltro = (f) => (Array.isArray(f) ? f.map(claveFiltro) : f && typeof f === 'object'
+    ? [f.sPath, f.sOperator, f.oValue1 instanceof Date ? f.oValue1.toISOString() : f.oValue1, f.oValue2 instanceof Date ? f.oValue2.toISOString() : f.oValue2, f.bAnd, f.aFilters ? claveFiltro(f.aFilters) : null]
+    : f);
+  function lecturaCompartida(partes, leer) {
+    let clave; try { clave = JSON.stringify(partes.map((x, i) => (i === 2 ? claveFiltro(x) : x))); } catch (e) { return leer(); }
+    const ahora = Date.now(); PERF.lecturas.pedidas++;
+    for (const [k, v] of LECTURAS) if (v.fin && ahora - v.fin > LECTURA_TTL) LECTURAS.delete(k);
+    const previa = LECTURAS.get(clave);
+    if (previa) { PERF.lecturas.compartidas++; return previa.p.then((r) => (Array.isArray(r) ? r.slice() : r)); }
+    const x = { p: null, fin: 0 }; LECTURAS.set(clave, x);
+    x.p = Promise.resolve().then(leer).then((r) => { x.fin = Date.now(); return r; }, (e) => { LECTURAS.delete(clave); throw e; });
+    return x.p.then((r) => (Array.isArray(r) ? r.slice() : r));
+  }
+  // Cualquier pedido que no sea de lectura (o un $batch, que puede llevar escrituras) vacía lo compartido: lo leído después ve lo escrito
+  (() => {
+    const vaciar = (metodo) => { if (LECTURAS.size && !/^(GET|HEAD|OPTIONS)$/i.test(metodo || 'GET')) LECTURAS.clear(); };
+    const open0 = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (metodo) { try { vaciar(metodo); } catch (e) { /* nada */ } return open0.apply(this, arguments); };
+    const fetch0 = window.fetch;
+    if (fetch0) window.fetch = function (rec, op) { try { vaciar((op && op.method) || (rec && rec.method)); } catch (e) { /* nada */ } return fetch0.apply(this, arguments); };
+  })();
+  async function leerTodoDe(modeloPortal, entidad, filtros, params) {
+    return lecturaCompartida(['todo', entidad, filtros || null, params || null, (modeloPortal && modeloPortal.sServiceUrl) || ''], () => conLectura(modeloPortal, (modelo) => leerTodoCon(modelo, entidad, filtros, params)));
+  }
   async function leerTodoCon(modelo, entidad, filtros, params) {
     const leer = (skip) => new Promise((ok, mal) => modelo.read('/' + entidad, { filters: filtros, urlParameters: { ...params, $top: '1000', $skip: String(skip) },
       success: (r) => ok((r && r.results) || []), error: (e) => mal(new Error(`el servidor no respondió al leer ${entidad} (${(e && e.statusCode) || 'sin código'})`)) }));
@@ -9466,7 +9529,10 @@
   // MD_ES_EQUIPO y MD_ES_UTENSILIO en páginas de 1000 (6 en paralelo); una fila por master y equipo.
   const ICONO_EQUIPOS = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6.2h12M6.5 6.2v7.3"/></svg>';
   // filtros (opcional): los mismos en el conteo y en cada página
-  async function leerEntidadCompleta(modeloPortal, entidad, params, clave, avisar, filtros) { return conLectura(modeloPortal, (modelo) => leerEntidadCompletaCon(modelo, entidad, params, clave, avisar, filtros)); }
+  async function leerEntidadCompleta(modeloPortal, entidad, params, clave, avisar, filtros) {
+    const leer = () => conLectura(modeloPortal, (modelo) => leerEntidadCompletaCon(modelo, entidad, params, clave, avisar, filtros));
+    return avisar ? leer() : lecturaCompartida(['completa', entidad, filtros || null, [params || null, clave || null], (modeloPortal && modeloPortal.sServiceUrl) || ''], leer);   // (con avance a la vista: lectura propia)
+  }
   async function leerEntidadCompletaCon(modelo, entidad, params, clave, avisar, filtros) {
     const leer = (ruta, u) => new Promise((ok, mal) => modelo.read(ruta, { filters: filtros, urlParameters: u, success: ok, error: (e) => mal(new Error(`el servidor no respondió al leer ${entidad} (${(e && e.statusCode) || 'sin código'})`)) }));
     const POR = 1000, total = Number(await leer(`/${entidad}/$count`, {})) || 0, paginas = Math.max(1, Math.ceil(total / POR)), out = new Array(paginas);
@@ -28276,6 +28342,38 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   window.__rmdStats.cargador = { estado: estadoCargador, versionNueva, aviso: avisoVersionNueva, avisoCargador: avisoCargadorNuevo, porActualizar: cargadorPorActualizar, desde: window.__rmdDesdeCargador || null };   // pruebas
   const iconoPanel = (n) => `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONOS_PANEL[n] || ''}</svg>`;
   const clavePanel = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function abrirRendimiento() {
+    const w = ventana('Rendimiento de las mejoras', { cancelar: () => w.cerrar() }); w.fondo.querySelector('.rmd-modal').classList.add('rmd-rend');
+    const ms = (x) => (x < 10 ? x.toFixed(1) : Math.round(x)).toLocaleString('es-PE') + ' ms';
+    const datos = () => {
+      const s = window.__rmdStats || {}, filas = [...PERF.fn].map(([n, x]) => ({ n, veces: x.n, total: x.ms, prom: x.ms / Math.max(1, x.n), max: x.max })).sort((a, b) => b.total - a.total);
+      return { s, filas, resumen: [
+        ['Script cargado a los', ms(PERF.inicio) + ' de abrir la página'],
+        ['Inicio del script', PERF.listo != null ? ms(PERF.listo - PERF.inicio) : '—'],
+        ['Pasadas de ajuste', `${PERF.pasadas.toLocaleString('es-PE')} (${PERF.parciales.toLocaleString('es-PE')} solo de una zona)`],
+        ['Cambios propios omitidos', PERF.propias.toLocaleString('es-PE')],
+        ['Última pasada / la más lenta', `${ms(s.ajusteMs || 0)} / ${ms(s.ajusteMax || 0)}`],
+        ['Tiempo total en pasadas', ms(s.ajusteTotalMs || 0)],
+        ['Lecturas pedidas / compartidas', `${PERF.lecturas.pedidas} / ${PERF.lecturas.compartidas}`],
+        ['Sesión abierta hace', `${Math.round((performance.now() - PERF.inicio) / 60000)} min`],
+      ] };
+    };
+    const pintar = () => {
+      const d = datos();
+      w.cuerpo.innerHTML = '<table class="rmd-rend-res"><tbody>' + d.resumen.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('') + '</tbody></table>' +
+        '<table class="rmd-rend-tabla"><thead><tr><th>Mejora</th><th>Veces</th><th>Total</th><th>Promedio</th><th>Máximo</th></tr></thead><tbody>' +
+        d.filas.slice(0, 60).map((f) => `<tr${f.max > 50 ? ' class="rmd-rend-lenta"' : ''}><td>${esc(f.n)}</td><td>${f.veces.toLocaleString('es-PE')}</td><td>${ms(f.total)}</td><td>${ms(f.prom)}</td><td>${ms(f.max)}</td></tr>`).join('') +
+        '</tbody></table>';
+    };
+    const copiar = () => {
+      const d = datos(), t = [`Versión\t${VERSION}`, ...d.resumen.map((r) => r.join('\t')), '', 'Mejora\tVeces\tTotal ms\tPromedio ms\tMáximo ms',
+        ...d.filas.map((f) => [f.n, f.veces, f.total.toFixed(1), f.prom.toFixed(2), f.max.toFixed(1)].join('\t'))].join('\n');
+      navigator.clipboard.writeText(t).then(() => toast('Copiado'), () => toast('No se pudo copiar', true));
+    };
+    w.pie.append(botonModal('Copiar', '', copiar), botonModal('Poner en cero', '', () => { PERF.fn.clear(); PERF.pasadas = PERF.parciales = PERF.propias = 0; PERF.lecturas.pedidas = PERF.lecturas.compartidas = 0; const s = window.__rmdStats; if (s) s.ajusteMax = s.ajusteTotalMs = 0; pintar(); }),
+      botonModal('Actualizar', '', pintar), botonModal('Cerrar', 'primario', () => w.cerrar()));
+    pintar();
+  }
   function panel() {
     const T = Object.fromEntries(OPC.map(([k, t, d]) => [k, { t, d: d || '' }]));
     const sw = (attrs, marcado) => `<input type="checkbox" role="switch" class="rmd-pn-sw" ${attrs}${marcado ? ' checked' : ''}>`;
@@ -28290,7 +28388,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
           `<section class="rmd-pn-grupo" data-g="${g}"><div class="rmd-pn-gcab"><button type="button" class="rmd-pn-abrir" aria-expanded="false" title="Ver una por una las mejoras de «${esc(nombre)}»"><span class="rmd-pn-flecha">${iconoPanel('flecha')}</span><span class="rmd-pn-txt"><span class="rmd-pn-t">${esc(nombre)}</span><span class="rmd-pn-d rmd-pn-cuenta"></span></span></button>` +
           `${sw(`data-g="${g}" aria-label="Activar o desactivar todo el grupo ${esc(nombre)}" title="Activar o desactivar todo el grupo"`, false)}</div><div class="rmd-pn-items">${ks.map(fila).join('')}</div></section>`).join('') +
         '<p class="rmd-pn-vacio" hidden>Ninguna mejora coincide con la búsqueda.</p></div>' +
-        '<div class="rmd-pn-pie"><div class="rmd-pn-acciones"><button type="button" class="rmd-btn rmd-abrir-reglas" title="Crear o activar tus reglas de revisión y cargar la lista de documentos vigentes (se guardan solo en este navegador)">Reglas de revisión</button><button type="button" class="rmd-btn rmd-mod-masivas" title="Suspender varios master o agregarles una observación (con el Guardar de Asociar fórmulas de cada uno)">Modificaciones masivas</button></div>' +
+        '<div class="rmd-pn-pie"><div class="rmd-pn-acciones"><button type="button" class="rmd-btn rmd-abrir-reglas" title="Crear o activar tus reglas de revisión y cargar la lista de documentos vigentes (se guardan solo en este navegador)">Reglas de revisión</button><button type="button" class="rmd-btn rmd-mod-masivas" title="Suspender varios master o agregarles una observación (con el Guardar de Asociar fórmulas de cada uno)">Modificaciones masivas</button><button type="button" class="rmd-btn rmd-abrir-rend" title="Cuánto tardó cada mejora en esta sesión">Rendimiento</button></div>' +
         '<div class="rmd-pn-pie2"><span></span><button type="button" class="rmd-btn rmd-restablecer" title="Deja todas las mejoras como vienen de inicio">Restablecer</button></div>' +
         '</div>' +
       '</div>';
@@ -28340,6 +28438,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && p.open && !document.querySelector('.rmd-modal-fondo')) { e.stopPropagation(); e.preventDefault(); cerrar(); p.querySelector('summary').focus(); } }, true);
     p.querySelector('.rmd-mod-masivas').addEventListener('click', () => { cerrar(); abrirModificacionesMasivas('suspender'); });
     p.querySelector('.rmd-abrir-reglas').addEventListener('click', () => { cerrar(); abrirReglas(); });
+    p.querySelector('.rmd-abrir-rend').addEventListener('click', () => { cerrar(); abrirRendimiento(); });
     // versión: con el cargador, el clic revisa SharePoint (o recarga si ya hay otra lista); sin él, abre la instalación del cargador
     const ver = p.querySelector('.rmd-pn-ver'), verEst = ver.querySelector('.rmd-pn-est'); let buscando = 0;
     const pintarVersion = () => {
@@ -28379,5 +28478,5 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (!!on('ancho') !== html.classList.contains('rmd-ui')) aplicarClases();
   }
   new MutationObserver(montarPanel).observe(html, { childList: true });
-  aplicarClases(); panel(); ajustarTodo();
+  aplicarClases(); panel(); ajustarTodo(); PERF.listo = performance.now();
 })();
