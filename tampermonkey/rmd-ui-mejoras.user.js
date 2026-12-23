@@ -26643,19 +26643,18 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       }
       const huecos = [...(c ? [[c.bottom, innerHeight], [0, c.top]] : []), [a, b]].map(([i, f]) => ({ x: der, y: i + m, ancho, alto: f - i - 2 * m }));
       const h = huecos.find((x) => x.alto >= 284) || huecos.sort((x, k) => k.alto - x.alto)[0];
-      if (w.d && h.y === a + m) h.x = junto(w.d, c, h);
+      if (w.d && h.y === a + m) Object.assign(h, junto(w.d, c, h));
       return h;
     };
-    // Dentro de la ventana: a la izquierda de los botones de las filas (editar, adicionar, abrir), sin tapar su texto principal
+    // Dentro de la ventana: donde tape menos botones de las filas (editar, adicionar, abrir), a la derecha de la descripción de los pasos y más angosto si hace falta
     const junto = (d, c, h) => {
       const filas = [...d.querySelectorAll('tbody > tr')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > h.y && r.top < h.y + h.alto; }).slice(0, 8);
-      const xs = filas.flatMap((t) => [...t.querySelectorAll('.sapMBtn, .sapUiIconPointer, .sapMLIBImgNav, .sapMListTblNavCol')]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
-      const finTexto = (t) => {
-        const e = [...t.querySelectorAll('td *')].filter((n) => !n.children.length && !n.closest('.sapMBtn, .sapMInputBase, .sapMSlt, .sapUiInvisibleText') && n.getClientRects().length).reduce((m, n) => (n.textContent.length > (m ? m.textContent.length : 0) ? n : m), null);
-        if (!e) return 0; const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right;
-      };
-      const texto = Math.max(0, ...filas.map(finTexto)), tapa = (x) => xs.filter((r) => r.right > x && r.left < x + h.ancho).length, sitios = [h.x, ...new Set(xs.map((r) => Math.floor(r.left - 8 - h.ancho)))].filter((x) => x === h.x || (x < h.x && x >= Math.max(texto + 8, c.left + c.width * 0.25)));
-      return sitios.reduce((mejor, x) => { const n = tapa(x) - tapa(mejor); return n < 0 || (!n && x > mejor) ? x : mejor; }, h.x);
+      const botones = filas.flatMap((t) => [...t.querySelectorAll('.sapMBtn, .sapUiIconPointer, .sapMLIBImgNav, .sapMListTblNavCol')]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+      const frases = filas.flatMap((t) => [...t.querySelectorAll('td *')]).filter((n) => !n.children.length && n.textContent.trim().length > 45 && !n.closest('.sapMBtn, .sapMInputBase, .sapMSlt, .sapUiInvisibleText') && n.getClientRects().length);
+      const fin = Math.max(0, ...frases.map((n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().right; })), der = h.x + h.ancho, izq = fin && der - fin >= 348 ? fin + 8 : c.left + c.width * 0.25;
+      const tapa = (o) => botones.filter((r) => r.right > o.x && r.left < o.x + o.ancho).length;
+      return [der, ...new Set(botones.map((r) => Math.floor(r.left - 8)))].filter((x) => x <= der && x - izq >= 340).map((x) => { const ancho = Math.floor(Math.min(h.ancho, x - izq)), o = { x: x - ancho, ancho }; return { ...o, n: tapa(o) }; })
+        .sort((o, k) => o.n - k.n || k.ancho - o.ancho || k.x - o.x).map(({ x, ancho }) => ({ x, ancho }))[0] || {};
     };
     const colocar = () => {
       if (!viva || !lado) return; const e = v.fondo.style, poner = (o, k, x) => { if (o[k] !== x) o[k] = x; };
