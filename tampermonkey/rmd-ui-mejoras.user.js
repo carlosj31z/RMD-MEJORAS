@@ -10966,7 +10966,7 @@
       conLectura, leerTodoDe, esc, toast, usuarioVisible, persona: personaPortal, fetch: (u, op) => window.fetch(u, op),
       externos: () => { try { const P = sap.ui.require('sap/ui/core/Popup'); if (P && P.addExternalContent) P.addExternalContent(['.rmd-bs-fondo'], true); } catch (e) { /* sin popup */ } },
       abrirRmd: (codigo, version) => abrirRmdPorCodigo(String(codigo), 'configurar', version != null && version !== '' ? version : undefined),
-      abrirBorrador: (texto, nombre, pdf, md) => abrirImportarBorrador(texto, nombre, pdf, md ? { codigo: md.codigo, version: md.version } : {}),
+      abrirBorrador: (texto, nombre, pdf, md) => abrirImportarBorrador(texto, nombre, pdf, md ? { codigo: md.codigo, version: md.version, solicitud: +md.estadoIdRmd_iMaestraId === 464 ? { codigo: md.codigo, version: md.version } : null } : {}),
       abrirApp: (hash) => { let ruta = '/site/portalprd'; try { ruta = window.top.location.pathname || ruta; } catch (e) { /* otro origen */ } window.open(location.origin + ruta + '#' + hash, '_blank'); },
       alCambiarPendientes: (n) => pintarCampana(n),
     });
@@ -27526,7 +27526,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       v.cuerpo.innerHTML = `<p class="rmd-progreso error">No se pudo abrir «${esc(nombreArchivo || 'el archivo')}»: ${esc(e.message)}</p>`; v.pie.append(botonModal('Cerrar', '', () => v.cerrar()));
       return;
     }
-    pintarImportacion(v, datos, prop, an, { correcciones });
+    pintarImportacion(v, datos, prop, an, { correcciones, solicitud: op.solicitud });
   }
   // Copia de la estructura del RMD base al RMD nuevo vacío (como «Copiar de otro RMD» del portal). simular: arma todo y no escribe
   const esEstrDeInsumos = (e) => esEstrInsumos(e), RMD_VACIO = (arbol) => !arbol.estructuras.some((e) => !/^INSUMOS$/i.test(e.nombre));
@@ -27672,7 +27672,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const cab = extra.desdeVista ? `<div class="rmd-pp-cab"><div><b>RMD ${esc(r.codigo)} v${esc(r.version)}</b> · ${esc(r.descripcion)}</div></div>` : `<div class="rmd-pp-cab"><div><b>RMD ${esc(r.codigo)} v${esc(r.version)}</b> · ${esc(r.descripcion)}<br><span class="rmd-nota">${prop.ocr ? `Leído de «${esc(prop.ocr.archivo)}» (${prop.ocr.paginas} página${prop.ocr.paginas === 1 ? '' : 's'})${prop.ocr.impreso ? ` · impreso el ${esc(prop.ocr.impreso)}` : ''}` : `Plantilla del ${esc(fechaHoraCorta(datos.generado))} · ${datos.desdePdf ? 'PDF generado' : 'borrador guardado'} el ${esc(fechaHoraCorta(prop.guardado))}`}</span></div>
         <div><b>${esc(s.nombre || '—')}</b> · ${esc(s.area || '')}<br><span class="rmd-nota">${esc(s.motivo || '')}${s.cc ? ' · ' + esc(s.cc) : ''}</span></div></div>`;
     if (!an.destino) {
-      const solic = an.lin.versiones.find((m) => +m.estadoIdRmd_iMaestraId === 464 && +m.version > +r.version);
+      const solic = extra.solicitud || an.lin.versiones.find((m) => +m.estadoIdRmd_iMaestraId === 464 && +m.version > +r.version);
       v.cuerpo.innerHTML = `${cab}<p class="rmd-progreso error">Solo se puede importar en un RMD <b>Ingresado</b>. El RMD ${esc(r.codigo)} (v${esc(r.version)}) está ${esc(an.base.estado || r.estado)} y su master no tiene una versión Ingresada posterior.</p>
         <p class="rmd-nota">${solic ? `Hay una solicitud pendiente de la versión ${esc(solic.version)} (${esc(solic.codigo)}): apruébala y, cuando quede Ingresada, vuelve a importar este borrador.` : 'Puedes crear la versión Ingresada desde aquí con «Crear la versión Ingresada ahora» (usa el botón «Nueva Versión» del portal) o hacerlo en el portal y volver a importar este borrador.'}</p>`;
       const origen = [...an.lin.versiones].filter((m) => +m.estadoIdRmd_iMaestraId !== 466).sort((a, b) => +b.version - +a.version)[0];
