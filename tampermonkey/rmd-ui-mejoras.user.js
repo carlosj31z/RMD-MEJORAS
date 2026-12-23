@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.238.0
+// @version      1.239.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.238.0';                                                       // mantener igual a @version
+  const VERSION = '1.239.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -21872,6 +21872,117 @@
       };
       listas(trabajo.estructuras).forEach((l) => vivos(l).forEach((p) => { ver(p); vivos(p.pm).forEach(ver); }));
     }
+    // ==EQUIPOS-NOMBRADOS== v1.239.0: equipos y utensilios que nombran los pasos frente a la lista «Equipos / utensilios» del RMD
+    // Los pasos son texto libre: se reconoce el equipo por su tipo (BALANZA, TANQUE, OLLA…), su capacidad (110 L, 150 kg) y,
+    // con el catálogo de SAP, las palabras propias de ese tipo de equipo (marca o modelo: INOXPA, GRACO, OHAUS…).
+    const EQ_TIPOS = ['AGITADOR', 'BALANZA', 'BOMBO', 'BOMBA', 'ELECTROBOMBA', 'LICUADORA', 'TANQUE', 'TERMOMETRO', 'HOMOGENIZADOR', 'MOLINO', 'MEZCLADOR', 'TABLETEADORA', 'ENCAPSULADORA',
+      'ENVASADORA', 'LLENADORA', 'SELLADORA', 'TERMOSELLADORA', 'CODIFICADORA', 'LOTIZADORA', 'ESTUCHADORA', 'ENCARTONADORA', 'BLISTERA', 'ETIQUETADORA', 'ENCINTADORA', 'DETECTOR',
+      'DESEMPOLVADOR', 'MARMITA', 'REACTOR', 'AUTOCLAVE', 'SECADORA', 'ESTUFA', 'HORNO', 'GRANULADOR', 'LUSTRADORA', 'LIOFILIZADOR', 'TUNEL', 'CHILLER', 'PHMETRO', 'DUROMETRO',
+      'FRIABILIZADOR', 'VERNIER', 'REFRACTOMETRO', 'LAVADORA', 'TAMIZADOR', 'MICRONIZADOR', 'DOSIFICADORA', 'TAPONADORA', 'SOPLADORA', 'EMULSIONADOR', 'SACHETEADORA', 'ENSOBRADORA',
+      'ENVOLVEDORA', 'REVISADORA', 'IMPRESORA', 'PISTOLA', 'TERMOHIGROMETRO', 'VISCOSIMETRO', 'COMPRESORA',
+      // utensilios: suelen estar dentro de un agrupador (UTENSILIO GENERAL…): se revisan solo si se conocen sus miembros
+      'OLLA', 'JARRA', 'ESPATULA', 'CUCHARON', 'BALDE', 'TAMIZ', 'PROBETA', 'BEAKER', 'EMBUDO', 'PALETA', 'VARILLA', 'PRESURIZADOR', 'MANGUERA', 'BAGUETA', 'TAZON'];
+    const EQ_UTENSILIOS = new Set(['OLLA', 'JARRA', 'ESPATULA', 'CUCHARON', 'BALDE', 'TAMIZ', 'PROBETA', 'BEAKER', 'EMBUDO', 'PALETA', 'VARILLA', 'PRESURIZADOR', 'MANGUERA', 'BAGUETA', 'TAZON']);
+    const EQ_SINONIMO = { HOMOGENEIZADOR: 'HOMOGENIZADOR', MEZCLADORA: 'MEZCLADOR', GRANULADORA: 'GRANULADOR', SECADOR: 'SECADORA', DOSIFICADOR: 'DOSIFICADORA', ELECTROBOMBA: 'BOMBA', COMPRESOR: 'COMPRESORA' };
+    const EQ_TIPO = new Set(EQ_TIPOS.map((t) => EQ_SINONIMO[t] || t));
+    // palabras que cortan la descripción del equipo dentro del paso
+    const EQ_CORTE = new Set(['SEGUN', 'POR', 'PARA', 'HASTA', 'Y', 'E', 'O', 'U', 'EN', 'A', 'AL', 'SOBRE', 'HACIA', 'DURANTE', 'QUE', 'SE', 'LOS', 'LAS', 'EL', 'LO', 'CADA', 'MEDIANTE', 'ASI', 'COMO', 'LUEGO',
+      'HACER', 'REALIZAR', 'VERIFICAR', 'COLOCAR', 'INCORPORAR', 'AGITAR', 'ENCENDER', 'APAGAR', 'PREVIAMENTE', 'HASTA', 'SIN', 'ENTRE', 'DONDE', 'CUANDO', 'MIENTRAS', 'APROX', 'APROXIMADAMENTE']);
+    // palabras que no distinguen un equipo de otro del mismo tipo
+    const EQ_GENERICAS = new Set(['DE', 'DEL', 'LA', 'EL', 'CON', 'CCON', 'C', 'ACERO', 'INOXIDABLE', 'INOX', 'CAPACIDAD', 'ADECUADA', 'ADECUADO', 'LIMPIO', 'LIMPIA', 'DIGITAL', 'MARCA', 'MODELO', 'TIPO',
+      'N', 'NO', 'NRO', 'NUMERO', 'AUTOMATICA', 'AUTOMATICO', 'SEMIAUTOMATICA', 'ELECTRICA', 'ELECTRICO', 'INDUSTRIAL', 'PORTATIL', 'SANITARIA', 'SANITARIO', 'LINEA', 'SALA', 'AREA', 'PRODUCCION',
+      'FABRICACION', 'ENVASE', 'ACONDICIONADO', 'PROCESO', 'EQUIPO', 'MAQUINA', 'USO', 'SOLIDOS', 'LIQUIDOS', 'SEMISOLIDOS', 'NUEVO', 'NUEVA', 'GRANDE', 'PEQUENA', 'PEQUENO', 'MEDIANO', 'MEDIANA']);
+    const EQ_UNID = { L: ['v', 1], LT: ['v', 1], LTS: ['v', 1], LITRO: ['v', 1], LITROS: ['v', 1], ML: ['v', 0.001], KG: ['m', 1], KGS: ['m', 1], G: ['m', 0.001], GR: ['m', 0.001] };
+    const eqTokens = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\bPH[\s-]?METRO/g, 'PHMETRO').replace(/\bC\s*\/\s*/g, 'CCON ')
+      .match(/\d+(?:[.,]\d+)?[A-Z]*|[A-Z][A-Z0-9]*|[,;:()./]/g) || [];
+    const eqRaiz = (w) => { if (EQ_SINONIMO[w]) return EQ_SINONIMO[w]; let r = w;
+      if (r.length > 5 && /CES$/.test(r)) r = r.slice(0, -3) + 'Z'; else if (r.length > 5 && /[RLND]ES$/.test(r)) r = r.slice(0, -2); else if (r.length > 4 && /[AEIOU]S$/.test(r)) r = r.slice(0, -1);
+      return EQ_SINONIMO[r] || r; };
+    const eqPalabra = (w) => /[A-Z]/.test(w) && !/^\d/.test(w);
+    const eqParece = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+    // capacidad: número seguido de su unidad («110 L», «150kg», «BG150 150 KG»)
+    function eqCapacidad(tk) {
+      for (let i = 0; i < tk.length; i++) {
+        const m = /^(\d+(?:[.,]\d+)?)([A-Z]*)$/.exec(tk[i]); if (!m) continue;
+        const u = m[2] || (EQ_UNID[tk[i + 1]] ? tk[i + 1] : ''); if (!EQ_UNID[u]) continue;
+        const [mag, f] = EQ_UNID[u]; return { n: parseFloat(m[1].replace(',', '.')) * f, mag, txt: `${m[1]} ${u}` };
+      }
+      return null;
+    }
+    const eqCapIgual = (a, b) => !a || !b || (a.mag === b.mag && Math.abs(a.n - b.n) <= 1e-6 * Math.max(1, a.n));
+    // descripción de un equipo (lista o catálogo): { tipo, toks, cap }
+    function eqDesc(desc) {
+      const tk = eqTokens(desc); let tipo = null;
+      for (let i = 0; i < tk.length && !tipo; i++) { const r = eqRaiz(tk[i]); if (EQ_TIPO.has(r) && tk[i - 1] !== 'CCON') tipo = r; }
+      return { tipo, toks: [...new Set(tk.filter(eqPalabra).map(eqRaiz).filter((w) => w !== tipo && !EQ_GENERICAS.has(w) && w.length >= 2))], cap: eqCapacidad(tk) };
+    }
+    // equipos que nombra un texto: [{ tipo, plural, quals, cap, parteDe, texto }]
+    function eqMenciones(texto) {
+      const tk = eqTokens(texto), out = [];
+      for (let i = 0; i < tk.length; i++) {
+        const r = eqRaiz(tk[i]); if (!EQ_TIPO.has(r) || tk[i - 1] === 'CCON') continue;
+        const m = { tipo: r, plural: /S$/.test(tk[i]) && tk[i] !== r && !EQ_SINONIMO[tk[i]], quals: [], parteDe: null, crudo: [tk[i]] };
+        for (let j = i + 1; j < tk.length && j <= i + 9; j++) {
+          const w = tk[j]; if (/^[,;:()./]$/.test(w) || EQ_CORTE.has(w)) break;
+          const rw = eqRaiz(w);
+          if (EQ_TIPO.has(rw) && tk[j - 1] !== 'CCON') { if (/^(DE|DEL|LA|LAS)$/.test(tk[j - 1])) m.parteDe = rw; break; }
+          m.quals.push(w); m.crudo.push(w);
+        }
+        while (m.crudo.length > 1 && /^(DE|DEL|LA|EL|CON)$/.test(m.crudo[m.crudo.length - 1])) m.crudo.pop();
+        m.cap = eqCapacidad(m.quals); m.texto = m.crudo.join(' ').replace(/CCON /g, 'C/'); m.toks = [...new Set(m.quals.filter(eqPalabra).map(eqRaiz).filter((w) => !EQ_GENERICAS.has(w) && w.length >= 3))];
+        out.push(m);
+      }
+      return out;
+    }
+    // palabras del catálogo de SAP por tipo de equipo (marcas y modelos); se arma una vez por catálogo
+    let EQ_VOCAB = { de: null, voc: null };
+    function eqVocabulario(cat) {
+      if (!cat) return null; const clave = `${(cat.equipos || '').length}|${(cat.utensilios || '').length}`; if (EQ_VOCAB.de === clave) return EQ_VOCAB.voc;
+      const voc = new Map(), poner = (desc) => { const d = eqDesc(desc); if (!d.tipo) return; let s = voc.get(d.tipo); if (!s) voc.set(d.tipo, (s = new Set())); d.toks.forEach((w) => { if (w.length >= 3 && /[A-Z]/.test(w)) s.add(w); }); };
+      String(cat.equipos || '').split('\n').forEach((l) => { const p = l.split('\t'); if (p[3]) poner(p[3]); });
+      String(cat.utensilios || '').split('\n').forEach((l) => { const p = l.split('\t'); if (p[2]) poner(p[2]); });
+      EQ_VOCAB = { de: clave, voc }; return voc;
+    }
+    // ctx.equipos = { catalogo (PQ.catalogo), miembros (Map agrupadorId -> [[codigo, desc]]) }
+    function avisosEquipos(trabajo, add, numeros, ctx) {
+      const o = ctx.equipos || {}, voc = eqVocabulario(o.catalogo), miembros = o.miembros || new Map(), vivos = (l) => (l || []).filter((x) => !x.quitado);
+      const lista = [], grupos = []; let grupoSinMiembros = false;
+      trabajo.estructuras.forEach((e) => ['equipos', 'utensilios'].forEach((k) => vivos(e[k]).forEach((x) => {
+        if (k === 'utensilios' && x.agrupadorId && !x.utensilioId) { const ms = miembros.get(x.agrupadorId) || []; if (!ms.length) grupoSinMiembros = true; ms.forEach(([, d]) => grupos.push({ ...eqDesc(d), desc: d, grupo: x })); return; }
+        lista.push({ ...eqDesc(x.desc), desc: x.desc, x, clase: k === 'equipos' ? 'equipo' : 'utensilio' });
+      })));
+      if (!lista.length && !grupos.length) return;                       // sin lista de equipos (p. ej. solo procedimiento): nada que comparar
+      const todos = lista.concat(grupos), deTipo = (t) => todos.filter((y) => y.tipo === t), RX_PREP = /PREPARACION DE (LAS )?(MAQUINAS|EQUIPOS)/;
+      const nombrados = new Set(), enPrep = new Set(), hayPrep = { si: false };
+      const cubrir = (m, cands, prep) => {
+        let c = cands.filter((y) => eqCapIgual(m.cap, y.cap));
+        if (!m.plural) { const dis = m.toks.filter((w) => c.some((y) => y.toks.some((v) => eqParece(v, w))) && !c.every((y) => y.toks.some((v) => eqParece(v, w)))); if (dis.length) c = c.filter((y) => dis.some((w) => y.toks.some((v) => eqParece(v, w)))); }
+        c.forEach((y) => { nombrados.add(y); if (prep) enPrep.add(y); });
+      };
+      const revisarTexto = (x, prep) => {
+        const ms = eqMenciones(x.texto), dichos = new Set();
+        ms.forEach((m) => {
+          const cands = deTipo(m.tipo); cubrir(m, cands, prep);
+          if (m.parteDe && deTipo(m.parteDe).length) return;               // «TOLVA DE LA TABLETEADORA», «TANQUE DEL BOMBO…»: es parte de otro equipo de la lista
+          let txt = null;
+          if (!cands.length) { if (EQ_UTENSILIOS.has(m.tipo) && grupoSinMiembros) return; txt = `Nombra «${m.texto}» y no está en la lista de equipos y utensilios del RMD.`; }
+          else if (m.cap && cands.some((y) => y.cap) && !cands.some((y) => eqCapIgual(m.cap, y.cap))) txt = `Nombra «${m.texto}» y en la lista no hay uno de ${m.cap.txt} (hay ${[...new Set(cands.filter((y) => y.cap).map((y) => y.cap.txt))].join(', ')}).`;
+          else if (voc && !m.plural) { const v = voc.get(m.tipo), fuera = m.toks.filter((w) => w.length >= 4 && v && v.has(w) && !cands.some((y) => y.toks.some((u) => eqParece(u, w))));
+            if (fuera.length) txt = `Nombra «${m.texto}» y en la lista ${cands.length === 1 ? 'está' : 'están'} ${cands.slice(0, 3).map((y) => `«${y.desc}»`).join(', ')}: revisa que sea el mismo equipo.`; }
+          if (txt && !dichos.has(m.tipo)) { dichos.add(m.tipo); add(x.id, 'aviso', txt, 'equipo'); }
+        });
+      };
+      trabajo.estructuras.forEach((e) => { if ((e.equipos || []).length || (e.utensilios || []).length) return;
+        const recorrer = (l, prep) => vivos(l).forEach((p) => { revisarTexto(p, prep); vivos(p.pm).filter((m) => !m.insumo).forEach((m) => revisarTexto(m, prep)); });
+        recorrer(e.pasos, false); (e.etiquetas || []).forEach((t) => { const prep = RX_PREP.test(String(t.nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()); if (prep && vivos(t.pasos).length) hayPrep.si = true; recorrer(t.pasos, prep); }); });
+      // en la lista y ningún paso lo nombra; equipos sin paso de preparación
+      lista.forEach((y) => {
+        if (!y.tipo) return;                                              // tipo desconocido: no se puede saber si un paso lo nombra
+        if (!nombrados.has(y)) add(y.x.id, 'aviso', `Ningún paso nombra ${y.clase === 'equipo' ? 'este equipo' : 'este utensilio'}${y.cap ? ` de ${y.cap.txt}` : ''}: quítalo de la lista o revisa el paso que lo usa.`, 'equipo', null, { quitar: true });
+        else if (y.clase === 'equipo' && hayPrep.si && !enPrep.has(y)) add(y.x.id, 'aviso', 'Ningún paso de PREPARACION DE LAS MAQUINAS O EQUIPOS lo nombra: falta su preparación.', 'equipo');
+      });
+    }
+    // ==EQUIPOS-NOMBRADOS-FIN==
     function avisos(trabajo, ctx = {}) {
       const out = new Map(), prod = ctx.modo === 'produccion', add = (id, nivel, texto, k, usar, extra) => { let l = out.get(id); if (!l) out.set(id, (l = [])); l.push({ nivel, texto, ...(k ? { k } : {}), ...(usar ? { usar: String(usar) } : {}), ...(extra || {}) }); };
       // v1.148.2 (Carlos): el paso vigente debe ser de la misma etapa; si en el catálogo es de otra, se busca el del mismo texto en esta etapa
@@ -21988,6 +22099,15 @@
         const u = uso.get(m.comp);
         if (u && !u.otraUnidad.length && q != null && !Number.isNaN(q) && u.total > q * 1.0001) add(m.id, insumosPm.every((y) => y.comp !== m.comp || (igualQueSap(y) && !String(y.id).startsWith('n:'))) ? 'info' : 'aviso', `En los pasos suman ${f6(u.total)} ${r.um || m.um || ''} de ${m.comp}${u.separado && u.usado ? ` (sin contar ${f6(u.separado)} ${r.um || ''} que solo se separan)` : ''} y la receta tiene ${f6(q)} ${r.um || ''}.`, 'cant');
       });
+      // v1.239.0: unidad de la receta del RMD y de los pasos frente a la lista de materiales vigente en SAP (ctx.lm = { matnr, comps: { componente: { um, q } } })
+      if (ctx.lm && ctx.lm.comps) {
+        const L = ctx.lm.comps, sin0 = (c) => String(c == null ? '' : c).trim().replace(/^0+(?=\d)/, ''), deLm = (i) => !ctx.lm.matnr || !i.matnr || sin0(i.matnr) === sin0(ctx.lm.matnr);
+        trabajo.estructuras.forEach((e) => (e.insumos || []).filter(deLm).forEach((i) => { const l = L[sin0(i.comp)]; if (!i.comp) return;
+          if (!l) add(insClave(i), 'aviso', `Ya no está en la lista de materiales vigente en SAP${ctx.lm.matnr ? ` (${ctx.lm.matnr})` : ''}: saca y vuelve a meter la receta (matraz de la lista) o revisa la Lista de Materiales.`, 'cant');
+          else if (!mismaUnidad(i.um, l.um)) add(insClave(i), 'aviso', `Unidad distinta a la lista de materiales de SAP: la receta del RMD tiene ${fmtCant(i.cant)} ${i.um} y la lista de materiales ${f6(l.q)} ${l.um}. Saca y vuelve a meter la receta (matraz de la lista) para que tome la unidad de SAP.`, 'cant'); }));
+        insumosPm.forEach((m) => { const l = L[sin0(m.comp)], r = receta.get(m.comp); if (!l || !m.um || (r && !mismaUnidad(m.um, r.um))) return;      // distinta a la receta: ya lleva su aviso
+          if (!mismaUnidad(m.um, l.um)) add(m.id, 'aviso', `Unidad distinta a la lista de materiales de SAP: en el paso dice ${fmtCant(m.cant)} ${m.um} y la lista de materiales tiene ${f6(l.q)} ${l.um}.`, 'cant'); });
+      }
       // v1.165.0 (regla de Carlos): dos pasos iguales son repetidos solo si su contenido (procesos menores e insumos, en orden) también es el mismo
       const contenidoDe = (x) => vivos(x && x.pm).map((m) => (m.insumo ? `I:${String(m.comp || '').trim()}:${String(m.cant == null ? '' : m.cant).trim()}` : `P:${normalizar(m.texto)}`));
       const mismoContenido = (x, y) => { if (!x || !y) return false; const a = contenidoDe(x), b = contenidoDe(y); return a.length === b.length && a.every((v, i) => v === b[i]); };
@@ -22028,7 +22148,8 @@
       if (ctx.dt) avisosDt(trabajo, add, numeros, ctx);
       if (ctx.dt && !prod) avisosFx(trabajo, add, numeros);
       if (ctx.nuevo) avisosBase(trabajo, add, ctx);
-      if (!prod) avisosNotif(trabajo, add, numeros);                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
+      if (!prod) avisosNotif(trabajo, add, numeros);
+      if (!prod && ctx.equipos) avisosEquipos(trabajo, add, numeros, ctx);   // v1.239.0: equipos que nombran los pasos frente a la lista del RMD                         // v1.184.0: pasos de Notificación de a pares (INICIO y FIN)
       // v1.134.0 (pedido de Carlos): a Producción solo le llega lo que le sirve (errores, pasos que ya existen, repetidos, Calidad en Operaciones,
       // documentos vencidos, qué se anota en un paso nuevo, cantidades); Documentación Técnica ve el detalle completo al importar
       if (prod) out.forEach((l, id) => { const f = l.filter((a) => a.nivel === 'error' || (a.nivel === 'aviso' && AVISOS_PRODUCCION.has(a.k))); if (f.length) out.set(id, f); else out.delete(id); });
@@ -22618,7 +22739,7 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, esPasoSeparar, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -22796,7 +22917,7 @@
     let primera = true;
     function pintarTodo() {
       PPN.tildes(!!W.tildes);
-      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }); if (EMB) { AV.forEach((l) => l.forEach(textoVista)); depurarAvisos(); } NUM_W = null;
+      CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '', equipos: { catalogo: PQ.catalogo, miembros: MIEMBROS }, lm: (EMB && EMB.lm) || null }); if (EMB) { AV.forEach((l) => l.forEach(textoVista)); depurarAvisos(); } NUM_W = null;
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
       indexarDt(); armarImp();
@@ -22933,9 +23054,9 @@
     // tipo de aviso -> [grupo, etiqueta de la línea, título del grupo en el panel]
     const AV_TIPOS = { base: ['base', 'RMD base', 'Quedó del RMD base'], homolog: ['homolog', 'Homologar', 'Pasos por homologar'], terminos: ['terminos', 'Términos', 'Términos por homologar'], ceo: ['ceo', 'Calidad', 'Calidad en Operaciones'], retirar: ['retirar', 'Retirar', 'Por retirar'], asignapersonal: ['retirar', 'Retirar', 'Por retirar'],
       doc: ['doc', 'Documento', 'Documentos no vigentes'], dup: ['dup', 'Repetido', 'Repetidos'], existe: ['existe', 'Ya existe', 'Ya existen en SAP'], notafalta: ['nota', 'Nota', 'Nota del jefe o supervisor'], notafin: ['nota', 'Nota', 'Nota del jefe o supervisor'], notavb: ['nota', 'Nota', 'Nota del jefe o supervisor'],
-      notif: ['notif', 'Notificación', 'Notificación'], fx: ['fx', 'Fórmula', 'Fórmulas'], pred: ['pred', 'Depende', 'Predecesores'], ceoca: ['pred', 'Depende', 'Predecesores'], cfg: ['cfg', 'Configuración', 'Configuración del paso'], cant: ['cant', 'Cantidad', 'Cantidades de insumos'], rango: ['rango', 'Rango', 'Rangos'] };
+      notif: ['notif', 'Notificación', 'Notificación'], fx: ['fx', 'Fórmula', 'Fórmulas'], pred: ['pred', 'Depende', 'Predecesores'], ceoca: ['pred', 'Depende', 'Predecesores'], cfg: ['cfg', 'Configuración', 'Configuración del paso'], cant: ['cant', 'Cantidad', 'Cantidades de insumos'], equipo: ['equipo', 'Equipo', 'Equipos y utensilios'], rango: ['rango', 'Rango', 'Rangos'] };
     const avTipo = (a) => AV_TIPOS[a.k] || ['otros', a.nivel === 'error' ? 'Corregir' : 'Revisar', 'Otros'];
-    const ORDEN_GRUPOS = ['notif', 'base', 'homolog', 'terminos', 'ceo', 'retirar', 'nota', 'doc', 'pred', 'cfg', 'fx', 'rango', 'cant', 'existe', 'dup', 'otros'];
+    const ORDEN_GRUPOS = ['notif', 'base', 'homolog', 'terminos', 'ceo', 'retirar', 'nota', 'doc', 'pred', 'cfg', 'fx', 'rango', 'equipo', 'cant', 'existe', 'dup', 'otros'];
     const sinK = (a) => a.nivel === 'info' && !a.k && /^(Paso nuevo|Igual al paso nuevo)/.test(a.texto);      // lo mismo que dice la marca «★»
     const AV_AB = new Set(), GR_AB = new Map(), CLAVE_OMI = () => `rmdAvisosOmitidos:${PQ.rmd.codigo}:${PQ.rmd.version}`, claveOmi = (id, a) => `${id}|${a.k || ''}|${a.texto}`;
     let OMI = null, OMITIDOS = 0, VER = '';
@@ -22991,6 +23112,7 @@
       if (a.sugerido) { const ex = pasoConTexto(id, a.sugerido); return { tx: 'Aplicar', tit: a.sugerido, despues: a.sugerido, codigo: ex ? String(ex.codigo) : null, hacer: () => ponerTexto(id, a.sugerido) }; }
       if (a.k === 'retirar' || a.k === 'asignapersonal') return { tx: 'Quitar', hacer: () => ponerQuitadoYEnlace(id) };
       if (a.k === 'notavb') return { tx: 'Quitar', hacer: () => ponerQuitadoYEnlace(id) };
+      if (a.k === 'equipo' && a.quitar && (f.clase === 'equipo' || f.clase === 'utensilio')) return { tx: 'Quitar', deUno: true, hacer: () => ponerQuitado(id) };
       if (a.k === 'dup' && f.clase !== 'estructura') return { tx: 'Quitar', deUno: true, hacer: () => ponerQuitadoYEnlace(id) };
       if (a.agregar && BUS.porCodigo(a.agregar)) return { tx: 'Agregar al final', tit: BUS.porCodigo(a.agregar).texto, codigo: String(a.agregar), hacer: () => ponerNota(id, a.agregar) };
       if (a.alFinal) return { tx: 'Mover al final', hacer: () => ponerAlFinal(id) };
@@ -27439,6 +27561,20 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     }
     return out.join('\n');
   }
+  // v1.239.0: lista de materiales vigente en SAP (MaterialSet, como «Cambios de recetas en SAP») de la receta del RMD que usa la vista: { matnr, comps: { componente: { um, q } } }
+  async function ppListaMateriales(ctrl, paq) {
+    const modelo = ctrl && ctrl.getView && ctrl.getView().getModel('mainModelv2'), erp = ctrl && ctrl.oModelErpNec, F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    if (!modelo || !erp || !paq.rmd || !paq.rmd.mdId) return null;
+    const mats = new Set(); ((paq.arbol && paq.arbol.estructuras) || []).forEach((e) => (e.insumos || []).forEach((i) => { if (i.matnr) mats.add(norm(i.matnr)); }));
+    const matnr = norm((paq.rmd.receta && paq.rmd.receta.matnr) || (mats.size === 1 ? [...mats][0] : '')); if (!matnr) return null;
+    const mr = (await leerTodoDe(modelo, 'MD_RECETA', [new F('mdId_mdId', 'EQ', paq.rmd.mdId)], { $expand: 'recetaId' })).filter((x) => x.recetaId && x.activo !== false && norm(x.recetaId.Matnr) === matnr);
+    const rc = mr[0] && mr[0].recetaId; if (!rc) return null;
+    const werks = norm(rc.Werks) || norm(paq.rmd.centro || ''); if (!werks) return null;
+    const bom = await leerErp(erp, 'MaterialSet', [new F('Matnr', 'EQ', rc.Matnr), new F('Werks', 'EQ', werks), new F('Stlal', 'EQ', String(parseInt(rc.Stlal, 10)))]);
+    if (!bom.length) return null;
+    const comps = {}; bom.forEach((x) => { const k = norm(x.Component).replace(/^0+(?=\d)/, ''); if (!k) return; const g = comps[k] || (comps[k] = { um: norm(x.CompUnit), q: 0 }); g.q += cantidadNum(x.CompQty) || 0; });
+    return { matnr, comps };
+  }
   async function montarVista(datos, prop, extra = {}) {
     if (VISTA) VISTA.cerrar();
     const ctrl = controladorPrincipal(), paq = { ...datos }; delete paq.desdePdf;
@@ -27446,7 +27582,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     let vbAnt = null;
     if (extra.vbAnt !== undefined) vbAnt = extra.vbAnt;                  // v1.165.0: ya contados mientras se leían los pasos
     else if (extra.obs && extra.previa && extra.previa.mdId) { try { vbAnt = (await casillasVbDe(ctrl && ctrl.getView ? ctrl.getView().getModel('mainModelv2') : null, [extra.previa.mdId]))[extra.previa.mdId]; } catch (e) { vbAnt = null; } }
-    const emb = { dt: null, claves: extra.claves || [], puestos: extra.puestos || [], usuario: codigoUsuario(ctrl), estado: paq.rmd.estado, docs: RR.mapa || null,
+    let lm = extra.lm !== undefined ? extra.lm : null;
+    if (extra.lm === undefined && !extra.referencia) { try { lm = await Promise.race([ppListaMateriales(ctrl, paq), new Promise((ok) => setTimeout(() => ok(null), 6000))]); } catch (e) { lm = null; } }
+    const emb = { dt: null, lm, claves: extra.claves || [], puestos: extra.puestos || [], usuario: codigoUsuario(ctrl), estado: paq.rmd.estado, docs: RR.mapa || null,
       obs: extra.obs ? ppObsEmb(paq.rmd, extra.previa, vbAnt) : null, ref: extra.referencia || null,
       homol: extra.homol || null, alPintar: extra.alPintar || null, alIngresar: extra.alIngresar || null, alModal: extra.alModal || null, alAviso: extra.alAviso || null,   // v1.159.0/v1.160.0: edición desde «Comparar dos RMD»
       minusculas: (t) => (textoEnMayusculas(t) ? redactarEnMinusculas(t) : String(t == null ? '' : t)),   // v1.165.0: «Todo en minúsculas»
