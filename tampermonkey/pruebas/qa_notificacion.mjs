@@ -35,8 +35,8 @@ ok('falta el FIN del SETPRE', pr[0] && pr[0].clave === 'SETPRE' && pr[0].falta[0
 ok('sugiere el paso 5 «FECHA / HORA FINAL»', pr[0] && pr[0].sugerido && pr[0].sugerido.id === '5');
 const av = PPN.avisos(malo, {});
 const a1 = (av.get('1') || []).find((x) => x.k === 'notif'), a5 = (av.get('5') || []).find((x) => x.k === 'notif');
-ok('error en el INICIO del SETPRE', a1 && a1.nivel === 'error' && /INICIO pero no el FIN/.test(a1.texto), a1 && a1.texto);
-ok('error en el paso sugerido con datos para «Pasar a Notificación»', a5 && a5.nivel === 'error' && a5.notif && a5.notif.clv === 'SETPRE' && a5.notif.puesto === 'AGV1AC02');
+ok('aviso (no error) en el INICIO del SETPRE', a1 && a1.nivel === 'aviso' && /INICIO pero no el FIN/.test(a1.texto), a1 && a1.texto);
+ok('aviso en el paso sugerido con datos para «Pasar a Notificación»', a5 && a5.nivel === 'aviso' && a5.notif && a5.notif.clv === 'SETPRE' && a5.notif.puesto === 'AGV1AC02');
 ok('Producción no ve el aviso', ![...PPN.avisos(malo, { modo: 'produccion' }).values()].flat().some((x) => x.k === 'notif'));
 
 // 3) se quitó el paso FIN del SETPRE (Carlos «corrigió» quitando el paso)

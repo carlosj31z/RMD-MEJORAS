@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.241.0
+// @version      1.242.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.241.0';                                                       // mantener igual a @version
+  const VERSION = '1.242.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -87,11 +87,11 @@
     ['obsalto', 'Observaciones más alto', 'En «Asociar fórmulas» el cuadro de Observaciones crece con el texto.'],
     ['recetas', 'Recetas frente a SAP', 'Avisa si la lista de materiales de una receta asociada cambió en SAP.'],
     ['recetasvarias', 'Eliminar o sacar y meter varias recetas', 'Marca varias recetas y elimínalas de una vez, o sácalas y vuelve a meterlas para traer lo vigente en SAP.'],
-    ['puestoreceta', 'Mismo puesto de trabajo', 'No deja asociar recetas de otro puesto de trabajo.'],
+    ['puestoreceta', 'Mismo puesto de trabajo', 'Avisa al asociar recetas de otro puesto de trabajo (se puede asociar igual).'],
     ['editarautorizado', 'Editar y agregar pasos en Autorizados sin OP cerrada', 'En un RMD Autorizado que no tiene ninguna OP cerrada se puede corregir el texto de cualquier paso o proceso menor («Editar Paso»: usa o crea un paso solo para este RMD, sin tocar otros RMD) y agregar pasos y procesos menores. «Actualizar RMD en Línea» lleva los textos nuevos y los pasos agregados a las OP no cerradas, sin tocar lo que Producción ya registró.'],
     ['editautorizado', 'Casilla Edit en Autorizados', 'En un RMD Autorizado, en las tablas de Pasos y de Procesos Menores de «Configurar el RMD», la casilla Edit se puede marcar o desmarcar: se graba solo esa casilla (no cambia ninguna palabra del paso) y luego se ofrece «Actualizar RMD en Línea» para que la orden en proceso deje de mostrar (o muestre) la caja del dato.'],
     ['pasocaja', 'Mayúsculas distintas en «Editar Paso»', 'Al grabar un paso en «Editar Paso», un texto en minúsculas no se toma como el mismo paso que uno en MAYÚSCULAS: solo cuenta como repetido el de texto exacto.'],
-    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
+    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar avisan si la Notificación queda incompleta y dejan guardar igual (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
     ['rutareceta', 'Hoja de ruta al asociar recetas', 'En «Asociar Recetas al RM» cada receta muestra su hoja de ruta y su contador.'],
@@ -13790,30 +13790,39 @@
         nuevas = rutas.map((q) => datos[+String(q).split('/')[1]]).filter(Boolean);
         ya = (((ctrl.getView().getModel('listMdReceta') || { getData: () => [] }).getData()) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => r.recetaId);
       } catch (e) { return orig.apply(yo, args); }
+      // puesto y contador distintos avisan uno tras otro; nada bloquea
+      const contador = () => {
+        try {
+          const a = ctrl.getView().getModel('asociarDatos'), rmd = a && a.getData();
+          if (on('contadorreceta') && nuevas.length && !rmdSinAvisoContador(rmd)) {
+            const { esperado, base, distintas } = contadoresDistintos(ya, nuevas);
+            if (distintas.length || base.length > 1) {
+              const lista = distintas.map((x) => `${norm(x.Matnr)} / ${norm(x.Verid)} (contador ${contadorDe(x)}, hoja de ruta ${hojaRutaDe(x) || '—'})`).join(', ');
+              const msg = base.length > 1 ? `Las recetas ya asociadas tienen contadores distintos (${base.join(', ')}).${lista ? ` Además, con otro contador que el ${esperado}: ${lista}.` : ''}`
+                : `${distintas.length === 1 ? 'Esta receta tiene' : 'Estas recetas tienen'} un contador distinto al ${esperado}${ya.length ? ' de las recetas ya asociadas' : ' de las demás que agregas'}: ${lista}.`;
+              confirmar('Contador distinto', msg, 'Revisa que sea la hoja de ruta correcta antes de asociarla.', { si: 'Asociar igual', no: 'Cancelar' })
+                .then((ok) => { if (ok) orig.apply(yo, args); });
+              return undefined;
+            }
+          }
+        } catch (e) { }
+        return orig.apply(yo, args);
+      };
       try {
         if (on('puestoreceta')) {
           const puesto = (x) => norm(x.Mdv01 || ''), base = [...new Set(ya.map(puesto).filter(Boolean))], todas = [...new Set(nuevas.map(puesto).filter(Boolean))];
           const esperado = base[0] || todas[0], distintas = nuevas.filter((x) => puesto(x) && puesto(x) !== esperado);
           if (esperado && (distintas.length || base.length > 1)) {
-            sap.ui.require('sap/m/MessageBox').error(`No se puede asociar: todas las recetas del RMD deben tener el mismo puesto de trabajo (${esperado}${base.length ? ', el de las recetas ya asociadas' : ''}). ` +
-              `Con otro puesto: ${distintas.map((x) => `${x.Matnr} / ${x.Verid} (${puesto(x)})`).join(', ')}.`, { title: 'Puesto de trabajo distinto' });
-            return undefined;
-          }
-        }
-        const a = ctrl.getView().getModel('asociarDatos'), rmd = a && a.getData();
-        if (on('contadorreceta') && nuevas.length && !rmdSinAvisoContador(rmd)) {
-          const { esperado, base, distintas } = contadoresDistintos(ya, nuevas);
-          if (distintas.length || base.length > 1) {
-            const lista = distintas.map((x) => `${norm(x.Matnr)} / ${norm(x.Verid)} (contador ${contadorDe(x)}, hoja de ruta ${hojaRutaDe(x) || '—'})`).join(', ');
-            const msg = base.length > 1 ? `Las recetas ya asociadas tienen contadores distintos (${base.join(', ')}).${lista ? ` Además, con otro contador que el ${esperado}: ${lista}.` : ''}`
-              : `${distintas.length === 1 ? 'Esta receta tiene' : 'Estas recetas tienen'} un contador distinto al ${esperado}${ya.length ? ' de las recetas ya asociadas' : ' de las demás que agregas'}: ${lista}.`;
-            confirmar('Contador distinto', msg, 'Revisa que sea la hoja de ruta correcta antes de asociarla.', { si: 'Asociar igual', no: 'Cancelar' })
-              .then((ok) => { if (ok) orig.apply(yo, args); });
+            const lista = distintas.map((x) => `${x.Matnr} / ${x.Verid} (${puesto(x)})`).join(', ');
+            confirmar('Puesto de trabajo distinto', base.length > 1 ? `Las recetas ya asociadas tienen puestos distintos (${base.join(', ')}).${lista ? ` Además, con otro puesto que el ${esperado}: ${lista}.` : ''}`
+              : `${distintas.length === 1 ? 'Esta receta tiene' : 'Estas recetas tienen'} otro puesto de trabajo que el ${esperado}${base.length ? ' de las recetas ya asociadas' : ''}: ${lista}.`,
+              'Lo normal es que todas las recetas del RMD tengan el mismo puesto. Revisa que sea la receta correcta antes de asociarla.', { si: 'Asociar igual', no: 'Cancelar' })
+              .then((ok) => { if (ok) contador(); });
             return undefined;
           }
         }
       } catch (e) { }
-      return orig.apply(yo, args);
+      return contador();
     };
     w.__rmdPuesto = orig; reg.fFunction = w;
   }
@@ -14274,13 +14283,15 @@
     }
     // también si ya venía así de SAP (como la Edición rápida); solo pasa un cambio que la mejora (menos errores), para poder corregir lista por lista
     if (err(D) < err(A)) { toast(`La Notificación de este PROCEDIMIENTO sigue incompleta (${err(D)} problema${err(D) === 1 ? '' : 's'}), pero este cambio la mejora: se guarda. Termina de corregirla para que Registro deje habilitar el lote.`, true); return true; }
+    // no se frena: se muestra qué falta y se elige guardar igual o corregir antes (el control completo es de Registro y de «Asociar fórmulas»)
     D.problemas = D.problemas.filter((x) => x.nivel === 'error');
     window.__rmdStats.notif.bloqueos.push({ modo, problemas: D.problemas.map((x) => x.texto), sugerencias: D.sugerencias.map((x) => ({ orden: x.orden, lista: x.lista, clave: x.clave, cond: x.cond })) });
-    notifVentana(modo, D, K, mt);
-    return false;
+    return notifVentana(modo, D, K, mt);
   }
+  // -> Promise<boolean>: true = seguir con el portal («Guardar igual» / «Eliminar igual»)
   function notifVentana(modo, D, K, mt) {
-    const w = ventana(modo === 'eliminar' ? 'No se eliminó: la Notificación quedaría incompleta' : 'No se guardó: la Notificación quedaría incompleta', { cancelar: () => w.cerrar() });
+    let fin = null; const res = new Promise((ok) => { fin = ok; });
+    const w = ventana('La Notificación quedaría incompleta', { cancelar: () => { w.cerrar(); fin(false); } });
     const p = document.createElement('p');
     p.textContent = 'Registro no deja habilitar el lote (ni «Asociar fórmulas» deja autorizar) si un puesto con pasos de Notificación no tiene SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN.';
     const ul = document.createElement('ul'); D.problemas.forEach((x) => { const li = document.createElement('li'); li.textContent = x.texto; ul.append(li); });
@@ -14311,9 +14322,11 @@
           enabledValorInicial: false, enabledValorFinal: false, enabledMargen: false, enabledDecimales: false, formulaButton: false }); n++;
       });
       if (mt) mt.refresh(true);
-      w.cerrar(); if (n) toast(`Listo: ${n} paso${n === 1 ? '' : 's'} pasado${n === 1 ? '' : 's'} a Notificación en la tabla. Revisa y pulsa Guardar (nada se grabó todavía).`);
+      w.cerrar(); fin(false); if (n) toast(`Listo: ${n} paso${n === 1 ? '' : 's'} pasado${n === 1 ? '' : 's'} a Notificación en la tabla. Revisa y pulsa Guardar (nada se grabó todavía).`);
     }));
-    w.pie.append(botonModal('Volver', sug.length ? '' : 'primario', () => w.cerrar()));
+    w.pie.append(botonModal(modo === 'eliminar' ? 'Eliminar igual' : 'Guardar igual', sug.length ? '' : 'primario', () => { w.cerrar(); fin(true); }));
+    w.pie.append(botonModal('Volver', '', () => { w.cerrar(); fin(false); }));
+    return res;
   }
   // ---- v1.201.0 (pedido de Carlos): casilla «Edit» en un RMD Autorizado ----
   // Con «Edit» marcado, Producción ve la caja del dato al llenar el paso (p. ej. un proceso menor «Sin tipo de dato» con Edit). En un Autorizado se
@@ -22421,7 +22434,7 @@
         ...(x.sugerencia ? { sugerido: { id: x.sugerencia.id, texto: x.sugerencia.texto, lado: x.sugerencia.cond } } : {}),
       }));
     }
-    // avisos k «notif» de notifIncompletas: bloquean el ingreso (también si el RMD ya venía así de SAP) y el paso sugerido trae «Pasar a Notificación»
+    // avisos k «notif» de notifIncompletas: avisan (no frenan el ingreso; el control lo hacen Registro y «Asociar fórmulas») y el paso sugerido trae «Pasar a Notificación»
     // ---- Fórmulas (tipo 445): términos en dt.fx = [{ k: 'p', id, v } | { k: 'op', v } | { k: 'c', v } | { k: 'ct' }] ----
     const FX_OPS = { '+': '+', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')' }, FX_TIPOS_NUM = new Set([434, 438, 443, 445, 448, 450]), FX_RX_NUM = /\b\d{1,2}\.\d{1,2}\.\d{1,3}\b/g;
     // filas vivas en el orden del RMD: id -> { x, pm, padre, pos, num }
@@ -22511,9 +22524,9 @@
         else if (!pr.falta.length) txt = `Notificación incompleta: ${pst} tiene ${pr.n} pasos en ${nom} (${pr.clave}): deben ir de a dos, INICIO y FIN. ${reg}`;
         else txt = `Notificación incompleta: ${pst} tiene ${pr.falta[0] === 'FIN' ? 'el INICIO pero no el FIN' : 'el FIN pero no el INICIO'} en ${nom} (${pr.clave}). ${reg}` +
           (pr.sugerido ? ` Pasa a «Notificación» el paso ${numS ? numS + ' ' : ''}«${String(pr.sugerido.texto || '').slice(0, 60)}».` : ` Agrega el paso «FECHA / HORA ${pr.falta[0] === 'FIN' ? 'FINAL' : 'INICIO'}» como «Notificación» (${pr.clave}).`);
-        pr.ids.forEach((id) => add(id, pr.nivel, txt, 'notif'));
+        pr.ids.forEach((id) => add(id, 'aviso', txt, 'notif'));
         if (pr.sugerido && pr.modelo) { const d = pr.modelo.dt || {};
-          add(pr.sugerido.id, 'error', `Este paso es el ${pr.sugerido.lado} de ${nom} (${pr.clave}) de ${pst}: debe ser de tipo «Notificación», con Clave Modelo ${pr.clave}${d.puesto ? ` y Puesto de trabajo ${d.puesto}` : ''}. ${reg}`, 'notif', null,
+          add(pr.sugerido.id, 'aviso', `Este paso es el ${pr.sugerido.lado} de ${nom} (${pr.clave}) de ${pst}: debe ser de tipo «Notificación», con Clave Modelo ${pr.clave}${d.puesto ? ` y Puesto de trabajo ${d.puesto}` : ''}. ${reg}`, 'notif', null,
             { notif: { clv: d.clv || pr.clave, puesto: d.puesto || null, edit: !!d.edit, dec: d.dec == null ? null : d.dec } }); }
       });
     }
@@ -24490,9 +24503,8 @@
     // v1.129.0: errores de lo que se cambió en esta edición (los que ya venían de SAP no frenan la Edición rápida)
     // un error cuenta como «heredado» si el RMD ya lo tenía al abrirse (mismo paso y mismo texto); los que nacen de un cambio (p. ej. quitar el predecesor de otro) sí frenan
     let ERR0 = null;
-    // v1.184.0: un aviso «notif» (Notificación incompleta) no cuenta como heredado: frena aunque el RMD ya viniera así de SAP
     function erroresIniciales() { const k = `${DT ? 1 : 0}${W.tildes ? 1 : 0}`; if (!ERR0 || ERR0.k !== k) { const s = new Set();
-      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
+      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
       ERR0 = { k, s }; } return ERR0.s; }
     function erroresPropios() { const ini = erroresIniciales(); return [...AV.entries()].filter(([id, l]) => l.some((a) => a.nivel === 'error' && !ini.has(id + '|' + a.texto))).map(([id, l]) => [id, l.filter((a) => a.nivel !== 'error' || !ini.has(id + '|' + a.texto))]); }
     function pendientes(n, seguir, soloPropios) {
@@ -27741,7 +27753,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   }
   window.__rmdStats.sesion = { viva: sesionPortalViva, vencida: esSesionVencida, pedir: pedirSesionPortal, url: (u) => { SESION_URL_PRUEBA = u; } };   // pruebas
   function ppErroresDeCambios(an) { const ids = new Set(); an.cambios.forEach((c) => { ids.add(c.id); (c.pm || []).forEach((m) => ids.add(m.id)); });
-    return [...an.avisos.entries()].flatMap(([id, l]) => l.filter((a) => a.nivel === 'error' && (ids.has(id) || a.k === 'notif'))); }   // v1.184.0: Notificación incompleta siempre frena
+    return [...an.avisos.entries()].flatMap(([id, l]) => l.filter((a) => a.nivel === 'error' && ids.has(id))); }
   async function vistaGuardar(datos, prop, intento = 0) {
     const v = ventana('Guardar en SAP'); v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-pp-imp'); v.cuerpo.innerHTML = '<p class="rmd-progreso rmd-espera">Revisando los cambios con el RMD de SAP…</p>';
     const otraVez = () => { v.cerrar(); vistaGuardar(datos, prop, intento + 1).catch((e) => toast('No se pudo revisar: ' + e.message, true)); };
