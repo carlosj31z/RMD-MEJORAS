@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.236.0
+// @version      1.237.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.236.0';                                                       // mantener igual a @version
+  const VERSION = '1.237.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -22717,7 +22717,7 @@
       return l.length;
     }
     function guardarLocal() { clearTimeout(guardarLocal.t); guardarLocal.t = setTimeout(() => { try { if (EMB && !contar().total) localStorage.removeItem(CLAVE()); else localStorage.setItem(CLAVE(), JSON.stringify({ t: Date.now(), W, SOL })); } catch (e) { } if (!EMB) armarDatosPdf().catch(() => {}); }, 400); }   // en la Edición rápida no hay PDF
-    // Datos del borrador dentro del PDF: enlaces invisibles al final del resumen. «Guardar como PDF» de Chrome y Edge guarda cada dirección tal cual,
+    // Datos del borrador dentro del PDF: enlaces invisibles en la primera hoja, junto a los datos de la solicitud. «Guardar como PDF» de Chrome y Edge guarda cada dirección tal cual,
     // y el portal la lee al importar el PDF (no hace falta el .html). Se arman tras cada cambio para que también sirva Ctrl+P.
     let DATOS_PDF = '';
     async function armarDatosPdf() {
@@ -22771,10 +22771,10 @@
       CMB = PPN.cambios(BASE, W, { tipos: PQ.tipos }); AV = PPN.avisos(W, { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }); if (EMB) { AV.forEach((l) => l.forEach(textoVista)); depurarAvisos(); } NUM_W = null;
       // v1.166.0 (pedido de Carlos: la edición al comparar no se limita a homologar): todos los avisos y guías, como en la Edición rápida
       refDiferencias(); if (EMB && typeof EMB.alPintar === 'function') setTimeout(() => { try { EMB.alPintar(); } catch (e) { /* la comparación ya no está */ } }, 0); UNI = PPN.nuevosIguales(W); MOV = new Set(CMB.filter((c) => c.accion === 'mover').map((c) => c.id));
-      indexarDt();
+      indexarDt(); armarImp();
       if (EMB && primera) { primera = false; if (!CMB.length && [...AV.values()].flat().some((a) => a.nivel !== 'info')) filtro = 'avisos'; }
       const y = window.scrollY; podarMarcados(); podarPm();
-      app.innerHTML = `${htmlBarra()}${htmlAvisosGenerales()}<div class="pp-cuerpo"><main class="pp-doc${SELECCION ? ' con-sel' : ''}${MARCADOS.size ? ' multi' : ''}${MARC_PM.size ? ' multipm' : ''}${ACC_MAS ? ' acc-mas' : ''}" id="pp-doc">${htmlDoc()}</main><aside class="pp-panel${panelAbierto ? ' abierto' : ''}" id="pp-panel">${htmlPanel()}</aside></div><section class="pp-solo-impresion">${htmlImpresion()}</section>
+      app.innerHTML = `${htmlBarra()}${htmlAvisosGenerales()}<div class="pp-cuerpo"><main class="pp-doc${SELECCION ? ' con-sel' : ''}${MARCADOS.size ? ' multi' : ''}${MARC_PM.size ? ' multipm' : ''}${ACC_MAS ? ' acc-mas' : ''}" id="pp-doc">${htmlDoc()}</main><aside class="pp-panel${panelAbierto ? ' abierto' : ''}" id="pp-panel">${htmlPanel()}</aside></div>
         <button type="button" class="pp-cajon" data-a="panel" aria-expanded="${panelAbierto}">${panelAbierto ? 'Cerrar' : EMB ? `Revisión <b>${contar().errores + contar().avisos}</b>` : `Cambios <b>${contar().total}</b>`}</button>${htmlMulti()}`;
       aplicarVer(); window.scrollTo(0, y);
       if (SELECCION) { const tr = document.querySelector(`.pp-doc tr[data-id="${CSS.escape(SELECCION)}"]`); if (tr) tr.classList.add('sel'); else SELECCION = null; }
@@ -22852,7 +22852,7 @@
     function htmlDoc() {
       const num = PPN.numerar(W.estructuras, BASE.estructuras), r = PQ.rmd;
       const validacion = r.rptaValidacion ? `<table class="pp-t pp-val"><tr><td>- PROCESO VALIDADO REPORTE DE VALIDACIÓN N° ${esc(r.rptaValidacion)}</td></tr></table>` : '';
-      const cuerpo = validacion + [...W.estructuras].sort(PPN.porOrden).map((e) => htmlEstructura(e, num)).join('');
+      const cuerpo = `<div class="pp-solo-impresion">${htmlSolicitudPdf()}</div>${validacion}` + [...W.estructuras].sort(PPN.porOrden).map((e) => htmlEstructura(e, num)).join('');
       return `<table class="pp-pagina"><thead><tr><td>${htmlEncabezadoPdf()}</td></tr></thead><tbody><tr><td class="pp-hoja">${cuerpo}</td></tr></tbody></table>`;
     }
     // botón ✎ siempre visible junto a una cantidad de insumo
@@ -23111,7 +23111,7 @@
     }
     let ACC_MAS = false; try { ACC_MAS = localStorage.getItem('rmdVistaAccMas') === '1'; } catch (e) { /* sin almacenamiento */ }
     const htmlAvisos = (id) => (EMB ? htmlAvisosVista(id) : (AV.get(id) || []).map((a) => `<div class="pp-aviso ${a.nivel}${a.k ? ' k-' + a.k : ''}">${a.nivel === 'error' ? '✕' : a.nivel === 'aviso' ? '⚠' : 'ℹ'} ${esc(a.texto)}${htmlOpciones(id, a) || ''}${a.usar && BUS.porCodigo(a.usar) && !htmlOpciones(id, a) ? ` <button type="button" class="pp-usar" data-a="usar-paso" data-id="${esc(id)}" data-codigo="${esc(a.usar)}" title="Reemplaza el texto por el del paso ${esc(a.usar)} del catálogo de SAP">${a.k === 'ceo' ? 'Usar paso homologado' : 'Usar el paso'} ${esc(a.usar)}</button>` : ''}${a.agregar && BUS.porCodigo(a.agregar) ? ` <button type="button" class="pp-usar" data-a="agregar-nota" data-id="${esc(id)}" data-codigo="${esc(a.agregar)}" title="Agrega el proceso menor ${esc(a.agregar)} del catálogo de SAP al final del paso">Agregar la nota al final</button>` : ''}${a.alFinal ? ` <button type="button" class="pp-usar" data-a="nota-al-final" data-id="${esc(id)}">Mover al final</button>` : ''}${a.sugerido ? ` <button type="button" class="pp-usar" data-a="usar-texto" data-id="${esc(id)}" title="${esc(a.sugerido)}">Usar el texto sugerido</button>` : ''}${a.k === 'base' ? ` <button type="button" class="pp-usar" data-a="base-ok" data-id="${esc(id)}" data-sub="${esc(a.sub)}" title="Vale igual para el producto nuevo">Está bien</button>` : ''}${a.k === 'retirar' || a.k === 'asignapersonal' ? ` <button type="button" class="pp-usar" data-a="quitar" data-id="${esc(id)}">Quitar</button>` : ''}${a.k === 'ceoca' && a.ca ? ` <button type="button" class="pp-usar" data-a="dep-ca" data-id="${esc(id)}" data-ca="${esc(a.ca)}">Depender de CONDICIONES AMBIENTALES</button>` : ''}${a.k === 'notif' && a.notif ? ` <button type="button" class="pp-usar" data-a="pasar-notif" data-id="${esc(id)}" title="Tipo de dato «Notificación», Clave Modelo ${esc(a.notif.clv || '')}${a.notif.puesto ? ', Puesto de trabajo ' + esc(a.notif.puesto) : ''}">Pasar a Notificación</button>` : ''}</div>`).join(''));
-    const htmlComentario = (x) => (x.comentario ? `<div class="pp-coment"><b>Comentario:</b> ${esc(x.comentario)}</div>` : '');
+    const htmlComentario = (x) => (x.comentario ? `<div class="pp-coment"><b>Comentario:</b> <span class="pp-imp">«</span>${esc(x.comentario)}<span class="pp-imp">»</span></div>` : '');
     const htmlAntes = (x, b) => (b && !x.quitado && cambiado(x, b) ? `<div class="pp-antes">Antes: ${esc(b.texto)}${b.codigo ? ` (paso ${esc(b.codigo)})` : ''}</div>` : '');
     function htmlRango(x) {
       if (x.vi == null && x.vf == null && x.margen == null) return '';
@@ -23121,7 +23121,7 @@
     // celda de texto + marcas del borrador
     // las palabras con tilde se marcan: en los pasos no se usan tildes
     const txt = (t) => PPN.tildesEn(t).map(([y, c]) => (c ? `<mark class="pp-tilde" title="Lleva tilde: en los pasos ninguna palabra lleva tilde («Quitar tildes»)">${esc(y)}</mark>` : esc(y))).join('');
-    const celdaTexto = (x, b, texto, conRango) => `<span class="pp-tx"${colorDe(x)}>${texto}</span>${conRango || DT ? htmlRango(x) : ''}${marcasDe(x, b)}${htmlAntes(x, b)}${htmlDt(x, b)}${htmlAvisos(x.id)}${htmlComentario(x)}`;
+    const celdaTexto = (x, b, texto, conRango) => `<span class="pp-tx"${colorDe(x)}>${texto}</span>${conRango || DT ? htmlRango(x) : ''}${marcasDe(x, b)}${htmlAntes(x, b)}${htmlDetImp(x.id)}${htmlDt(x, b)}${htmlAvisos(x.id)}${htmlComentario(x)}`;
     // v1.182.0 (pedido de Carlos): un insumo agregado en el borrador muestra la casilla de captura como en el RMD real. Su tipo de dato es el que le
     // pondrá el ingreso (`tipoIns` de ppPlanEscritura): el de los insumos del RMD, o 438 «número» si no hay ninguno
     const tipoInsRmd = () => { for (const e of [...(W.estructuras || []), ...((BASE && BASE.estructuras) || [])]) for (const l of [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])])
@@ -23159,7 +23159,7 @@
     function filaPm(m, conforme) {
       const b = BI.get(m.id), r = tipoFila(m, true, conforme), acc = acciones('pm', m.quitado, m.insumo ? 'insumo' : false, false, m.id);
       const texto = m.insumo ? celdaTexto(m, b, `${esc(m.mat || m.texto)} (${esc(m.comp)})`, true) + (b && cantCambiada(m, b) ? `<div class="pp-antes">Antes: ${esc(fmtDec(b.cant))} ${esc(b.um || '')}</div>` : '') : celdaTexto(m, b, txt(m.texto), true);
-      const celdas = ['<td></td>'];
+      const celdas = [`<td class="pp-c-num">${htmlNumImp(m.id)}</td>`];
       if (m.insumo) celdas.push(`<td class="pp-c-pm${m.tab ? ' tab' : ''}">${texto}</td>`, `<td class="pp-c-cant">${esc(fmtDec(m.cant))} ${esc(m.um || '')}${m.quitado ? '' : btCant('editar-ins', m.id)}</td>`);
       else celdas.push(`<td colspan="2" class="pp-c-pm${m.tab ? ' tab' : ''}">${texto}</td>`);
       celdas.push(r === 'I' ? `<td class="pp-c-caja">${CAJA}</td>` : r === 'C' ? `<td class="pp-c-chk">${CHECK}</td>` : '<td></td>', '<td></td>', '<td></td>');
@@ -23179,7 +23179,7 @@
     function htmlCuadro(e, lista) {
       const filas = lista.map((p) => { const b = BI.get(p.id), acc = acciones('paso', p.quitado, false, false, p.id);
         return `<tr class="pp-paso ${estadoCl(p, b)}${MARCADOS.has(p.id) ? ' marc' : ''}" data-id="${esc(p.id)}" tabindex="0"${p.quitado ? '' : ' draggable="true"'}><td class="pp-c-guion">-</td><td colspan="3" class="pp-c-tx ult">${htmlDepIzq(p)}${celdaTexto(p, b, txt(p.texto))}${acc}</td></tr>`
-          + (p.quitado ? '' : (p.pm || []).map((m) => { const bm = BI.get(m.id); return `<tr class="pp-pm ${estadoCl(m, bm)}${clasePm(m)}" data-id="${esc(m.id)}" tabindex="0"><td></td><td colspan="3" class="pp-c-pm ult">${celdaTexto(m, bm, m.insumo ? esc(`${m.mat || m.texto} (${m.comp}) ${fmtDec(m.cant)} ${m.um || ''}`) : txt(m.texto), true)}${acciones('pm', m.quitado, m.insumo ? 'insumo' : false, false, m.id)}</td></tr>`; }).join('')); }).join('');
+          + (p.quitado ? '' : (p.pm || []).map((m) => { const bm = BI.get(m.id); return `<tr class="pp-pm ${estadoCl(m, bm)}${clasePm(m)}" data-id="${esc(m.id)}" tabindex="0"><td>${htmlNumImp(m.id)}</td><td colspan="3" class="pp-c-pm ult">${celdaTexto(m, bm, m.insumo ? esc(`${m.mat || m.texto} (${m.comp}) ${fmtDec(m.cant)} ${m.um || ''}`) : txt(m.texto), true)}${acciones('pm', m.quitado, m.insumo ? 'insumo' : false, false, m.id)}</td></tr>`; }).join('')); }).join('');
       const ver = e.verificadoPor ? '<tr class="pp-ver"><td colspan="2">VERIFICADO POR:</td><td colspan="2">FECHA:</td></tr>' : '';
       return `<table class="pp-t pp-cuadro">${cols([8, 365, 110, 25])}${filas || '<tr><td></td><td colspan="3" class="pp-vacio">(sin pasos)</td></tr>'}${ver}</table><button type="button" class="pp-mas" data-a="agregar-final" data-lista="est:${esc(e.id)}">＋ Agregar paso al final de «${esc(e.nombre)}»</button>${htmlPegarFinal(`est:${e.id}`)}`;
     }
@@ -23192,7 +23192,7 @@
     function htmlEquipos(e) {
       const fila = (k, x) => { const b = BI.get(x.id), acc = x.quitado ? `<span class="pp-acc">${bt('restaurar', '↺ Volver a poner', 'Deshace el quitado', 'w')}</span>` : `<span class="pp-acc">${bt('mover-a', 'Mover a…', 'Elegir en qué posición del listado va', 'w')}${bt('subir', 'Subir', 'Subir una posición')}${bt('bajar', 'Bajar', 'Bajar una posición')}${bt('quitar', '✕ Quitar', 'Quitar esta fila', 'qui')}${bt('comentar', 'Comentar', 'Comentario para el equipo RMD')}</span>`;
         const codigo = x.nuevo ? (x.codigo || '—') : k === 'utensilios' && !x.utensilioId ? 'AGRUPADOR' : x.codigo;
-        return `<tr class="pp-eq ${estadoCl(x, b)}" data-id="${esc(x.id)}" tabindex="0"${x.quitado ? '' : ' draggable="true"'}><td class="pp-c-tx"><span class="pp-tx">${esc(x.desc)}</span>${htmlMiembros(x)}${marcasDe(x, b)}${htmlAvisos(x.id)}${htmlComentario(x)}</td><td class="c">${esc(codigo)}</td><td class="c">${esc(k === 'equipos' ? (x.ref || '-') : '-')}</td><td class="ult">${acc}</td></tr>`; };
+        return `<tr class="pp-eq ${estadoCl(x, b)}" data-id="${esc(x.id)}" tabindex="0"${x.quitado ? '' : ' draggable="true"'}><td class="pp-c-tx"><span class="pp-tx">${esc(x.desc)}</span>${htmlMiembros(x)}${marcasDe(x, b)}${htmlDetImp(x.id)}${htmlAvisos(x.id)}${htmlComentario(x)}</td><td class="c">${esc(codigo)}</td><td class="c">${esc(k === 'equipos' ? (x.ref || '-') : '-')}</td><td class="ult">${acc}</td></tr>`; };
       const filas = PPN.eqSecuencia(e).map((y) => fila(y.k, y.x)).join('');   // v1.139.0: en el orden de SAP (se puede mover)
       const ver = e.verificadoPor ? '<tr class="pp-ver"><td>VERIFICADO POR:</td><td colspan="3">FECHA:</td></tr>' : '';
       return `<div class="pp-nota-der fila">(Colocar check en caso de conformidad)</div><table class="pp-t pp-grid">${cols([300, 80, 105, 25])}<tr class="pp-th"><th>Descripción</th><th>Código</th><th>Código de referencia</th><th>${ICO_CHECK}</th></tr>${filas}${ver}</table>
@@ -23202,7 +23202,7 @@
       const lista = (e.insumos || []).filter((x) => x.aiPrio === '00' || x.aiPrio === '01');          // prioridad 00 y 01
       const filas = lista.map((x) => { const k = PPN.insClave(x), cam = PPN.cantRecetaCambiada(x);
         const cant = cam ? `<s class="pp-cant-antes">${esc(fmtDec(x.cant))}</s> <b class="pp-cant-nueva">${esc(fmtDec(x.cantNueva))}</b>` : esc(fmtDec(x.cant));
-        return `<tr class="${cam ? 'cam' : ''}" data-id="${esc(k)}"><td>${esc(x.desc)}${x.txtadic ? ' ' + esc(x.txtadic) : ''}${cam ? '<span class="pp-tags"><span class="pp-tag cam">Cantidad</span></span>' : ''}${htmlAvisos(k)}${htmlComentario(x)}</td><td class="c">${esc(x.comp)}</td><td class="d">${cant}${btCant('cant-receta', k)}</td><td class="c">${esc(x.um)}</td><td></td><td></td><td></td><td></td></tr>`; }).join('');
+        return `<tr class="${cam ? 'cam' : ''}" data-id="${esc(k)}"><td>${esc(x.desc)}${x.txtadic ? ' ' + esc(x.txtadic) : ''}${cam ? '<span class="pp-tags"><span class="pp-tag cam">Cantidad</span></span>' : ''}${htmlDetImp(k)}${htmlAvisos(k)}${htmlComentario(x)}</td><td class="c">${esc(x.comp)}</td><td class="d">${cant}${btCant('cant-receta', k)}</td><td class="c">${esc(x.um)}</td><td></td><td></td><td></td><td></td></tr>`; }).join('');
       const ver = e.verificadoPor ? '<tr class="pp-ver"><td colspan="4">VERIFICADO POR:</td><td colspan="4">FECHA:</td></tr>' : '';
       return `<div class="pp-nota-der fila">(Colocar check en caso de conformidad)</div><table class="pp-t pp-grid pp-ins">${cols([172, 55, 68, 28, 68, 34, 30, 22])}<tr class="pp-th"><th>Descripción</th><th>Código</th><th>Cantidad</th><th>UM</th><th>Cant. Recib.</th><th>UM (CP)</th><th>Bulto</th><th>${ICO_CHECK}</th></tr>${filas}${ver}</table>
         <p class="pp-nota pp-pantalla">Los insumos vienen de la receta en SAP: para cambiar esta lista se actualiza la receta. Para cambiar la cantidad de la receta pulsa <b>✎</b> junto a ella: queda en el pedido, pero <b>ese cambio se realiza en la Lista de Materiales</b>. La cantidad de un insumo dentro de un paso sí se cambia en el RMD (✎ junto al insumo en el paso). Para poner un insumo en un paso de la fabricación usa <b>＋ Insumo</b> en ese paso. Puedes dejar un comentario en la sección (el globo junto al título).</p>`;
@@ -23471,13 +23471,26 @@
         ${bt('m-quitar', '✕ Quitar', 'Quitar los pasos marcados', 'qui')}${bt('m-limpiar', 'Desmarcar', 'Desmarcar todos (Esc)')}
         <span class="pp-nota">${gr > 1 ? `En ${gr} listas · ` : ''}Arrástralos para moverlos; con Ctrl al soltar se copian.</span>${porta}</div>`;
     }
-    function htmlImpresion() {
-      const r = PQ.rmd, s = SOL || {};
-      return `<h2>Resumen del borrador · RMD ${esc(r.codigo)} v${esc(r.version)}</h2><table class="pp-tabla"><tbody><tr><td>Solicitado por</td><td>${esc(s.nombre || '')}</td><td>Área</td><td>${esc(s.area || '')}</td></tr><tr><td>Motivo</td><td colspan="3">${esc(s.motivo || '')}</td></tr><tr><td>Control de cambio</td><td>${esc(s.cc || '')}</td><td>Fecha</td><td>${esc(fechaHora(Date.now()))}</td></tr>${s.observacion ? `<tr><td>Observación</td><td colspan="3">${esc(s.observacion)}</td></tr>` : ''}</tbody></table>
-        <table class="pp-tabla"><thead><tr><th>N.°</th><th>Cambio</th><th>Antes</th><th>Después</th><th>Comentario</th></tr></thead><tbody>${CMB.map((c) => `<tr><td>${esc(c.numero || '')}</td><td>${ETQ_ACCION[c.accion]}${c.nuevo ? ' ★' : ''}<br><span class="pp-nota">${esc(c.lugar)}</span></td><td>${esc(c.antes || '')}</td><td>${esc(c.accion === 'comentario' ? '' : c.despues || (c.campos ? c.campos.map((x) => `${x.campo}: ${x.antes || '—'} → ${x.despues || '—'}`).join('; ') : c.accion === 'mover' ? 'después de: ' + ((c.trasDe && c.trasDe.texto) || 'al inicio') : c.texto || ''))}</td><td>${esc([c.comentario, c.registro && REGISTRO[c.registro] ? 'Anota: ' + REGISTRO[c.registro] : ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table>
-        <p class="pp-nota">${PROD ? '★ = paso nuevo (no existe en SAP con ese texto): Documentación Técnica lo creará con la casilla que dice «Anota».' : '★ = paso que no existe en el catálogo de SAP con ese texto: el equipo RMD lo creará.'}</p>
-        <p class="pp-nota">Este PDF lleva los datos del borrador: en el portal se importa directamente (Exportar › Plantilla para Producción › Importar borrador).</p>`;
+    // Solo en el PDF: datos de la solicitud (primera hoja), número de cada proceso menor cambiado y valores de antes y después.
+    // «Importar borrador» los lee cuando el PDF vuelve escaneado: si cambia el formato, revisar OcrN.delCuerpo y OcrN.solicitud.
+    function htmlSolicitudPdf() {
+      const s = SOL || {}, dato = (t, v) => (v ? `<span>${t}: ${esc(v)}</span>` : ''); if (EMB) return '';
+      return `<p class="pp-sol-pdf">${[dato('Solicitado por', s.nombre), dato('Área', s.area), dato('Motivo', s.motivo), dato('Control de cambio', s.cc), dato('Observación', s.observacion), dato('Fecha', fechaHora(Date.now())), `<span>RMD ${esc(PQ.rmd.codigo)} v${esc(PQ.rmd.version)}</span>`].filter(Boolean).join(' · ')}</p>`;
     }
+    const DETALLE_IMP = { valores: 'Cambio de rango', casillas: 'Cambio de casillas', cantidad: 'Cambio de cantidad', config: 'Cambio de configuración' };
+    let IMP_NUM = new Map(), IMP_DET = new Map();
+    function armarImp() {
+      IMP_NUM = new Map(); IMP_DET = new Map(); if (EMB) return;
+      const det = (id, t) => IMP_DET.set(id, (IMP_DET.get(id) || []).concat(t)), num = (id, n) => { const m = /^(?:(\S+) › )?proceso menor (\d+)$/.exec(n || ''); if (m) IMP_NUM.set(id, `${m[1] ? m[1] + ' ' : ''}(${m[2]})`); };
+      CMB.forEach((c) => {
+        num(c.id, c.numero); if (c.accion === 'agregar' && c.pm) c.pm.forEach((m, i) => num(m.id, `${c.numero ? c.numero + ' › ' : ''}proceso menor ${i + 1}`));
+        if (DETALLE_IMP[c.accion] && c.campos) det(c.id, `${DETALLE_IMP[c.accion]}: ${c.campos.map((x) => `${x.campo}: ${x.antes || '—'} → ${x.despues || '—'}`).join('; ')}`);
+        if (c.accion === 'mover' && c.numeroAntes) det(c.id, `Cambio de lugar: estaba en ${c.numeroAntes}`);
+        if (c.accion === 'cambiar' && !c.nuevo && c.registro && REGISTRO[c.registro]) det(c.id, `Anota: ${REGISTRO[c.registro]}`);
+      });
+    }
+    const htmlNumImp = (id) => (IMP_NUM.has(id) ? `<span class="pp-imp pp-imp-num">${esc(IMP_NUM.get(id))}</span>` : '');
+    const htmlDetImp = (id) => (IMP_DET.get(id) || []).map((t) => `<div class="pp-imp pp-imp-det">${esc(t)}</div>`).join('');
 
     // ---------- v1.123.0: vista simple de ingreso dentro del portal y vista completa (Documentación Técnica) ----------
     // window.RMD_EMBED (lo pone el portal al abrir la vista): { dt, guardar(prop), cerrar(), claves: [[Vlsch, Txt]], puestos: [Arbpl], usuario, estado }
@@ -24162,7 +24175,7 @@
       let previa = {}; try { previa = JSON.parse(localStorage.getItem(CLAVE_PERSONA) || '{}') || {}; } catch (e) { previa = {}; }
       const s = { ...SOL }; if (!s.nombre && previa.nombre) s.nombre = previa.nombre; if (!s.area && previa.area) s.area = previa.area;
       const areas = (PQ.rmd.areas || []), campoArea = () => (areas.length ? `<label class="pp-campo">Área o sección *<select data-k="area"><option value="">Elige el área…</option>${areas.map((a) => `<option value="${esc(a)}"${(s.area || PQ.rmd.area) === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></label>` : campo('area', 'Área o sección', true)), campo = (k, t, req, filas) => `<label class="pp-campo">${t}${req ? ' *' : ''}${filas ? `<textarea data-k="${k}" rows="${filas}">${esc(s[k] || '')}</textarea>` : `<input data-k="${k}" value="${esc(s[k] || '')}">`}</label>`;
-      modal(`<h3>Solicitud de cambio<span>${despues === 'guardar' ? 'Completa estos datos para guardar el borrador' : despues === 'pdf' ? 'Completa estos datos para el resumen del PDF' : 'Quién pide el cambio y por qué'}</span></h3>${campo('nombre', 'Nombre y apellido', true)}${campoArea()}${campo('motivo', 'Motivo del cambio', true, 2)}${campo('cc', 'Control de cambio (si lo hay)', false)}${campo('observacion', 'Observación', false, 2)}
+      modal(`<h3>Solicitud de cambio<span>${despues === 'guardar' ? 'Completa estos datos para guardar el borrador' : despues === 'pdf' ? 'Completa estos datos: van en la primera hoja del PDF' : 'Quién pide el cambio y por qué'}</span></h3>${campo('nombre', 'Nombre y apellido', true)}${campoArea()}${campo('motivo', 'Motivo del cambio', true, 2)}${campo('cc', 'Control de cambio (si lo hay)', false)}${campo('observacion', 'Observación', false, 2)}
         <p class="pp-nota">* Obligatorio. Tu nombre y área se recuerdan en este navegador para la próxima vez.</p>
         <div class="pp-pie"><button type="button" data-a="cancelar">Cancelar</button><button type="button" class="primario" data-a="aceptar">${despues === 'guardar' ? 'Guardar borrador' : despues === 'pdf' ? 'Continuar al PDF' : 'Aceptar'}</button></div>`, (m, cerrar) => {
         setTimeout(() => { const i = $$('[data-k]', m).find((x) => !x.value.trim()) || $('[data-k]', m); i.focus(); }, 20);
@@ -24772,7 +24785,7 @@
       });
     }
     function aviso(t) { if (EMB && typeof EMB.alAviso === 'function') { try { EMB.alAviso(t); } catch (e) { /* sin comparación */ } } const x = document.createElement('div'); x.className = 'pp-toast'; x.textContent = t; document.body.appendChild(x); setTimeout(() => x.remove(), 6000); }
-    window.addEventListener('beforeprint', () => { if (MARCADOS.size || MARC_PM.size) { MARCADOS = new Set(); ANCLA = null; MARC_PM = new Set(); ANCLA_PM = null; pintarTodo(); } const s = $('.pp-solo-impresion'); if (s) s.innerHTML = htmlImpresion() + htmlDatosPdf(); });
+    window.addEventListener('beforeprint', () => { if (MARCADOS.size || MARC_PM.size) { MARCADOS = new Set(); ANCLA = null; MARC_PM = new Set(); ANCLA_PM = null; pintarTodo(); } const s = $('.pp-solo-impresion'); if (s) s.innerHTML = htmlSolicitudPdf() + htmlDatosPdf(); });
     window.__pp = { estado: () => ({ W, SOL, CMB, AV: [...AV.entries()], contar: contar(), seleccion: SELECCION, pdfHecho, guardadoUna, marcados: marcados(), porta: PORTA }), editar, quitar, mover, moverA, comentar, guardar, encontrar, buscador: () => BUS, irA, seleccionar,
       marcar, duplicar, copiar, pegar, colocar, moverGrupo, quitarGrupo, listasDoc, editarConfig, editarConfigEtiqueta, textoResumen, propActual, guardarEnSap, dt: (v) => { if (v !== undefined) { DT = !!v; pintarTodo(); } return DT; } };   // pruebas
     iniciar();
@@ -24936,7 +24949,7 @@ tr.pp-soltar-antes > td { box-shadow: inset 0 3px 0 var(--acento) !important; } 
 .pp-recuperar { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 40; padding: 10px 14px; background: var(--cam-f); border: 1px solid var(--cam); border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .pp-recuperar button { margin-left: 8px; padding: 3px 10px; border: 1px solid var(--cam); border-radius: 4px; background: #fff; }
 .pp-tabla { width: 100%; border-collapse: collapse; margin: 6px 0; } .pp-tabla th, .pp-tabla td { border: 1px solid var(--bd); padding: 4px 8px; text-align: left; vertical-align: top; } .pp-tabla th { background: #f6f8fa; }
-.pp-solo-impresion { display: none; } .pp-firmas { width: 100%; margin-top: 28px; border-collapse: collapse; } .pp-firmas td { width: 33%; height: 70px; border: 1px solid #000; vertical-align: bottom; padding: 6px; font-size: 12px; }
+.pp-solo-impresion, .pp-imp { display: none; } .pp-firmas { width: 100%; margin-top: 28px; border-collapse: collapse; } .pp-firmas td { width: 33%; height: 70px; border: 1px solid #000; vertical-align: bottom; padding: 6px; font-size: 12px; }
 /* pasos para terminar */
 .pp-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .pp-flujo { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -25117,11 +25130,13 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   @page { size: A4; margin: 10mm 9mm 12mm; }
   html, body { background: #fff; } .pp-barra, .pp-panel, .pp-acc, .pp-mas, .pp-com-tit, .pp-recuperar, .pp-toast, .pp-pantalla, .pp-aviso-gen, .pp-ayuda, .pp-modal-fondo, .pp-cajon, .pp-multi, .pp-cant-ed { display: none !important; }
   .pp-t tr.sel { outline: 0 !important; } .pp-t tr[data-id] { cursor: default; } mark.pp-tilde { background: none; color: inherit; border: 0; padding: 0; }
-  .pp-datos-pdf { display: block; line-height: 1px; }   /* sin recortar: Chrome no guarda los enlaces de un contenedor con overflow: hidden */ .pp-datos-pdf a { display: inline-block; width: 2px; height: 2px; overflow: hidden; color: #fff; font-size: 1px; line-height: 1px; text-decoration: none; }
+  .pp-datos-pdf { display: block; height: 2px; line-height: 1px; }   /* sin recortar: Chrome no guarda los enlaces de un contenedor con overflow: hidden */ .pp-datos-pdf a { display: inline-block; width: 2px; height: 2px; overflow: hidden; color: #fff; font-size: 1px; line-height: 1px; text-decoration: none; }
   .pp-t tr[data-id] { outline: 0 !important; }
   .pp-cuerpo { display: block; margin: 0; padding: 0; } .pp-doc { border: 0; box-shadow: none; padding: 0; } .pp-pagina { width: 100%; }
   .pp-enc { font-size: 9pt; } .pp-enc .g { font-size: 11pt; } .pp-hoja, .pp-t { font-size: 9pt; } .pp-sub { font-size: 10pt; } .pp-etq-tit { font-size: 11pt; } .pp-th th, .pp-ver td { font-size: 10pt; }
-  .pp-solo-impresion { display: block; break-before: page; } tr { break-inside: avoid; }
+  .pp-solo-impresion { display: block; } .pp-sol-pdf { margin: 0 0 6px; color: #555; font: 7.5pt/1.4 var(--fuente); } tr { break-inside: avoid; } .pp-pagina > tbody > tr { break-inside: auto; }
+  .pp-imp { display: inline; } .pp-imp-num { color: #555; font-size: 7pt; white-space: nowrap; } .pp-imp-det { display: block; font: 8.5pt/1.4 var(--fuente); color: #3a4048; }
+  .pp-tags { display: flex; margin: 1px 0 0; } .pp-antes { text-decoration: none; } tr.qui .pp-tx, tr.qui td.c, tr.qui .pp-c-num s { text-decoration: line-through #e3a3a3 .5pt; }
   tr.agr > td, tr.cam > td, tr.qui > td, .pp-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 `;
@@ -26257,7 +26272,73 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         else if ((m = /^Motivo\s+(.*)$/i.exec(t))) s.motivo = m[1];
         else if ((m = /^Control de cambio\s*(.*?)\s*(?:Fecha\s*(.*))?$/i.exec(t))) { s.cc = m[1]; s.fecha = m[2] || ''; }
       }
+      if (!en) {   // sin resumen: «Solicitado por: … · Área: … · Motivo: … · Fecha: … · RMD … v…» en la primera hoja
+        const l = paginas.slice(0, 2).flatMap((p) => p.lineas.map((x) => lineaTexto(x).trim())), i = l.findIndex((x) => /^\W{0,2}Solicitado por\s*[:;.]/i.test(x)); if (i < 0) return s; let t = '';
+        for (let k = i; k < Math.min(l.length, i + 9); k++) { t += ' ' + l[k]; if (/RMD\s+\d{7,10}\s*v\s*\d/i.test(t)) break; }
+        const partes = t.split(/(Solicitado por|[ÁA]rea|Motivo|Control de cambio|Observaci[oó]n|Fecha|RMD(?=\s+\d{7,10}\s*v))\s*[:;.]?\s/), CLAVE = { 'SOLICITADO POR': 'nombre', AREA: 'area', MOTIVO: 'motivo', 'CONTROL DE CAMBIO': 'cc', OBSERVACION: 'observacion', FECHA: 'fecha' };
+        for (let k = 1; k < partes.length; k += 2) { const c = CLAVE[llano(partes[k])]; if (c && !s[c]) s[c] = partes[k + 1].replace(/[\s·•*+.,;-]+$/, '').trim(); }
+      }
       return s;
+    }
+    // Formato sin resumen: cada fila cambiada lleva su número («4.4.17.-» o «4.4.17 (3)» el proceso menor 3), debajo sus marcas (Nuevo, Cambiado, Quitado,
+    // Movido…), «Antes: … (paso n)», «Cambio de …» y «Comentario: «…»». Devuelve los mismos cambios que resumen(), más las marcas y el texto de cada paso.
+    // secciones: nombres de las estructuras y etiquetas del RMD: [{ nombre, donde, tipo: 'equipos' | 'cuadro' | '' }]
+    function delCuerpo(paginas, secciones) {
+      const cambios = [], marcasDoc = [], textos = new Map(); let sec = { donde: '', tipo: '' }, f = null, previas = [], pref = '', ult = 0;   // pref y ult: «4.4» y 17, para corregir números mal leídos
+      const ESTADO = '(?:Nuevo|Cambiado|Quitado|Movido|Rango|Casillas|Cantidad|Configuraci[oó]n)', RX_MARCA = new RegExp(`^${ESTADO}(?=$|\\s+(?:${ESTADO}\\b|\\S{0,3}\\s*(?:Paso\\s*nuevo|Usa\\s+el\\s+mismo)|Paso\\s*\\d|Anota|Sin\\s+casilla|Insumo\\s+de\\s+la|\\S{1,2}$))`);
+      const RX_DETALLE = /^Cambio\s+de\s+(rango|casillas|cantidad|configuraci[oó]n|lugar)\s*[:;.]\s*(.*)$/i, ACCION = { rango: 'Rango', casillas: 'Casillas', cantidad: 'Cantidad', configuracion: 'Configuración' };
+      const limpia = (t) => t.replace(/[\[\]|{}]+/g, ' ').replace(/\s*(?:Realizado\s+Por(?:\s+VB)?|\bVB)\s*$/, '').replace(/^[\s—–_~=.,:;'"*•·-]+(?=\S)/, '').replace(/[\s—_~=]+$/, '').trim();
+      const sinRango = (t) => t.replace(/\s*[\[(|{]\s*-?[\d.,]+\s*[–—~-]+\s*-?[\d.,]+(?:\s*[±+]\s*[\d.,]+)?\s*[\])|}][\s\[\]|—_-]*\S{0,2}$/, '');
+      const cerrar = () => {
+        const x = f; f = null; if (!x) return; const texto = x.texto.join(' ').replace(/\s+/g, ' ').trim(), m = x.marcas.join(' ');
+        if (x.lugar && x.pm == null && !/Quitado/.test(m) && !textos.has(x.lugar)) textos.set(x.lugar, { texto, pagina: x.pagina }); if (!m) return;
+        const anota = /Anota\s*[:;.]?\s*(.*?)(?=$|\s+(?:Cambio de|Comentario)\b)/i.exec(m) || (/Sin\s+casilla/i.test(m) ? ['', 'Nada: solo es una instrucción'] : null), comentario = x.comentario.join(' ').replace(/^[\s«"<]+|[\s»">]+$/g, '').trim();
+        const cod = /\bPaso\s*(\d{3,6})\b/.exec(m), equipo = sec.tipo === 'equipos', antes = x.antes.join(' ').replace(/\s*\(\s*paso\s*\d*\s*\)?.*$/i, '').trim();
+        const base = { lugar: x.lugar, proceso: x.pm != null, pm: x.pm || null, donde: x.donde, antes: '', despues: '', comentario: '', pagina: x.pagina }, con = (o) => cambios.push({ ...base, ...o }), com = [comentario, anota ? `Anota: ${anota[1]}` : ''].filter(Boolean).join(' · ');
+        const estado = /Nuevo\b/.test(m) && /^\s*Nuevo/.test(m) ? 'Nuevo' : (/(Quitado|Cambiado|Movido)/.exec(m) || [])[1] || ''; if (estado) marcasDoc.push({ pagina: x.pagina, lugar: x.lugar, estado, codigo: cod ? cod[1] : '', nuevo: /Paso\s*nuevo/.test(m), texto });
+        const codigo = cod ? cod[1] : '';
+        if (estado === 'Nuevo') { con({ accion: 'Agregar', codigo, despues: texto, comentario: com }); return; }
+        if (/Quitado/.test(m)) { con({ accion: 'Quitar', antes: texto, comentario }); return; }
+        if (/Movido/.test(m)) con({ accion: 'Mover', despues: texto, desde: x.desde || '' });
+        if (/Cambiado/.test(m)) con({ accion: 'Cambiar texto', codigo, antes, despues: texto, comentario: anota ? `Anota: ${anota[1]}` : '' });
+        [['rango', /\bRango\b/], ['casillas', /Casillas/], ['cantidad', /Cantidad/], ['configuracion', /Configuraci/]].forEach(([k, rx]) => { if (x.detalle[k] || rx.test(m.replace(/Anota.*$/, ''))) con({ accion: ACCION[k], despues: (x.detalle[k] || []).join(' ') || texto }); });
+        if (comentario) con({ accion: 'Comentario', comentario });
+      };
+      const abrir = (lugarFila, pm, texto, pagina) => { cerrar(); f = { lugar: lugarFila, pm, donde: sec.donde, pagina, texto: texto ? [texto] : [], marcas: [], antes: [], comentario: [], detalle: {}, en: 'texto' }; previas = []; };
+      const numerado = (crudo) => {
+        const n = pasoNumerado(crudo); if (n) return pref && !n.lugar.startsWith(pref + '.') && !secciones.some((y) => y.num && n.lugar.startsWith(y.num + '.')) ? { ...n, lugar: `${pref}.${ult + 1}` } : n;
+        const m = pref && /^\s*(\d[\d.,]{1,6})\S?\s+([A-ZÑ(«"¿].*)$/.exec(sinTildes(crudo)), l = m ? lugar(m[1]) : ''; if (!l.startsWith(pref + '.')) return null;
+        const k = +l.slice(pref.length + 1); return { lugar: k >= ult && k <= ult + 1 && k ? l : `${pref}.${ult + 1}`, texto: m[2] };
+      };
+      for (const pg of paginas) { if (sec.tipo !== 'equipos') previas = []; for (const l of pg.lineas) {
+        const crudo = lineaTexto(l), t = limpia(crudo), L = llano(t); if (!L || esRuido(crudo)) continue;
+        const pm = /^\s*(\d[\d.,]*\d)[\s/.,:-]*[(\[{]\s*(\d{1,2})\s*[)\]}]?\s+(\S.*)$/.exec(crudo), nu = pm ? null : numerado(crudo);
+        if (pm && /^[1-9]\.[1-9]\.[1-9]\d{0,2}$/.test(lugar(pm[1]))) { abrir(pref && !lugar(pm[1]).startsWith(pref + '.') ? `${pref}.${ult}` : lugar(pm[1]), +pm[2], limpia(sinRango(pm[3])), pg.numero); continue; }
+        if (nu) { abrir(nu.lugar, null, limpia(nu.texto), pg.numero); [, pref, ult] = /^(.*)\.(\d+)$/.exec(nu.lugar); ult = +ult; continue; }
+        const tit = L.replace(/^(?:\d+ )+/, ''), s = !RX_MARCA.test(t) && tit.length >= 5 && secciones.find((y) => { const k = llano(y.nombre); return k === tit || (Math.abs(k.length - tit.length) <= 3 && k.length >= 8 && parecido(k, tit) >= 0.8); });
+        if (s && (!f || f.marcas.length || !f.texto.length || s.nombre === t || /^\d/.test(L))) { cerrar(); sec = s; previas = []; const d = (/^[\d ]+/.exec(L) || [''])[0].replace(/ /g, ''); pref = d.length === 2 ? `${d[0]}.${d[1]}` : ''; ult = 0; continue; }
+        if (/^VERIFICADO POR/.test(L)) { cerrar(); previas = []; continue; }
+        if (sec.tipo === 'cuadro' && /^\s*[|\[]?\s*[-–—~•]\s*\S/.test(crudo) && !RX_MARCA.test(t)) { abrir('', null, t, pg.numero); continue; }
+        if (RX_MARCA.test(t)) {
+          if (!f || f.en === 'fin' || (sec.tipo === 'equipos' && f.marcas.length)) { const p = previas; abrir('', null, p.join(' '), pg.numero); }
+          f.marcas.push(t); f.en = 'marcas'; continue;
+        }
+        const d = RX_DETALLE.exec(t);
+        if (f && f.marcas.length) {
+          if (d) { f.en = sinTildes(d[1]).toLowerCase(); if (f.en === 'lugar') { f.desde = lugar((/\d[\d.,]*\d/.exec(d[2]) || [''])[0]); f.en = 'fin'; continue; } f.detalle[f.en] = [d[2]]; continue; }
+          if (/^Antes\s*[:;.]/.test(t)) { f.antes = [t.replace(/^Antes\s*[:;.]\s*/, '')]; f.en = /\(\s*paso\s*\d+/i.test(t) ? 'fin' : 'antes'; continue; }
+          if (/^Comentario\s*[:;.]/.test(t)) { f.comentario = [t.replace(/^Comentario\s*[:;.]\s*/, '')]; f.en = /[»"]\s*$/.test(t) ? 'fin' : 'comentario'; continue; }
+          if (/^(?:\S{1,2}\s+)?(?:Falta\b|Se crear|Ya existe|Documento\s|Este paso)/.test(t)) { f.en = 'fin'; continue; }
+          if (f.en === 'marcas' && /^(?:\S{0,3}\s*Paso\s*nuevo|\S{0,3}\s*Usa\s+el\s+mismo|Paso\s*\d|Anota|Sin\s+casilla|Insumo\s+de)/.test(t)) { f.marcas.push(t); continue; }
+          if (f.en === 'antes') { f.antes.push(t); if (/\(\s*paso\s*\d+/i.test(t)) f.en = 'fin'; continue; }
+          if (f.en === 'comentario') { f.comentario.push(t); if (/[»"]\s*$/.test(t)) f.en = 'fin'; continue; }
+          if (f.detalle[f.en]) { if (/[→>;:]/.test(t) && /[a-z]/.test(t)) { f.detalle[f.en].push(t); continue; } f.en = 'fin'; }
+          if (sec.tipo === 'equipos') { cerrar(); previas = [t]; } else f.en = 'fin'; continue;
+        }
+        if (sec.tipo === 'equipos') { const cod2 = /\b(?=[A-Z0-9-]*\d{2})[A-Z0-9]{2,}(?:-[A-Z0-9]+)*\b|AGRUPADOR/.test(t) && /\d{4,}|AGRUPADOR|[A-Z]\d{2,}/.test(t); if (/^CONTIENE \d/.test(L)) continue; previas = cod2 || !previas.length ? [t.replace(/\s+AGRUPADOR\b.*$/, '').replace(/\s+(\d{6,}|[A-Z]{2,4}\d?-[A-Z0-9-]*\d+)\b/, ' - $1')] : previas.concat(t).slice(-2); continue; }
+        if (f && f.en === 'texto' && f.texto.join(' ').length < 900) f.texto.push(f.pm != null ? limpia(sinRango(crudo)) : t);
+      } }
+      cerrar(); return { cambios, marcas: marcasDoc, cuerpo: textos };
     }
     // ---- limpieza de lo leído ----
     const largo = (a, b) => {                                             // distancia de edición
@@ -26290,6 +26371,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     // Lee «despues» apoyándose en el texto de SAP: donde el lector vio lo mismo en «Antes» y en «Después», la palabra no cambió y vale la de SAP
     function acomodar(despues, antes, sap, voc) {
       const D = pal(limpiar(despues)), S = pal(sap); if (!S.length) return D.join(' ');
+      for (let i = D.length - 1; i >= 0; i--) { const j = S.includes(D[i]) ? -1 : S.findIndex((w, k) => k < S.length - 1 && w + S[k + 1] === D[i]); if (j >= 0) D.splice(i, 1, S[j], S[j + 1]); }   // «MEZCLARLOS»
       const A = pal(limpiar(antes)), eq = (a, b) => a === b || (llano(a) && llano(a) === llano(b)), leida = new Map();
       alinear(A, S, eq).forEach(([i, j]) => { if (i >= 0 && j >= 0) leida.set(j, A[i]); });
       const out = [], pares = alinear(D, S, eq);
@@ -26342,13 +26424,13 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         if (!r) return a || null; if (a && Math.max(seParece(a, r), parecido(r, a.texto), contencion(a.texto, r)) >= 0.6) return a; const o = mejor(v, r, 0.8); return o || (ref ? null : a || null);
       };
       // ---- texto de un paso o proceso menor: el del catálogo si existe, o texto nuevo ----
-      const marcaDe = (c, t) => marcasDoc.filter((x) => x.codigo && !x.usada).map((x) => { const f = porCod.get(x.codigo); return [x, f, f ? parecido(t, f.texto) : 0]; }).filter((x) => x[2] >= 0.8).sort((a, b) => (b[2] + (b[0].lugar === c.lugar ? 0.05 : 0)) - (a[2] + (a[0].lugar === c.lugar ? 0.05 : 0)))[0];
+      const marcaDe = (c, t) => (op.deCuerpo ? (c.codigo ? [{ codigo: c.codigo, lugar: c.lugar }] : []) : marcasDoc.filter((x) => x.codigo && !x.usada)).map((x) => { const f = porCod.get(x.codigo); return [x, f, f ? parecido(t, f.texto) : 0]; }).filter((x) => x[2] >= 0.8).sort((a, b) => (b[2] + (b[0].lugar === c.lugar ? 0.05 : 0)) - (a[2] + (a[0].lugar === c.lugar ? 0.05 : 0)))[0];
       const elegir = (c, leido, g, esPm, b) => {
         let t = separar(b ? acomodar(leido, c.antes, original.get(b.id) || '', voc) : limpiar(leido), voc);
         const sirve = (f) => f.estr === g.e.estructuraId && (esPm || !g.t || String(f.etq || '') === String(g.t.etiquetaId || '')) && !(b && String(b.codigo || '') === String(f.codigo));
         const mk = marcaDe(c, t); if (mk && sirve(mk[1])) { mk[0].usada = true; return { f: mk[1], t: mk[1].texto, leido: t, casi: numerosDe(t).join() !== numerosDe(mk[1].texto).join() }; }
         // el cuerpo del documento trae el mismo texto otra vez: vale la lectura con menos palabras raras
-        const otra = marcasDoc.filter((x) => x.texto && !x.usada && (!x.lugar || x.lugar === c.lugar) && Math.abs(fichas(x.texto).length - fichas(t).length) <= 2 && parecido(x.texto, t) >= 0.7)[0];
+        const otra = !op.deCuerpo && marcasDoc.filter((x) => x.texto && !x.usada && (!x.lugar || x.lugar === c.lugar) && Math.abs(fichas(x.texto).length - fichas(t).length) <= 2 && parecido(x.texto, t) >= 0.7)[0];
         if (otra) { const t2 = separar(limpiar(otra.texto.replace(/[\s—|_~-]+$/, '')), voc); if (raros(t2, voc).length < raros(t, voc).length) t = t2; }
         const ex = (porTexto.get(llano(t)) || []).filter(sirve); if (ex.length) return { f: ex.find((f) => f.texto === t) || ex[0], t: ex[0].texto };
         const n = numerosDe(t).join(), kt = llano(t).replace(/ /g, ''), nf = fichas(t).length;
@@ -26367,12 +26449,16 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const anotar = (x, c, b, esPm) => {
         let com = c.comentario || ''; const i = llano(com).indexOf('ANOTA');
         if (i >= 0) {
-          const pide = com.replace(/^[\s\S]*?anota\s*:?\s*/i, ''), r = op.registros.map((y) => [y, parecido(pide, y[1])]).sort((p, q) => q[1] - p[1])[0]; com = com.replace(/[·.\s]*anota\s*:?[\s\S]*$/i, '').trim();
+          const pideT = com.replace(/^[\s\S]*?anota\s*:?\s*/i, ''), valores = /\s\S{0,2}\s*(-?\d[\s\S]*)$/.exec(pideT), pide = valores ? pideT.slice(0, valores.index) : pideT, r = op.registros.map((y) => [y, parecido(pide, y[1])]).sort((p, q) => q[1] - p[1])[0]; com = com.replace(/[·.\s]*anota\s*:?[\s\S]*$/i, '').trim();
           if (r && r[1] >= 0.6) {
             const [k, nombre, tipo, , , rpor, vb] = r[0], num = k === 'numero' || k === 'rango', soloFirma = [446, 439, 440, 441].includes(+tipo) && [446, 439, 440, 441].includes(+(b && b.tipo) || 446);
             if (x.nuevo) { x.registro = k; x.tipo = tipo; x.edit = op.conEdit.has(tipo); if (!esPm) { x.rpor = !!rpor; x.vb = !!vb; } if (num) x.decN = x.decN == null ? (b && b.dt && b.dt.dec) || null : x.decN; }
             else if (b && !esPm && soloFirma) { x.rpor = !!rpor; x.vb = !!vb; }
             else if (+x.tipo !== tipo) { x.registro = k; x.tipo = tipo; x.edit = op.conEdit.has(tipo); if (!esPm) { x.rpor = !!rpor; x.vb = !!vb; } x.dt = b && b.dt ? { ...b.dt, tipo, edit: x.edit } : { tipo, edit: x.edit, solo: ['tipo', 'edit'] }; }
+            if (valores && num) {   // «· 2 decimales» o «· 20 a 25 ± 1»
+              const v = valores[1], n = v.replace(/,/g, '.').match(/-?\d+(?:\.\d+)?/g) || [], dec = /^(\d)\s*decimal/i.exec(v);
+              if (dec) x.decN = +dec[1]; else if (k === 'rango' && n.length >= 2) { x.vi = n[0]; x.vf = n[1]; if (n[2]) x.margen = n[2]; duda(x, `Confirma el rango leído: ${n[0]} a ${n[1]}${n[2] ? ` ± ${n[2]}` : ''}.`); }
+            }
             if (k === 'rango' && (x.vi == null || x.vf == null)) duda(x, `Anota «${nombre}»: pon el mínimo y el máximo.`);
           } else if (pide) duda(x, `Producción pidió anotar «${pide}»: revísalo.`);
         }
@@ -26386,6 +26472,11 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const esEquipo = (c) => /EQUIPO|INSTRUMENTO|MATERIAL|UTENSILIO/.test(llano(c.donde)) && !esNum(c) && !c.proceso;
       const T = cambios.map((c) => ({ ...c })), hechos = new Set(), listo = (c, si, nota) => { hechos.add(c); if (si) hecho(); else dejar(c, nota); };
       const dePasos = T.filter((c) => !esEquipo(c)), delPaso = dePasos.filter((c) => !c.proceso), delPm = dePasos.filter((c) => c.proceso), orden = (a, b) => kDe(a) - kDe(b) || (a.pm || 0) - (b.pm || 0);
+      // número mal leído en la tabla del resumen: vale el de la marca con el mismo texto en el cuerpo
+      if (!op.deCuerpo) dePasos.forEach((c) => {
+        if (/^\d+\.\d+$/.test(c.lugar) && c.despues && ['Agregar', 'Cambiar texto', 'Cambiar paso'].includes(c.accion)) { const l = marcasDoc.filter((x) => x.lugar.startsWith(c.lugar + '.') && x.estado === (c.accion === 'Agregar' ? 'Nuevo' : 'Cambiado') && parecido(x.texto, c.despues) >= 0.9); if (l.length === 1) c.lugar = l[0].lugar; }
+        if (c.accion === 'Mover' && !c.proceso && esNum(c)) { const pre = c.lugar.replace(/\d+$/, ''), l = marcasDoc.filter((x) => x.estado === 'Movido' && x.lugar.startsWith(pre)); if (!l.some((x) => x.lugar === c.lugar)) { const libres = l.filter((x) => !dePasos.some((y) => y.accion === 'Mover' && y.lugar === x.lugar)); if (libres.length === 1) c.lugar = libres[0].lugar; } }
+      });
       dePasos.forEach((c) => { c.g = listaDe(c); if (!c.g) listo(c, false, 'no se encontró esa sección en el RMD'); });
       const quedan = (l, a) => l.filter((c) => !hechos.has(c) && a.includes(c.accion));
       // 1. pasos quitados: su número es el del RMD de SAP
@@ -26393,15 +26484,15 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         if (p) p.quitado = true; listo(c, !!p, 'no se encontró ese paso en el RMD de SAP'); });
       // 2. pasos movidos y agregados, de arriba hacia abajo: su número es el que quedan ocupando
       const movidos = new Map();
-      quedan(delPaso, ['Mover']).forEach((c) => { const par = delPaso.find((y) => y !== c && y.lugar === c.lugar && y.antes && /^Cambiar/.test(y.accion)), ref = (par && par.antes) || (textoDe.get(c.lugar) || {}).texto || '', p = ref && mejor(vivos(c.g.l), ref, 0.7);
-        if (!p) { listo(c, false, 'no se pudo saber qué paso se mueve'); return; } movidos.set(c, p); c.g.l.splice(c.g.l.indexOf(p), 1); c.g.movida = true; });
+      quedan(delPaso, ['Mover']).forEach((c) => { const par = delPaso.find((y) => y !== c && y.lugar === c.lugar && y.antes && /^Cambiar/.test(y.accion)), ref = (par && par.antes) || (textoDe.get(c.lugar) || {}).texto || '', p = (ref && mejor(vivos(c.g.l), ref, 0.7)) || (c.desde && esNum(c) && vivos(c.g.l).find((x) => nums.get(x.id) === c.desde && (!ref || seParece(x, ref) >= 0.5)));
+        if (!p) { listo(c, false, c.desde ? `no se leyó el paso que se mueve (en SAP es el ${c.desde})` : 'no se pudo saber qué paso se mueve'); return; } movidos.set(c, p); c.g.l.splice(c.g.l.indexOf(p), 1); c.g.movida = true; });
       [...quedan(delPaso, ['Agregar', 'Duplicar'])].concat([...movidos.keys()]).sort(orden).forEach((c) => {
         if (movidos.has(c)) { insertar(c.g.l, movidos.get(c), kDe(c)); listo(c, true); return; }
         if (!c.despues) { listo(c, false, 'no se leyó el texto'); return; }
         const x = nuevoItem(false), k = kDe(c) || vivos(c.g.l).length + 1, bien = insertar(c.g.l, x, k); poner(x, c, elegir(c, c.despues, c.g, false, null), null); anotar(x, c, null, false);
         if (!bien || !kDe(c)) duda(x, 'Revisa en qué lugar va.');
         // el resumen no lista los procesos menores de un paso nuevo: salen de las marcas del cuerpo
-        marcasDoc.filter((m) => m.lugar && m.lugar === c.lugar && m.estado === 'Nuevo' && !m.usada && parecido(m.texto, x.texto) < 0.8 && contencion(m.texto, x.texto) < 0.9).forEach((m) => { const f = m.codigo && porCod.get(m.codigo), y = nuevoItem(true); m.usada = true; if (f) Object.assign(y, { texto: f.texto, codigo: String(f.codigo), nuevo: false, etqCat: f.etq, tipo: f.tipo }); else { y.texto = limpiar(m.texto); duda(y, 'Leído del cuerpo del documento: confirma que el texto está completo.'); } x.pm.push(y); });
+        if (!op.deCuerpo) marcasDoc.filter((m) => m.lugar && m.lugar === c.lugar && m.estado === 'Nuevo' && !m.usada && parecido(m.texto, x.texto) < 0.8 && contencion(m.texto, x.texto) < 0.9).forEach((m) => { const f = m.codigo && porCod.get(m.codigo), y = nuevoItem(true); m.usada = true; if (f) Object.assign(y, { texto: f.texto, codigo: String(f.codigo), nuevo: false, etqCat: f.etq, tipo: f.tipo }); else { y.texto = limpiar(m.texto); duda(y, 'Leído del cuerpo del documento: confirma que el texto está completo.'); } x.pm.push(y); });
         listo(c, true);
       });
       // 3. textos de pasos
@@ -26411,7 +26502,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         poner(x, c, r, b); anotar(x, c, b, false); listo(c, true);
       });
       // 4. procesos menores: el paso padre va con el número final; los quitados, con su lugar en SAP
-      const padreDe = (c) => { const g = c.g; if (!esNum(c)) return c.antes ? g.l.find((p) => (p.pm || []).some((m) => seParece(m, c.antes) >= 0.85)) || null : null; const f = pasoFinal(g, c, ''), b = porNumBase(g, c); if (!c.antes) return f; return [f, b].find((p) => p && (p.pm || []).some((m) => seParece(m, c.antes) >= 0.75)) || f; };
+      const padreDe = (c) => { const g = c.g; if (!esNum(c)) return c.antes ? g.l.find((p) => (p.pm || []).some((m) => seParece(m, c.antes) >= 0.85)) || null : null; const f = pasoFinal(g, c, ''), b = porNumBase(g, c); if (!c.antes) return f; return [f, b].find((p) => p && (p.pm || []).some((m) => seParece(m, c.antes) >= 0.75)) || ((l) => (l.length === 1 ? l[0] : f))(g.l.filter((p) => (p.pm || []).some((m) => seParece(m, c.antes) >= 0.9))); };
       quedan(delPm, ['Quitar']).forEach((c) => { const p = padreDe(c), l = p ? (c.g.pmBase.get(p.id) || []).filter((m) => !m.quitado) : [], a = p && c.pm ? (c.g.pmBase.get(p.id) || [])[c.pm - 1] : null, m = a && !a.quitado && seParece(a, c.antes) >= 0.6 ? a : l.filter((y) => seParece(y, c.antes) >= 0.75).sort((y, z) => seParece(z, c.antes) - seParece(y, c.antes))[0];
         if (m) m.quitado = true; listo(c, !!m, 'no se encontró ese proceso menor en el RMD de SAP'); });
       quedan(delPm, ['Agregar', 'Duplicar']).sort(orden).forEach((c) => {
@@ -26465,7 +26556,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const out = []; cuerpo(paginas).forEach((x, n) => { const p = porNum.get(n); if (!p) return; const s = parecido(x.texto, p.texto); if (s < 0.85 && contencion(p.texto, x.texto) < 0.9) out.push({ lugar: n, texto: x.texto, pagina: x.pagina, sap: p.texto, sapCodigo: p.codigo || '', parecido: s }); });
       return out;
     }
-    return { sinTildes, llano, parecido, contencion, lugar, accionDe, cabecera, solicitud, resumen, marcas, cuerpo, limpiar, acomodar, separar, aplicar, lineasDistintas };
+    return { sinTildes, llano, parecido, contencion, lugar, accionDe, cabecera, solicitud, resumen, delCuerpo, marcas, cuerpo, limpiar, acomodar, separar, aplicar, lineasDistintas };
   })();
   // ==OCRN-FIN==
   // ==OCR==
@@ -26581,12 +26672,16 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const g = await ppGenerar(codigo, { mdId: md.mdId, avisar, elegirReceta: ppElegirReceta }), datos = JSON.parse(JSON.stringify(g.paquete));
     if (op.cancelado && op.cancelado()) throw cancelar();
     avisar('Pasando lo leído al borrador…'); await new Promise((ok) => setTimeout(ok, 30));
-    const numeros = PPN.numerar(datos.arbol.estructuras), cambios = OcrN.resumen(paginas), linea = (l) => String(l || '').split('\n').filter(Boolean).map((x) => x.split('\t'));
+    const numeros = PPN.numerar(datos.arbol.estructuras), T = PPN.TIPO;
+    // formato antiguo: tabla «Resumen del borrador» al final; el actual no la trae y los cambios salen de las marcas de cada fila
+    let cambios = OcrN.resumen(paginas), marcas = null, cuerpo = null; const deCuerpo = !cambios.length;
+    if (deCuerpo) ({ cambios, marcas, cuerpo } = OcrN.delCuerpo(paginas, datos.arbol.estructuras.flatMap((e) => [{ nombre: e.nombre, donde: e.nombre, tipo: e.tipo === T.EQUIPOS ? 'equipos' : (e.etiquetas || []).length ? '' : 'cuadro' }, ...(e.etiquetas || []).map((t) => ({ nombre: t.nombre, donde: `${e.nombre} ${t.nombre}`, tipo: '', num: numeros.get(t.id) || '' }))])));
+    const linea = (l) => String(l || '').split('\n').filter(Boolean).map((x) => x.split('\t'));
     const equipos = [...linea(datos.catalogo.equipos).map(([id, codigo, ref, desc]) => ({ clase: 'equipos', equipoId: id, codigo, ref, desc })), ...linea(datos.catalogo.utensilios).map(([id, codigo, desc]) => ({ clase: 'utensilios', utensilioId: id, codigo, desc })), ...(datos.catalogo.agrupadores || []).map(([id, desc]) => ({ clase: 'utensilios', agrupadorId: id, codigo: '', desc }))];
-    const x = OcrN.aplicar(datos.arbol, cambios, { numeros, filas: PPN.desempacarPasos(datos.catalogo), equipos, registros: PPN.REGISTROS, conEdit: PPN.DT_TIPOS_CON_EDIT, marcas: OcrN.marcas(paginas), cuerpo: OcrN.cuerpo(paginas) });
-    // sin resumen (p. ej. un RMD con correcciones a mano): no hay cambios que llevar, se listan los pasos que se leen distinto
+    const x = OcrN.aplicar(datos.arbol, cambios, { numeros, filas: PPN.desempacarPasos(datos.catalogo), equipos, registros: PPN.REGISTROS, conEdit: PPN.DT_TIPOS_CON_EDIT, marcas: marcas || OcrN.marcas(paginas), cuerpo: cuerpo || OcrN.cuerpo(paginas), deCuerpo });
+    // sin cambios marcados (p. ej. un RMD con correcciones a mano): no hay cambios que llevar, se listan los pasos que se leen distinto
     if (!cambios.length) x.pendientes.push(...OcrN.lineasDistintas(paginas, datos.arbol.estructuras, numeros).map((d) => ({ lugar: d.lugar, accion: 'Se lee distinto', antes: d.sap, despues: d.texto, pagina: d.pagina, nota: '' })));
-    const s = OcrN.solicitud(paginas), prop = { formato: 1, tipo: 'borrador-rmd', base: { mdId: datos.rmd.mdId, codigo: datos.rmd.codigo, version: datos.rmd.version, huella: datos.huella }, guardado: new Date().toISOString(), solicitud: { nombre: s.nombre, area: s.area, motivo: s.motivo, cc: s.cc }, trabajo: x.trabajo,
+    const s = OcrN.solicitud(paginas), prop = { formato: 1, tipo: 'borrador-rmd', base: { mdId: datos.rmd.mdId, codigo: datos.rmd.codigo, version: datos.rmd.version, huella: datos.huella }, guardado: new Date().toISOString(), solicitud: { nombre: s.nombre, area: s.area, motivo: s.motivo, cc: s.cc, ...(s.observacion ? { observacion: s.observacion } : {}) }, trabajo: x.trabajo,
       ocr: { archivo: nombre, paginas: paginas.length, impreso: s.fecha, resumen: cambios.length, dudas: x.dudas, pendientes: x.pendientes, otraVersion: version != null && +md.version !== +version ? version : null } };
     return { datos, prop };
   }

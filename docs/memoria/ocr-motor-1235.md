@@ -31,3 +31,4 @@ Pedido de Carlos en el hilo «Optimizar y mejorar el portal RMD» (plan ambicios
   (con 20 s de reuso, la relectura del catálogo y otras dejaban de ver lo escrito: qa_local LN65).
 - `PERF` y ventana «Rendimiento» (pie del panel). Medido: compilar el script cuesta ~60 ms (minificarlo solo baja a ~52 ms), así que cargar por
   partes no se hizo: no es donde se pierde el tiempo.
+- 1.237.0, pedido de Carlos: el PDF de «Generar PDF» va sin «Resumen del borrador» y con los datos de la solicitud, discretos, en la primera hoja. También se siguen leyendo los PDF del formato antiguo. `htmlSolicitudPdf`, `htmlDatosPdf` (enlaces en la hoja 1) y `armarImp` (detalle que solo se imprime) en el editor; `OcrN.delCuerpo` lee los cambios de las marcas de cada fila cuando no hay resumen: si cambia el formato impreso, revisar las dos partes. Un escaneo de baja calidad (150 dpi) puede perder un número: lo que no se ubica queda en «Por confirmar».
