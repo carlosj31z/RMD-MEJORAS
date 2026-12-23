@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.237.0
+// @version      1.238.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.237.0';                                                       // mantener igual a @version
+  const VERSION = '1.238.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -4140,6 +4140,7 @@
     const s = (v) => (v == null ? '' : String(v));
     const codigo = hijo ? hijo.codigo : ins ? ins.Component : x.Component, desc = hijo ? hijo.descripcion : ins ? ins.Maktx : x.Maktx, um = hijo ? '' : ins ? ins.CompUnit : x.CompUnit;
     return { paso: x.pasoId_mdEstructuraPasoId, orden: s(x.orden), codigo: s(codigo), desc: norm(desc), tipo: nombreTipo(x.tipoDatoId_iMaestraId != null ? x.tipoDatoId_iMaestraId : (hijo || {}).tipoDatoId_iMaestraId, tabla), cant: s(x.cantidadInsumo), um: s(um), insumo: !hijo,
+      umPm: hijo ? '' : s(x.CompUnit), umRec: ins ? s(ins.CompUnit) : '',
       vi: s(x.valorInicial), vf: s(x.valorFinal), mg: s(x.margen), dec: s(x.decimales), chk: { 'TAB': !!x.tab, 'EDIT': !!x.edit, 'GEN PP': !!x.genpp, 'ESTADO CC': !!x.estadoCC },
       // para «Pegar»: el paso del catálogo y los datos con que el Agregar del portal crea el PM (onAsignPasoToPaso los toma de cada entrada)
       pasoObj: hijo && hijo.pasoId != null ? hijo : null,
@@ -4195,6 +4196,7 @@
         let previo = null;                                       // v1.146.1: proceso menor igual al inmediatamente anterior
         const mal = l.map((q) => { const av = avisosDePM(q, padres.get(paso)), c = q.insumo ? '' : claveRepetido(q.desc);
           if (c && previo && previo.c === c) av.push(`Proceso menor repetido: es igual al anterior (orden ${previo.orden}). Quita uno.`); if (c) previo = { c, orden: q.orden };
+          if (q.insumo && q.umPm && q.umRec && !PPN.mismaUnidad(q.umPm, q.umRec)) av.push(`Insumo ${q.codigo} (orden ${q.orden}): la unidad en el paso (${q.cant} ${q.umPm}) no coincide con la receta (${q.umRec}). Quítalo y agrégalo otra vez desde la receta.`);
           return { ...q, avisos: av }; }).filter((q) => q.avisos.length);
         if (mal.length) conAvisos.set(paso, mal); });
       estado.porPaso = conAvisos; estado.todos = porPaso || null; estado.cargando = false;
@@ -21728,6 +21730,26 @@
     }
     const num = (v) => { if (v == null || v === '') return null; const x = Number(String(v).replace(',', '.')); return isNaN(x) ? NaN : x; };
     const txtValor = (v) => (v == null || v === '' ? '' : String(v));
+    // unidades de los insumos: [magnitud, factor]; KGP y las desconocidas solo son iguales a sí mismas
+    const UNIDADES = { MG: ['m', 0.001], G: ['m', 1], GR: ['m', 1], KG: ['m', 1000], ML: ['v', 0.001], L: ['v', 1], LT: ['v', 1] };
+    const unidadClave = (u) => String(u == null ? '' : u).toUpperCase().replace(/[\s.]/g, '');
+    const mismaUnidad = (a, b) => { const x = unidadClave(a), y = unidadClave(b); return !x || !y || x === y || (x in UNIDADES && y in UNIDADES && UNIDADES[x][0] === UNIDADES[y][0] && UNIDADES[x][1] === UNIDADES[y][1]); };
+    // cantidad en la unidad de destino; null si no se puede convertir
+    const enUnidad = (c, de, a) => { const x = unidadClave(de), y = unidadClave(a); if (!x || !y || x === y) return c; const p = UNIDADES[x], q = UNIDADES[y]; return p && q && p[0] === q[0] ? (c * p[1]) / q[1] : null; };
+    // paso que solo aparta el insumo para usarlo en los pasos siguientes («SEPARAR AGUA PURIFICADA…», «PESAR EL TOTAL DE AGUA…»): no suma otra vez
+    const esPasoSeparar = (t) => /^(SEPARAR|RESERVAR|APARTAR)\b|^PESAR (EL|LA) (CANTIDAD )?TOTAL\b/.test(normalizar(t));
+    // uso de cada insumo en los pasos, en la unidad de la receta: { usado, separado, total, otraUnidad: [pm con otra unidad, no sumados] }
+    const usoInsumos = (estructuras, sin) => {
+      const receta = new Map(), uso = new Map(), vivos = (l) => (l || []).filter((x) => !x.quitado);
+      (estructuras || []).forEach((e) => (e.insumos || []).forEach((i) => { if (i.comp && !receta.has(i.comp)) receta.set(i.comp, i); }));
+      (estructuras || []).forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => vivos(l).forEach((p) => vivos(p.pm).forEach((m) => {
+        if (!m.insumo || (sin && m.id === sin)) return; const r = receta.get(m.comp), u = uso.get(m.comp) || { usado: 0, separado: 0, otraUnidad: [] }; uso.set(m.comp, u);
+        const c = num(m.cant); if (c == null || Number.isNaN(c)) return;
+        const v = !r ? c : mismaUnidad(m.um, r.um) ? enUnidad(c, m.um, r.um) : null; if (v == null) { u.otraUnidad.push(m); return; }   // otra unidad: ya lleva su propio aviso
+        if (esPasoSeparar(p.texto)) u.separado += v; else u.usado += v; }))));
+      uso.forEach((u) => { u.total = Math.max(u.usado, u.separado); });
+      return uso;
+    };
     // insumo de la receta como proceso menor: «DESCRIPCIÓN (código) cantidad UM»
     const fmtCant = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? txtValor(v) : String(+n.toFixed(6)); };
     const textoInsumo = (x) => `${x.mat || x.texto || ''} (${x.comp || ''}) ${fmtCant(x.cant)} ${x.um || ''}`.trim();
@@ -21951,14 +21973,20 @@
       const vivos = (l) => (l || []).filter((x) => !x.quitado);
       trabajo.estructuras.forEach((e) => (e.insumos || []).forEach((x) => { if (x.cantNueva == null || x.cantNueva === '') return; const c = num(x.cantNueva);
         if (c == null || Number.isNaN(c) || c <= 0) add(insClave(x), 'error', 'La cantidad del insumo debe ser un número mayor que cero.'); else if (cantRecetaCambiada(x)) add(insClave(x), 'aviso', AVISO_CANT_LM, 'cant'); }));
-      // insumos: cantidad válida y lo repartido en los pasos frente a la receta
-      const receta = new Map(), asignado = new Map(), insumosPm = [];
+      // insumos: cantidad válida, unidad igual a la receta y lo repartido en los pasos frente a la receta
+      const receta = new Map(), insumosPm = [], uso = usoInsumos(trabajo.estructuras);
       trabajo.estructuras.forEach((e) => { (e.insumos || []).forEach((i) => { if (i.comp && !receta.has(i.comp)) receta.set(i.comp, i); });
-        [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => vivos(l).forEach((p) => vivos(p.pm).forEach((m) => { if (!m.insumo) return; insumosPm.push(m); asignado.set(m.comp, (asignado.get(m.comp) || 0) + (num(m.cant) || 0)); }))); });
+        [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => vivos(l).forEach((p) => vivos(p.pm).forEach((m) => { if (m.insumo) insumosPm.push(m); }))); });
+      const f6 = (v) => String(+(+v).toFixed(6));
       insumosPm.forEach((m) => {
         const c = num(m.cant); if (c == null || Number.isNaN(c) || c <= 0) { add(m.id, 'error', 'La cantidad del insumo debe ser un número mayor que cero.'); return; }
+        const r = receta.get(m.comp), q = r && num(r.cant);
+        // unidad del paso distinta a la de la receta: se avisa aunque ya esté así en SAP
+        if (r && !mismaUnidad(m.um, r.um)) { const v = enUnidad(c, m.um, r.um);
+          add(m.id, 'aviso', `Unidad distinta a la receta: en el paso dice ${fmtCant(m.cant)} ${m.um} y la receta tiene ${q != null && !Number.isNaN(q) ? f6(q) + ' ' : ''}${r.um}${v != null ? ` (${fmtCant(m.cant)} ${m.um} = ${f6(v)} ${r.um})` : ''}. Quita el insumo del paso y agrégalo otra vez para que tome la unidad de la receta.`, 'cant'); }
         // v1.136.0: la cantidad dentro de un paso del procedimiento sí se cambia en el RMD (sin aviso de la Lista de Materiales)
-        const r = receta.get(m.comp), q = r && num(r.cant); if (q != null && !Number.isNaN(q) && asignado.get(m.comp) > q * 1.0001) add(m.id, insumosPm.every((y) => y.comp !== m.comp || (igualQueSap(y) && !String(y.id).startsWith('n:'))) ? 'info' : 'aviso', `En los pasos suman ${+asignado.get(m.comp).toFixed(6)} ${m.um || ''} de ${m.comp} y la receta tiene ${+q.toFixed(6)} ${r.um || ''}.`, 'cant');
+        const u = uso.get(m.comp);
+        if (u && !u.otraUnidad.length && q != null && !Number.isNaN(q) && u.total > q * 1.0001) add(m.id, insumosPm.every((y) => y.comp !== m.comp || (igualQueSap(y) && !String(y.id).startsWith('n:'))) ? 'info' : 'aviso', `En los pasos suman ${f6(u.total)} ${r.um || m.um || ''} de ${m.comp}${u.separado && u.usado ? ` (sin contar ${f6(u.separado)} ${r.um || ''} que solo se separan)` : ''} y la receta tiene ${f6(q)} ${r.um || ''}.`, 'cant');
       });
       // v1.165.0 (regla de Carlos): dos pasos iguales son repetidos solo si su contenido (procesos menores e insumos, en orden) también es el mismo
       const contenidoDe = (x) => vivos(x && x.pm).map((m) => (m.insumo ? `I:${String(m.comp || '').trim()}:${String(m.cant == null ? '' : m.cant).trim()}` : `P:${normalizar(m.texto)}`));
@@ -22590,7 +22618,7 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, esPasoSeparar, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -24097,7 +24125,8 @@
     function editarInsumo(ref) {
       const f = ref.id ? encontrar(ref.id) : null, x = f ? f.item : null, padre = f ? f.padre : ref.padre, e = f ? f.e : ref.e, t = f ? f.t : ref.t, lista = insumosReceta();
       const numero = (v) => { v = String(v == null ? '' : v).trim(); if (!v) return null; const n = Number(v.replace(',', '.')); return isNaN(n) ? NaN : n; };
-      const enPasos = (comp) => { let s = 0; W.estructuras.forEach((e2) => [e2.pasos || [], ...(e2.etiquetas || []).map((t2) => t2.pasos || [])].forEach((l) => l.forEach((p) => { if (p.quitado) return; (p.pm || []).forEach((m) => { if (m.insumo && !m.quitado && m.comp === comp && (!x || m.id !== x.id)) s += numero(m.cant) || 0; }); }))); return s; };
+      // en la unidad de la receta y sin contar dos veces lo que un paso solo separa
+      const enPasos = (comp) => { const u = PPN.usoInsumos(W.estructuras, x && x.id).get(comp); return u ? u.total : 0; };
       // la cantidad sale de la sección INSUMOS: si ahí se cambió (✎), vale la nueva
       const cantIns = (comp) => { for (const e2 of W.estructuras) for (const y of e2.insumos || []) if (y.comp === comp) return PPN.cantRecetaCambiada(y) ? y.cantNueva : y.cant; return null; };
       const deReceta = (comp) => { const i = lista.find((y) => y.comp === comp); if (!i) return null; const c = cantIns(comp); return c == null || c === '' ? i : { ...i, cant: c }; };
