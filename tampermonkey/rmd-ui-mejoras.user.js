@@ -26624,11 +26624,12 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     };
     // Lugar del panel, sin moverlo a mano: fuera de la ventana abierta si cabe (a un lado, debajo o encima) y, si no, entre su barra de botones y su pie
     const ventanaAbierta = () => {
+      const aviso = [...document.querySelectorAll('.sapMMessageDialog')].filter(abierta).pop(); if (aviso) { const c = aviso.getBoundingClientRect(); return { caja: c, dentro: [c.top, c.bottom] }; }
       if (edicion) { const m = document.querySelector('.rmd-vista-marco'), b = m && m.contentDocument && m.contentDocument.querySelector('.pp-barra'); return b ? { caja: null, dentro: [m.getBoundingClientRect().top + b.getBoundingClientRect().bottom, innerHeight] } : null; }
       let d = null, z = -1; dialogos().forEach((x) => { const n = +getComputedStyle(x).zIndex || 0; if (n >= z) { z = n; d = x; } }); if (!d) return null;
       const cajas = (s) => [...d.querySelectorAll(s)].filter((e) => !e.closest('tr, li')).map((e) => e.getBoundingClientRect()).filter((c) => c.height && c.right > innerWidth / 2), c = d.getBoundingClientRect();
       const arriba = cajas('.sapMListHdr, .sapMIBar, .sapMTB').map((x) => x.bottom).filter((y) => y < c.top + c.height * 0.45), abajo = cajas('footer, .sapMDialogFooter').map((x) => x.top).filter((y) => y > c.top + c.height * 0.55);
-      return { caja: c, dentro: [Math.max(c.top, ...arriba), Math.min(c.bottom, innerHeight, ...abajo)] };
+      return { caja: c, d, dentro: [Math.max(c.top, ...arriba), Math.min(c.bottom, innerHeight, ...abajo)] };
     };
     const lugar = () => {                                                    // { x, y, ancho, alto } o null = el de la hoja de estilo
       const w = ventanaAbierta(); if (!w) return null; const c = w.caja, m = 8, ancho = Math.min(540, innerWidth - 32), der = innerWidth - 16 - ancho, [a, b] = w.dentro;
@@ -26641,7 +26642,16 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         if (lados) { const an = Math.min(ancho, lados[1] - lados[0] - 2 * m), y = Math.max(m, Math.min(c.top, innerHeight - 420)); return { x: lados[1] - an - m, y, ancho: an, alto: innerHeight - y - m }; }
       }
       const huecos = [...(c ? [[c.bottom, innerHeight], [0, c.top]] : []), [a, b]].map(([i, f]) => ({ x: der, y: i + m, ancho, alto: f - i - 2 * m }));
-      return huecos.find((h) => h.alto >= 284) || huecos.sort((h, k) => k.alto - h.alto)[0];
+      const h = huecos.find((x) => x.alto >= 284) || huecos.sort((x, k) => k.alto - x.alto)[0];
+      if (w.d && h.y === a + m) h.x = junto(w.d, c, h);
+      return h;
+    };
+    // Dentro de la ventana: a la izquierda de los botones de las filas (editar, adicionar, abrir), si así quedan libres
+    const junto = (d, c, h) => {
+      const filas = [...d.querySelectorAll('tbody > tr')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > h.y && r.top < h.y + h.alto; }).slice(0, 8);
+      const xs = filas.flatMap((t) => [...t.querySelectorAll('.sapMBtn, .sapUiIconPointer, .sapMLIBImgNav, .sapMListTblNavCol')]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+      const tapa = (x) => xs.filter((r) => r.right > x && r.left < x + h.ancho).length, sitios = [h.x, ...new Set(xs.map((r) => Math.floor(r.left - 8 - h.ancho)))].filter((x) => x <= h.x && x >= c.left + c.width * 0.25);
+      return sitios.reduce((mejor, x) => { const n = tapa(x) - tapa(mejor); return n < 0 || (!n && x > mejor) ? x : mejor; }, h.x);
     };
     const colocar = () => {
       if (!viva || !lado) return; const e = v.fondo.style, poner = (o, k, x) => { if (o[k] !== x) o[k] = x; };

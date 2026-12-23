@@ -50,7 +50,7 @@ const setTxt = (e, t) => { if (e.textContent !== t) e.textContent = t; }, diaLoc
 const CONT_SITIO = 'https://x/sites/DOCUMENTACIONMEDIFARMA', SIN_CARGADOR_15 = 'cargador', SELECT_MD_EQ = '', TIPO_XLSX = 'x', ACCIONES_FILA = { configurar: 'Configurar el RMD' };
 const alm = window.alm = {}, Almacen = { leer: async (k) => alm[k], guardar: async (k, v) => { alm[k] = v; } };
 const plantaDe = (t) => (/ATE/.test(t) ? 'ATE' : 'LIMA'), modeloListaPrincipal = () => ({}), controladorPrincipal = () => ({ getView: () => ({ getModel: () => ({ getData: () => window.abierto }) }) });
-const dialogos = () => [...document.querySelectorAll('.sapMDialog')], cabecera = (d) => norm((d.querySelector('h2') || {}).textContent);
+const abierta = (d) => d.getClientRects().length > 0, dialogos = () => [...document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog)')], cabecera = (d) => norm((d.querySelector('h2') || {}).textContent);
 const mdParaEquipos = (m) => m, leerEntidadCompleta = async () => MDS, leerPorIds = async (m, ent, campo, ids, p, x, avisar) => { if (avisar) avisar(1, 1); return (BD[ent] || []).filter((r) => ids.includes(r[campo])); };
 const mdIdAbierto = () => (window.abierto || {}).mdId || null, ARCHN = window.ARCHN = ARCH.length;
 const copiarAlPortapapeles = async (t) => { window.copiado = t; return true; };
@@ -178,15 +178,19 @@ with sync_playwright() as pw:
     # Ventanas con las medidas del portal: el panel no tapa ni la barra ni el pie, y minimizado no tapa la ventana
     pg.get_by_role("button", name="Ampliar").click(); ver("L4 al ampliar olvida el lugar elegido", pg.evaluate("__rmdStats.fichas.estado.sitio") is None); pg.get_by_role("button", name="Dejar a un lado").click()
     pg.evaluate("""() => { window.poner = (l, t, r, b) => { document.querySelectorAll('.prueba').forEach((x) => x.remove());
-      document.body.insertAdjacentHTML('beforeend', `<div class="sapMDialog prueba" role="dialog" style="position:fixed;left:${l}px;top:${t}px;width:${r - l}px;height:${b - t}px;z-index:900;background:#fff"><h2 style="display:none">2200000001 - PRODUCTO UNO</h2><div class="sapMListHdr" style="height:40px;background:#cde"></div><footer style="position:absolute;bottom:0;height:40px;width:100%;background:#cde"></footer></div>`); }; }""")
-    medir = """() => { const r = (e) => { const c = e.getBoundingClientRect(); return [c.left, c.top, c.right, c.bottom].map(Math.round); }, d = document.querySelector('.prueba'); return { p: r(document.querySelector('.rmd-fl-lado')), d: r(d), a: r(d.querySelector('.sapMListHdr')), f: r(d.querySelector('footer')), w: innerWidth, h: innerHeight, alto: document.querySelector('.rmd-fl-izq').clientHeight }; }"""
+      document.body.insertAdjacentHTML('beforeend', `<div class="sapMDialog prueba" role="dialog" style="position:fixed;left:${l}px;top:${t}px;width:${r - l}px;height:${b - t}px;z-index:900;background:#fff"><h2 style="display:none">2200000001 - PRODUCTO UNO</h2><div class="sapMListHdr" style="height:40px;background:#cde"></div><table style="width:100%"><tbody>${'<tr style="height:40px"><td>PASO</td><td style="width:60px"><button class="sapMBtn">Editar</button></td><td class="sapMListTblNavCol" style="width:40px">›</td></tr>'.repeat(6)}</tbody></table><footer style="position:absolute;bottom:0;height:40px;width:100%;background:#cde"></footer></div>`); }; }""")
+    medir = """() => { const r = (e) => { const c = e.getBoundingClientRect(); return [c.left, c.top, c.right, c.bottom].map(Math.round); }, d = document.querySelector('.prueba'); return { p: r(document.querySelector('.rmd-fl-lado')), d: r(d), a: r(d.querySelector('.sapMListHdr')), f: r(d.querySelector('footer')), b: [...d.querySelectorAll('.sapMBtn, .sapMListTblNavCol')].map(r), w: innerWidth, h: innerHeight, alto: document.querySelector('.rmd-fl-izq').clientHeight }; }"""
     toca = lambda p, c: p[0] < c[2] and p[2] > c[0] and p[1] < c[3] and p[3] > c[1]
     for (w, h), cajas in {(1366, 768): {"etiquetas": (69, 170, 1297, 554), "editar-paso": (410, 22, 956, 703), "pasos": (14, 8, 1352, 716), "configurar": (69, 53, 1297, 672)}, (1920, 1080): {"etiquetas": (96, 326, 1824, 710), "editar-paso": (576, 212, 1344, 1034), "pasos": (19, 8, 1901, 1028), "configurar": (96, 209, 1824, 828)}}.items():
         pg.set_viewport_size({"width": w, "height": h})
         for nombre, caja in cajas.items():
             pg.evaluate("(c) => window.poner(...c)", list(caja)); pg.wait_for_timeout(1400); x = pg.evaluate(medir); p = x["p"]
             ver(f"L5 {nombre} a {w}: barra y pie libres", not toca(p, x["a"]) and not toca(p, x["f"]) and p[0] >= 0 and p[1] >= 0 and p[2] <= w and p[3] <= h and x["alto"] > 60 and (nombre != "editar-paso" or not toca(p, x["d"])), x)
+            ver(f"L7 {nombre} a {w}: botones de las filas libres", not any(toca(p, y) for y in x["b"]), x["p"])
             pg.screenshot(path=f"{CAP}/lugar_{w}_{nombre}.png")
+            pg.evaluate("""() => document.body.insertAdjacentHTML('beforeend', '<div class="sapMDialog sapMMessageDialog" role="alertdialog" style="position:fixed;left:38%;top:39%;width:24%;height:130px;z-index:950;background:#fff"></div>')"""); pg.wait_for_timeout(1400)
+            p = pg.evaluate(medir)["p"]; av = pg.evaluate("() => { const c = document.querySelector('.sapMMessageDialog').getBoundingClientRect(); return [c.left, c.top, c.right, c.bottom]; }"); ver(f"L8 {nombre} a {w}: un mensaje del portal queda libre", not toca(p, av) and p[3] <= h, (p, av))
+            pg.evaluate("() => document.querySelector('.sapMMessageDialog').remove()"); pg.wait_for_timeout(1400)
             pg.get_by_role("button", name="Minimizar").click(); x = pg.evaluate(medir); p = x["p"]; ver(f"L6 {nombre} a {w}: minimizado no tapa la ventana", not toca(p, x["d"]) and p[3] <= h and p[3] - p[1] < 50 and p[2] == w - 16, x)
             if nombre == "pasos": pg.screenshot(path=f"{CAP}/mini_{w}.png")
             pg.get_by_role("button", name="Mostrar").click()
