@@ -52,12 +52,16 @@ ver('costado', leer('CON LA DISTRIBUCION INDICADA: 05 DE LARGO + 02 DE COSTADO, 
 ver('dos presentaciones', leer(['COLOCAR LAS CAJAS EN PARIHUELAS:', 'CAJA X 24: COLOCAR 10 CAJAS POR PISO, HASTA UNA ALTURA DE 12 PISOS. TOTAL DE CAJAS POR PARIHUELA: 120 CAJAS', 'CAJA X 72: COLOCAR 08 CAJAS POR PISO, HASTA UNA ALTURA DE 06 PISOS. TOTAL DE CAJAS POR PARIHUELA: 48 CAJAS']),
   { porNivel: 10, niveles: 12, porPlataforma: 120, varios: { porNivel: [{ valor: 8, num: '4.4.1' }], niveles: [{ valor: 6, num: '4.4.1' }], porPlataforma: [{ valor: 48, num: '4.4.1' }], contiene: [{ valor: 72, num: '4.4.1.2' }] } });
 ver('cruzar', leer('APILAR LAS CAJAS EN LA PARIHUELA Y CRUZAR DESDE LA QUINTA CAMA'), { cruzar: 5 });
+ver('trabado', leer('APILAR LAS CAJAS EN LA PARIHUELA, REALIZAR TRABADO EN TERCERA CAMA'), { cruzar: 3 });
 ver('nada que leer', leer('REALIZAR LA LIMPIEZA DE LA MESA.', 'CADA CAJA CONTIENE 10 BLISTERS POR 10 TABLETAS'), { dist: null, contiene: null, porNivel: null, niveles: null, porPlataforma: null });
 
 const ficha = { dist: { largo: 8, ancho: 5, alto: 2 }, masterU: 80, bultosCama: 7, camadas: 4, bultosPallet: 28, cruzar: 3, emb: {} };
 const est = (r, f = ficha) => Object.fromEntries(F.comparar(f, r, []).map((x) => [x.clave, x.estado]));
 ver('contraste: base sin orden', est(leer('COLOCAR 80 CAJAS DEL PRODUCTO POR CAJA DE EMBALAJE, DISTRIBUIDAS EN 2 PISOS DE 40 CAJAS POR PISO (5 x 8)', 'COLOCAR EN PARIHUELAS, A RAZON DE 07 CAJAS POR PISO, HASTA UNA ALTURA DE 04 PISOS')), { dist: 'igual', contiene: 'igual', porNivel: 'igual', niveles: 'igual', porPlataforma: 'igual', cruzar: 'info' });
-ver('contraste: el orden sí importa cuando el RMD lo dice', est(leer('DISTRIBUCION INDICADA: 05 DE LARGO, 08 DE ANCHO, 02 DE ALTO')), { dist: 'distinto', contiene: 'igual', porNivel: 'falta', niveles: 'falta', porPlataforma: 'info' });
+ver('contraste: el orden sí importa cuando el RMD lo dice', est(leer('DISTRIBUCION INDICADA: 05 DE LARGO, 08 DE ANCHO, 02 DE ALTO')), { dist: 'revisar', contiene: 'igual', porNivel: 'falta', niveles: 'falta', porPlataforma: 'info' });
+ver('contraste: mismos números con otra altura', est(leer('DISTRIBUCION INDICADA: 08 DE LARGO, 02 DE ANCHO, 05 DE ALTO')), { dist: 'distinto', contiene: 'igual' });
+ver('contraste: la ficha no cuadra con su total', est(leer('DISTRIBUCION INDICADA: 12 DE LARGO, 27 DE ANCHO, 02 DE ALTO'), { ...ficha, dist: { largo: 4, ancho: 9, alto: 4 }, masterU: 648 }), { dist: 'revisar', contiene: 'igual' });
+ver('contraste: caja repetida en la receta', F.comparar({ ...ficha, emb: { codigo: '1100000009' } }, leer('X'), [1, 2, 3].map((k) => ({ comp: k < 3 ? '1100000001' : '1100000002', desc: 'CAJA DE EMBALAJE ' + (k < 3 ? 'A' : 'B') }))).find((x) => x.clave === 'caja'), { rmd: '1100000001 CAJA DE EMBALAJE A; 1100000002 CAJA DE EMBALAJE B', estado: 'distinto' });
 ver('contraste: más de un valor', est(leer(['COLOCAR EN PARIHUELAS:', '07 CAJAS POR PISO', '04 PISOS POR PARIHUELA'], ['COLOCAR EN PARIHUELAS:', '09 CAJAS POR PISO'])), { porNivel: 'revisar', niveles: 'igual' });
 ver('contraste: combinada', est(leer('DISTRIBUCION INDICADA: 06 DE LARGO, 18 + 12 DE ANCHO, 04 DE ALTO')), { dist: 'revisar', contiene: 'falta' });
 const DOS = [['COLOCAR LOS FRASCOS EN CAJAS DE EMBALAJE:', 'CAJA X 24 FRASCOS: DISTRIBUIR LOS FRASCOS EN 1 SOLO PISO A RAZON DE 24 FRASCOS POR CAJA (6X4)', 'CAJA X 72 FRASCOS: DISTRIBUIR LOS FRASCOS EN 3 PISOS A RAZON DE 72 FRASCOS POR CAJA'],

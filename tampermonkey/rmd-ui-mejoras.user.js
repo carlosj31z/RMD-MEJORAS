@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.233.0
+// @version      1.234.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.233.0';                                                       // mantener igual a @version
+  const VERSION = '1.234.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -118,7 +118,7 @@
     ['verop', 'Ver OP completo', 'Abre directamente con todas las OP asociadas, ordenadas por fecha de inicio, con filtro por columna y exportación a CSV.'],
     ['statusrmd', 'Enviar a Status RMD', 'Envía el maestro completo sin descargar archivos.'],
     ['contingencia', 'Contingencia a SharePoint', 'En el menú Exportar: el master de los RMD autorizados ayer (u hoy) a la carpeta de su versión anterior en 3.-CONTINGENCIA, y esa versión a OBSOLETO. Cada planta carga la suya (Planta 1 = Ate, Planta 2 = Lima). «Por código» carga o reemplaza masters en específico aunque ya esté la misma versión. Necesita el cargador 1.1.0; con el 1.4.0 confirma en la carpeta lo que encuentra el buscador de SharePoint.'],
-    ['fichalog', 'Fichas logísticas', 'En «Configurar el RMD», en la Edición rápida y en el menú de cada acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. Se puede dejar a un lado mientras configuras. No cambia nada en SAP.'],
+    ['fichalog', 'Fichas logísticas', 'En «Configurar el RMD» y en la Edición rápida de un acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. Se puede dejar a un lado mientras configuras. No cambia nada en SAP.'],
     ['compararrmd', 'Comparar dos RMD', 'En el menú Exportar: busca dos RMD cualesquiera y muestra sus master lado a lado, como Draftable: lo quitado en rojo, lo agregado en verde, lo modificado con sus palabras resaltadas, y la lista de cambios para ir de uno a otro.'],
     ['plantillaprod', 'Plantilla para Producción', 'Archivo para que Producción proponga cambios sin entrar a SAP.'],
     ['vistasimple', 'Edición rápida', 'En el menú de cada RMD, debajo de «Configurar el RMD»: abre el RMD en una vista como la del borrador de Producción, aquí en el portal; haces todos los cambios (también las Observaciones) y «Guardar en SAP» los escribe de una vez con revisión y «Deshacer». La vista completa (DOC) edita tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto y color.'],
@@ -1159,6 +1159,10 @@
   .rmd-fl-buscar { margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--rmd-borde); } .rmd-fl-buscar[hidden] { display: none; } .rmd-fl-buscar input { width: min(420px, 100%); box-sizing: border-box; } .rmd-fl-buscar > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-top: 8px; } .rmd-fl-buscar p { margin: 0; } .rmd-fl-ir { display: block; margin-top: 4px; font-size: 13px; }
   .rmd-fl-lado { position: fixed; top: 72px; right: 16px; z-index: 100000; width: min(540px, calc(100vw - 32px)); } .rmd-fl-lado .rmd-modal { width: 100%; height: auto; max-height: calc(100vh - 96px); box-sizing: border-box; padding: 12px 16px; font-size: 13px; } .rmd-fl-lado h3 { cursor: move; user-select: none; touch-action: none; margin-bottom: 8px; padding-bottom: 8px; font-size: 14px; }
   .rmd-fl-lado .rmd-fl-dos { display: block; overflow: auto; } .rmd-fl-lado .rmd-fl-dos[hidden], .rmd-fl-lado .rmd-fl-der, .rmd-fl-lado .rmd-fl-dibs, .rmd-fl-lado .rmd-fl-extra, .rmd-fl-lado tr.solo, .rmd-fl-lado tbody:not(:has(tr:not(.solo):not(.grupo))), .rmd-fl-lado [data-otra], .rmd-fl-lado tr.grupo, .rmd-fl-lado tbody small, .rmd-fl-lado .rmd-fl-cab .rmd-fl-dato, .rmd-fl-lado .rmd-modal-pie .rmd-btn:nth-child(-n+2) { display: none; }
+  .rmd-fl-min { display: none; } .rmd-fl-lado .rmd-fl-ventana { position: relative; } .rmd-fl-lado h3 { padding-right: 92px; } .rmd-fl-lado .rmd-fl-min { display: block; position: absolute; top: 7px; right: 12px; height: 26px; padding: 0 10px; font-size: 13px; line-height: 24px; }
+  .rmd-fl-lado.rmd-fl-mini { width: auto; } .rmd-fl-mini .rmd-fl-ventana { padding: 7px 12px; } .rmd-fl-mini h3 { margin: 0; padding: 3px 92px 3px 0; border: 0; white-space: nowrap; line-height: 20px; } .rmd-fl-mini .rmd-modal-cuerpo, .rmd-fl-mini .rmd-modal-pie { display: none; }
+  .rmd-fl-bajo :is(.rmd-fl-cab, .rmd-fl-tabla thead) { display: none; } .rmd-fl-bajo .rmd-fl-cuenta { margin-bottom: 4px; } .rmd-fl-bajo .rmd-fl-tabla :is(tbody th, td) { padding: 2px 6px; } .rmd-fl-lado.rmd-fl-bajo .rmd-modal-pie { margin-top: 4px; padding-top: 6px; }
+  .rmd-fl-angosto .rmd-fl-tabla :is(th, td) { white-space: normal !important; } .rmd-fl-angosto .rmd-fl-tabla .rmd-fl-abrir { margin-left: 0; }
   .rmd-fl-lado .rmd-fl-cab { gap: 2px 12px; margin-bottom: 6px; } .rmd-fl-lado .rmd-fl-cuenta b { font-size: 14px; } .rmd-fl-lado .rmd-fl-tabla tbody th, .rmd-fl-lado .rmd-fl-tabla td { padding: 4px 6px; font-size: 13px; } .rmd-fl-lado tr.revisar small { display: block; } .rmd-fl-lado .rmd-fl-tabla :is(th, td:not(:nth-child(3))) { white-space: nowrap; } .rmd-fl-lado .rmd-fl-tabla .rmd-fl-abrir { display: inline; margin-left: 8px; } .rmd-fl-lado .rmd-fl-cab select { height: 28px; font-size: 13px; } .rmd-fl-lado .rmd-modal-pie { margin-top: 8px; padding-top: 8px; }
   .rmd-fl-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; } .rmd-fl-dos[hidden] { display: none; } .rmd-fl-izq { overflow: auto; padding-right: 8px; } .rmd-fl-der { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--rmd-borde); padding-left: 24px; }
   .rmd-fl-panel { flex: 1; min-height: 0; overflow: auto; } .rmd-fl-panel iframe { width: 100%; height: 100%; border: 1px solid var(--rmd-borde); display: block; box-sizing: border-box; } .rmd-fl-ventana .rmd-btn[hidden] { display: none; } .rmd-fl-cuenta { display: flex; flex-wrap: wrap; gap: 4px 20px; } .rmd-fl-cuenta b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -2641,7 +2645,7 @@
   // filas por búsqueda, para comparar con la versión anterior aunque la lista esté filtrada
   function vigilarListaPrincipal() {
     const ctl = tablaPrincipal(); if (!ctl || ctl.__rmdVigila) return;
-    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuFichaEnFilas', () => menuFichaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuFichaEnFilas', () => menuFichaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
+    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
   }
   function filaPrincipal(codigo) {
     const ctl = tablaPrincipal(); if (ctl) cachearFilas(ctl);
@@ -5972,6 +5976,7 @@
     };
     const DIM = { codigo: 'codigo', version: 'version', largocm: 'l', anchocm: 'a', altocm: 'h', pesototalkg: 'peso', pesototalkg_: 'peso' };
     const ORDINAL = { primera: 1, primer: 1, segunda: 2, tercera: 3, tercer: 3, cuarta: 4, quinta: 5, sexta: 6, septima: 7, setima: 7, octava: 8, novena: 9, decima: 10 };
+    const RE_CRUCE = '\\b(?:cruz(?:ar|adas?|ado)|cruce|trab(?:ar|adas?|ado|e))\\s+(?:las\\s+cajas\\s+)?(?:desde|a\\s+partir\\s+de|en)\\s+(?:la\\s+|el\\s+)?(\\S+)\\s+';
     function leerFicha(paginas, nombreArchivo) {
       const f = { numero: null, fecha: null, estado: null, descripcion: null, plantilla: null, us: {}, emb: {}, dist: {}, pal: {}, codigos: [], obs: [], avisos: [] };
       const todas = paginas.flat(), lineasTxt = todas.map((l) => l.celdas.map((c) => c.t).join(' | '));
@@ -6018,9 +6023,9 @@
       }
       // observaciones: cruzar, ECT, código de la caja
       const obs = f.obs.join('\n');
-      const cr = /cruzar\s+(?:desde|a\s+partir\s+de|en)\s+(?:la\s+|el\s+)?(\S+)\s+(?:cama|camada|nivel)/i.exec(obs.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      const cr = [obs, plano].map((t) => new RegExp(RE_CRUCE + '(?:cama|camada|nivel|piso)', 'i').exec(t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s|]+/g, ' '))).find(Boolean);
       if (cr) { const w = cr[1].toLowerCase(); f.cruzar = /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w; }
-      else if (/no\s+cruzar|sin\s+cruzar/i.test(obs)) f.cruzar = 'no';
+      else if (/\b(?:no|sin)\s+(?:cruzar|trabar|trabado)/i.test(obs)) f.cruzar = 'no';
       const ect = /ECT[^:\n]*:\s*(?:M[ií]n\.?\s*)?(\d+)/i.exec(obs); if (ect) f.ect = +ect[1];
       const cj = /caja\s+de\s+embalaje[^:\n]*:\s*(\d{10})/i.exec(obs); if (cj && !f.emb.codigo) f.emb.codigo = cj[1];
       // coherencia de la ficha
@@ -6103,7 +6108,7 @@
           parihuela.push({ b, propio: RX_PLAT.test(sinT(b.cab)), porNivel: leer(t, ...POR_NIVEL), niveles, porPlataforma: leer(t, `${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA)\\s+${R_PLAT}`, `(?:TOTAL\\s+DE\\s+)?${R_BULTO}\\s+POR\\s+${R_PLAT}\\s*:?\\s*${N}`,
             `${R_PLAT}\\s+(?:DEBE\\s+TENER|CONTIENE|TENDRA)\\s+(?:UN\\s+TOTAL\\s+DE\\s+)?${N}\\s*${R_BULTO}`) });
         } else if (!encaja) dudosos.push([b, leer(t, ...POR_NIVEL)]);
-        if ((m = new RegExp(`CRUZAR\\s+(?:LAS\\s+CAJAS\\s+)?(?:DESDE|A\\s+PARTIR\\s+DE|EN)\\s+(?:LA\\s+|EL\\s+)?(\\S+)\\s+${R_PISO}`).exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
+        if ((m = new RegExp(RE_CRUCE + R_PISO, 'i').exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
       });
       // manda el paso que trata de la parihuela sobre el que solo la nombra en un proceso menor
       [...parihuela.filter((x) => x.propio), ...parihuela.filter((x) => !x.propio)].forEach((x) => ['porNivel', 'niveles', 'porPlataforma'].forEach((k) => poner(k, x[k], x.b)));
@@ -6120,7 +6125,7 @@
       const v = { ...o.datos.varios }; delete v.contiene; return { ...o.datos, varios: v, opcion: o.n, otras: r.opciones.filter((x) => x !== o).map((x) => x.n) };
     }
     // pasos del RMD que hablan del encajado o del paletizado, con sus procesos menores
-    const RX_REL = /EMBALAJE|PARIHUELA|PLATAFORMA|PALL?ETS?\b|PALET|APILA|FICHA\s+LOGISTICA|CRUZA|STRE\w*CH|CORRUGAD|DISTRIBUCION/;
+    const RX_REL = /EMBALAJE|PARIHUELA|PLATAFORMA|PALL?ETS?\b|PALET|APILA|FICHA\s+LOGISTICA|CRUZA|TRABA[RD]|STRE\w*CH|CORRUGAD|DISTRIBUCION/;
     function pasosDe(lineas) {
       const g = []; lineas.forEach((l) => { if (!l.pm || !g.length) g.push({ ...l, hijos: [] }); else g[g.length - 1].hijos.push(l); });
       return g.filter((p) => RX_REL.test(sinT(p.texto)) || p.hijos.some((h) => RX_REL.test(sinT(h.texto))));
@@ -6138,8 +6143,10 @@
       const orden = (x) => [...x].sort((a, b) => a - b).join(), QD = 'Distribución en la caja de embalaje (largo × ancho × alto)', prod = (x) => x[0] * x[1] * x[2];
       if (r.combinada && r.dist == null) fila('dist', QD, fmtD(fd), r.combinada.texto, false, { num: r.combinada.num, texto: r.combinada.paso }, 'El RMD combina dos acomodos: compáralo con el PDF.').estado = fd ? 'revisar' : 'info';
       else {
-        const base = !!(fd && r.dist && r.baseLibre && fd[2] === r.dist[2] && orden(fd.slice(0, 2)) === orden(r.dist.slice(0, 2))), igual = fmtD(fd) === fmtD(r.dist);
-        fila('dist', QD, fmtD(fd), fmtD(r.dist), igual || base, r.fuentes.dist, !fd || !r.dist || igual ? '' : base ? 'El RMD no dice cuál lado es el largo.' : orden(fd) === orden(r.dist) ? 'Mismos números en otro orden (largo, ancho, alto).' : '');
+        const giro = !!(fd && r.dist && fd[2] === r.dist[2] && orden(fd.slice(0, 2)) === orden(r.dist.slice(0, 2))), base = giro && r.baseLibre, igual = fmtD(fd) === fmtD(r.dist);
+        const fichaMal = !!(fd && r.dist && f.masterU && prod(fd) !== f.masterU && prod(r.dist) === f.masterU);
+        const x = fila('dist', QD, fmtD(fd), fmtD(r.dist), igual || base, r.fuentes.dist, !fd || !r.dist || igual ? '' : base ? 'El RMD no dice cuál lado es el largo.' : giro ? 'Mismos números, con el largo y el ancho cruzados.' : fichaMal ? `La ficha no cuadra: ${fd.join(' × ')} = ${prod(fd)}, pero dice ${f.masterU} unidades por caja, que es el total del RMD.` : orden(fd) === orden(r.dist) ? 'Mismos números en otro orden (largo, ancho, alto).' : '');
+        if (x.estado === 'distinto' && (giro || fichaMal)) x.estado = 'revisar';
       }
       const prodD = fd ? prod(fd) : null, calcC = r.contiene == null && r.dist, cont = calcC ? prod(r.dist) : r.contiene, porD = cont != null && cont !== f.masterU && cont === prodD;
       fila('contiene', 'Unidades por caja de embalaje', f.masterU, cont, f.masterU === cont || porD, r.fuentes.contiene, [calcC ? 'Calculado: largo × ancho × alto.' : '', r.opcion ? `Presentación «caja x ${r.opcion}» del RMD; también tiene caja x ${r.otras.join(' y x ')}.` : '', porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : ''].filter(Boolean).join(' '));
@@ -6153,7 +6160,7 @@
       if (f.emb && f.emb.codigo) {
         const cajas = (insumos || []).filter((i) => /^11\d{8}$/.test(String(i.comp || '')) && /CAJA|CORRUG|EMBALAJE|MASTER/i.test(i.desc || ''));
         const esta = (insumos || []).some((i) => String(i.comp || '') === f.emb.codigo);
-        filas.push({ clave: 'caja', que: 'Código de la caja de embalaje en la receta', ficha: f.emb.codigo, rmd: esta ? f.emb.codigo : cajas.length ? cajas.map((i) => `${i.comp} ${i.desc || ''}`.trim()).join('; ') : null, estado: !insumos ? 'info' : esta ? 'igual' : cajas.length ? 'distinto' : 'falta', fuente: null, nota: insumos ? '' : 'Sin receta asociada.' });
+        filas.push({ clave: 'caja', que: 'Código de la caja de embalaje en la receta', ficha: f.emb.codigo, rmd: esta ? f.emb.codigo : cajas.length ? [...new Map(cajas.map((i) => [String(i.comp), `${i.comp} ${i.desc || ''}`.trim()])).values()].join('; ') : null, estado: !insumos ? 'info' : esta ? 'igual' : cajas.length ? 'distinto' : 'falta', fuente: null, nota: insumos ? '' : 'Sin receta asociada.' });
       }
       return filas;
     }
@@ -26410,8 +26417,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   // ==FICHAPORTAL-INICIO==
   // ---- Fichas logísticas: se leen en el momento de SharePoint y se comparan con los pasos de los acondicionados. Solo lectura. ----
   const FL_CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/04.-RMD/OTROS DOCUMENTOS/Fichas Logisticas';
-  const FL_FORMATO = 1;                                                      // subirlo cuando cambie leerFicha: lo guardado se vuelve a leer
-  const FL = { lista: null, t: 0, leidas: null, promesa: null, errores: [] };
+  const FL_FORMATO = 2;                                                      // subirlo cuando cambie leerFicha: lo guardado se vuelve a leer
+  const FL = { lista: null, t: 0, leidas: null, promesa: null, errores: [], sitio: null, mini: false };
   const flEsAco = (nivel) => /ACOND/.test(SIN_ACENTOS(nivel).toUpperCase());
   const flUrl = (ruta) => 'https://medifarmape.sharepoint.com' + encodeURI(ruta).replace(/&/g, '%26').replace(/#/g, '%23') + '?web=1';
   async function flListar(forzar) {
@@ -26595,14 +26602,15 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const t = [`RMD ${md.codigo} v${md.version} ${md.descripcion || ''}`.trim(), `Ficha logística N° ${flNumero(actual)}${actual.f.fecha ? ` del ${flFecha(actual.f)}` : ''}`, ...xs.map((x) => `- ${x.que}: ficha ${x.ficha}, RMD ${x.rmd == null ? 'no lo indica' : x.rmd}${x.fuente ? ` (paso ${x.fuente.num})` : ''}`)].join('\n');
       if (await copiarAlPortapapeles(t)) toast('Diferencias copiadas.'); else toast('No se pudo copiar al portapapeles.', true);
     }); bPdf.disabled = bCopiar.disabled = true;
-    const bLado = botonModal('Dejar a un lado', '', () => ponerLado(!lado)); bLado.title = 'Deja la ficha en un panel pequeño para seguir configurando el RMD con ella a la vista';
+    const bLado = botonModal('Dejar a un lado', '', () => { FL.sitio = null; FL.mini = false; ponerLado(!lado); }); bLado.title = 'Deja la ficha en un panel pequeño para seguir configurando el RMD con ella a la vista';
+    const bMini = botonModal('Minimizar', 'rmd-fl-min', () => { FL.mini = !FL.mini; rotular(); colocar(); }); marco.append(bMini);
     v.pie.append(bCopiar, bPdf, bLado, botonModal('Cerrar', '', cerrar));
 
     // Panel a un lado: sin fondo, se arrastra por el título y sigue lo que se cambia en el RMD
     const enPortal = () => { try { return dialogos().length; } catch (e) { return 0; } };
     let visto = false, ausente = 0, abiertos = 0;
     const vigilar = async () => {
-      if (!viva || !lado) return;
+      if (!viva || !lado) return; colocar();
       if (edicion) {
         if (!document.querySelector('.rmd-vista-fondo')) { cerrar(); return; }
         const l = edicion.lineas(); if (rmd && JSON.stringify(l) !== JSON.stringify(rmd.lineas)) { rmd = { ...rmd, lineas: l }; await pintar(); }
@@ -26614,15 +26622,60 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (n < abiertos && n) releer();                                       // se cerró una ventana de pasos: puede haber cambios grabados
       abiertos = n;
     };
+    // Lugar del panel, sin moverlo a mano: fuera de la ventana abierta si cabe (a un lado, debajo o encima) y, si no, entre su barra de botones y su pie
+    const ventanaAbierta = () => {
+      const aviso = [...document.querySelectorAll('.sapMMessageDialog')].filter(abierta).pop(); if (aviso) { const c = aviso.getBoundingClientRect(); return { caja: c, dentro: [c.top, c.bottom] }; }
+      if (edicion) { const m = document.querySelector('.rmd-vista-marco'), b = m && m.contentDocument && m.contentDocument.querySelector('.pp-barra'); return b ? { caja: null, dentro: [m.getBoundingClientRect().top + b.getBoundingClientRect().bottom, innerHeight] } : null; }
+      let d = null, z = -1; dialogos().forEach((x) => { const n = +getComputedStyle(x).zIndex || 0; if (n >= z) { z = n; d = x; } }); if (!d) return null;
+      const cajas = (s) => [...d.querySelectorAll(s)].filter((e) => !e.closest('tr, li')).map((e) => e.getBoundingClientRect()).filter((c) => c.height && c.right > innerWidth / 2), c = d.getBoundingClientRect();
+      const arriba = cajas('.sapMListHdr, .sapMIBar, .sapMTB').map((x) => x.bottom).filter((y) => y < c.top + c.height * 0.45), abajo = cajas('footer, .sapMDialogFooter').map((x) => x.top).filter((y) => y > c.top + c.height * 0.55);
+      return { caja: c, d, dentro: [Math.max(c.top, ...arriba), Math.min(c.bottom, innerHeight, ...abajo)] };
+    };
+    const lugar = () => {                                                    // { x, y, ancho, alto } o null = el de la hoja de estilo
+      const w = ventanaAbierta(); if (!w) return null; const c = w.caja, m = 8, ancho = Math.min(540, innerWidth - 32), der = innerWidth - 16 - ancho, [a, b] = w.dentro;
+      if (FL.mini) {                                                         // minimizado: en el margen que deja la ventana; si no hay, sobre el borde de abajo
+        v.fondo.style.width = ''; const h = v.fondo.offsetHeight, x = innerWidth - 16 - v.fondo.offsetWidth, y = !c || innerHeight - c.bottom >= h + 4 ? innerHeight - h - 4 : c.top >= h + 4 ? c.top - h - 4 : b - h - m;
+        return { x, y: Math.min(y, innerHeight - h - 2) };
+      }
+      if (c) {
+        const lados = [[c.right, innerWidth], [0, c.left]].find(([i, f]) => f - i >= 340 + 2 * m);
+        if (lados) { const an = Math.min(ancho, lados[1] - lados[0] - 2 * m), y = Math.max(m, Math.min(c.top, innerHeight - 420)); return { x: lados[1] - an - m, y, ancho: an, alto: innerHeight - y - m }; }
+      }
+      const huecos = [...(c ? [[c.bottom, innerHeight], [0, c.top]] : []), [a, b]].map(([i, f]) => ({ x: der, y: i + m, ancho, alto: f - i - 2 * m }));
+      const h = huecos.find((x) => x.alto >= 284) || huecos.sort((x, k) => k.alto - x.alto)[0];
+      if (w.d && h.y === a + m) Object.assign(h, junto(w.d, c, h));
+      return h;
+    };
+    // Dentro de la ventana: donde tape menos botones de las filas (editar, adicionar, abrir), a la derecha de la descripción de los pasos y más angosto si hace falta
+    const junto = (d, c, h) => {
+      const filas = [...d.querySelectorAll('tbody > tr')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > h.y && r.top < h.y + h.alto; }).slice(0, 8);
+      const botones = filas.flatMap((t) => [...t.querySelectorAll('.sapMBtn, .sapUiIconPointer, .sapMLIBImgNav, .sapMListTblNavCol')]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+      const frases = filas.flatMap((t) => [...t.querySelectorAll('td *')]).filter((n) => !n.children.length && n.textContent.trim().length > 45 && !n.closest('.sapMBtn, .sapMInputBase, .sapMSlt, .sapUiInvisibleText') && n.getClientRects().length);
+      const fin = Math.max(0, ...frases.map((n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().right; })), der = h.x + h.ancho, izq = fin && der - fin >= 348 ? fin + 8 : c.left + c.width * 0.25;
+      const tapa = (o) => botones.filter((r) => r.right > o.x && r.left < o.x + o.ancho).length;
+      return [der, ...new Set(botones.map((r) => Math.floor(r.left - 8)))].filter((x) => x <= der && x - izq >= 340).map((x) => { const ancho = Math.floor(Math.min(h.ancho, x - izq)), o = { x: x - ancho, ancho }; return { ...o, n: tapa(o) }; })
+        .sort((o, k) => o.n - k.n || k.ancho - o.ancho || k.x - o.x).map(({ x, ancho }) => ({ x, ancho }))[0] || {};
+    };
+    const colocar = () => {
+      if (!viva || !lado) return; const e = v.fondo.style, poner = (o, k, x) => { if (o[k] !== x) o[k] = x; };
+      const l = FL.sitio ? (() => { const r = v.fondo.getBoundingClientRect(); return { x: Math.max(0, Math.min(innerWidth - r.width, FL.sitio.x)), y: Math.max(0, Math.min(innerHeight - r.height, FL.sitio.y)) }; })() : lugar();
+      poner(e, 'right', l ? 'auto' : ''); poner(e, 'left', l ? Math.round(l.x) + 'px' : ''); poner(e, 'top', l ? Math.round(l.y) + 'px' : ''); poner(e, 'width', l && l.ancho ? Math.round(l.ancho) + 'px' : ''); poner(marco.style, 'maxHeight', l && l.alto ? Math.floor(l.alto) + 'px' : '');
+      v.fondo.classList.toggle('rmd-fl-angosto', !!(l && l.ancho < 480)); v.fondo.classList.toggle('rmd-fl-bajo', !!(l && l.alto < 340));
+    };
+    const rotular = () => {
+      const n = actual && lado && FL.mini ? flResumen(flComparar(actual.f, rmd)) : null;
+      setTxt(titulo, n ? `Ficha N° ${flNumero(actual)}: ${[n.distinto && `${n.distinto} ${n.distinto === 1 ? 'distinto' : 'distintos'}`, n.revisar && `${n.revisar} por mirar`, n.falta && `${n.falta} sin indicar`].filter(Boolean).join(', ') || 'todo coincide'}` : `Ficha logística ${lado ? '·' : 'y'} RMD ${md.codigo} v${md.version}`);
+      v.fondo.classList.toggle('rmd-fl-mini', lado && FL.mini); setTxt(bMini, FL.mini ? 'Mostrar' : 'Minimizar'); bMini.title = FL.mini ? 'Vuelve a mostrar el panel' : 'Deja solo el título del panel, fuera de los botones'; bMini.setAttribute('aria-expanded', String(!FL.mini));
+    };
     function ponerLado(si) {
-      lado = si; v.fondo.className = si ? 'rmd-fl-lado' : 'rmd-modal-fondo'; v.fondo.style.cssText = ''; setTxt(bLado, si ? 'Ampliar' : 'Dejar a un lado'); bLado.title = si ? 'Ver los dibujos, los pasos y el PDF' : 'Deja la ficha en un panel pequeño para seguir configurando el RMD con ella a la vista';
-      setTxt(titulo, si ? `Ficha logística · RMD ${md.codigo} v${md.version}` : `Ficha logística y RMD ${md.codigo} v${md.version}`);
+      lado = si; marco.style.maxHeight = ''; v.fondo.className = si ? 'rmd-fl-lado' : 'rmd-modal-fondo'; v.fondo.style.cssText = ''; setTxt(bLado, si ? 'Ampliar' : 'Dejar a un lado'); bLado.title = si ? 'Ver los dibujos, los pasos y el PDF' : 'Deja la ficha en un panel pequeño para seguir configurando el RMD con ella a la vista';
+      rotular();
       try { localStorage.setItem('rmdFichaLado', si ? '1' : ''); } catch (e) { /* sin almacenamiento */ }
-      clearInterval(reloj); abiertos = enPortal(); if (si) { buscar.hidden = true; reloj = setInterval(vigilar, 1200); } else { marco.focus({ preventScroll: true }); if (rmd) { if (!actual) abrirBuscador(true); pintarPanel(); } }
+      clearInterval(reloj); abiertos = enPortal(); if (si) { buscar.hidden = true; colocar(); reloj = setInterval(vigilar, 1200); } else { marco.focus({ preventScroll: true }); if (rmd) { if (!actual) abrirBuscador(true); pintarPanel(); } }
     }
     titulo.addEventListener('pointerdown', (e) => {
       if (!lado || e.button) return; const r = v.fondo.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      const mover = (x) => { v.fondo.style.right = 'auto'; v.fondo.style.left = Math.max(0, Math.min(innerWidth - r.width, x.clientX - dx)) + 'px'; v.fondo.style.top = Math.max(0, Math.min(innerHeight - r.height, x.clientY - dy)) + 'px'; };
+      const mover = (x) => { FL.sitio = { x: x.clientX - dx, y: x.clientY - dy }; colocar(); };
       const fin = () => { titulo.removeEventListener('pointermove', mover); titulo.removeEventListener('pointerup', fin); titulo.removeEventListener('pointercancel', fin); };
       titulo.setPointerCapture(e.pointerId); titulo.addEventListener('pointermove', mover); titulo.addEventListener('pointerup', fin); titulo.addEventListener('pointercancel', fin); e.preventDefault();
     });
@@ -26680,7 +26733,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span>${n.revisar ? `<span class="rmd-fl-revisar"><b>${n.revisar}</b> por mirar</span>` : ''}<span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
           ${flDibujos(f, r)}${flTabla(f, filas)}${lista('Números que no cuadran dentro de la ficha', f.avisos)}${lista('Observaciones de la ficha', f.obs.map((x) => x.replace(/^\d+\s*\.?\s*-\s*/, '')))}`;
       }
-      izq.scrollTop = alto; if (!lado) await pintarPanel();
+      izq.scrollTop = alto; if (lado) { rotular(); colocar(); } else await pintarPanel();
     };
     try {
       let previa = ''; try { previa = localStorage.getItem('rmdFichaLado') || ''; } catch (e) { /* sin almacenamiento */ } if (previa) ponerLado(true);
@@ -26699,19 +26752,6 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (demas.length) { const antes = flDe(rmd.codigos).length; flLeerVarias(demas, null, () => viva).then(() => { if (viva && flDe(rmd.codigos).length > antes) { elegida = elegida || actual.a.clave; pintar(); } }).catch(() => {}); }
       if (error && !actual) avance(`No se pudo leer ${error.nombre ? `«${error.nombre}»` : 'la ficha'}: ${error.error}`, true);
     } catch (e) { avance('No se pudo leer: ' + e.message, true); }
-  }
-  function menuFichaEnFilas(ctl) {
-    if (!on('fichalog') || !ctl || !ctl.getItems) return;
-    const MenuItem = sap.ui.require('sap/m/MenuItem') || (sap.m && sap.m.MenuItem); if (!MenuItem) return;
-    ctl.getItems().forEach((fila) => {
-      const mb = (fila.getCells ? fila.getCells() : []).find((c) => c.getMetadata().getName() === 'sap.m.MenuButton'), menu = mb && mb.getMenu && mb.getMenu(); if (!menu) return;
-      const c = mb.getBindingContext('listMD'), o = c && c.getObject(), es = !!o && flEsAco(o.nivelTxt); let it = menu.getItems().find((x) => x.__rmdFicha);
-      if (it) { it.setVisible(es); return; }
-      const i = menu.getItems().findIndex((x) => x.getText() === ACCIONES_FILA.configurar); if (!es || i < 0) return;
-      it = new MenuItem({ text: 'Ficha logística', icon: 'sap-icon://product', tooltip: 'Comparar el encajado y el paletizado del RMD con su ficha logística' }); it.__rmdFicha = true;
-      it.attachPress(() => { const x = mb.getBindingContext('listMD'), md = x && x.getObject(); if (md && md.mdId) setTimeout(() => abrirFichaLogistica(md), 0); else toast('No se pudo leer el RMD de esta fila.', true); });
-      menu.insertItem(it, i + (menu.getItems().some((x) => x.__rmdVista) ? 2 : 1));
-    });
   }
   // «Configurar el RMD» de un acondicionado: botón en la barra de la lista, junto a «Documentos citados»
   function gestionarFichaLogistica() {
