@@ -26646,11 +26646,15 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (w.d && h.y === a + m) h.x = junto(w.d, c, h);
       return h;
     };
-    // Dentro de la ventana: a la izquierda de los botones de las filas (editar, adicionar, abrir), si así quedan libres
+    // Dentro de la ventana: a la izquierda de los botones de las filas (editar, adicionar, abrir), sin tapar su texto principal
     const junto = (d, c, h) => {
       const filas = [...d.querySelectorAll('tbody > tr')].filter((t) => { const r = t.getBoundingClientRect(); return r.height && r.bottom > h.y && r.top < h.y + h.alto; }).slice(0, 8);
       const xs = filas.flatMap((t) => [...t.querySelectorAll('.sapMBtn, .sapUiIconPointer, .sapMLIBImgNav, .sapMListTblNavCol')]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
-      const tapa = (x) => xs.filter((r) => r.right > x && r.left < x + h.ancho).length, sitios = [h.x, ...new Set(xs.map((r) => Math.floor(r.left - 8 - h.ancho)))].filter((x) => x <= h.x && x >= c.left + c.width * 0.25);
+      const finTexto = (t) => {
+        const e = [...t.querySelectorAll('td *')].filter((n) => !n.children.length && !n.closest('.sapMBtn, .sapMInputBase, .sapMSlt, .sapUiInvisibleText') && n.getClientRects().length).reduce((m, n) => (n.textContent.length > (m ? m.textContent.length : 0) ? n : m), null);
+        if (!e) return 0; const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right;
+      };
+      const texto = Math.max(0, ...filas.map(finTexto)), tapa = (x) => xs.filter((r) => r.right > x && r.left < x + h.ancho).length, sitios = [h.x, ...new Set(xs.map((r) => Math.floor(r.left - 8 - h.ancho)))].filter((x) => x === h.x || (x < h.x && x >= Math.max(texto + 8, c.left + c.width * 0.25)));
       return sitios.reduce((mejor, x) => { const n = tapa(x) - tapa(mejor); return n < 0 || (!n && x > mejor) ? x : mejor; }, h.x);
     };
     const colocar = () => {
