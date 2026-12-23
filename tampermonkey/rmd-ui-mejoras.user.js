@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.242.0
+// @version      1.244.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.242.0';                                                       // mantener igual a @version
+  const VERSION = '1.244.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -576,7 +576,7 @@
   .rmd-rec-tabla td { padding: 4px 6px; border-bottom: 1px solid rgba(128,128,128,.18); vertical-align: top; } .rmd-rec-tabla td:nth-child(n+4) { white-space: nowrap; }
   .rmd-rec-marca { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font-weight: 600; }
   tr.rmd-rec-reemplazo .rmd-rec-marca { background: rgba(27,141,236,.2); color: var(--rmd-acento-texto); } .rmd-rec-antes { color: var(--rmd-apagado); font-weight: 400; text-decoration: line-through; } tr.rmd-rec-reemplazo td:nth-child(5) { font-weight: 600; }
-  tr.rmd-rec-nuevo .rmd-rec-marca { background: rgba(143,209,158,.2); color: var(--rmd-verde); } tr.rmd-rec-quitado .rmd-rec-marca { background: rgba(255,138,138,.18); color: var(--rmd-rojo); } tr.rmd-rec-cambia .rmd-rec-marca { background: rgba(240,180,90,.2); color: var(--rmd-ambar); }
+  tr.rmd-rec-nuevo .rmd-rec-marca { background: rgba(143,209,158,.2); color: var(--rmd-verde); } tr.rmd-rec-quitado .rmd-rec-marca { background: rgba(255,138,138,.18); color: var(--rmd-rojo); } tr.rmd-rec-cambia .rmd-rec-marca, tr.rmd-rec-desc .rmd-rec-marca { background: rgba(240,180,90,.2); color: var(--rmd-ambar); } tr.rmd-rec-desc td:nth-child(3) { font-weight: 600; }
   tr.rmd-rec-quitado td:nth-child(n+2) { color: var(--rmd-apagado); text-decoration: line-through; } tr.rmd-rec-cambia td:nth-child(n+3) { color: var(--rmd-texto); } tr.rmd-rec-cambia td:last-child, tr.rmd-rec-nuevo td:last-child { font-weight: 600; }
   .rmd-rec-delta { color: var(--rmd-ambar); font-weight: 600; } .rmd-rec-linea { margin: 6px 0 0; } .rmd-rec-rojo { color: var(--rmd-rojo); } .rmd-rec-nuevo { color: var(--rmd-verde); font-weight: 600; } span.rmd-rec-quitado { color: var(--rmd-rojo); font-weight: 600; }
   .rmd-rec-pie { margin-top: 10px; color: var(--rmd-apagado); font-size: 12px; }
@@ -11882,7 +11882,7 @@
       const md = porMd.get(id), rs = recs.filter((r) => r.mdId_mdId === id).map((r) => {
         const s = listas.get(rsClave3(r.recetaId)) || {};
         let sap = s.error ? 'error' : s.nuevo && !s.anterior ? 'nuevo' : s.nuevo ? 'ambos' : s.anterior ? 'anterior' : 'ninguno', otros = [];
-        if (sap === 'nuevo') { otros = diferenciasBom(s.bom, copias.get(r.mdRecetaId) || []).filter((d) => !soloReemplazo(d)).map((d) => d.texto); if (otros.length) sap = 'otros'; }
+        if (sap === 'nuevo') { otros = diferenciasBom(s.bom, copias.get(r.mdRecetaId) || []).filter((d) => !soloReemplazo(d) && d.tipo !== 'desc').map((d) => d.texto); if (otros.length) sap = 'otros'; }
         return { mdRecetaId: r.mdRecetaId, matnr: norm(r.recetaId.Matnr), verid: norm(r.recetaId.Verid), texto: norm(r.recetaId.Text1 || ''), sap, otros, cambio: s.cambio || '', desde: s.desde || '' };
       });
       return reglaCambioMaterial({ md, mdId: id, codigo: md.codigo, version: md.version, estado: md.estado, descripcion: md.descripcion, etapa: md.etapa, planta: md.planta, linaje: md.linaje,
@@ -12341,14 +12341,18 @@
   const fechaCorta = (d) => (d ? `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}` : '');
   // El portal a veces copia el separador de miles como decimal (÷1000 o ÷1 000 000): se considera igual.
   const cantidadIgual = (qSap, qRmd) => Math.abs(qSap - qRmd) <= 1e-6 || (qSap >= 1000 && [1e3, 1e6].some((f) => Math.abs(qSap - qRmd * f) <= 1e-6 * Math.max(1, qSap)));
+  // Descripción de un material: sin mayúsculas, tildes ni espacios («PEBD 5mL» = «PEBD5mL»): solo cuenta un cambio de texto real
+  const descClave = (t) => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, '');
   function diferenciasBom(sap, rmd) {
-    const agrupar = (filas) => { const m = new Map(); filas.forEach((x) => { const k = norm(x.Component); if (!k) return; const g = m.get(k) || { comp: k, desc: norm(x.Maktx || x.ItemText1 || ''), q: 0, u: norm(x.CompUnit), n: 0, fecha: null, cambio: '' }; g.q += cantidadNum(x.CompQty) || 0; g.n++; if (!g.desc) g.desc = norm(x.Maktx || x.ItemText1 || '');
+    const agrupar = (filas) => { const m = new Map(); filas.forEach((x) => { const k = norm(x.Component); if (!k) return; const g = m.get(k) || { comp: k, desc: norm(x.Maktx || x.ItemText1 || ''), mk: '', q: 0, u: norm(x.CompUnit), n: 0, fecha: null, cambio: '' }; g.q += cantidadNum(x.CompQty) || 0; g.n++; if (!g.desc) g.desc = norm(x.Maktx || x.ItemText1 || ''); if (!g.mk) g.mk = norm(x.Maktx);
       const f = fechaBom(x.ValidFrom); if (f && (!g.fecha || f > g.fecha)) { g.fecha = f; g.cambio = norm(x.ChangeNo); } m.set(k, g); }); return m; };
     const a = agrupar(sap), b = agrupar(rmd), dif = [];
     a.forEach((x, k) => {
       const y = b.get(k);
-      if (!y) dif.push({ tipo: 'nuevo', comp: k, desc: x.desc, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `+ ${k} ${numTxt(x.q)} ${x.u}`.trim() });
-      else if (!cantidadIgual(x.q, y.q) || x.u.toUpperCase() !== y.u.toUpperCase()) dif.push({ tipo: 'cambia', comp: k, desc: x.desc || y.desc, antes: { q: y.q, u: y.u }, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `${k}: ${numTxt(y.q)} ${y.u} → ${numTxt(x.q)} ${x.u}` });
+      if (!y) { dif.push({ tipo: 'nuevo', comp: k, desc: x.desc, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `+ ${k} ${numTxt(x.q)} ${x.u}`.trim() }); return; }
+      const otraDesc = !!(x.mk && y.mk && descClave(x.mk) !== descClave(y.mk));      // el código sigue, su descripción cambió en SAP
+      if (!cantidadIgual(x.q, y.q) || x.u.toUpperCase() !== y.u.toUpperCase()) dif.push({ tipo: 'cambia', comp: k, desc: x.desc || y.desc, ...(otraDesc ? { descAntes: y.mk } : {}), antes: { q: y.q, u: y.u }, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `${k}: ${numTxt(y.q)} ${y.u} → ${numTxt(x.q)} ${x.u}${otraDesc ? ` (descripción: ${y.mk} → ${x.mk})` : ''}` });
+      else if (otraDesc) dif.push({ tipo: 'desc', comp: k, desc: x.mk, descAntes: y.mk, antes: { q: y.q, u: y.u }, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `${k}: descripción «${y.mk}» → «${x.mk}»` });
     });
     b.forEach((y, k) => { if (!a.has(k)) dif.push({ tipo: 'quitado', comp: k, desc: y.desc, antes: { q: y.q, u: y.u }, texto: `− ${k} (ya no está en la lista de SAP)` }); });
     // quitado + nuevo con la misma descripción salvo versión del material = reemplazo
@@ -12360,7 +12364,7 @@
       n.__usado = true; q.__usado = true;
       dif.push({ tipo: 'reemplazo', comp: n.comp, compAntes: q.comp, desc: n.desc, descAntes: q.desc, antes: q.antes, ahora: n.ahora, fecha: n.fecha, cambio: n.cambio, texto: `${q.comp} → ${n.comp} (${n.desc})` });
     });
-    const orden = { cambia: 0, reemplazo: 1, nuevo: 2, quitado: 3 };
+    const orden = { nombre: -1, cambia: 0, desc: 1, reemplazo: 2, nuevo: 3, quitado: 4 };
     return dif.filter((d) => !d.__usado).sort((p, q) => orden[p.tipo] - orden[q.tipo] || p.comp.localeCompare(q.comp));
   }
   // Texto de cabecera de la lista (RECETA.TextoCab = ProduccionVSet.TextoCab): el PDF lo imprime bajo los insumos en Fabricación y Recubrimiento.
@@ -12368,6 +12372,10 @@
   const textoCabDe = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const textoCabClave = (t) => t.replace(/(?<!\d)[.,;:]|[.,;:](?!\d)/g, ' ').replace(/\s+/g, ' ').trim();   // sin espacios ni signos sueltos (8.0 y 1,5 se conservan)
   const difTextoCab = (rc, hoy) => { if (!rc || !hoy || rc.TextoCab === undefined || hoy.TextoCab === undefined) return null; const a = textoCabDe(rc.TextoCab), b = textoCabDe(hoy.TextoCab); return textoCabClave(a) === textoCabClave(b) ? null : { antes: a, ahora: b }; };
+  // Descripción de la receta (RECETA.Text1 = ProduccionVSet.Text1 al asociar): si cambió en SAP va primera en las diferencias
+  const difNombreReceta = (rc, hoy) => { if (!rc || !hoy || hoy.Text1 === undefined) return null; const a = norm(rc.Text1), b = norm(hoy.Text1); if (!a || !b || descClave(a) === descClave(b)) return null;
+    return { tipo: 'nombre', comp: norm(rc.Matnr), desc: b, descAntes: a, texto: `${norm(rc.Matnr)}: descripción de la receta «${a}» → «${b}»` }; };
+  const conNombreReceta = (dif, rc, hoy) => { const n = difNombreReceta(rc, hoy); return n ? [n, ...dif] : dif; };
   const textoCabEtapa = (etapa) => !/acondicion|envas/i.test(String(etapa || ''));   // Acondicionado y Envase no se consideran
   const resumenLista = (x) => [x.dif.length && resumenDif(x.dif), x.textoCab && 'cambió el texto de la lista'].filter(Boolean).join(', ');
   const TEXTO_MKSP = { '': 'No bloqueado', 1: 'Bloqueado para cada utilización', 2: 'Bloqueado para selección automática' };
@@ -12432,7 +12440,8 @@
         conRuta ? contextoRmd(ctrl, mdId).then((ctx) => revisarRuta(ctrl, rc, werks, ctx, versionesP)).catch((e) => ({ error: e.message })) : Promise.resolve(null),
         versionesP.catch(() => null),
       ]);
-      const dif = diferenciasBom(bom, copia.filter((x) => x.activo !== false)), textoCab = textoCabEtapa(etapa) ? difTextoCab(rc, versiones && versiones.find((v) => norm(v.Verid) === norm(rc.Verid))) : null;
+      const vHoy = versiones && versiones.find((v) => norm(v.Verid) === norm(rc.Verid));
+      const dif = conNombreReceta(diferenciasBom(bom, copia.filter((x) => x.activo !== false)), rc, vHoy), textoCab = textoCabEtapa(etapa) ? difTextoCab(rc, vHoy) : null;
       const rutaAvisa = !!(ruta && !ruta.error && (!ruta.existe || ruta.cambios.some((c) => c.avisa && !c.soloAnterior) || ruta.faltan.length || ruta.entran.length || ruta.salen.length));
       let ultima = null; bom.forEach((x) => { const f = fechaBom(x.ValidFrom); if (f && norm(x.ChangeNo) && (!ultima || f > ultima.fecha)) ultima = { fecha: f, cambio: norm(x.ChangeNo) }; });
       return { receta: `${rc.Matnr} / ${rc.Verid}`, codigo: norm(rc.Matnr), verid: norm(rc.Verid), texto: norm(rc.Text1 || ''), mdRecetaId: r.mdRecetaId, sap: bom.length, rmd: copia.length, dif, textoCab, ruta, rutaAvisa, ultima };
@@ -12454,8 +12463,8 @@
     return { codigo: asoc.codigo, recetas: out, desactualizadas: out.filter((x) => x.dif.length || x.textoCab), conRuta: out.filter((x) => x.rutaAvisa) };
   }
   const recetasDelRmd = (ctrl, asoc, forzar, filas, avance) => revisarRecetasDe(ctrl, asoc, forzar, filas, avance);
-  const resumenDif = (dif) => { const c = (t) => dif.filter((d) => d.tipo === t).length, n = c('nuevo'), m = c('cambia'), q = c('quitado'), r = c('reemplazo');
-    return [m && `${m} con otra cantidad o unidad`, r && `${r} reemplazado${r > 1 ? 's' : ''} por otra versión del material`, n && `${n} nuevo${n > 1 ? 's' : ''}`, q && `${q} quitado${q > 1 ? 's' : ''}`].filter(Boolean).join(', '); };
+  const resumenDif = (dif) => { const c = (t) => dif.filter((d) => d.tipo === t).length, n = c('nuevo'), m = c('cambia'), q = c('quitado'), r = c('reemplazo'), ds = c('desc') + dif.filter((d) => d.tipo === 'cambia' && d.descAntes).length, nb = c('nombre');
+    return [nb && 'cambió la descripción de la receta', m && `${m} con otra cantidad o unidad`, ds && `${ds} componente${ds > 1 ? 's' : ''} con otra descripción`, r && `${r} reemplazado${r > 1 ? 's' : ''} por otra versión del material`, n && `${n} nuevo${n > 1 ? 's' : ''}`, q && `${q} quitado${q > 1 ? 's' : ''}`].filter(Boolean).join(', '); };
   function pintarAvisoRecetas(contenedor, antesDe, r) {
     let a = contenedor.querySelector(':scope > .rmd-receta-aviso') || contenedor.querySelector('.rmd-receta-aviso');
     const hay = r && (r.desactualizadas.length || r.conRuta.length);
@@ -12474,15 +12483,19 @@
   // Detalle flotante con una tabla por receta
   function detalleRecetaHtml(x) {
     let h = `<div class="rmd-rec-cab"><b>${esc(x.receta)}</b> <span>${esc(x.texto)}</span></div>`;
-    if (x.dif.length) {
+    const nom = x.dif.find((d) => d.tipo === 'nombre'), difs = x.dif.filter((d) => d.tipo !== 'nombre');
+    if (nom) h += `<div class="rmd-rec-sub">Descripción de la receta · cambió en SAP</div>
+        <table class="rmd-rec-tabla rmd-rec-txt"><thead><tr><th>En el RMD</th><th>En SAP hoy</th></tr></thead><tbody><tr class="rmd-rec-cambia"><td>${esc(nom.descAntes)}</td><td><b>${esc(nom.desc)}</b></td></tr></tbody></table>
+        <p class="rmd-rec-linea rmd-nota">El código ${esc(nom.comp)} es el mismo; en SAP cambió su descripción. Se trae al volver a asociar la receta.</p>`;
+    if (difs.length) {
       const ult = x.ultima ? `<div class="rmd-rec-fechas">Último cambio de la lista en SAP: <b>${esc(fechaCorta(x.ultima.fecha))}</b> (n.º de cambio ${esc(x.ultima.cambio)})</div>` : '';
-      h += `<div class="rmd-rec-sub">Lista de materiales · ${esc(resumenDif(x.dif))} <span class="rmd-nota">(${x.rmd} componentes en el RMD, ${x.sap} en SAP hoy)</span></div>${ult}
-        <table class="rmd-rec-tabla"><thead><tr><th></th><th>Componente</th><th>Descripción</th><th>En el RMD</th><th>En SAP hoy</th><th title="Fecha «válido desde» del componente en SAP y su número de cambio">Cambio en SAP</th></tr></thead><tbody>${x.dif.map((d) => {
+      h += `<div class="rmd-rec-sub">Lista de materiales · ${esc(resumenDif(difs))} <span class="rmd-nota">(${x.rmd} componentes en el RMD, ${x.sap} en SAP hoy)</span></div>${ult}
+        <table class="rmd-rec-tabla"><thead><tr><th></th><th>Componente</th><th>Descripción</th><th>En el RMD</th><th>En SAP hoy</th><th title="Fecha «válido desde» del componente en SAP y su número de cambio">Cambio en SAP</th></tr></thead><tbody>${difs.map((d) => {
           const q = (v) => (v ? `${numTxt(v.q)} ${esc(v.u)}` : '—'), delta = d.tipo === 'cambia' && d.antes.u.toUpperCase() === d.ahora.u.toUpperCase() ? d.ahora.q - d.antes.q : null;
           const comp = d.tipo === 'reemplazo' ? `<span class="rmd-rec-antes">${esc(d.compAntes)}</span> → ${esc(d.comp)}` : esc(d.comp);
-          const desc = d.tipo === 'reemplazo' ? `${esc(d.desc)}<br><span class="rmd-rec-antes">antes: ${esc(d.descAntes)}</span>` : esc(d.desc);
-          const qa = d.tipo === 'reemplazo' && d.antes && d.ahora && Math.abs(d.antes.q - d.ahora.q) < 1e-6 && d.antes.u === d.ahora.u ? `${q(d.ahora)} <span class="rmd-nota">(igual)</span>` : q(d.ahora);
-          return `<tr class="rmd-rec-${d.tipo}"><td><span class="rmd-rec-marca" title="${{ nuevo: 'Nuevo en SAP', cambia: 'Otra cantidad o unidad', quitado: 'Ya no está en SAP', reemplazo: 'Reemplazado por otra versión del material' }[d.tipo]}">${{ nuevo: '+', cambia: '≠', quitado: '−', reemplazo: '⇄' }[d.tipo]}</span></td><td>${comp}</td><td>${desc}</td><td>${q(d.antes)}</td><td>${qa}${delta ? ` <span class="rmd-rec-delta">(${delta > 0 ? '+' : ''}${numTxt(delta)})</span>` : ''}</td><td class="rmd-rec-cuando">${d.fecha ? `${esc(fechaCorta(d.fecha))}${d.cambio ? `<br><span class="rmd-nota">n.º ${esc(d.cambio)}</span>` : ''}` : `<span class="rmd-nota" title="${d.tipo === 'quitado' ? 'Ya no está en la lista de SAP: SAP no devuelve la fecha en que se quitó (mira el último cambio de la lista, arriba)' : 'Sin fecha en SAP'}">—</span>`}</td></tr>`; }).join('')}</tbody></table>`;
+          const desc = d.descAntes ? `${esc(d.desc)}<br><span class="rmd-rec-antes">antes: ${esc(d.descAntes)}</span>` : esc(d.desc);
+          const qa = (d.tipo === 'reemplazo' || d.tipo === 'desc') && d.antes && d.ahora && Math.abs(d.antes.q - d.ahora.q) < 1e-6 && d.antes.u === d.ahora.u ? `${q(d.ahora)} <span class="rmd-nota">(igual)</span>` : q(d.ahora);
+          return `<tr class="rmd-rec-${d.tipo}"><td><span class="rmd-rec-marca" title="${{ nuevo: 'Nuevo en SAP', cambia: d.descAntes ? 'Otra cantidad o unidad, y otra descripción' : 'Otra cantidad o unidad', quitado: 'Ya no está en SAP', reemplazo: 'Reemplazado por otra versión del material', desc: 'Mismo código y cantidad; cambió su descripción en SAP' }[d.tipo]}">${{ nuevo: '+', cambia: '≠', quitado: '−', reemplazo: '⇄', desc: '✎' }[d.tipo]}</span></td><td>${comp}</td><td>${desc}</td><td>${q(d.antes)}</td><td>${qa}${delta ? ` <span class="rmd-rec-delta">(${delta > 0 ? '+' : ''}${numTxt(delta)})</span>` : ''}</td><td class="rmd-rec-cuando">${d.fecha ? `${esc(fechaCorta(d.fecha))}${d.cambio ? `<br><span class="rmd-nota">n.º ${esc(d.cambio)}</span>` : ''}` : `<span class="rmd-nota" title="${d.tipo === 'quitado' ? 'Ya no está en la lista de SAP: SAP no devuelve la fecha en que se quitó (mira el último cambio de la lista, arriba)' : 'Sin fecha en SAP'}">—</span>`}</td></tr>`; }).join('')}</tbody></table>`;
     }
     if (x.textoCab) {
       const tx = (t) => (t ? esc(t) : '<span class="rmd-nota">(sin texto)</span>');
@@ -19177,10 +19190,10 @@
         sap.forEach((x) => { const f = fechaBom(x.ValidFrom); if (f && norm(x.ChangeNo) && (!ultima || f > ultima.fecha)) ultima = { fecha: f, cambio: norm(x.ChangeNo) }; });
       }
       let ruta = null, rutaAvisa = false, textoCab = null;
-      if (verOk.has(norm(rc.Matnr) + '|' + norm(rc.Werks))) { const hoyV = versiones.get([norm(rc.Matnr), norm(rc.Werks), norm(rc.Verid)].join('|')) || null; if (REVISAR_HOJA_RUTA) { ruta = rsRuta(rc, hoyV); rutaAvisa = !ruta.existe || ruta.cambios.length > 0; } textoCab = textoCabEtapa(md.etapa) ? difTextoCab(rc, hoyV) : null; }
+      if (verOk.has(norm(rc.Matnr) + '|' + norm(rc.Werks))) { const hoyV = versiones.get([norm(rc.Matnr), norm(rc.Werks), norm(rc.Verid)].join('|')) || null; if (REVISAR_HOJA_RUTA) { ruta = rsRuta(rc, hoyV); rutaAvisa = !ruta.existe || ruta.cambios.length > 0; } textoCab = textoCabEtapa(md.etapa) ? difTextoCab(rc, hoyV) : null; dif = conNombreReceta(dif, rc, hoyV); }
       if (!dif.length && !textoCab && !rutaAvisa) return;
       const fechas = dif.map((d) => d.fecha).filter(Boolean), fechaSap = fechas.length ? new Date(Math.max(...fechas.map((f) => +f))) : dif.length && ultima ? ultima.fecha : null;
-      const huella = rsHash(dif.map((d) => [d.tipo, d.comp, d.compAntes || '', d.antes ? d.antes.q + d.antes.u : '', d.ahora ? d.ahora.q + d.ahora.u : ''].join(':')).join(';') + '#' + (ruta ? (ruta.existe ? '' : 'X') + ruta.cambios.map((c) => c.clave + c.sap).join(',') : '') + (textoCab ? '#t' + rsHash(textoCab.ahora) : ''));
+      const huella = rsHash(dif.map((d) => [d.tipo, d.comp, d.compAntes || '', d.antes ? d.antes.q + d.antes.u : '', d.ahora ? d.ahora.q + d.ahora.u : '', d.descAntes && d.tipo !== 'reemplazo' ? descClave(d.desc) : ''].join(':')).join(';') + '#' + (ruta ? (ruta.existe ? '' : 'X') + ruta.cambios.map((c) => c.clave + c.sap).join(',') : '') + (textoCab ? '#t' + rsHash(textoCab.ahora) : ''));
       out.push({ mdRecetaId: r.mdRecetaId, mdId: md.mdId, codigo: md.codigo, version: md.version, estado: md.estado, linaje: md.linaje, descripcion: md.descripcion, etapa: md.etapa, area: md.area, planta: md.planta,
         receta: `${norm(rc.Matnr)} / ${norm(rc.Verid)}`, matnr: norm(rc.Matnr), verid: norm(rc.Verid), texto: norm(rc.Text1 || ''), sap: nSap, rmd: copia ? copia.length : 0, dif, textoCab, ruta, rutaAvisa, ultima,
         tipos: [(dif.length || textoCab) && 'lista', rutaAvisa && 'ruta'].filter(Boolean), fechaSap, huella });
@@ -19300,7 +19313,7 @@
   const rsResumenReceta = (h) => [(h.dif.length || h.textoCab) && `Lista de materiales: ${resumenLista(h)}`, h.rutaAvisa && `Hoja de ruta: ${rsResumenRuta(h.ruta)}`].filter(Boolean).join(' · ');
   const rsFechaSap = (d) => (d instanceof Date && !isNaN(d) ? fechaCorta(d) : '');
   const rsCuando = (ms) => (ms ? fechaHoraCorta(ms) : '');
-  const rsMarca = { nuevo: 'Nuevo en SAP', cambia: 'Otra cantidad o unidad', quitado: 'Quitado en SAP', reemplazo: 'Reemplazado por otra versión del material' };
+  const rsMarca = { nuevo: 'Nuevo en SAP', cambia: 'Otra cantidad o unidad', quitado: 'Quitado en SAP', reemplazo: 'Reemplazado por otra versión del material', desc: 'Descripción del componente cambiada en SAP', nombre: 'Descripción de la receta cambiada en SAP' };
   function rsUsuarioIniciales() {
     const p = personaPortal(); if (!p) return '';
     let i = Reglas.inicialesDe(p.nombre, p.apellido);
@@ -19458,8 +19471,8 @@
       { 3: 'normal', 10: 'envuelto', 11: 'fecha', 12: 'fechaHora', 14: 'fechaHora' }, { activa: true, congelar: 'B2' });
     const dif = [];
     hs.forEach((h) => {
-      h.dif.forEach((x) => dif.push([h.codigo, h.version, h.estado, h.receta, 'Lista de materiales', rsMarca[x.tipo], x.tipo === 'reemplazo' ? `${x.compAntes} → ${x.comp}` : x.comp, x.desc + (x.tipo === 'reemplazo' && x.descAntes ? ` (antes: ${x.descAntes})` : ''),
-        x.antes ? `${numTxt(x.antes.q)} ${x.antes.u}`.trim() : '', x.ahora ? `${numTxt(x.ahora.q)} ${x.ahora.u}`.trim() : '', x.fecha instanceof Date ? new Date(Date.UTC(x.fecha.getUTCFullYear(), x.fecha.getUTCMonth(), x.fecha.getUTCDate())) : '', x.cambio || '']));
+      h.dif.forEach((x) => dif.push([h.codigo, h.version, h.estado, h.receta, 'Lista de materiales', rsMarca[x.tipo], x.tipo === 'reemplazo' ? `${x.compAntes} → ${x.comp}` : x.comp, x.desc + (x.descAntes && x.tipo !== 'nombre' ? ` (antes: ${x.descAntes})` : ''),
+        x.tipo === 'nombre' ? x.descAntes : x.antes ? `${numTxt(x.antes.q)} ${x.antes.u}`.trim() : '', x.tipo === 'nombre' ? x.desc : x.ahora ? `${numTxt(x.ahora.q)} ${x.ahora.u}`.trim() : '', x.fecha instanceof Date ? new Date(Date.UTC(x.fecha.getUTCFullYear(), x.fecha.getUTCMonth(), x.fecha.getUTCDate())) : '', x.cambio || '']));
       if (h.textoCab) dif.push([h.codigo, h.version, h.estado, h.receta, 'Lista de materiales', 'Texto de la lista cambiado en SAP', 'Texto de la lista', 'Nota que el PDF imprime bajo los insumos (Fabricación y Recubrimiento)', h.textoCab.antes || '(sin texto)', h.textoCab.ahora || '(sin texto)', '', '']);
       if (h.rutaAvisa) {
         if (!h.ruta.existe) dif.push([h.codigo, h.version, h.estado, h.receta, 'Hoja de ruta', 'La versión de fabricación ya no existe en SAP', '', '', '', '', '', '']);
@@ -22150,7 +22163,8 @@
         const L = ctx.lm.comps, sin0 = (c) => String(c == null ? '' : c).trim().replace(/^0+(?=\d)/, ''), deLm = (i) => !ctx.lm.matnr || !i.matnr || sin0(i.matnr) === sin0(ctx.lm.matnr);
         trabajo.estructuras.forEach((e) => (e.insumos || []).filter(deLm).forEach((i) => { const l = L[sin0(i.comp)]; if (!i.comp) return;
           if (!l) add(insClave(i), 'aviso', `Ya no está en la lista de materiales vigente en SAP${ctx.lm.matnr ? ` (${ctx.lm.matnr})` : ''}: saca y vuelve a meter la receta (matraz de la lista) o revisa la Lista de Materiales.`, 'cant');
-          else if (!mismaUnidad(i.um, l.um)) add(insClave(i), 'aviso', `Unidad distinta a la lista de materiales de SAP: la receta del RMD tiene ${fmtCant(i.cant)} ${i.um} y la lista de materiales ${f6(l.q)} ${l.um}. Saca y vuelve a meter la receta (matraz de la lista) para que tome la unidad de SAP.`, 'cant'); }));
+          else if (!mismaUnidad(i.um, l.um)) add(insClave(i), 'aviso', `Unidad distinta a la lista de materiales de SAP: la receta del RMD tiene ${fmtCant(i.cant)} ${i.um} y la lista de materiales ${f6(l.q)} ${l.um}. Saca y vuelve a meter la receta (matraz de la lista) para que tome la unidad de SAP.`, 'cant');
+          else if (l.d && i.desc && normalizar(l.d).replace(/ /g, '') !== normalizar(i.desc).replace(/ /g, '')) add(insClave(i), 'aviso', `Descripción cambiada en SAP: el RMD dice «${i.desc}» y la lista de materiales de SAP hoy dice «${l.d}» (mismo código ${i.comp}). Saca y vuelve a meter la receta (matraz de la lista) para que tome la descripción de SAP.`, 'cant'); }));
         insumosPm.forEach((m) => { const l = L[sin0(m.comp)], r = receta.get(m.comp); if (!l || !m.um || (r && !mismaUnidad(m.um, r.um))) return;      // distinta a la receta: ya lleva su aviso
           if (!mismaUnidad(m.um, l.um)) add(m.id, 'aviso', `Unidad distinta a la lista de materiales de SAP: en el paso dice ${fmtCant(m.cant)} ${m.um} y la lista de materiales tiene ${f6(l.q)} ${l.um}.`, 'cant'); });
       }
@@ -27606,7 +27620,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     }
     return out.join('\n');
   }
-  // v1.239.0: lista de materiales vigente en SAP (MaterialSet, como «Cambios de recetas en SAP») de la receta del RMD que usa la vista: { matnr, comps: { componente: { um, q } } }
+  // v1.239.0: lista de materiales vigente en SAP (MaterialSet, como «Cambios de recetas en SAP») de la receta del RMD que usa la vista: { matnr, comps: { componente: { um, q, d } } } (d = descripción, v1.243.0)
   async function ppListaMateriales(ctrl, paq) {
     const modelo = ctrl && ctrl.getView && ctrl.getView().getModel('mainModelv2'), erp = ctrl && ctrl.oModelErpNec, F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
     if (!modelo || !erp || !paq.rmd || !paq.rmd.mdId) return null;
@@ -27617,7 +27631,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const werks = norm(rc.Werks) || norm(paq.rmd.centro || ''); if (!werks) return null;
     const bom = await leerErp(erp, 'MaterialSet', [new F('Matnr', 'EQ', rc.Matnr), new F('Werks', 'EQ', werks), new F('Stlal', 'EQ', String(parseInt(rc.Stlal, 10)))]);
     if (!bom.length) return null;
-    const comps = {}; bom.forEach((x) => { const k = norm(x.Component).replace(/^0+(?=\d)/, ''); if (!k) return; const g = comps[k] || (comps[k] = { um: norm(x.CompUnit), q: 0 }); g.q += cantidadNum(x.CompQty) || 0; });
+    const comps = {}; bom.forEach((x) => { const k = norm(x.Component).replace(/^0+(?=\d)/, ''); if (!k) return; const g = comps[k] || (comps[k] = { um: norm(x.CompUnit), q: 0, d: norm(x.Maktx) }); g.q += cantidadNum(x.CompQty) || 0; if (!g.d) g.d = norm(x.Maktx); });
     return { matnr, comps };
   }
   async function montarVista(datos, prop, extra = {}) {
