@@ -118,7 +118,7 @@
     ['verop', 'Ver OP completo', 'Abre directamente con todas las OP asociadas, ordenadas por fecha de inicio, con filtro por columna y exportación a CSV.'],
     ['statusrmd', 'Enviar a Status RMD', 'Envía el maestro completo sin descargar archivos.'],
     ['contingencia', 'Contingencia a SharePoint', 'En el menú Exportar: el master de los RMD autorizados ayer (u hoy) a la carpeta de su versión anterior en 3.-CONTINGENCIA, y esa versión a OBSOLETO. Cada planta carga la suya (Planta 1 = Ate, Planta 2 = Lima). «Por código» carga o reemplaza masters en específico aunque ya esté la misma versión. Necesita el cargador 1.1.0; con el 1.4.0 confirma en la carpeta lo que encuentra el buscador de SharePoint.'],
-    ['fichalog', 'Fichas logísticas', 'En «Configurar el RMD», en la Edición rápida y en el menú de cada acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. Se puede dejar a un lado mientras configuras. No cambia nada en SAP.'],
+    ['fichalog', 'Fichas logísticas', 'En «Configurar el RMD» y en la Edición rápida de un acondicionado, «Ficha logística» compara el encajado y el paletizado del RMD con la ficha de su producto, leída en el momento de la carpeta «Fichas Logisticas» de SharePoint. Se puede dejar a un lado mientras configuras. No cambia nada en SAP.'],
     ['compararrmd', 'Comparar dos RMD', 'En el menú Exportar: busca dos RMD cualesquiera y muestra sus master lado a lado, como Draftable: lo quitado en rojo, lo agregado en verde, lo modificado con sus palabras resaltadas, y la lista de cambios para ir de uno a otro.'],
     ['plantillaprod', 'Plantilla para Producción', 'Archivo para que Producción proponga cambios sin entrar a SAP.'],
     ['vistasimple', 'Edición rápida', 'En el menú de cada RMD, debajo de «Configurar el RMD»: abre el RMD en una vista como la del borrador de Producción, aquí en el portal; haces todos los cambios (también las Observaciones) y «Guardar en SAP» los escribe de una vez con revisión y «Deshacer». La vista completa (DOC) edita tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto y color.'],
@@ -2641,7 +2641,7 @@
   // filas por búsqueda, para comparar con la versión anterior aunque la lista esté filtrada
   function vigilarListaPrincipal() {
     const ctl = tablaPrincipal(); if (!ctl || ctl.__rmdVigila) return;
-    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuFichaEnFilas', () => menuFichaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuFichaEnFilas', () => menuFichaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
+    ctl.__rmdVigila = true; ctl.attachUpdateFinished(() => { cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl)); }); cachearFilas(ctl); aislar('menuVistaEnFilas', () => menuVistaEnFilas(ctl)); aislar('menuConfigurarCeo', () => menuConfigurarCeo(ctl)); aislar('menuConfigurarNotas', () => menuConfigurarNotas(ctl));
   }
   function filaPrincipal(codigo) {
     const ctl = tablaPrincipal(); if (ctl) cachearFilas(ctl);
@@ -26715,19 +26715,6 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (demas.length) { const antes = flDe(rmd.codigos).length; flLeerVarias(demas, null, () => viva).then(() => { if (viva && flDe(rmd.codigos).length > antes) { elegida = elegida || actual.a.clave; pintar(); } }).catch(() => {}); }
       if (error && !actual) avance(`No se pudo leer ${error.nombre ? `«${error.nombre}»` : 'la ficha'}: ${error.error}`, true);
     } catch (e) { avance('No se pudo leer: ' + e.message, true); }
-  }
-  function menuFichaEnFilas(ctl) {
-    if (!on('fichalog') || !ctl || !ctl.getItems) return;
-    const MenuItem = sap.ui.require('sap/m/MenuItem') || (sap.m && sap.m.MenuItem); if (!MenuItem) return;
-    ctl.getItems().forEach((fila) => {
-      const mb = (fila.getCells ? fila.getCells() : []).find((c) => c.getMetadata().getName() === 'sap.m.MenuButton'), menu = mb && mb.getMenu && mb.getMenu(); if (!menu) return;
-      const c = mb.getBindingContext('listMD'), o = c && c.getObject(), es = !!o && flEsAco(o.nivelTxt); let it = menu.getItems().find((x) => x.__rmdFicha);
-      if (it) { it.setVisible(es); return; }
-      const i = menu.getItems().findIndex((x) => x.getText() === ACCIONES_FILA.configurar); if (!es || i < 0) return;
-      it = new MenuItem({ text: 'Ficha logística', icon: 'sap-icon://product', tooltip: 'Comparar el encajado y el paletizado del RMD con su ficha logística' }); it.__rmdFicha = true;
-      it.attachPress(() => { const x = mb.getBindingContext('listMD'), md = x && x.getObject(); if (md && md.mdId) setTimeout(() => abrirFichaLogistica(md), 0); else toast('No se pudo leer el RMD de esta fila.', true); });
-      menu.insertItem(it, i + (menu.getItems().some((x) => x.__rmdVista) ? 2 : 1));
-    });
   }
   // «Configurar el RMD» de un acondicionado: botón en la barra de la lista, junto a «Documentos citados»
   function gestionarFichaLogistica() {
