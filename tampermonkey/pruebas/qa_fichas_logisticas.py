@@ -94,7 +94,7 @@ with sync_playwright() as pw:
     archivos = [
         {"n": "FICHA LOGÍSTICA N°100_PRODUCTO UNO_6000000001.pdf", "m": "2024-01-02T10:00:00Z", "b": pdf("100", "PRODUCTO UNO", **{**A, "apil": ("8", "7", "56", "2,016")}, obs=OBS, codigos=["6000000001"])},
         {"n": "FICHA LOGÍSTICA N°101-V2_PRODUCTO UNO_(Códigos Varios).pdf", "m": "2026-05-06T10:00:00Z", "b": pdf("101-V2", "PRODUCTO UNO", obs=OBS, codigos=["6000000001", "6000000005"], **A)},
-        {"n": "FICHA LOGÍSTICA N°102_PRODUCTO DOS.pdf", "m": "2026-05-06T10:00:00Z", "b": pdf("102", "PRODUCTO DOS", ("", "", "4,3", "1,5", "3,5", "0,033", "36"), ("10", "4", "40", "7.680"), ("1100000001", "03", "40,5", "31,5", "20,0", "6,763"), ("6", "3", "2"), OBS[:1], ["6000000002"], desc_partida=True)},
+        {"n": "FICHA LOGÍSTICA N°102_PRODUCTO DOS.pdf", "m": "2026-05-06T10:00:00Z", "b": pdf("102", "PRODUCTO DOS", ("", "", "4,3", "1,5", "3,5", "0,033", "36"), ("10", "4", "40", "7.680"), ("1100000001", "03", "40,5", "31,5", "20,0", "6,763"), ("6", "3", "2"), ["Los embalajes deben apilarse.", "Realizar trabado en tercera cama."], ["6000000002"], desc_partida=True)},
     ]
     pg.set_content(f"<!DOCTYPE html><html><head><style>body{{margin:0}}{CSS.replace('${','$ {')}</style></head><body></body></html>")
     import json
@@ -106,6 +106,7 @@ with sync_playwright() as pw:
     ver("F2 coma decimal y punto de miles", c["us"]["l"] == 4.3 and c["us"]["peso"] == 0.033 and c["emb"]["peso"] == 6.763 and c["unidPallet"] == 7680, c)
     ver("F3 celda de valor vacía no corre los rótulos", c["bultosCama"] == 10 and c["camadas"] == 4 and not c["us"].get("codigo"), c)
     ver("F4 descripción en varias líneas", c["descripcion"] == "PRODUCTO DOS SEGUNDA LINEA", c["descripcion"])
+    ver("F8 «trabado» también es cruce", c["cruzar"] == 3, c["cruzar"])
     ver("F5 el código de la página 2 no es del paletizado", "codigo" not in b["pal"] and [x["codigo"] for x in b["codigos"]] == ["6000000001", "6000000005"], b)
     ver("F6 manda la ficha más reciente", pg.evaluate("__rmdStats.fichas.de(['6000000001']).map((x) => x.f.numero)")[0] == "101-V2" and pg.evaluate("__rmdStats.fichas.de(['6000000001']).length") == 2)
     r = pg.evaluate("async () => { const F = __rmdStats.fichas, m = await F.rmds(['A', 'B', 'C']); return ['A', 'B'].map((k, i) => F.comparar(F.de(m.get(k).codigos).find((x) => x.f.numero !== '100').f, m.get(k)).map((x) => [x.clave, x.estado, x.ficha, x.rmd, x.fuente && x.fuente.num])); }")
@@ -164,6 +165,17 @@ with sync_playwright() as pw:
     pg.keyboard.press("Escape"); ver("B3 al cerrar queda «Configurar el RMD»", pg.locator(".sapMDialog").count() == 1 and pg.locator(".rmd-modal").count() == 0)
     pg.click(".rmd-ficha-logistica"); pg.wait_for_selector(".rmd-fl-tabla"); pg.get_by_role("button", name="Dejar a un lado").click(); pg.wait_for_timeout(1400)
     ver("B5 a un lado mientras se configura", pg.locator(".rmd-fl-lado").count() == 1); pg.evaluate("() => { window.abierto = { ...window.abierto, mdId: 'B' }; }"); pg.wait_for_timeout(1400); ver("B6 se cierra al abrir otro RMD", pg.locator(".rmd-fl-lado").count() == 0)
+    # Lugar del panel: entre la barra y el pie de la ventana de arriba; movido a mano, se queda donde lo dejan
+    pg.evaluate("""() => { __rmdStats.fichas.estado.sitio = null; document.querySelectorAll('.sapMDialog').forEach((x) => x.remove()); window.abierto = { ...window.abierto, mdId: 'A' };
+      const d = (z, alto) => `<div class="sapMDialog" role="dialog" style="position:fixed;inset:20px;z-index:${z};background:#fff"><h2>2200000001 - PRODUCTO UNO</h2><div class="sapMListHdr" style="height:${alto}px"><span class="sapMTBSpacer"></span></div><table><tr><td class="sapMTB">x</td></tr></table><footer style="position:absolute;bottom:0;height:48px;width:100%"></footer></div>`;
+      window.otra = () => document.body.insertAdjacentHTML('beforeend', d(200, 160)); document.body.insertAdjacentHTML('beforeend', d(100, 48)); __rmdStats.fichas.boton(); }""")
+    pg.click(".rmd-ficha-logistica"); pg.wait_for_selector(".rmd-fl-tabla"); pg.get_by_role("button", name="Dejar a un lado").click()
+    libre = """() => { const p = document.querySelector('.rmd-fl-lado').getBoundingClientRect(), d = [...document.querySelectorAll('.sapMDialog')].pop(), a = d.querySelector('.sapMListHdr').getBoundingClientRect(), f = d.querySelector('footer').getBoundingClientRect(); return [p.top, p.bottom, a.bottom, f.top]; }"""
+    x = pg.evaluate(libre); ver("L1 no tapa la barra ni el pie", x[0] >= x[2] and x[1] <= x[3], x)
+    pg.evaluate("window.otra()"); pg.wait_for_timeout(1400); x = pg.evaluate(libre); ver("L2 se aparta al abrirse otra ventana", x[0] >= x[2] and x[1] <= x[3], x)
+    a = pg.locator(".rmd-fl-lado").bounding_box(); pg.mouse.move(a["x"] + 60, a["y"] + 20); pg.mouse.down(); pg.mouse.move(120, 40, steps=4); pg.mouse.up(); b2 = pg.locator(".rmd-fl-lado").bounding_box(); pg.wait_for_timeout(1400)
+    ver("L3 se queda donde lo dejan", b2["x"] < 100 and pg.locator(".rmd-fl-lado").bounding_box() == b2, b2)
+    pg.get_by_role("button", name="Cerrar").click(); pg.evaluate("() => { const d = document.querySelectorAll('.sapMDialog'); d[1].remove(); }")
     pg.evaluate("() => { window.abierto = { mdId: 'Z', nivelTxt: 'FABRICACION' }; __rmdStats.fichas.boton(); }"); ver("B4 no sale fuera de acondicionado", pg.locator(".rmd-ficha-logistica").count() == 0)
     nav.close()
 print("Fallas:", fallas or "ninguna"); sys.exit(1 if fallas else 0)

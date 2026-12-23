@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.233.0
+// @version      1.234.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.233.0';                                                       // mantener igual a @version
+  const VERSION = '1.234.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -5972,6 +5972,7 @@
     };
     const DIM = { codigo: 'codigo', version: 'version', largocm: 'l', anchocm: 'a', altocm: 'h', pesototalkg: 'peso', pesototalkg_: 'peso' };
     const ORDINAL = { primera: 1, primer: 1, segunda: 2, tercera: 3, tercer: 3, cuarta: 4, quinta: 5, sexta: 6, septima: 7, setima: 7, octava: 8, novena: 9, decima: 10 };
+    const RE_CRUCE = '\\b(?:cruz(?:ar|adas?|ado)|cruce|trab(?:ar|adas?|ado|e))\\s+(?:las\\s+cajas\\s+)?(?:desde|a\\s+partir\\s+de|en)\\s+(?:la\\s+|el\\s+)?(\\S+)\\s+';
     function leerFicha(paginas, nombreArchivo) {
       const f = { numero: null, fecha: null, estado: null, descripcion: null, plantilla: null, us: {}, emb: {}, dist: {}, pal: {}, codigos: [], obs: [], avisos: [] };
       const todas = paginas.flat(), lineasTxt = todas.map((l) => l.celdas.map((c) => c.t).join(' | '));
@@ -6018,9 +6019,9 @@
       }
       // observaciones: cruzar, ECT, código de la caja
       const obs = f.obs.join('\n');
-      const cr = /cruzar\s+(?:desde|a\s+partir\s+de|en)\s+(?:la\s+|el\s+)?(\S+)\s+(?:cama|camada|nivel)/i.exec(obs.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      const cr = [obs, plano].map((t) => new RegExp(RE_CRUCE + '(?:cama|camada|nivel|piso)', 'i').exec(t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s|]+/g, ' '))).find(Boolean);
       if (cr) { const w = cr[1].toLowerCase(); f.cruzar = /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w; }
-      else if (/no\s+cruzar|sin\s+cruzar/i.test(obs)) f.cruzar = 'no';
+      else if (/\b(?:no|sin)\s+(?:cruzar|trabar|trabado)/i.test(obs)) f.cruzar = 'no';
       const ect = /ECT[^:\n]*:\s*(?:M[ií]n\.?\s*)?(\d+)/i.exec(obs); if (ect) f.ect = +ect[1];
       const cj = /caja\s+de\s+embalaje[^:\n]*:\s*(\d{10})/i.exec(obs); if (cj && !f.emb.codigo) f.emb.codigo = cj[1];
       // coherencia de la ficha
@@ -6103,7 +6104,7 @@
           parihuela.push({ b, propio: RX_PLAT.test(sinT(b.cab)), porNivel: leer(t, ...POR_NIVEL), niveles, porPlataforma: leer(t, `${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA)\\s+${R_PLAT}`, `(?:TOTAL\\s+DE\\s+)?${R_BULTO}\\s+POR\\s+${R_PLAT}\\s*:?\\s*${N}`,
             `${R_PLAT}\\s+(?:DEBE\\s+TENER|CONTIENE|TENDRA)\\s+(?:UN\\s+TOTAL\\s+DE\\s+)?${N}\\s*${R_BULTO}`) });
         } else if (!encaja) dudosos.push([b, leer(t, ...POR_NIVEL)]);
-        if ((m = new RegExp(`CRUZAR\\s+(?:LAS\\s+CAJAS\\s+)?(?:DESDE|A\\s+PARTIR\\s+DE|EN)\\s+(?:LA\\s+|EL\\s+)?(\\S+)\\s+${R_PISO}`).exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
+        if ((m = new RegExp(RE_CRUCE + R_PISO, 'i').exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
       });
       // manda el paso que trata de la parihuela sobre el que solo la nombra en un proceso menor
       [...parihuela.filter((x) => x.propio), ...parihuela.filter((x) => !x.propio)].forEach((x) => ['porNivel', 'niveles', 'porPlataforma'].forEach((k) => poner(k, x[k], x.b)));
@@ -6120,7 +6121,7 @@
       const v = { ...o.datos.varios }; delete v.contiene; return { ...o.datos, varios: v, opcion: o.n, otras: r.opciones.filter((x) => x !== o).map((x) => x.n) };
     }
     // pasos del RMD que hablan del encajado o del paletizado, con sus procesos menores
-    const RX_REL = /EMBALAJE|PARIHUELA|PLATAFORMA|PALL?ETS?\b|PALET|APILA|FICHA\s+LOGISTICA|CRUZA|STRE\w*CH|CORRUGAD|DISTRIBUCION/;
+    const RX_REL = /EMBALAJE|PARIHUELA|PLATAFORMA|PALL?ETS?\b|PALET|APILA|FICHA\s+LOGISTICA|CRUZA|TRABA[RD]|STRE\w*CH|CORRUGAD|DISTRIBUCION/;
     function pasosDe(lineas) {
       const g = []; lineas.forEach((l) => { if (!l.pm || !g.length) g.push({ ...l, hijos: [] }); else g[g.length - 1].hijos.push(l); });
       return g.filter((p) => RX_REL.test(sinT(p.texto)) || p.hijos.some((h) => RX_REL.test(sinT(h.texto))));
@@ -6138,8 +6139,10 @@
       const orden = (x) => [...x].sort((a, b) => a - b).join(), QD = 'Distribución en la caja de embalaje (largo × ancho × alto)', prod = (x) => x[0] * x[1] * x[2];
       if (r.combinada && r.dist == null) fila('dist', QD, fmtD(fd), r.combinada.texto, false, { num: r.combinada.num, texto: r.combinada.paso }, 'El RMD combina dos acomodos: compáralo con el PDF.').estado = fd ? 'revisar' : 'info';
       else {
-        const base = !!(fd && r.dist && r.baseLibre && fd[2] === r.dist[2] && orden(fd.slice(0, 2)) === orden(r.dist.slice(0, 2))), igual = fmtD(fd) === fmtD(r.dist);
-        fila('dist', QD, fmtD(fd), fmtD(r.dist), igual || base, r.fuentes.dist, !fd || !r.dist || igual ? '' : base ? 'El RMD no dice cuál lado es el largo.' : orden(fd) === orden(r.dist) ? 'Mismos números en otro orden (largo, ancho, alto).' : '');
+        const giro = !!(fd && r.dist && fd[2] === r.dist[2] && orden(fd.slice(0, 2)) === orden(r.dist.slice(0, 2))), base = giro && r.baseLibre, igual = fmtD(fd) === fmtD(r.dist);
+        const fichaMal = !!(fd && r.dist && f.masterU && prod(fd) !== f.masterU && prod(r.dist) === f.masterU);
+        const x = fila('dist', QD, fmtD(fd), fmtD(r.dist), igual || base, r.fuentes.dist, !fd || !r.dist || igual ? '' : base ? 'El RMD no dice cuál lado es el largo.' : giro ? 'Mismos números, con el largo y el ancho cruzados.' : fichaMal ? `La ficha no cuadra: ${fd.join(' × ')} = ${prod(fd)}, pero dice ${f.masterU} unidades por caja, que es el total del RMD.` : orden(fd) === orden(r.dist) ? 'Mismos números en otro orden (largo, ancho, alto).' : '');
+        if (x.estado === 'distinto' && (giro || fichaMal)) x.estado = 'revisar';
       }
       const prodD = fd ? prod(fd) : null, calcC = r.contiene == null && r.dist, cont = calcC ? prod(r.dist) : r.contiene, porD = cont != null && cont !== f.masterU && cont === prodD;
       fila('contiene', 'Unidades por caja de embalaje', f.masterU, cont, f.masterU === cont || porD, r.fuentes.contiene, [calcC ? 'Calculado: largo × ancho × alto.' : '', r.opcion ? `Presentación «caja x ${r.opcion}» del RMD; también tiene caja x ${r.otras.join(' y x ')}.` : '', porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : ''].filter(Boolean).join(' '));
@@ -6153,7 +6156,7 @@
       if (f.emb && f.emb.codigo) {
         const cajas = (insumos || []).filter((i) => /^11\d{8}$/.test(String(i.comp || '')) && /CAJA|CORRUG|EMBALAJE|MASTER/i.test(i.desc || ''));
         const esta = (insumos || []).some((i) => String(i.comp || '') === f.emb.codigo);
-        filas.push({ clave: 'caja', que: 'Código de la caja de embalaje en la receta', ficha: f.emb.codigo, rmd: esta ? f.emb.codigo : cajas.length ? cajas.map((i) => `${i.comp} ${i.desc || ''}`.trim()).join('; ') : null, estado: !insumos ? 'info' : esta ? 'igual' : cajas.length ? 'distinto' : 'falta', fuente: null, nota: insumos ? '' : 'Sin receta asociada.' });
+        filas.push({ clave: 'caja', que: 'Código de la caja de embalaje en la receta', ficha: f.emb.codigo, rmd: esta ? f.emb.codigo : cajas.length ? [...new Map(cajas.map((i) => [String(i.comp), `${i.comp} ${i.desc || ''}`.trim()])).values()].join('; ') : null, estado: !insumos ? 'info' : esta ? 'igual' : cajas.length ? 'distinto' : 'falta', fuente: null, nota: insumos ? '' : 'Sin receta asociada.' });
       }
       return filas;
     }
@@ -26410,8 +26413,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   // ==FICHAPORTAL-INICIO==
   // ---- Fichas logísticas: se leen en el momento de SharePoint y se comparan con los pasos de los acondicionados. Solo lectura. ----
   const FL_CARPETA = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/04.-RMD/OTROS DOCUMENTOS/Fichas Logisticas';
-  const FL_FORMATO = 1;                                                      // subirlo cuando cambie leerFicha: lo guardado se vuelve a leer
-  const FL = { lista: null, t: 0, leidas: null, promesa: null, errores: [] };
+  const FL_FORMATO = 2;                                                      // subirlo cuando cambie leerFicha: lo guardado se vuelve a leer
+  const FL = { lista: null, t: 0, leidas: null, promesa: null, errores: [], sitio: null };
   const flEsAco = (nivel) => /ACOND/.test(SIN_ACENTOS(nivel).toUpperCase());
   const flUrl = (ruta) => 'https://medifarmape.sharepoint.com' + encodeURI(ruta).replace(/&/g, '%26').replace(/#/g, '%23') + '?web=1';
   async function flListar(forzar) {
@@ -26602,7 +26605,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const enPortal = () => { try { return dialogos().length; } catch (e) { return 0; } };
     let visto = false, ausente = 0, abiertos = 0;
     const vigilar = async () => {
-      if (!viva || !lado) return;
+      if (!viva || !lado) return; colocar();
       if (edicion) {
         if (!document.querySelector('.rmd-vista-fondo')) { cerrar(); return; }
         const l = edicion.lineas(); if (rmd && JSON.stringify(l) !== JSON.stringify(rmd.lineas)) { rmd = { ...rmd, lineas: l }; await pintar(); }
@@ -26614,15 +26617,28 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (n < abiertos && n) releer();                                       // se cerró una ventana de pasos: puede haber cambios grabados
       abiertos = n;
     };
+    // Sin moverlo a mano, el panel va a la derecha entre la barra de botones y el pie de la ventana abierta, para dejar libres los dos
+    const zona = () => {
+      if (edicion) { const m = document.querySelector('.rmd-vista-marco'), b = m && m.contentDocument && m.contentDocument.querySelector('.pp-barra'); return b ? [m.getBoundingClientRect().top + b.getBoundingClientRect().bottom, innerHeight] : null; }
+      let d = null, z = -1; dialogos().forEach((x) => { const n = +getComputedStyle(x).zIndex || 0; if (n >= z) { z = n; d = x; } }); if (!d) return null;
+      const cajas = (s) => [...d.querySelectorAll(s)].filter((e) => !e.closest('tr, li')).map((e) => e.getBoundingClientRect()).filter((c) => c.height && c.right > innerWidth / 2), c = d.getBoundingClientRect();
+      const arriba = cajas('.sapMListHdr, .sapMIBar, .sapMTB').map((x) => x.bottom).filter((y) => y < c.top + c.height * 0.45), abajo = cajas('footer, .sapMDialogFooter').map((x) => x.top).filter((y) => y > c.top + c.height * 0.55);
+      return arriba.length ? [Math.max(...arriba), abajo.length ? Math.min(...abajo) : innerHeight] : null;
+    };
+    const colocar = () => {
+      if (!viva || !lado) return; const e = v.fondo.style, poner = (k, x) => { if (e[k] !== x) e[k] = x; };
+      if (FL.sitio) { const r = v.fondo.getBoundingClientRect(); poner('right', 'auto'); poner('left', Math.max(0, Math.min(innerWidth - r.width, FL.sitio.x)) + 'px'); poner('top', Math.max(0, Math.min(innerHeight - r.height, FL.sitio.y)) + 'px'); marco.style.maxHeight = ''; return; }
+      const l = zona(), sirve = l && l[1] - l[0] >= 300; poner('top', sirve ? Math.round(l[0] + 8) + 'px' : ''); marco.style.maxHeight = sirve ? Math.floor(l[1] - l[0] - 16) + 'px' : '';
+    };
     function ponerLado(si) {
-      lado = si; v.fondo.className = si ? 'rmd-fl-lado' : 'rmd-modal-fondo'; v.fondo.style.cssText = ''; setTxt(bLado, si ? 'Ampliar' : 'Dejar a un lado'); bLado.title = si ? 'Ver los dibujos, los pasos y el PDF' : 'Deja la ficha en un panel pequeño para seguir configurando el RMD con ella a la vista';
+      lado = si; marco.style.maxHeight = ''; v.fondo.className = si ? 'rmd-fl-lado' : 'rmd-modal-fondo'; v.fondo.style.cssText = ''; setTxt(bLado, si ? 'Ampliar' : 'Dejar a un lado'); bLado.title = si ? 'Ver los dibujos, los pasos y el PDF' : 'Deja la ficha en un panel pequeño para seguir configurando el RMD con ella a la vista';
       setTxt(titulo, si ? `Ficha logística · RMD ${md.codigo} v${md.version}` : `Ficha logística y RMD ${md.codigo} v${md.version}`);
       try { localStorage.setItem('rmdFichaLado', si ? '1' : ''); } catch (e) { /* sin almacenamiento */ }
-      clearInterval(reloj); abiertos = enPortal(); if (si) { buscar.hidden = true; reloj = setInterval(vigilar, 1200); } else { marco.focus({ preventScroll: true }); if (rmd) { if (!actual) abrirBuscador(true); pintarPanel(); } }
+      clearInterval(reloj); abiertos = enPortal(); if (si) { buscar.hidden = true; colocar(); reloj = setInterval(vigilar, 1200); } else { marco.focus({ preventScroll: true }); if (rmd) { if (!actual) abrirBuscador(true); pintarPanel(); } }
     }
     titulo.addEventListener('pointerdown', (e) => {
       if (!lado || e.button) return; const r = v.fondo.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      const mover = (x) => { v.fondo.style.right = 'auto'; v.fondo.style.left = Math.max(0, Math.min(innerWidth - r.width, x.clientX - dx)) + 'px'; v.fondo.style.top = Math.max(0, Math.min(innerHeight - r.height, x.clientY - dy)) + 'px'; };
+      const mover = (x) => { FL.sitio = { x: x.clientX - dx, y: x.clientY - dy }; colocar(); };
       const fin = () => { titulo.removeEventListener('pointermove', mover); titulo.removeEventListener('pointerup', fin); titulo.removeEventListener('pointercancel', fin); };
       titulo.setPointerCapture(e.pointerId); titulo.addEventListener('pointermove', mover); titulo.addEventListener('pointerup', fin); titulo.addEventListener('pointercancel', fin); e.preventDefault();
     });
@@ -26680,7 +26696,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span>${n.revisar ? `<span class="rmd-fl-revisar"><b>${n.revisar}</b> por mirar</span>` : ''}<span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
           ${flDibujos(f, r)}${flTabla(f, filas)}${lista('Números que no cuadran dentro de la ficha', f.avisos)}${lista('Observaciones de la ficha', f.obs.map((x) => x.replace(/^\d+\s*\.?\s*-\s*/, '')))}`;
       }
-      izq.scrollTop = alto; if (!lado) await pintarPanel();
+      izq.scrollTop = alto; if (lado) colocar(); else await pintarPanel();
     };
     try {
       let previa = ''; try { previa = localStorage.getItem('rmdFichaLado') || ''; } catch (e) { /* sin almacenamiento */ } if (previa) ponerLado(true);
