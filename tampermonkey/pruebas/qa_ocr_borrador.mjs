@@ -103,6 +103,29 @@ t('ida y vuelta con errores de lectura: nada mal ubicado y lo dudoso queda avisa
     const x = leer(arbol, filas, imprimir(arbol, W, ruido)), clave = (a, w) => PPN.cambios(a, w, {}).map((c) => `${c.accion} ${c.numero}`).sort(), obtenido = clave(arbol, x.trabajo), esperado = clave(arbol, W);
     assert.deepEqual(obtenido.filter((y) => !esperado.includes(y)), [], `semilla ${s}: cambios que el borrador no tenía`); assert.ok(x.pendientes.length <= 2, `semilla ${s}: ${JSON.stringify(x.pendientes)}`); }
 });
+// Formato sin resumen: las mismas marcas que imprime la plantilla en cada fila
+const SECCIONES = (arbol) => arbol.estructuras.flatMap((e) => [{ nombre: e.nombre, donde: e.nombre, tipo: e.equipos.length ? 'equipos' : e.etiquetas.length ? '' : 'cuadro' }, ...e.etiquetas.map((g) => ({ nombre: g.nombre, donde: `${e.nombre} ${g.nombre}`, tipo: '', num: PPN.numerar(arbol.estructuras).get(g.id) }))]);
+function imprimirFilas(arbol, W, ruido) {
+  const out = ['Borrador RMD 2202000001 v3 - FABRICACION - PRUEBA', 'Solicitado por: Ana Prueba · Área: SOLIDOS · Motivo: MEJORA DEL', 'PROCESO · Fecha: 01/01/2026 10:00 · RMD 2202000001 v3'], C = PPN.cambios(arbol, W, {}), nW = PPN.numerar(W.estructuras, arbol.estructuras), nB = PPN.numerar(arbol.estructuras), base = new Map(); arbol.estructuras.forEach((e) => [e.pasos, ...e.etiquetas.map((g) => g.pasos)].forEach((l) => l.forEach((p) => { base.set(p.id, p); (p.pm || []).forEach((m) => base.set(m.id, m)); })));
+  const partir = (t) => { const w = t.split(' '), r = []; for (let i = 0; i < w.length; i += 9) r.push(w.slice(i, i + 9).join(' ')); return r; };
+  const fila = (x, ini) => { const c = C.filter((y) => y.id === x.id), b = base.get(x.id), hay = (a) => c.some((y) => y.accion === a), det = c.find((y) => y.accion === 'casillas'); out.push(...partir(`${ini}${ruido(x.texto)}`));
+    const m = [!b && 'Nuevo', hay('quitar') && 'Quitado', hay('cambiar') && 'Cambiado', hay('casillas') && 'Casillas', hay('mover') && 'Movido', x.nuevo && !x.quitado && '* Paso nuevo', (!b || hay('cambiar')) && !x.nuevo && `Paso ${x.codigo}`].filter(Boolean); if (c.length || !b) out.push(m.join(' '));
+    if (hay('cambiar')) out.push(...partir(`Antes: ${ruido(b.texto)} (paso ${b.codigo})`)); if (det) out.push(`Cambio de casillas: ${det.campos.map((y) => `${y.campo}: ${y.antes} > ${y.despues}`).join('; ')}`); };
+  const lista = (l, num) => l.forEach((p) => { fila(p, num ? `${(p.quitado ? nB : nW).get(p.id)}.- ` : '- '); if (p.quitado) return; let k = 0; const pb = (base.get(p.id) || {}).pm || [];
+    (p.pm || []).forEach((m) => { const n = m.quitado ? pb.findIndex((y) => y.id === m.id) + 1 : ++k; fila(m, C.some((y) => y.id === m.id) || !base.has(p.id) ? `${nW.get(p.id)} (${n}) ` : ''); }); });
+  const [N, Q, P] = W.estructuras; out.push(N.nombre); lista(N.pasos, false); out.push('1.-' + Q.nombre); Q.equipos.forEach((q) => { out.push(`${q.desc} ${q.codigo} ${q.ref}`); const c = C.find((y) => y.id === q.id); if (c) out.push(c.accion === 'quitar' ? 'Quitado' : 'Nuevo'); });
+  out.push('2.-' + P.nombre); P.etiquetas.forEach((g) => { out.push(`${nW.get(g.id)}.-${g.nombre}`); lista(g.pasos, true); }); return [{ numero: 1, lineas: out.map((texto) => ({ texto, palabras: [] })) }];
+}
+const leerFilas = (arbol, filas, pags) => { const { cambios, marcas, cuerpo } = OcrN.delCuerpo(pags, SECCIONES(arbol)); return OcrN.aplicar(arbol, cambios, { numeros: PPN.numerar(arbol.estructuras), filas, equipos: [{ clase: 'equipos', equipoId: 'eq2', codigo: '10000002', ref: 'SOL-E181', desc: 'DESEMPOLVADOR' }], registros: PPN.REGISTROS, conEdit: PPN.DT_TIPOS_CON_EDIT, marcas, cuerpo, deCuerpo: true }); };
+t('sin resumen: 40 borradores salen idénticos tras leer las marcas de sus filas', () => {
+  for (let s = 1; s <= 40; s++) { const { arbol, W, filas } = escenario(s * 7919), x = leerFilas(arbol, filas, imprimirFilas(arbol, W, (v) => v)); assert.deepEqual(x.pendientes.map((p) => [p.lugar, p.accion, p.nota]), [], `semilla ${s}`); assert.deepEqual(firma(arbol, x.trabajo), firma(arbol, W), `semilla ${s}`); }
+});
+t('sin resumen, con errores de lectura: nada mal ubicado', () => {
+  for (let s = 1; s <= 20; s++) { const { arbol, W, filas } = escenario(s * 104729); let k = 0; const ruido = (v) => v.replace(/[A-Z]{6,}/g, (w) => (++k % 9 ? w : w.replace(/O/, '0').replace(/E(?=.$)/, 'F')));
+    const x = leerFilas(arbol, filas, imprimirFilas(arbol, W, ruido)), clave = (w) => PPN.cambios(arbol, w, {}).map((c) => `${c.accion} ${c.numero}`).sort(), esperado = clave(W);
+    assert.deepEqual(clave(x.trabajo).filter((y) => !esperado.includes(y)), [], `semilla ${s}: cambios que el borrador no tenía`); assert.ok(x.pendientes.length <= 2, `semilla ${s}: ${JSON.stringify(x.pendientes)}`); }
+});
+t('sin resumen: solicitud de la primera hoja', () => { const { arbol, W } = escenario(7), s = OcrN.solicitud(imprimirFilas(arbol, W, (v) => v)); assert.equal(s.nombre, 'Ana Prueba'); assert.equal(s.area, 'SOLIDOS'); assert.equal(s.motivo, 'MEJORA DEL PROCESO'); });
 const base1 = { estructuras: [{ id: 'P', estructuraId: 'E4', nombre: 'PROCEDIMIENTO', numeracion: true, orden: 1, tipo: PPN.TIPO.PROCESOS, pasos: [], equipos: [], utensilios: [], insumos: [], etiquetas: [{ id: 'T', etiquetaId: 'T', nombre: 'FABRICACION', orden: 1, pasos: [{ id: 'a', orden: 1, codigo: '1', texto: 'MEZCLAR LOS POLVOS', tipo: 446, rpor: false, vb: true, pm: [] }] }] }] };
 const op1 = { numeros: PPN.numerar(base1.estructuras), filas: [], equipos: [], registros: PPN.REGISTROS, conEdit: PPN.DT_TIPOS_CON_EDIT };
 const fila = (o) => ({ lugar: '1.1.1', accion: '', proceso: false, pm: null, donde: 'PROCEDIMIENTO FABRICACION', antes: '', despues: '', comentario: '', ...o });
