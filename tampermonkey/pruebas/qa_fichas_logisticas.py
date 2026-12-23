@@ -175,6 +175,22 @@ with sync_playwright() as pw:
     pg.evaluate("window.otra()"); pg.wait_for_timeout(1400); x = pg.evaluate(libre); ver("L2 se aparta al abrirse otra ventana", x[0] >= x[2] and x[1] <= x[3], x)
     a = pg.locator(".rmd-fl-lado").bounding_box(); pg.mouse.move(a["x"] + 60, a["y"] + 20); pg.mouse.down(); pg.mouse.move(120, 40, steps=4); pg.mouse.up(); b2 = pg.locator(".rmd-fl-lado").bounding_box(); pg.wait_for_timeout(1400)
     ver("L3 se queda donde lo dejan", b2["x"] < 100 and pg.locator(".rmd-fl-lado").bounding_box() == b2, b2)
+    # Ventanas con las medidas del portal: el panel no tapa ni la barra ni el pie, y minimizado no tapa la ventana
+    pg.get_by_role("button", name="Ampliar").click(); ver("L4 al ampliar olvida el lugar elegido", pg.evaluate("__rmdStats.fichas.estado.sitio") is None); pg.get_by_role("button", name="Dejar a un lado").click()
+    pg.evaluate("""() => { window.poner = (l, t, r, b) => { document.querySelectorAll('.prueba').forEach((x) => x.remove());
+      document.body.insertAdjacentHTML('beforeend', `<div class="sapMDialog prueba" role="dialog" style="position:fixed;left:${l}px;top:${t}px;width:${r - l}px;height:${b - t}px;z-index:900;background:#fff"><h2 style="display:none">2200000001 - PRODUCTO UNO</h2><div class="sapMListHdr" style="height:40px;background:#cde"></div><footer style="position:absolute;bottom:0;height:40px;width:100%;background:#cde"></footer></div>`); }; }""")
+    medir = """() => { const r = (e) => { const c = e.getBoundingClientRect(); return [c.left, c.top, c.right, c.bottom].map(Math.round); }, d = document.querySelector('.prueba'); return { p: r(document.querySelector('.rmd-fl-lado')), d: r(d), a: r(d.querySelector('.sapMListHdr')), f: r(d.querySelector('footer')), w: innerWidth, h: innerHeight, alto: document.querySelector('.rmd-fl-izq').clientHeight }; }"""
+    toca = lambda p, c: p[0] < c[2] and p[2] > c[0] and p[1] < c[3] and p[3] > c[1]
+    for (w, h), cajas in {(1366, 768): {"etiquetas": (69, 170, 1297, 554), "editar-paso": (410, 22, 956, 703), "pasos": (14, 8, 1352, 716), "configurar": (69, 53, 1297, 672)}, (1920, 1080): {"etiquetas": (96, 326, 1824, 710), "editar-paso": (576, 212, 1344, 1034), "pasos": (19, 8, 1901, 1028), "configurar": (96, 209, 1824, 828)}}.items():
+        pg.set_viewport_size({"width": w, "height": h})
+        for nombre, caja in cajas.items():
+            pg.evaluate("(c) => window.poner(...c)", list(caja)); pg.wait_for_timeout(1400); x = pg.evaluate(medir); p = x["p"]
+            ver(f"L5 {nombre} a {w}: barra y pie libres", not toca(p, x["a"]) and not toca(p, x["f"]) and p[0] >= 0 and p[1] >= 0 and p[2] <= w and p[3] <= h and x["alto"] > 60 and (nombre != "editar-paso" or not toca(p, x["d"])), x)
+            pg.screenshot(path=f"{CAP}/lugar_{w}_{nombre}.png")
+            pg.get_by_role("button", name="Minimizar").click(); x = pg.evaluate(medir); p = x["p"]; ver(f"L6 {nombre} a {w}: minimizado no tapa la ventana", not toca(p, x["d"]) and p[3] <= h and p[3] - p[1] < 50 and p[2] == w - 16, x)
+            if nombre == "pasos": pg.screenshot(path=f"{CAP}/mini_{w}.png")
+            pg.get_by_role("button", name="Mostrar").click()
+    pg.set_viewport_size({"width": 1400, "height": 860}); pg.evaluate("() => document.querySelectorAll('.prueba').forEach((x) => x.remove())")
     pg.get_by_role("button", name="Cerrar").click(); pg.evaluate("() => { const d = document.querySelectorAll('.sapMDialog'); d[1].remove(); }")
     pg.evaluate("() => { window.abierto = { mdId: 'Z', nivelTxt: 'FABRICACION' }; __rmdStats.fichas.boton(); }"); ver("B4 no sale fuera de acondicionado", pg.locator(".rmd-ficha-logistica").count() == 0)
     nav.close()
