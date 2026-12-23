@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.240.0
+// @version      1.241.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.240.0';                                                       // mantener igual a @version
+  const VERSION = '1.241.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -3609,6 +3609,9 @@
   // Al desactivar las mejoras se retira todo lo añadido
   function limpiezaTotal() {
     restaurarColumnas();
+    // lista principal y barra de filtros: con opc.activo en falso on() da falso y estas funciones devuelven columnas, anchos, orden y filtros del portal
+    try { gestionarColumnasLista(); } catch (e) { /* lista sin dibujar */ }
+    try { gestionarFiltroEquipo(); } catch (e) { /* sin barra de filtros */ }
     quitarHojasTabla(); document.querySelectorAll('details.rmd-agr').forEach((x) => x.remove());
     try { quitarVistaMovil(); } catch (e) { /* sin UI5 */ }
     try { const c = ctlExportar(); if (c && c.__rmdMenu) { const m = c.__rmdMenu; c.detachPress(m.nuestro, m.ctrl); c.attachPress(m.fnOrig, m.ctrl); delete c.__rmdMenu; } } catch (e) { /* sin UI5 */ }
@@ -15639,6 +15642,8 @@
     if (!on('columnas')) {
       cols.forEach((c) => { if (c.__rmdOrig) { if (c.getWidth() !== c.__rmdOrig.width) c.setWidth(c.__rmdOrig.width); if (c.getHAlign() !== c.__rmdOrig.hAlign) c.setHAlign(c.__rmdOrig.hAlign); delete c.__rmdOrig; } });
       if (t.hasStyleClass('rmd-lista-compacta')) t.removeStyleClass('rmd-lista-compacta');
+      if (dom.classList.contains('rmd-lista-angosta')) dom.classList.remove('rmd-lista-angosta');
+      const tbl = dom.querySelector('table'); if (tbl && tbl.style.minWidth) tbl.style.minWidth = '';
       delete t.__rmdAnchosFirma;
     } else if (!(dlgPasada && dlgPasada.length)) {                                  // (con una ventana encima la lista no cambia)
       const W = (dom.clientWidth || 0) - 50;
