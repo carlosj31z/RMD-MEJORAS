@@ -22799,7 +22799,346 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, esPasoTotal, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    // ==LOTE-VIRTUAL== v1.244.0: fabrica el RMD en pantalla, en el orden del lote, y dice dónde se detendría en planta.
+    // Sin DOM ni red (va dentro del editor serializado). paq = { rmd, arbol, catalogo, docs }; trabajo = el árbol a simular (por defecto el de SAP).
+    // opc.av: avisos ya calculados por el editor (si no, se calculan aquí); opc.lm: lista de materiales vigente.
+    // Recipientes: cada uno con volumen (L) y masa (kg); sólidos ocupan masa / 1.4 L, líquidos pesan 1 kg/L. Frenos: «falla» detiene el lote, «revisar» no.
+    function loteVirtual(paq, trabajo, opc = {}) {
+      const W = trabajo || paq.arbol, base = paq.arbol.estructuras, vivos = (l) => (l || []).filter((x) => !x.quitado);
+      const up = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+      const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+      const fmt = (v) => { if (v == null || !Number.isFinite(v)) return '—'; const a = Math.abs(v); return v.toLocaleString('es-PE', { maximumFractionDigits: a >= 100 ? 0 : a >= 10 ? 1 : 3 }); };
+      let AV = opc.av || null;
+      if (!AV) {
+        try {
+          const cat = paq.catalogo || {}, bus = cat.pasos ? crearBuscador(desempacarPasos(cat)) : null, miembros = new Map();
+          String(cat.utensilios || '').split('\n').filter(Boolean).forEach((l) => { const [, c, d, g] = l.split('\t'); if (g) { if (!miembros.has(g)) miembros.set(g, []); miembros.get(g).push([c, d]); } });
+          AV = avisos(JSON.parse(JSON.stringify(W)), { buscador: bus, etiquetas: new Map((cat.etq || []).map(([id, n]) => [id, n])), base, dt: true, planta: paq.rmd.planta, etapa: paq.rmd.etapa,
+            docs: mapaDocs(paq.docs), equipos: { catalogo: cat, miembros }, lm: opc.lm || null });
+        } catch (e) { AV = new Map(); }
+      }
+      const numeros = numerar(W.estructuras, base), est = [...W.estructuras].sort(porOrden);
+
+      // ---- receta (en su unidad)
+      const receta = new Map();
+      est.forEach((e) => vivos(e.insumos).forEach((i) => { if (i.comp && !receta.has(i.comp)) receta.set(i.comp, { comp: i.comp, desc: i.desc || i.mat || i.comp, cant: num(i.cantNueva != null && i.cantNueva !== '' ? i.cantNueva : i.cant), um: i.um || '', usado: 0, separado: 0, pasos: [], cargado: false }); }));
+      const RX_SEMI = /\b(NUC|NUCLEO|NUCLEOS|GRANULADO|GRANEL|SEMIELABORADO|BULK|MEZCLA FINAL)\b/;
+
+      // ---- máquinas: la lista «Equipos / utensilios» del RMD y los recipientes que nombran los pasos
+      const KIND = { TANQUE: 'tanque', MARMITA: 'tanque', REACTOR: 'tanque', OLLA: 'tanque', BALDE: 'tanque', EMULSIONADOR: 'tanque', AUTOCLAVE: 'tanque', RECIPIENTE: 'tanque', TOLVA: 'tolva',
+        JARRA: 'jarra', PROBETA: 'jarra', BEAKER: 'jarra', TAZON: 'jarra', AGITADOR: 'agitador', HOMOGENIZADOR: 'agitador', LICUADORA: 'licuadora', BOMBO: 'bombo', LUSTRADORA: 'bombo',
+        MEZCLADOR: 'mezclador', GRANULADOR: 'mezclador', SECADORA: 'secadora', ESTUFA: 'secadora', HORNO: 'secadora', LIOFILIZADOR: 'secadora', MOLINO: 'molino', TAMIZ: 'molino', TAMIZADOR: 'molino', MICRONIZADOR: 'molino',
+        DESEMPOLVADOR: 'molino', PISTOLA: 'pistola', BALANZA: 'balanza', BOMBA: 'bomba', CHILLER: 'bomba', COMPRESORA: 'bomba', TABLETEADORA: 'tableteadora', ENCAPSULADORA: 'tableteadora',
+        ENVASADORA: 'linea', LLENADORA: 'linea', SELLADORA: 'linea', TERMOSELLADORA: 'linea', TAPONADORA: 'linea', SACHETEADORA: 'linea', ENSOBRADORA: 'linea', BLISTERA: 'linea', ESTUCHADORA: 'linea',
+        ENCARTONADORA: 'linea', ENVOLVEDORA: 'linea', ENCINTADORA: 'linea', SOPLADORA: 'linea', LAVADORA: 'linea', REVISADORA: 'linea', ETIQUETADORA: 'codificadora', CODIFICADORA: 'codificadora',
+        LOTIZADORA: 'codificadora', IMPRESORA: 'codificadora', DETECTOR: 'instrumento', TERMOMETRO: 'instrumento', PHMETRO: 'instrumento', DUROMETRO: 'instrumento', FRIABILIZADOR: 'instrumento',
+        VERNIER: 'instrumento', REFRACTOMETRO: 'instrumento', TERMOHIGROMETRO: 'instrumento', VISCOSIMETRO: 'instrumento' };
+      const AGITA = new Set(['TANQUE', 'MARMITA', 'REACTOR', 'EMULSIONADOR']);
+      const lista = [];
+      est.forEach((e) => ['equipos', 'utensilios'].forEach((k) => vivos(e[k]).forEach((x) => {
+        const d = eqDesc(x.desc || ''), grupo = !!(x.agrupadorId && !x.utensilioId), ux = up(x.desc);
+        lista.push({ id: x.id, desc: x.desc || '', codigo: x.ref || x.codigo || '', clase: k === 'equipos' ? 'equipo' : 'utensilio', grupo, tipo: d.tipo, toks: d.toks, cap: d.cap,
+          kind: KIND[d.tipo] || (grupo ? 'grupo' : 'otro'), agita: AGITA.has(d.tipo) || /\bAGITADOR|HOMOGENI/.test(ux) && KIND[d.tipo] === 'tanque', camisa: d.tipo === 'MARMITA' || /\bCHAQUETA|ENCHAQUETAD/.test(ux), usos: [], recip: null });
+      })));
+      const comunes = (a, b) => a.filter((w) => b.includes(w)).length;
+      const equipoDe = (m) => {
+        const c = lista.filter((x) => x.tipo === m.tipo && (!m.cap || !x.cap || (m.cap.mag === x.cap.mag && Math.abs(m.cap.n - x.cap.n) < 1e-6)));
+        if (!c.length) return [];
+        const pt = c.map((x) => comunes(x.toks, m.toks || []) + (m.cap && x.cap ? 2 : 0)), mx = Math.max(...pt);
+        return c.filter((x, i) => pt[i] === mx);
+      };
+
+      // ---- recipientes
+      const recip = new Map();
+      const NOMBRE = { OLLA: 'Olla', TANQUE: 'Tanque', MARMITA: 'Marmita', REACTOR: 'Reactor', LICUADORA: 'Licuadora', BALDE: 'Balde', JARRA: 'Jarra', PROBETA: 'Probeta', BEAKER: 'Beaker', TAZON: 'Tazón', BOMBO: 'Bombo',
+        MEZCLADOR: 'Mezclador', TOLVA: 'Tolva', HOMOGENIZADOR: 'Homogenizador', EMULSIONADOR: 'Emulsionador', RECIPIENTE: 'Recipiente sin especificar' };
+      const ultimoDeTipo = new Map();
+      const capTxt = (c) => (c ? (c.mag === 'v' ? `${+c.n.toFixed(3)} L` : `${+c.n.toFixed(3)} kg`) : '');
+      const recipiente = (tipo, cap, texto) => {
+        let c = cap;
+        if (!c) { const r = ultimoDeTipo.get(tipo); if (r) return r; const eq = lista.find((x) => x.tipo === tipo && x.cap); if (eq) c = eq.cap; }
+        const clave = tipo + (c ? ' ' + c.mag + c.n : '');
+        let r = recip.get(clave);
+        if (!r) {
+          const cand = lista.filter((x) => x.tipo === tipo && (c ? x.cap && x.cap.mag === c.mag && Math.abs(x.cap.n - c.n) < 1e-6 : true) && !x.recip);
+          const eq = cand.length === 1 || (c && cand.length) ? cand[0] : null;
+          r = { clave, tipo, nombre: `${NOMBRE[tipo] || tipo}${c ? ' ' + capTxt(c) : ''}`, texto: texto || '', cap: c ? c.n : null, capMag: c ? c.mag : null, vol: 0, masa: 0, items: new Map(), max: 0, maxMasa: 0, pasos: [], eq: eq ? eq.id : null };
+          if (eq) eq.recip = clave;
+          recip.set(clave, r);
+        }
+        ultimoDeTipo.set(tipo, r); return r;
+      };
+      const DENS_SOLIDO = 1.4;
+      const umSimple = (um) => { const u = up(um).replace(/[^A-Z]/g, ''); if (/^KG/.test(u)) return 'KG'; if (/^MG/.test(u)) return 'MG'; if (/^G/.test(u)) return 'G'; if (/^ML/.test(u)) return 'ML'; if (/^L/.test(u)) return 'L'; return u; };
+      // { l: litros que ocupa, kg: lo que pesa }
+      const cuanto = (c, um) => {
+        if (c == null) return null; const u = umSimple(um), kg = u === 'KG' ? c : u === 'G' ? c / 1000 : u === 'MG' ? c / 1e6 : null, l = u === 'L' ? c : u === 'ML' ? c / 1000 : null;
+        return kg != null ? { l: kg / DENS_SOLIDO, kg } : l != null ? { l, kg: l } : null;
+      };
+      const enRecetaUm = (c, um, rum) => { const a = umSimple(um), b = umSimple(rum); if (a === b) return c; const f = { KG: ['m', 1000], G: ['m', 1], MG: ['m', 0.001], L: ['v', 1], ML: ['v', 0.001] }; const p = f[a], q = f[b]; return p && q && p[0] === q[0] ? (c * p[1]) / q[1] : null; };
+      const poner = (r, desc, q) => { if (!r || !q) return; r.vol += q.l; r.masa += q.kg; const o = r.items.get(desc) || { l: 0, kg: 0 }; r.items.set(desc, { l: o.l + q.l, kg: o.kg + q.kg }); r.max = Math.max(r.max, r.vol); r.maxMasa = Math.max(r.maxMasa, r.masa); };
+      const ubic = new Map();                                   // paso -> recipiente donde está hoy su mezcla
+      const vaciarEn = (r) => { r.items = new Map(); r.vol = 0; r.masa = 0; };
+      const mover = (de, a) => { if (!de || !a || de === a || !de.vol) return 0; const v = de.vol; de.items.forEach((x, d) => poner(a, d, x)); vaciarEn(de); ubic.forEach((r, k) => { if (r === de) ubic.set(k, a); }); return v; };
+      const aplicado = { vol: 0 };
+      const vaciar = (r) => { if (!r || !r.vol) return 0; const v = r.vol; aplicado.vol += v; vaciarEn(r); return v; };
+      const retirar = (r) => { const v = r.vol; vaciarEn(r); ubic.forEach((q, k) => { if (q === r) ubic.delete(k); }); return v; };
+      const RX_CONT = /^(OLLA|TANQUE|MARMITA|REACTOR|LICUADORA|BALDE|JARRA|PROBETA|BEAKER|TAZON|BOMBO|MEZCLADOR|TOLVA|RECIPIENTE|CONTENEDOR|BIDON|HOMOGENIZADOR|EMULSIONADOR)/;
+      const UNI_CAP = { L: ['v', 1], LT: ['v', 1], LTS: ['v', 1], LITRO: ['v', 1], LITROS: ['v', 1], ML: ['v', 0.001], KG: ['m', 1], KGS: ['m', 1] };
+      const CORTE_CAP = new Set(['SEGUN', 'POR', 'PARA', 'HASTA', 'Y', 'E', 'O', 'COLOCAR', 'INCORPORAR', 'AGREGAR', 'ADICIONAR', 'DISOLVER', 'MEZCLAR', 'LUEGO', 'AGITAR', 'PESAR', 'TRASVASAR', 'USANDO', 'CON']);
+      // recipientes que nombra un texto con su artículo y preposición: «EN UNA OLLA … DE 50 L» (limpia), «DEL TANQUE…» (de), «A LA OLLA…» (a);
+      // «CON AYUDA DE UNA JARRA…» es una herramienta: no recibe nada
+      function contenedores(texto) {
+        const u = up(texto).replace(/\bC\s*\/\s*/g, 'CON '), out = [], rx = /\d+(?:[.,]\d+)?|[A-Z]+|[,;:.()]/g, w = []; let mm;
+        while ((mm = rx.exec(u))) w.push({ t: mm[0], pos: mm.index });
+        for (let i = 0; i < w.length; i++) {
+          const m = RX_CONT.exec(w[i].t); if (!m || (w[i].t.length > m[1].length + 2 && !/^(MEZCLADORA|RECIPIENTES|CONTENEDORES|TANQUES|OLLAS|BALDES|JARRAS)$/.test(w[i].t))) continue;
+          const tipo = m[1], pr = (k) => (w[i - k] ? w[i - k].t : '');
+          let herramienta = false; for (let k = 1; k <= 5 && w[i - k]; k++) { const t = w[i - k].t; if (/^[,;:.]$/.test(t)) break; if (t === 'AYUDA' || t === 'USANDO' || t === 'MEDIANTE') herramienta = true; }
+          const art = /^(UN|UNA|UNAS|UNOS)$/.test(pr(1)) ? 'nuevo' : /^(EL|LA|LOS|LAS|DEL|AL)$/.test(pr(1)) ? 'mismo' : '';
+          const p1 = pr(1), p2 = pr(2), p3 = pr(3);
+          const prep = p1 === 'DEL' || (p1 === 'LA' && (p2 === 'DE' || p2 === 'DESDE')) || p2 === 'DESDE' ? 'de'
+            : p1 === 'AL' || (p1 === 'LA' && (p2 === 'A' || p2 === 'HACIA')) || p2 === 'HACIA' ? 'a'
+              : p1 === 'EN' || p2 === 'EN' || (p3 === 'EN' && !/^(DE|LA|EL)$/.test(p1)) ? 'en' : '';
+          let cap = null, fin = i;
+          for (let j = i + 1; j < w.length && j <= i + 14; j++) {
+            const t = w[j].t; if (/^[,;:]$/.test(t) || (CORTE_CAP.has(t) && !(t === 'CON' && w[j + 1] && w[j + 1].t === 'AGITADOR'))) break; fin = j;
+            if (/^\d+(?:[.,]\d+)?$/.test(t) && w[j + 1] && UNI_CAP[w[j + 1].t]) { const [mag, f] = UNI_CAP[w[j + 1].t]; cap = { n: parseFloat(t.replace(',', '.')) * f, mag }; fin = j + 1; break; }
+          }
+          out.push({ tipo: tipo === 'CONTENEDOR' || tipo === 'BIDON' ? 'RECIPIENTE' : tipo, cap, herramienta, art, prep, pos: w[i].pos, texto: u.slice(w[i].pos, w[fin] ? w[fin].pos + w[fin].t.length : undefined).trim() });
+        }
+        return out;
+      }
+      // parámetros de proceso que pide un texto: «(5 rpm - 7 rpm)», «70 °C A 75 °C», «NO MAYOR DE 40 °C», «1,5 BAR», «30 HZ»
+      const P_UNI = [['rpm', /^(RPM|R\.P\.M)$/], ['temp', /^GC$/], ['pres', /^(BAR|BARES|MBAR|PSI|KPA|KGCM2)$/], ['hz', /^HZ$/], ['caudal', /^MLMIN$/], ['pct', /^%$/]];
+      const P_TXT = { rpm: 'rpm', temp: '°C', pres: '', hz: 'Hz', caudal: 'mL/min', pct: '%' };
+      function parametros(texto) {
+        const u = up(String(texto == null ? '' : texto).replace(/[°º]\s*C\b/gi, ' GC ')).replace(/\bGRADOS\s+(CENTIGRADOS|CELSIUS|C)\b/g, ' GC ').replace(/\bKG\s*\/\s*CM\s*2\b/g, 'KGCM2').replace(/\bR\.\s*P\.\s*M\.?/g, 'RPM').replace(/\bML\s*\/\s*MIN(UTO)?\b/g, 'MLMIN');
+        const t = [], rx = /(?:(?<=[\s(:])-(?=\d))?\d+(?:[.,]\d+)?|[A-Z0-9]+|±|\+\/-|[-–%]/g; let m;
+        while ((m = rx.exec(u))) t.push(m[0]);
+        const mag = (w) => { for (const [k, r] of P_UNI) if (r.test(w || '')) return k; return null; };
+        const out = [], usado = new Set(), esN = (w) => /^-?\d+(?:[.,]\d+)?$/.test(w || '');
+        for (let i = 0; i < t.length; i++) {
+          if (!esN(t[i]) || usado.has(i)) continue;
+          const a = num(t[i]); let j = i + 1, ua = mag(t[j]); if (ua) j++;
+          const sep = t[j];
+          if ((sep === '-' || sep === '–' || sep === 'A' || sep === 'Y' || sep === 'HASTA' || sep === 'AL') && esN(t[j + 1])) {
+            const b = num(t[j + 1]), ub = mag(t[j + 2]), k = ub || ua; if (k && (!ua || !ub || ua === ub) && (b >= a || (a < 0 && b < 0))) { out.push({ mag: k, min: Math.min(a, b), max: Math.max(a, b), unidad: t[j + 2] && ub ? t[j + 2] : t[i + 1] }); for (let q = i; q <= j + 2; q++) usado.add(q); continue; }
+          }
+          if ((sep === '±' || sep === '+/-') && esN(t[j + 1])) { const d = num(t[j + 1]), k = mag(t[j + 2]) || ua; if (k) { out.push({ mag: k, min: a - d, max: a + d, unidad: t[j + 2] }); for (let q = i; q <= j + 2; q++) usado.add(q); continue; } }
+          if (ua) {
+            const antes = t.slice(Math.max(0, i - 3), i).join(' ');
+            if (/(OFFSET|SOBRETEMPERATURA|DIFERENCIA|VARIACION|DELTA)$/.test(antes) || ua === 'pct') { usado.add(i); continue; }
+            const tope = /(NO MAYOR (DE|A)|MAXIMO|MAX|HASTA|MENOR (DE|A)|NO MAS DE|NO SUPERIOR A|INFERIOR A)$/.test(antes), piso = /(NO MENOR (DE|A)|MINIMO|MIN|MAYOR (DE|A)|AL MENOS|SUPERIOR A)$/.test(antes) && !tope;
+            out.push({ mag: ua, min: tope ? null : a, max: piso ? null : a, unidad: t[i + 1], aprox: !tope && !piso }); usado.add(i); usado.add(i + 1);
+          }
+        }
+        return out.map((p) => ({ ...p, unidad: p.mag === 'pres' ? (p.unidad === 'KGCM2' ? 'kg/cm²' : String(p.unidad || '').toLowerCase()) : P_TXT[p.mag] }));
+      }
+      const txtParam = (p) => (p.min != null && p.max != null && p.min !== p.max ? `${fmt(p.min)} a ${fmt(p.max)} ${p.unidad}` : p.min == null ? `hasta ${fmt(p.max)} ${p.unidad}` : p.max == null ? `desde ${fmt(p.min)} ${p.unidad}` : `${fmt(p.min)} ${p.unidad}`).trim();
+      const P_KIND = { rpm: ['agitador', 'tanque', 'bombo', 'mezclador', 'licuadora', 'molino', 'tableteadora'], temp: ['secadora', 'bombo', 'tanque', 'linea', 'instrumento'], pres: ['pistola', 'bomba', 'bombo', 'tanque', 'linea'],
+        hz: ['agitador', 'tanque', 'mezclador', 'bombo', 'molino', 'bomba', 'tableteadora', 'linea'], caudal: ['bomba', 'pistola', 'bombo'], pct: [] };
+      // la palabra del texto orienta a qué parte de la máquina va («PRESION DE ATOMIZACION» a la pistola, «… DE LA CAMARA» al bombo)
+      const P_PISTA = [[/ATOMIZ|PISTOLA/, ['pistola']], [/\bBOMBO\b|CAMARA|\bCAMA\b|AIRE|TABLETAS/, ['bombo', 'secadora']], [/AGITACION|AGITADOR/, ['agitador', 'tanque']], [/BOMBA|CAUDAL|FLUJO/, ['bomba', 'pistola']]];
+      // lo que dice que mide frente a la unidad: «VELOCIDAD DE AGITACION (40 psi - 50 psi)»
+      const P_DICE = [[/\bVELOCIDAD\b/, ['rpm', 'hz', 'pct'], 'velocidad'], [/\bTEMPERATURA\b/, ['temp'], 'temperatura'], [/\bPRESION\b/, ['pres'], 'presión'], [/\bCAUDAL\b|\bFLUJO\b/, ['caudal'], 'caudal']];
+      const P_NOMBRE = { rpm: 'velocidad', temp: 'temperatura', pres: 'presión', hz: 'frecuencia', caudal: 'caudal', pct: 'porcentaje' };
+
+      const RX_OBJ = /\b(?:SOBRE|AL|A|HACIA)\s+(?:(?:LA|EL|LOS|LAS)\s+)?(?:(?:MEZCLA|SOLUCION|SUSPENSION|PREPARACION|CONTENIDO|DISPERSION)\s+(?:DEL|DE LA|DE)\s+)?(?:EL\s+)?PASO\s*(?:N\W{0,2}\s*)?(\d+(?:\.\d+){1,4})/;
+      const RX_ANT = /\b(?:SOBRE|AL|A)\s+(?:(?:LA|EL)\s+)?(?:(?:MEZCLA|SOLUCION|SUSPENSION|PREPARACION|DISPERSION)\s+(?:DEL\s+)?)?(?:PASO\s+)?ANTERIOR\b/;
+      const refs = (t) => [...up(t).matchAll(/\bPASO\s*(?:N\W{0,2}\s*)?(\d+(?:\.\d+){1,4})/g)].map((m) => m[1]);
+      function objetivo(texto, i) {
+        const u = up(texto), m = RX_OBJ.exec(u);
+        if (m) return { num: m[1], fuentes: refs(u.slice(0, m.index)) };
+        if (i != null && RX_ANT.test(u)) { for (let j = i - 1; j >= 0; j--) if (ubic.has(pasos[j].p.id)) return { num: pasos[j].num, fuentes: [], anterior: true }; }
+        return null;
+      }
+
+      // ---- pasos en el orden del lote
+      const pasos = [];
+      est.forEach((e) => {
+        const listas = e.tipo === TIPO.PROCESOS ? [...vivos(e.etiquetas)].sort(porOrden).map((t) => ({ t, l: vivos(t.pasos) })) : [{ t: null, l: vivos(e.pasos) }];
+        listas.forEach(({ t, l }) => [...l].sort(porOrden).forEach((p) => pasos.push({ p, estr: e, etq: t, num: numeros.get(p.id) || '' })));
+      });
+      const pos = new Map(pasos.map((x, i) => [x.p.id, i])), porNum = new Map(pasos.filter((x) => x.num).map((x) => [x.num, x]));
+      const pmDe = new Map(); pasos.forEach((x) => vivos(x.p.pm).forEach((m) => pmDe.set(m.id, x.p.id)));
+      const RX_MIN = /\b(?:NO MENOS DE|MINIMO|POR|DURANTE|APROX(?:IMADAMENTE)?\.?)\s+(\d+(?:[.,]\d+)?)\s*(?:A\s+\d+\s*)?(MINUTOS?|MIN|HORAS?|HRS?|H)\b/g;
+      const minutos = (t) => { let s = 0; const u = up(t); for (const m of u.matchAll(RX_MIN)) { if (/CADA\s*$/.test(u.slice(0, m.index))) continue; const n = num(m[1]); if (n != null) s += /^H/.test(m[2]) ? n * 60 : n; } return s; };
+
+      const frenos = [], estados = [];
+      const freno = (i, nivel, clase, texto, extra) => { const f = { paso: i, nivel, clase, texto, ...(extra || {}) }; frenos.push(f); pasos[i].frenos.push(f); return f; };
+      let tiempo = 0;
+      const maqDeRecip = (r) => (r ? (r.eq || 'r:' + r.clave) : null);
+
+      pasos.forEach((x, i) => {
+        const p = x.p; x.frenos = []; x.efectos = []; x.minutos = 0; x.equipos = new Set(); x.params = [];
+        const tx = up(p.texto), n = normalizar(p.texto);
+        // predecesor
+        const dep = p.dt && p.dt.dep;
+        if (dep) {
+          const j = pos.has(dep) ? pos.get(dep) : pmDe.has(dep) ? pos.get(pmDe.get(dep)) : null;
+          const yaRegla = (AV.get(p.id) || []).some((a) => a.k === 'pred' && a.nivel === 'error');
+          if (j == null) { if (!yaRegla) freno(i, 'revisar', 'pred', 'Su predecesor ya no está en el RMD: revisa de qué paso debe depender.'); }
+          else if (j >= i) { if (!yaRegla) freno(i, 'falla', 'pred', `Depende del paso ${pasos[j].num || 'posterior'}, que en el lote ocurre después: este paso quedaría bloqueado.`, { ir: j }); }
+          else x.dep = j;
+        }
+        // equipos que nombra el paso (se encienden) y dónde se nombran (para sus parámetros)
+        const porTexto = new Map();                             // id de texto (paso o proceso menor) -> equipos que nombra
+        [[p.id, p.texto], ...vivos(p.pm).filter((m) => !m.insumo).map((m) => [m.id, m.texto])].forEach(([id, t]) => {
+          const ids = new Set(); eqMenciones(t).forEach((m) => equipoDe(m).forEach((q) => { ids.add(q.id); x.equipos.add(q.id); if (!q.usos.includes(i)) q.usos.push(i); })); porTexto.set(id, ids);
+        });
+        const conts = contenedores(p.texto), separar = esPasoSeparar(p.texto), total = esPasoTotal(p.texto);
+        const iTras = tx.search(/\b(TRASVASAR|TRANSFERIR|TRASLADAR|VACIAR|DESCARGAR)\b/);
+        const enUso = conts.filter((c) => !c.herramienta);
+        const cDest = enUso.find((c) => c.prep !== 'de' && (iTras < 0 || c.pos < iTras)) || null;
+        let destino = cDest ? recipiente(cDest.tipo, cDest.cap, cDest.texto) : null;
+        if (cDest && cDest.art === 'nuevo' && destino.vol) { const v = retirar(destino); x.efectos.push({ k: 'retirar', de: destino.clave, vol: v }); }
+        let trasFinal = null;
+        if (iTras >= 0) {
+          const cA = enUso.find((c) => c.pos > iTras && (c.prep === 'a' || c.prep === 'en')) || enUso.find((c) => c.pos > iTras && c.prep !== 'de');
+          const cDe = enUso.find((c) => c.prep === 'de' && c !== cA);
+          if (cA) {
+            const a = recipiente(cA.tipo, cA.cap, cA.texto);
+            if (cDest && cDest.pos < iTras) trasFinal = a;
+            else {
+              const de = cDe ? recipiente(cDe.tipo, cDe.cap, cDe.texto) : null;
+              if (/\bTERMINAD[OA] DE APLICAR\b|\bUNA VEZ APLICAD[OA]\b/.test(n) && a.vol) { const v = vaciar(a); x.efectos.push({ k: 'aplicar', de: a.clave, vol: v }); }
+              if (de && de !== a) { const v = mover(de, a); if (v) x.efectos.push({ k: 'mover', de: de.clave, a: a.clave, vol: v }); }
+              destino = a;
+            }
+          }
+        }
+        { const ob = objetivo(p.texto, i);
+          if (ob) {
+            const obj = porNum.get(ob.num), r = obj && ubic.get(obj.p.id);
+            if (!obj) freno(i, 'revisar', 'ref', `Cita el paso ${ob.num}, que no existe en el RMD.`);
+            else if (r) { ob.fuentes.forEach((f) => { const q = porNum.get(f), de = q && ubic.get(q.p.id); const v = mover(de, r); if (v) x.efectos.push({ k: 'mover', de: de.clave, a: r.clave, vol: v }); }); if (!cDest) destino = r; else trasFinal = trasFinal || r; }
+          } }
+        if (/\bRECUBRIR\b|\bAPLICAR LA (SUSPENSION|SOLUCION)\b|\bATOMIZAR\b/.test(n)) {
+          const r = [...recip.values()].filter((y) => y.tipo !== 'BOMBO' && y.vol > 0).sort((a, b) => b.vol - a.vol)[0];
+          const v = vaciar(r); if (v) x.efectos.push({ k: 'aplicar', de: r.clave, vol: v });
+        }
+        // procesos menores: insumos, enjuagues e incorporaciones
+        let mano = [], enjuague = false;
+        const llevar = (r, lote) => lote.forEach((it) => poner(r, it.desc, it.q));
+        const conInsumo = vivos(p.pm).some((m) => m.insumo);
+        vivos(p.pm).forEach((m) => {
+          if (m.insumo) {
+            const c = num(m.cant), ri = receta.get(m.comp), desc = (ri && ri.desc) || m.texto || m.mat || m.comp, q = cuanto(c, m.um);
+            const ef = { k: 'insumo', pm: m.id, comp: m.comp, desc, cant: c, um: m.um || '', vol: q ? q.l : null, kg: q ? q.kg : null, separado: separar };
+            x.efectos.push(ef);
+            if (ri && c != null) {
+              const enR = enRecetaUm(c, m.um, ri.um);
+              if (enR == null) freno(i, 'revisar', 'unidad', `${desc}: el paso usa ${m.um} y la receta ${ri.um}; no se pueden sumar.`, { pm: m.id });
+              else if (separar) ri.separado += enR;
+              else if (!total) {
+                const antes = ri.usado; ri.usado += enR; ri.pasos.push(i); ef.enReceta = enR;
+                const tope = Math.max(ri.cant || 0, ri.separado);
+                if (tope && ri.usado > tope * 1.02 && antes <= tope * 1.02) {
+                  const veces = ri.usado / tope;
+                  freno(i, veces >= 2 ? 'falla' : 'revisar', 'receta', `${desc}: con este paso ya se usan ${fmt(ri.usado)} ${ri.um} y la receta tiene ${fmt(ri.cant)} ${ri.um}${veces >= 2 ? ` (${veces >= 10 ? fmt(Math.round(veces)) : fmt(veces)} veces la receta)` : ''}.`, { pm: m.id, comp: m.comp });
+                }
+              }
+            } else if (!ri && m.comp) freno(i, 'revisar', 'receta', `${desc} no está en la receta del RMD.`, { pm: m.id });
+            if (separar || !q) return;
+            if (enjuague) mano.push({ desc, q }); else if (destino) poner(destino, desc, q); else mano.push({ desc, q });
+            return;
+          }
+          const nm = normalizar(m.texto);
+          x.minutos += minutos(m.texto);
+          if (/^ENJUAG/.test(nm)) { enjuague = true; return; }
+          const ob = /\b(INCORPORAR|ANADIR|AGREGAR|ADICIONAR|VERTER|TRASVASAR)\b/.test(nm) ? objetivo(m.texto, i) : null;
+          let a = null;
+          if (ob) { const obj = porNum.get(ob.num); a = obj ? ubic.get(obj.p.id) : null; if (!obj) freno(i, 'revisar', 'ref', `Un proceso menor cita el paso ${ob.num}, que no existe en el RMD.`, { pm: m.id }); }
+          else if (/\b(INCORPORAR|ANADIR|AGREGAR|ADICIONAR|VERTER)\b/.test(nm) && /\bSOBRE\b/.test(nm)) { const cm = contenedores(m.texto).find((c) => !c.herramienta && c.pos > up(m.texto).indexOf('SOBRE')); if (cm) a = recipiente(cm.tipo, cm.cap, cm.texto); }
+          if (a) {
+            if (destino && destino !== a && destino.vol) { const v = mover(destino, a); x.efectos.push({ k: 'mover', de: destino.clave, a: a.clave, vol: v }); }
+            if (mano.length) { llevar(a, mano); x.efectos.push({ k: 'enjuague', a: a.clave, vol: mano.reduce((s, y) => s + y.q.l, 0) }); mano = []; }
+            enjuague = false;
+          }
+        });
+        // «CARGAR EL BOMBO CON LOS NUCLEOS»: el semielaborado de la receta entra a la máquina (una vez)
+        if (!conInsumo && destino && /\b(CARGAR|COLOCAR|DEPOSITAR|VACIAR|VERTER|AGREGAR|INCORPORAR|ALIMENTAR)\b/.test(n) && /\b(NUCLEOS?|GRANULADO|TABLETAS|COMPRIMIDOS|GRAGEAS|MEZCLA FINAL|SEMIELABORADO|GRANEL)\b/.test(n)) {
+          receta.forEach((ri) => { if (ri.cargado || !RX_SEMI.test(up(ri.desc)) || ri.cant == null) return; const q = cuanto(ri.cant, ri.um); if (!q) return;
+            ri.cargado = true; ri.pasos.push(i); poner(destino, ri.desc, q); x.efectos.push({ k: 'cargar', desc: ri.desc, cant: ri.cant, um: ri.um, a: destino.clave, vol: q.l, kg: q.kg }); });
+        }
+        if (mano.length) { const r = destino || recipiente('RECIPIENTE', null, 'recipiente'); llevar(r, mano); if (!destino) destino = r; }
+        if (trasFinal && destino && trasFinal !== destino) { const v = mover(destino, trasFinal); if (v) x.efectos.push({ k: 'mover', de: destino.clave, a: trasFinal.clave, vol: v }); destino = trasFinal; }
+        x.minutos += minutos(p.texto);
+        if (destino) { ubic.set(p.id, destino); if (!destino.pasos.includes(i)) destino.pasos.push(i); x.recipiente = destino.clave; }
+        // máquinas activas en el paso: las que nombra y los recipientes que se mueven
+        const activas = new Set(x.equipos);
+        [x.recipiente, ...x.efectos.flatMap((e) => [e.de, e.a])].filter(Boolean).forEach((cl) => { const r = recip.get(cl); const id = maqDeRecip(r); if (id) activas.add(id); });
+        x.maquinas = activas;
+        // parámetros de proceso (velocidad, temperatura, presión): a la máquina que nombra el mismo texto o a la activa que los admite
+        const kindDe = (id) => { if (/^r:/.test(id)) { const r = recip.get(id.slice(2)); return r ? KIND[r.tipo] || 'tanque' : 'otro'; } const q = lista.find((y) => y.id === id); return q ? q.kind : 'otro'; };
+        [[p.id, p.texto, p], ...vivos(p.pm).filter((m) => !m.insumo).map((m) => [m.id, m.texto, m])].forEach(([id, t, obj]) => {
+          const ps = parametros(t); if (!ps.length) return;
+          ps.forEach((pr) => {
+            const propias = [...(porTexto.get(id) || [])], cand = propias.length ? propias : [...activas];
+            const pista = (P_PISTA.find(([rx]) => rx.test(up(t))) || [null, []])[1], okK = [...pista.filter((k) => (P_KIND[pr.mag] || []).includes(k)), ...(P_KIND[pr.mag] || [])];
+            const porK = okK.map((k) => cand.find((mid) => kindDe(mid) === k)).find(Boolean);
+            const elegida = pr.mag === 'pct' ? null : porK || (propias.length ? propias[0] : null);
+            // varias pistolas o balanzas iguales en el paso: el parámetro vale para todas
+            const maqs = elegida && kindDe(elegida) === 'pistola' ? cand.filter((mid) => kindDe(mid) === 'pistola') : elegida ? [elegida] : [];
+            x.params.push({ ...pr, txt: txtParam(pr), de: id, maq: elegida, maqs });
+          });
+          // dice que mide una cosa y la unidad es de otra
+          { const ut = up(t), ini = ut.search(/\d/), rot = ini > 0 ? ut.slice(0, ini) : ut, d = P_DICE.find(([rx]) => rx.test(rot)), mags = [...new Set(ps.map((pr) => pr.mag))];
+            if (d && mags.length === 1 && !d[1].includes(mags[0]) && mags[0] !== 'pct') freno(i, 'revisar', 'unidadparam', `Dice ${d[2]} y la unidad (${ps[0].unidad}) es de ${P_NOMBRE[mags[0]]}.`, { pm: obj === p ? null : obj.id }); }
+          // la casilla de rango del proceso menor frente a lo que dice su texto
+          if (obj.tipo === RANGO && !obj.insumo) {
+            const vi = num(obj.vi), vf = num(obj.vf), rg = ps.filter((pr) => pr.min != null && pr.max != null && pr.min !== pr.max);
+            if (vi != null && vf != null && rg.length === 1 && (Math.abs(rg[0].min - vi) > 1e-9 || Math.abs(rg[0].max - vf) > 1e-9))
+              freno(i, 'revisar', 'rango', `El texto pide ${txtParam(rg[0])} y la casilla acepta de ${fmt(vi)} a ${fmt(vf)}.`, { pm: obj === p ? null : obj.id });
+          }
+        });
+        // desbordes y sobrecargas (por volumen en L o por masa en kg, según la capacidad de la máquina)
+        recip.forEach((r) => {
+          if (!r.cap || (r.capMag !== 'v' && r.capMag !== 'm')) return;
+          const enKg = r.capMag === 'm', carga = enKg ? r.masa : r.vol, u = enKg ? 'kg' : 'L', ll = carga / r.cap;
+          if (ll > 1.5 && !r.desbordo) { r.desbordo = true; freno(i, 'falla', 'desborde', `${r.nombre}: llegaría a ${fmt(carga)} ${u} de ${fmt(r.cap)} ${u} (${fmt(Math.round(ll * 100))} %). ${enKg ? 'La máquina queda sobrecargada.' : 'El recipiente se desborda.'}`, { recipiente: r.clave }); }
+          else if (ll > 1.02 && !r.lleno && !r.desbordo) { r.lleno = true; freno(i, 'revisar', 'lleno', `${r.nombre}: llegaría a ${fmt(carga)} ${u} de ${fmt(r.cap)} ${u}. Revisa la capacidad o las cantidades.`, { recipiente: r.clave }); }
+        });
+        // reglas del editor del paso y de sus procesos menores
+        [[p.id, null], ...vivos(p.pm).map((m) => [m.id, m])].forEach(([id, m]) => (AV.get(id) || []).forEach((a) => {
+          if (a.nivel === 'info') return;
+          freno(i, a.nivel === 'error' ? 'falla' : 'revisar', 'regla:' + (a.k || ''), a.texto, { pm: m ? m.id : null, regla: true });
+        }));
+        tiempo += x.minutos; x.tiempo = tiempo;
+        estados.push({ r: [...recip.values()].map((r) => ({ clave: r.clave, vol: r.vol, masa: r.masa, items: [...r.items].map(([d, q]) => [d, q.l]) })), rec: [...receta.values()].map((r) => [r.comp, r.usado + (r.cargado && r.pasos[0] <= i ? r.cant : 0)]), aplicado: aplicado.vol });
+      });
+
+      const sueltos = [];
+      AV.forEach((l, id) => { if (pos.has(id) || pmDe.has(id)) return; l.forEach((a) => { if (a.nivel !== 'info') sueltos.push({ nivel: a.nivel === 'error' ? 'falla' : 'revisar', clase: 'regla:' + (a.k || ''), texto: a.texto, id }); }); });
+      receta.forEach((r) => {
+        const usado = Math.max(r.usado, r.separado);
+        if (r.cargado) return;
+        if (r.cant && usado < r.cant * 0.98 && usado > 0) sueltos.push({ nivel: 'revisar', clase: 'receta', texto: `${r.desc}: en los pasos se usan ${fmt(usado)} ${r.um} y la receta tiene ${fmt(r.cant)} ${r.um}.`, comp: r.comp });
+        else if (r.cant && !usado && !RX_SEMI.test(up(r.desc)) && pasos.some((x) => x.efectos.some((e) => e.k === 'insumo')))
+          sueltos.push({ nivel: 'revisar', clase: 'receta', texto: `${r.desc} está en la receta y ningún paso lo usa.`, comp: r.comp });
+      });
+      // máquinas del lote: la lista del RMD (sin agrupadores) y los recipientes que no están en ella
+      const maquinas = lista.filter((q) => !q.grupo).map((q) => { const r = q.recip ? recip.get(q.recip) : null;
+        return { id: q.id, nombre: q.desc, codigo: q.codigo, tipo: q.tipo, kind: q.kind, agita: q.agita || (r && AGITA.has(r.tipo)), camisa: q.camisa, cap: q.cap ? q.cap.n : r ? r.cap : null, capMag: q.cap ? q.cap.mag : r ? r.capMag : null,
+          recip: q.recip, enLista: true, usos: [...new Set([...q.usos, ...(r ? r.pasos : [])])].sort((a, b) => a - b) }; });
+      recip.forEach((r) => { if (r.eq) return; maquinas.push({ id: 'r:' + r.clave, nombre: r.nombre, codigo: '', tipo: r.tipo, kind: KIND[r.tipo] || 'tanque', agita: AGITA.has(r.tipo), camisa: r.tipo === 'MARMITA', cap: r.cap, capMag: r.capMag, recip: r.clave, enLista: false, texto: r.texto, usos: r.pasos.slice() }); });
+      pasos.forEach((x, i) => x.maquinas.forEach((id) => { const q = maquinas.find((y) => y.id === id); if (q && !q.usos.includes(i)) { q.usos.push(i); q.usos.sort((a, b) => a - b); } }));
+      const sinUso = lista.filter((q) => !q.usos.length && !q.grupo && !q.recip);
+      const primera = frenos.find((f) => f.nivel === 'falla');
+      return {
+        rmd: paq.rmd, pasos: pasos.map((x) => ({ id: x.p.id, num: x.num, texto: x.p.texto, tipo: x.p.tipo, codigo: x.p.codigo, estr: x.estr.nombre, estrTipo: x.estr.tipo, etq: x.etq ? x.etq.nombre : '',
+          pm: vivos(x.p.pm).map((m) => ({ id: m.id, texto: m.texto, insumo: !!m.insumo, comp: m.comp, cant: m.cant, um: m.um, tipo: m.tipo })),
+          dep: x.dep, equipos: [...x.equipos], maquinas: [...x.maquinas], params: x.params, recipiente: x.recipiente || null, efectos: x.efectos, frenos: x.frenos, minutos: x.minutos, tiempo: x.tiempo })),
+        recipientes: [...recip.values()].map((r) => ({ clave: r.clave, nombre: r.nombre, texto: r.texto, tipo: r.tipo, cap: r.cap, capMag: r.capMag, max: r.max, maxMasa: r.maxMasa, pasos: r.pasos, eq: r.eq })),
+        maquinas, equipos: lista.map((q) => ({ id: q.id, desc: q.desc, codigo: q.codigo, clase: q.clase, grupo: q.grupo, usos: q.usos })),
+        receta: [...receta.values()].map((r) => ({ comp: r.comp, desc: r.desc, cant: r.cant, um: r.um, usado: r.usado, separado: r.separado, pasos: r.pasos, cargado: r.cargado })),
+        estados, frenos, sueltos, sinUso: sinUso.map((q) => q.id), primera: primera ? primera.paso : null, tiempo, aplicado: aplicado.vol,
+        fallas: frenos.filter((f) => f.nivel === 'falla').length + sueltos.filter((f) => f.nivel === 'falla').length,
+        revisar: frenos.filter((f) => f.nivel === 'revisar').length + sueltos.filter((f) => f.nivel === 'revisar').length,
+      };
+    }
+    return { loteVirtual, fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, esPasoTotal, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -23994,6 +24333,7 @@
         <select id="pp-ver" class="pp-ver" aria-label="Qué filas se ven" title="Deja a la vista solo las filas con avisos o con cambios">${[['', 'Ver todo el RMD'], ['avisos', 'Ver solo avisos'], ['cambios', 'Ver solo cambios']].map(([v, t]) => `<option value="${v}"${v === VER ? ' selected' : ''}>${t}</option>`).join('')}</select>
         <button type="button" data-a="buscar-reemplazar" title="Busca un texto en todos los pasos y lo reemplaza con vista previa (Ctrl+H)">Buscar y reemplazar</button>
         ${EMB && EMB.ficha ? '<button type="button" data-a="ficha" title="Lo que indica la ficha logística del producto junto a los pasos de este RMD, con los cambios que llevas">Ficha logística</button>' : ''}
+        ${EMB ? '<button type="button" data-a="lote" title="Fabrica el lote en pantalla con lo que llevas editado: los pasos en orden, las máquinas en uso, los insumos en sus recipientes y dónde se detendría. No escribe en SAP">Lote virtual</button>' : ''}
         <label class="pp-detectar" title="Muestra y deja editar la configuración de cada paso: tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color"><input type="checkbox" id="pp-vista-dt"${DT ? ' checked' : ''}> Vista completa (DOC)</label>
         <details class="pp-menu"><summary>Más</summary><div>
         <label class="pp-detectar" title="Marca en rojo las palabras con tilde de los pasos (en los pasos ninguna palabra lleva tilde). Apagada por defecto"><input type="checkbox" id="pp-detectar"${PPN.detectarTildes() ? ' checked' : ''}> Detectar tildes</label>
@@ -24841,6 +25181,220 @@
       const [tipo, id] = ref.split(/:(.+)/); const f = encontrar(id);
       return tipo === 'est' ? { lista: f.item.pasos || (f.item.pasos = []), e: f.item, t: null } : { lista: f.item.pasos || (f.item.pasos = []), e: f.e, t: f.item };
     }
+    // ==LOTE-VIRTUAL-VISTA== v1.244.0: el lote del RMD fabricado en pantalla con lo que llevas editado (núcleo PPN.loteVirtual).
+    // Cada máquina se dibuja según su tipo; se llena, gira o avanza mientras corre el lote. No escribe nada en SAP.
+    const LV_SVG = (() => {
+      const liq = (cl, x, y, w, h) => `<g clip-path="url(#${cl})"><rect class="lv-liq" x="${x}" y="${y}" width="${w}" height="${h}"/></g>`;
+      const giro = (cx, cy, inner, cls = 'lv-rot') => `<g class="${cls}" style="transform-origin:${cx}px ${cy}px">${inner}</g>`;
+      return {
+        tanque: (q, cl) => { const olla = /^(OLLA|BALDE|RECIPIENTE)$/.test(q.tipo || '');
+          const cuerpo = olla ? 'M22 22 V62 Q22 70 30 70 H66 Q74 70 74 62 V22' : 'M24 14 V62 Q24 70 32 70 H64 Q72 70 72 62 V14';
+          return `<defs><clipPath id="${cl}"><path d="${cuerpo} Z"/></clipPath></defs>${liq(cl, 20, olla ? 22 : 14, 56, olla ? 48 : 56)}<path d="${cuerpo}"/>`
+            + (olla ? '<path d="M18 22 H78 M14 28 H22 M74 28 H82"/>' : '<path d="M20 14 H76 M30 70 V77 M66 70 V77"/>')
+            + (q.camisa ? '<path class="lv-fino" d="M18 26 V63 Q18 74 30 74 H66 Q78 74 78 63 V26"/>' : '')
+            + (q.agita ? `<rect x="42" y="2" width="12" height="8" rx="1"/><path d="M48 10 V58"/>${giro(48, 58, '<path d="M37 58 H59 M37 55 V61 M59 55 V61"/>', 'lv-imp')}` : ''); },
+        jarra: (q, cl) => `<defs><clipPath id="${cl}"><path d="M34 24 V64 Q34 68 38 68 H58 Q62 68 62 64 V24 Z"/></clipPath></defs>${liq(cl, 34, 24, 28, 44)}<path d="M34 24 V64 Q34 68 38 68 H58 Q62 68 62 64 V24 M31 24 H65 L70 19 M34 32 Q25 40 34 50"/>`,
+        licuadora: (q, cl) => `<defs><clipPath id="${cl}"><path d="M33 12 H63 L59 50 H37 Z"/></clipPath></defs>${liq(cl, 33, 12, 30, 38)}<path d="M33 12 H63 L59 50 H37 Z M30 12 H66"/><rect x="30" y="50" width="36" height="20" rx="2"/>${giro(48, 46, '<path d="M40 46 H56"/>', 'lv-imp')}<circle cx="48" cy="60" r="3"/>`,
+        bombo: (q, cl) => `<defs><clipPath id="${cl}"><circle cx="46" cy="38" r="22"/></clipPath></defs>${liq(cl, 24, 16, 44, 44)}<circle cx="46" cy="38" r="22"/><path d="M62 23 Q73 38 62 53 M30 60 L24 74 M62 60 L68 74 M18 74 H76"/>${giro(46, 38, '<path class="lv-fino" d="M46 16 V60 M24 38 H68"/>')}`,
+        mezclador: (q, cl) => /DOBLE CONO|BICONO|BICILINDRICO|\bV\b/.test(String(q.nombre || '').toUpperCase())
+          ? `<defs><clipPath id="${cl}"><path d="M26 16 L36 10 L48 32 L60 10 L70 16 L52 50 H44 Z"/></clipPath></defs><path d="M14 32 H82 M18 32 V74 M78 32 V74 M12 74 H84"/>${giro(48, 32, `${liq(cl, 24, 10, 48, 40)}<path d="M26 16 L36 10 L48 32 L60 10 L70 16 L52 50 H44 Z"/>`, 'lv-mece')}`
+          : `<defs><clipPath id="${cl}"><path d="M22 34 Q22 70 48 70 Q74 70 74 34 Z"/></clipPath></defs>${liq(cl, 22, 34, 52, 36)}<path d="M22 34 Q22 70 48 70 Q74 70 74 34 M18 34 H78"/><rect x="40" y="4" width="16" height="10" rx="1"/><path d="M48 14 V58"/>${giro(48, 58, '<path d="M38 58 H58 M40 52 L44 64 M56 52 L52 64"/>', 'lv-imp')}`,
+        secadora: (q) => /LECHO/.test(String(q.nombre || '').toUpperCase())
+          ? `<path d="M36 6 H60 L66 28 V58 L58 72 H38 L30 58 V28 Z M30 46 H66"/><g class="lv-sube"><circle cx="42" cy="40" r="1.6"/><circle cx="50" cy="34" r="1.6"/><circle cx="56" cy="42" r="1.6"/><circle cx="46" cy="28" r="1.6"/></g>`
+          : '<rect x="20" y="8" width="56" height="64" rx="3"/><path d="M26 22 H64 M26 34 H64 M26 46 H64 M26 58 H64 M70 34 V46"/>',
+        molino: () => `<path d="M24 8 H72 L56 28 H40 Z"/><rect x="38" y="28" width="20" height="22"/><path d="M42 50 L39 64 H57 L54 50"/><rect x="58" y="32" width="16" height="14" rx="1"/>${giro(48, 39, '<circle cx="48" cy="39" r="6"/><path d="M42 39 H54 M48 33 V45"/>')}`,
+        tolva: (q, cl) => `<defs><clipPath id="${cl}"><path d="M20 12 H76 L56 46 V60 H40 V46 Z"/></clipPath></defs>${liq(cl, 20, 12, 56, 48)}<path d="M20 12 H76 L56 46 V60 H40 V46 Z"/>`,
+        balanza: () => '<rect x="26" y="20" width="44" height="18" rx="2"/><text class="lv-lec" x="48" y="33" text-anchor="middle"></text><path d="M48 38 V56 M14 56 H82 V62 H14 Z M20 62 V68 M76 62 V68"/>',
+        bomba: () => `<circle cx="44" cy="44" r="16"/><path d="M6 44 H28 M44 28 V12 H86 M26 68 H62 M34 58 L30 68 M54 58 L58 68"/>${giro(44, 44, '<path d="M36 44 H52 M44 36 V52"/>')}`,
+        tableteadora: () => '<rect x="24" y="6" width="48" height="14" rx="1"/><g class="lv-pun"><rect x="37" y="20" width="6" height="16"/><rect x="53" y="20" width="6" height="16"/></g><ellipse cx="48" cy="46" rx="28" ry="7"/><rect x="24" y="56" width="48" height="16" rx="1"/>',
+        linea: () => '<rect x="32" y="10" width="32" height="24" rx="2"/><path d="M48 34 V44 M6 60 H90"/><circle cx="10" cy="65" r="4"/><circle cx="86" cy="65" r="4"/><g class="lv-cinta"><rect x="4" y="49" width="10" height="11"/><rect x="24" y="49" width="10" height="11"/><rect x="44" y="49" width="10" height="11"/><rect x="64" y="49" width="10" height="11"/></g>',
+        codificadora: () => '<rect x="38" y="10" width="20" height="18" rx="2"/><path d="M48 28 V40 M6 60 H90"/><circle cx="10" cy="65" r="4"/><circle cx="86" cy="65" r="4"/><g class="lv-cinta"><rect x="4" y="46" width="12" height="14"/><rect x="24" y="46" width="12" height="14"/><rect x="44" y="46" width="12" height="14"/><rect x="64" y="46" width="12" height="14"/></g><path class="lv-fino" d="M22 20 H34 M22 24 H34"/>',
+        pistola: () => '<rect x="22" y="30" width="34" height="10" rx="2"/><path d="M56 31 L70 25 V45 L56 39 M32 40 L28 60 H38 L42 40 M22 35 H10"/><g class="lv-sube"><circle cx="78" cy="30" r="1.4"/><circle cx="82" cy="36" r="1.4"/><circle cx="78" cy="42" r="1.4"/></g>',
+        instrumento: () => '<rect x="30" y="10" width="36" height="42" rx="4"/><rect x="36" y="16" width="24" height="12"/><path d="M48 52 V74 M40 36 H56"/>',
+        agitador: () => `<rect x="36" y="4" width="24" height="14" rx="1"/><path d="M48 18 V64 M28 26 H68"/>${giro(48, 64, '<path d="M34 64 H62 M34 60 V68 M62 60 V68"/>', 'lv-imp')}`,
+        otro: () => '<rect x="22" y="18" width="52" height="42" rx="4"/><path d="M30 30 H66 M30 40 H54"/>',
+      };
+    })();
+    let LOTE = null;
+    function abrirLote() {
+      if (LOTE) return;
+      const raiz = document.createElement('div'); raiz.className = 'pp-lv'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', 'Lote virtual');
+      const fmt = (v, d) => { if (v == null || !Number.isFinite(v)) return '—'; const a = Math.abs(v); return v.toLocaleString('es-PE', { maximumFractionDigits: d != null ? d : a >= 100 ? 0 : a >= 10 ? 1 : 2 }); };
+      const horas = (m) => { if (!m) return 'sin tiempos en los pasos'; const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} h${r ? ' ' + r + ' min' : ''}` : `${r} min`; };
+      const corto = (t, n) => (String(t).length > n ? String(t).slice(0, n - 1) + '…' : String(t));
+      const conCambios = contar().total > 0;
+      let modo = conCambios ? 'w' : 'sap', L = null, cur = 0, reloj = null, detenido = new Set();
+      raiz.innerHTML = `<header class="pp-lv-cab"><div class="pp-lv-tit"><small>Lote virtual</small><b>RMD ${esc(PQ.rmd.codigo)} v${esc(PQ.rmd.version)} · ${esc(PQ.rmd.descripcion)}</b></div>
+        <div class="pp-lv-acc">${conCambios ? '<select data-lv="modo" title="Qué se fabrica"><option value="w">Con tus cambios</option><option value="sap">Como está en SAP</option></select>' : '<span class="pp-lv-nota">Como está en SAP</span>'}
+        <button type="button" data-lv="inicio">Al inicio</button><button type="button" data-lv="ant">Anterior</button><button type="button" data-lv="sig">Siguiente</button><button type="button" data-lv="falla">Ir a la falla</button>
+        <select data-lv="vel" title="Velocidad"><option value="1100">Lenta</option><option value="520" selected>Normal</option><option value="180">Rápida</option></select>
+        <button type="button" data-lv="fabricar" class="primario">Fabricar lote</button><button type="button" data-lv="cerrar" title="Volver a la Edición rápida (Esc)">Cerrar</button></div></header>
+        <div class="pp-lv-ver"><span data-lv="frase"></span><span class="pp-lv-cif" data-lv="cifras"></span></div>
+        <div class="pp-lv-ctl"><input type="range" data-lv="barra" min="0" max="0" value="0" aria-label="Paso del lote"><span data-lv="pos"></span></div>
+        <div class="pp-lv-main"><section class="pp-lv-pasos" data-lv="pasos"></section>
+        <section class="pp-lv-centro"><h4>Paso</h4><div class="pp-lv-paso" data-lv="paso"></div><h4>Planta</h4><div class="pp-lv-planta" data-lv="planta"></div><h4>Uso de los equipos a lo largo del lote</h4><div class="pp-lv-gantt" data-lv="gantt"></div></section>
+        <section class="pp-lv-lado"><h4>Receta</h4><div data-lv="receta"></div><h4>Dónde se detiene</h4><div data-lv="frenos"></div></section></div>`;
+      document.body.appendChild(raiz);
+      const q = (k) => raiz.querySelector(`[data-lv="${k}"]`);
+      const simular = () => PPN.loteVirtual(PQ, modo === 'w' ? W : null, { av: modo === 'w' ? AV : null, lm: (EMB && EMB.lm) || null });
+      const nomRecip = (cl) => { const r = L.recipientes.find((y) => y.clave === cl); return r ? r.nombre : cl; };
+      const verEnRmd = (id) => { if (!id) return; cerrar(); setTimeout(() => { irA(id); seleccionar(id); }, 30); };
+      function cargar() {
+        parar(); L = simular(); detenido = new Set();
+        const pf = L.primera != null ? L.frenos.find((y) => y.paso === L.primera && y.nivel === 'falla') : null;
+        q('frase').innerHTML = pf ? `<span class="rojo">El lote se detiene en el paso ${esc(L.pasos[L.primera].num || L.primera + 1)}</span>: ${esc(pf.texto)}`
+          : L.fallas ? '<span class="rojo">El lote tiene fallas fuera de los pasos.</span>' : '<span class="verde">El lote llega al final sin fallas.</span>';
+        q('cifras').textContent = `${L.fallas} ${L.fallas === 1 ? 'falla' : 'fallas'} · ${L.revisar} por revisar · ${L.pasos.length} pasos · ${L.maquinas.filter((m) => m.usos.length).length} máquinas en uso · tiempo mínimo ${horas(L.tiempo)}`;
+        q('barra').max = Math.max(0, L.pasos.length - 1); q('falla').disabled = L.primera == null;
+        pintarPasos(); pintarPlanta(); pintarGantt(); pintarFrenos(); ir(0);
+      }
+      function pintarPasos() {
+        let html = '', g = null;
+        L.pasos.forEach((x, i) => {
+          const grupo = x.etq ? `${x.num.split('.').slice(0, 2).join('.')} ${x.etq}` : x.estr;
+          if (grupo !== g) { g = grupo; html += `<div class="pp-lv-grupo">${esc(grupo)}</div>`; }
+          const fa = x.frenos.some((f) => f.nivel === 'falla'), rv = x.frenos.some((f) => f.nivel === 'revisar' && !f.regla), tx = x.frenos.some((f) => f.regla && f.nivel === 'revisar');
+          html += `<button type="button" class="pp-lv-p fut" data-i="${i}"><span class="n">${esc(x.num)}</span><span class="t" title="${esc(x.texto)}">${esc(x.texto)}</span>${fa ? '<span class="m rojo">falla</span>' : rv ? '<span class="m ambar">revisar</span>' : tx ? '<span class="m">texto</span>' : '<span></span>'}</button>`;
+        });
+        q('pasos').innerHTML = html;
+      }
+      // planta: una tarjeta por máquina, en el orden en que entra al lote; las que ningún paso nombra, al final y atenuadas
+      const usadas = () => L.maquinas.filter((m) => m.usos.length).sort((a, b) => a.usos[0] - b.usos[0]);
+      function pintarPlanta() {
+        const us = usadas(), nunca = L.maquinas.filter((m) => !m.usos.length);
+        if (!L.maquinas.length) { q('planta').innerHTML = '<p class="pp-lv-vacio">El RMD no tiene lista de equipos ni nombra recipientes en los pasos.</p>'; return; }
+        const kind = (m) => (LV_SVG[m.kind] ? m.kind : 'otro');
+        const tarjeta = (m, k) => `<div class="pp-lv-maq${m.usos.length ? '' : ' nunca'}" data-m="${esc(m.id)}" title="${esc(m.nombre + (m.codigo ? ' · ' + m.codigo : '') + (m.enLista ? '' : '\nNo está en la lista de equipos: lo nombran los pasos') + (m.usos.length ? `\nLo usan ${m.usos.length} paso${m.usos.length === 1 ? '' : 's'}` : '\nNingún paso lo nombra'))}">
+          <svg viewBox="0 0 96 80" aria-hidden="true">${LV_SVG[kind(m)](m, `lvc${k}`)}</svg><b>${esc(corto(m.nombre, 46))}</b><small>${esc([m.codigo, m.cap ? `${fmt(m.cap)} ${m.capMag === 'm' ? 'kg' : 'L'}` : '', m.enLista ? '' : 'fuera de la lista'].filter(Boolean).join(' · '))}</small><div class="lv-lect"></div></div>`;
+        q('planta').innerHTML = us.map(tarjeta).join('') + (nunca.length ? `<div class="pp-lv-nunca"><span>Sin uso en los pasos</span>${nunca.map((m, k) => tarjeta(m, us.length + k)).join('')}</div>` : '');
+      }
+      function actualizarPlanta() {
+        const x = L.pasos[cur], e = L.estados[cur], vol = new Map(e.r.map((r) => [r.clave, r]));
+        const act = new Set(x.maquinas), params = new Map();
+        x.params.forEach((p) => (p.maqs || []).forEach((id) => { if (!params.has(id)) params.set(id, []); const l = params.get(id); if (!l.some((y) => y.txt === p.txt)) l.push(p); }));
+        const pesa = x.efectos.filter((y) => y.k === 'insumo' && y.cant != null), bal = L.maquinas.find((m) => m.kind === 'balanza' && act.has(m.id));
+        raiz.querySelectorAll('.pp-lv-maq').forEach((el) => {
+          const m = L.maquinas.find((y) => y.id === el.dataset.m); if (!m) return;
+          const r = m.recip ? vol.get(m.recip) : null, rinfo = m.recip ? L.recipientes.find((y) => y.clave === m.recip) : null;
+          const enKg = rinfo && rinfo.capMag === 'm', carga = r ? (enKg ? r.masa : r.vol) : 0, cap = rinfo && rinfo.cap, ref = cap || (rinfo ? Math.max(enKg ? rinfo.maxMasa : rinfo.max, 1e-9) : 1), ll = r ? carga / ref : 0;
+          const des = !!cap && ll > 1.02, usado = m.usos.some((u) => u <= cur), ahora = act.has(m.id);
+          el.classList.toggle('act', ahora); el.classList.toggle('usado', usado && !ahora); el.classList.toggle('fut', !usado && !ahora && m.usos.length > 0); el.classList.toggle('des', des);
+          const lq = el.querySelector('.lv-liq'); if (lq) { lq.style.transform = `scaleY(${Math.min(ll, 1)})`; lq.classList.toggle('des', des); }
+          const lec = el.querySelector('.lv-lec'); if (lec) lec.textContent = ahora && bal === m && pesa.length ? `${fmt(pesa[pesa.length - 1].cant)} ${pesa[pesa.length - 1].um}` : ahora ? '0.00' : '';
+          const lineas = [];
+          if (rinfo && (r && carga > 0 || ahora)) lineas.push(`<span class="${des ? 'rojo' : ''}">${cap ? `${fmt(carga)} de ${fmt(cap)} ${enKg ? 'kg' : 'L'}${des ? ` · ${fmt(Math.round(ll * 100))} %` : ''}` : `${fmt(carga)} ${enKg ? 'kg' : 'L'}`}</span>`);
+          if (ahora) (params.get(m.id) || []).slice(0, 4).forEach((p) => lineas.push(`<span class="acento">${esc(p.txt)}</span>`));
+          if (ahora && bal === m && pesa.length) lineas.push(`<span>pesa ${esc(corto(pesa[pesa.length - 1].desc, 26))}</span>`);
+          el.querySelector('.lv-lect').innerHTML = lineas.join('');
+        });
+      }
+      function pintarGantt() {
+        const us = usadas(), n = L.pasos.length; if (!us.length || n < 2) { q('gantt').innerHTML = ''; return; }
+        const seg = (l) => { const out = []; l.forEach((i) => { const u = out[out.length - 1]; if (u && u[1] === i - 1) u[1] = i; else out.push([i, i]); }); return out; };
+        const pct = (i) => (i / n) * 100, fallas = [...new Set(L.frenos.filter((f) => f.nivel === 'falla').map((f) => f.paso))];
+        q('gantt').innerHTML = `<div class="pp-lv-gf"><span>Fallas</span><div class="pp-lv-pista">${fallas.map((i) => `<i class="f" style="left:${pct(i)}%;width:max(3px,${100 / n}%)"></i>`).join('')}<b class="pp-lv-cursor"></b></div></div>`
+          + us.map((m) => `<div class="pp-lv-gf" data-m="${esc(m.id)}"><span title="${esc(m.nombre)}">${esc(corto(m.nombre, 30))}</span><div class="pp-lv-pista">${seg(m.usos).map(([a, b]) => `<i style="left:${pct(a)}%;width:max(3px,${((b - a + 1) / n) * 100}%)"></i>`).join('')}<b class="pp-lv-cursor"></b></div></div>`).join('');
+      }
+      function pintarFrenos() {
+        const pr = L.frenos.filter((f) => !f.regla || f.nivel === 'falla'), tx = L.frenos.filter((f) => f.regla && f.nivel !== 'falla');
+        const destino = (f) => f.pm || (f.paso != null ? L.pasos[f.paso].id : f.id) || '';
+        const fila = (f) => `<div class="pp-lv-fr"><button type="button" class="pp-lv-fr-t" data-i="${f.paso != null ? f.paso : ''}"><span class="${f.nivel === 'falla' ? 'rojo' : 'ambar'}">${esc(f.paso != null ? L.pasos[f.paso].num || 'Paso ' + (f.paso + 1) : 'RMD')}</span> ${esc(f.texto)}</button>${destino(f) ? `<button type="button" class="pp-lv-ver-rmd" data-ver="${esc(destino(f))}">Ver en el RMD</button>` : ''}</div>`;
+        const todos = [...pr, ...L.sueltos], fallas = todos.filter((f) => f.nivel === 'falla'), rev = todos.filter((f) => f.nivel !== 'falla');
+        let html = fallas.length ? fallas.map(fila).join('') : '<p class="pp-lv-vacio">Nada detiene el lote.</p>';
+        if (rev.length) html += `<h4>Por revisar en el proceso</h4>${rev.map(fila).join('')}`;
+        if (tx.length) html += `<details class="pp-lv-det"><summary>${tx.length} avisos de revisión del texto (no detienen el lote)</summary>${tx.map(fila).join('')}</details>`;
+        q('frenos').innerHTML = html;
+      }
+      function ir(i) {
+        if (!L.pasos.length) { q('pos').textContent = 'El RMD no tiene pasos'; q('paso').innerHTML = ''; return; }
+        cur = Math.max(0, Math.min(L.pasos.length - 1, i)); q('barra').value = cur;
+        const x = L.pasos[cur];
+        q('pos').textContent = `Paso ${cur + 1} de ${L.pasos.length}${x.tiempo ? ' · llevamos al menos ' + horas(x.tiempo) : ''}`;
+        raiz.querySelectorAll('.pp-lv-p').forEach((el) => { const k = +el.dataset.i; el.classList.toggle('act', k === cur); el.classList.toggle('fut', k > cur); });
+        const el = raiz.querySelector(`.pp-lv-p[data-i="${cur}"]`), c = q('pasos'); if (el) c.scrollTo({ top: Math.max(0, el.offsetTop - c.clientHeight / 2), behavior: reloj ? 'auto' : 'smooth' });
+        pintarPaso(); actualizarPlanta(); pintarReceta();
+        raiz.querySelectorAll('.pp-lv-cursor').forEach((b) => { b.style.left = `${((cur + 0.5) / L.pasos.length) * 100}%`; });
+        raiz.querySelectorAll('.pp-lv-gf[data-m]').forEach((g) => g.classList.toggle('act', x.maquinas.includes(g.dataset.m)));
+        q('ant').disabled = cur === 0; q('inicio').disabled = cur === 0; q('sig').disabled = cur >= L.pasos.length - 1;
+      }
+      function pintarPaso() {
+        const x = L.pasos[cur], insPm = new Map(x.efectos.filter((e) => e.k === 'insumo').map((e) => [e.pm, e]));
+        const lugar = [x.estr === 'PROCEDIMIENTO' ? '' : x.estr, x.etq].filter(Boolean).join(' · ');
+        let html = `<div class="pp-lv-lugar">${esc(x.num ? x.num + ' · ' : '')}${esc(lugar)}${x.minutos ? ' · al menos ' + esc(horas(x.minutos)) : ''}<button type="button" class="pp-lv-ver-rmd" data-ver="${esc(x.id)}">Ver en el RMD</button></div><div class="pp-lv-texto">${esc(x.texto)}</div>`;
+        if (x.dep != null && x.dep < cur - 1) html += `<div class="pp-lv-sub">Se habilita después del paso ${esc(L.pasos[x.dep].num || x.dep + 1)}, no del anterior.</div>`;
+        if (x.recipiente) html += `<div class="pp-lv-sub">Recipiente: ${esc(nomRecip(x.recipiente))}</div>`;
+        x.pm.forEach((m) => {
+          const e = insPm.get(m.id);
+          html += m.insumo ? `<div class="pp-lv-pm ins"><span>${esc(e ? e.desc : m.texto)} ${esc(fmt(Number(String(m.cant).replace(',', '.')), 3))} ${esc(m.um || '')}</span><span class="pp-lv-dest">${e && e.separado ? 'se aparta' : x.recipiente ? 'a ' + esc(nomRecip(x.recipiente)) : ''}</span></div>`
+            : `<div class="pp-lv-pm"><span>${esc(m.texto)}</span><span></span></div>`;
+        });
+        const mov = x.efectos.filter((e) => e.k !== 'insumo');
+        if (mov.length) html += `<div class="pp-lv-alto">${mov.map((e) => `<div class="pp-lv-ef">${e.k === 'mover' ? `Pasa ${fmt(e.vol)} L de ${esc(nomRecip(e.de))} a ${esc(nomRecip(e.a))}` : e.k === 'enjuague' ? `Enjuague de ${fmt(e.vol)} L a ${esc(nomRecip(e.a))}` : e.k === 'aplicar' ? `Se aplica lo de ${esc(nomRecip(e.de))} (${fmt(e.vol)} L)` : e.k === 'retirar' ? `${esc(nomRecip(e.de))} se usa limpio otra vez` : e.k === 'cargar' ? `Entra ${esc(e.desc)}: ${fmt(e.cant)} ${esc(e.um)} a ${esc(nomRecip(e.a))}` : ''}</div>`).join('')}</div>`;
+        const fr = x.frenos.filter((f) => !f.regla || f.nivel === 'falla'), tx = x.frenos.filter((f) => f.regla && f.nivel !== 'falla');
+        if (fr.length || tx.length) {
+          const detiene = fr.some((f) => f.nivel === 'falla');
+          html += `<div class="pp-lv-alto">${detiene ? `<div class="pp-lv-detener"><b class="rojo">El lote se detiene aquí.</b>${reloj || detenido.has(cur) ? '<button type="button" data-lv="seguir">Seguir de todos modos</button>' : ''}</div>` : ''}`
+            + fr.map((f) => `<div class="${f.nivel === 'falla' ? 'rojo' : 'ambar'}">${esc(f.texto)}</div>`).join('') + tx.map((f) => `<div class="pp-lv-ap">${esc(f.texto)}</div>`).join('') + '</div>';
+        }
+        q('paso').innerHTML = html;
+      }
+      function pintarReceta() {
+        const usado = new Map(L.estados[cur].rec), fin = cur === L.pasos.length - 1, cont = q('receta');
+        if (!L.receta.length) { cont.innerHTML = '<p class="pp-lv-vacio">El RMD no tiene receta asociada.</p>'; return; }
+        if (!cont.firstChild || cont.dataset.n !== String(L.receta.length) + modo) { cont.dataset.n = String(L.receta.length) + modo; cont.innerHTML = L.receta.map((r) => `<div class="pp-lv-ins" data-c="${esc(r.comp)}"><div><span class="d" title="${esc(r.desc + ' (' + r.comp + ')')}">${esc(r.desc)}</span><span class="c"></span></div><div class="pp-lv-barra"><i></i></div></div>`).join(''); }
+        L.receta.forEach((r) => {
+          const el = cont.querySelector(`[data-c="${CSS.escape(r.comp)}"]`); if (!el) return;
+          const u = usado.get(r.comp) || 0, tope = Math.max(r.cant || 0, 0), p = tope ? u / tope : 0, exc = tope && p > 1.02, comp = tope && Math.abs(p - 1) <= 0.02;
+          const c = el.querySelector('.c'); c.className = 'c ' + (exc ? 'rojo' : comp ? 'verde' : fin && u && p < 0.98 ? 'ambar' : '');
+          c.textContent = `${fmt(u)} / ${fmt(r.cant)} ${r.um}${exc ? ' · ' + (p >= 10 ? fmt(Math.round(p)) + ' veces' : fmt(Math.round(p * 100)) + ' %') : ''}`;
+          const b = el.querySelector('.pp-lv-barra'); b.className = 'pp-lv-barra' + (exc ? ' exceso' : comp ? ' completo' : ''); b.firstChild.style.width = `${Math.min(p, 1) * 100}%`;
+        });
+      }
+      function parar() { if (reloj) { clearTimeout(reloj); reloj = null; } raiz.classList.remove('rep'); const b = q('fabricar'); if (b) b.textContent = 'Fabricar lote'; }
+      function fabricar(seguir) {
+        if (reloj) { parar(); pintarPaso(); return; }
+        if (!L.pasos.length) return;
+        if (!seguir && cur >= L.pasos.length - 1) ir(0);
+        q('fabricar').textContent = 'Pausar'; raiz.classList.add('rep');
+        const paso = () => {
+          if (cur >= L.pasos.length - 1) { parar(); ir(cur); return; }
+          ir(cur + 1);
+          if (L.pasos[cur].frenos.some((f) => f.nivel === 'falla') && !detenido.has(cur)) { detenido.add(cur); parar(); pintarPaso(); return; }
+          reloj = setTimeout(paso, +q('vel').value);
+        };
+        reloj = setTimeout(paso, seguir ? 80 : 250);
+      }
+      function cerrar() { parar(); window.removeEventListener('keydown', tecla, true); raiz.remove(); LOTE = null; }
+      function tecla(e) {
+        if (document.querySelector('.pp-modal-fondo')) return;
+        const enCampo = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || '') && e.target.type !== 'range';
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
+        if (enCampo) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { parar(); ir(cur + 1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { parar(); ir(cur - 1); }
+        else if (e.key === ' ') fabricar(false);
+        else if (e.key === 'Home') { parar(); ir(0); }
+        else if (e.key === 'End') { parar(); ir(L.pasos.length - 1); }
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      }
+      window.addEventListener('keydown', tecla, true);
+      raiz.addEventListener('input', (e) => { if (e.target === q('barra')) { parar(); ir(+e.target.value); } });
+      raiz.addEventListener('change', (e) => { if (e.target === q('modo')) { modo = e.target.value; cargar(); } });
+      raiz.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-ver]'); if (v) { verEnRmd(v.dataset.ver); return; }
+        const p = e.target.closest('.pp-lv-p, .pp-lv-fr-t'); if (p && p.dataset.i !== '') { parar(); ir(+p.dataset.i); return; }
+        const pista = e.target.closest('.pp-lv-pista'); if (pista && L.pasos.length) { const r = pista.getBoundingClientRect(); parar(); ir(Math.floor(((e.clientX - r.left) / r.width) * L.pasos.length)); return; }
+        const mq = e.target.closest('.pp-lv-maq'); if (mq) { const m = L.maquinas.find((y) => y.id === mq.dataset.m); if (m && m.usos.length) { const sig = m.usos.find((u) => u > cur); parar(); ir(sig != null ? sig : m.usos[0]); } return; }
+        const b = e.target.closest('[data-lv]'); if (!b) return;
+        const a = b.dataset.lv;
+        if (a === 'cerrar') cerrar(); else if (a === 'fabricar') fabricar(false); else if (a === 'seguir') { detenido.add(cur); fabricar(true); }
+        else if (a === 'inicio') { parar(); ir(0); } else if (a === 'ant') { parar(); ir(cur - 1); } else if (a === 'sig') { parar(); ir(cur + 1); } else if (a === 'falla') { parar(); if (L.primera != null) ir(L.primera); }
+      });
+      LOTE = { cerrar };
+      q('planta').innerHTML = '<p class="pp-lv-vacio">Fabricando…</p>';
+      setTimeout(() => { try { cargar(); } catch (err) { q('frase').textContent = 'No se pudo fabricar el lote: ' + err.message; } q('fabricar').focus(); }, 20);
+    }
     app.addEventListener('click', (ev) => {
       const fb = ev.target.closest('[data-filtro]'); if (fb) { filtro = fb.dataset.filtro; $('#pp-panel').innerHTML = htmlPanel(); return; }
       const ir = ev.target.closest('[data-ir]'); if (ir) { if (panelAbierto && !REF && window.matchMedia('(max-width: 1340px)').matches) { panelAbierto = false; pintarTodo(); } irA(ir.dataset.ir); seleccionar(ir.dataset.ir); return; }
@@ -24867,6 +25421,7 @@
       else if (a === 'dep-rapido') depRapido(id, b);
       else if (a === 'config-etq') editarConfigEtiqueta(b.dataset.id);
       else if (a === 'sap') guardarEnSap();
+      else if (a === 'lote') { if (EMB) abrirLote(); }
       else if (a === 'ficha') { if (EMB && EMB.ficha) EMB.ficha({ lineas: lineasTrabajo, cambios: () => contar().total, irA: (x) => { irA(x); seleccionar(x); } }); }
       else if (a === 'resumen') copiarResumen();
       else if (a === 'obs-plegar') obsPlegar();
@@ -25349,6 +25904,112 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   .pp-tags { display: flex; margin: 1px 0 0; } .pp-antes { text-decoration: none; } tr.qui .pp-tx, tr.qui td.c, tr.qui .pp-c-num s { text-decoration: line-through #e3a3a3 .5pt; }
   tr.agr > td, tr.cam > td, tr.qui > td, .pp-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* v1.244.0: Lote virtual (Edición rápida) */
+.pp-barra-vista .pp-herr button[data-a="lote"] { color: var(--ap); }
+.pp-lv { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--fondo); color: var(--tx); font: 13px/1.45 var(--fuente); }
+.pp-lv button, .pp-lv select { font: inherit; color: inherit; }
+.pp-lv button { border: 1px solid var(--bd); background: var(--hoja); border-radius: 4px; padding: 0 10px; min-height: 28px; cursor: pointer; }
+.pp-lv button:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
+.pp-lv button:disabled { opacity: .45; cursor: default; }
+.pp-lv button.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+.pp-lv button.primario:hover { color: #fff; }
+.pp-lv select { border: 1px solid var(--bd); background: var(--hoja); border-radius: 4px; height: 28px; padding: 0 6px; }
+.pp-lv h4 { margin: 14px 14px 6px; font-size: 12px; font-weight: 600; color: var(--ap); }
+.pp-lv .rojo { color: var(--qui); } .pp-lv .ambar { color: var(--cam); } .pp-lv .verde { color: var(--agr); } .pp-lv .acento { color: var(--acento); }
+.pp-lv-cab { display: flex; align-items: center; gap: 16px; padding: 8px 14px; background: var(--hoja); border-bottom: 1px solid var(--bd); }
+.pp-lv-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pp-lv-tit small { font-size: 11px; color: var(--ap); }
+.pp-lv-tit b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-acc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pp-lv-nota { font-size: 12px; color: var(--ap); margin-right: 4px; }
+.pp-lv-ver { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 7px 14px; background: var(--hoja); border-bottom: 1px solid var(--bd); }
+.pp-lv-ver [data-lv="frase"] { font-size: 14px; font-weight: 600; }
+.pp-lv-cif { color: var(--ap); font-size: 12.5px; }
+.pp-lv-ctl { display: flex; align-items: center; gap: 12px; padding: 4px 14px; border-bottom: 1px solid var(--bd); }
+.pp-lv-ctl input[type=range] { flex: 1; accent-color: var(--acento); }
+.pp-lv-ctl span { color: var(--ap); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 230px; text-align: right; }
+.pp-lv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 26%) 1fr minmax(260px, 24%); }
+.pp-lv-main > section { min-height: 0; overflow: auto; border-right: 1px solid var(--bd); }
+.pp-lv-main > section:last-child { border-right: 0; }
+.pp-lv-pasos { background: var(--hoja); }
+.pp-lv-grupo { position: sticky; top: 0; z-index: 1; padding: 4px 14px; background: var(--bd2); color: var(--ap); font-size: 11.5px; font-weight: 600; }
+.pp-lv .pp-lv-p { display: grid; grid-template-columns: 50px 1fr auto; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--bd2); border-radius: 0; background: none; padding: 4px 14px; min-height: 0; }
+.pp-lv .pp-lv-p:hover:not(:disabled) { background: #eaf2fb; color: inherit; }
+.pp-lv-p .n { color: var(--ap); font-variant-numeric: tabular-nums; }
+.pp-lv-p .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-p .m { font-size: 11.5px; color: var(--ap); }
+.pp-lv-p.fut .t { color: var(--ap); }
+.pp-lv .pp-lv-p.act { background: #e1edfa; }
+.pp-lv-p.act .n, .pp-lv-p.act .t { color: var(--tx); font-weight: 600; }
+.pp-lv-centro { padding-bottom: 20px; }
+.pp-lv-planta { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; padding: 0 14px; }
+.pp-lv-maq { background: var(--hoja); border: 1px solid var(--bd2); border-radius: 4px; padding: 6px 8px 8px; color: var(--ap); cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.pp-lv-maq svg { width: 100%; height: 68px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.pp-lv-maq svg .lv-fino { stroke-width: .9; stroke-dasharray: 3 3; }
+.pp-lv-maq svg .lv-liq { stroke: none; fill: var(--acento); opacity: .22; transform-box: fill-box; transform-origin: center bottom; transform: scaleY(0); transition: transform .45s ease-out; }
+.pp-lv-maq svg .lv-liq.des { fill: var(--qui); opacity: .3; }
+.pp-lv-maq svg .lv-lec { stroke: none; fill: currentColor; font: 600 9px var(--fuente); }
+.pp-lv-maq b { font-size: 12px; font-weight: 600; color: var(--tx); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pp-lv-maq small { font-size: 11px; color: var(--ap); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-maq .lv-lect { display: flex; flex-direction: column; font-size: 11.5px; font-variant-numeric: tabular-nums; margin-top: 2px; min-height: 16px; }
+.pp-lv-maq.fut { opacity: .55; }
+.pp-lv-maq.nunca { opacity: .45; }
+.pp-lv-maq.act { border-color: var(--acento); color: var(--acento); }
+.pp-lv-maq.des { border-color: var(--qui); color: var(--qui); }
+.pp-lv-maq:hover { border-color: var(--acento); }
+.pp-lv-nunca { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-top: 6px; }
+.pp-lv-nunca > span { grid-column: 1 / -1; font-size: 12px; color: var(--ap); }
+.pp-lv-paso { background: var(--hoja); border: 1px solid var(--bd); border-radius: 4px; margin: 0 14px; padding: 10px 12px; max-height: 38vh; overflow: auto; }
+.pp-lv-lugar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ap); }
+.pp-lv .pp-lv-ver-rmd { margin-left: auto; border-color: transparent; background: none; color: var(--acento); min-height: 22px; padding: 0 4px; font-size: 12px; white-space: nowrap; }
+.pp-lv .pp-lv-ver-rmd:hover:not(:disabled) { border-color: transparent; text-decoration: underline; }
+.pp-lv-texto { font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+.pp-lv-sub { font-size: 12px; color: var(--ap); margin-bottom: 4px; }
+.pp-lv-pm { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 3px 0; border-top: 1px solid var(--bd2); }
+.pp-lv-pm.ins { font-weight: 600; }
+.pp-lv-dest { color: var(--ap); font-weight: 400; white-space: nowrap; }
+.pp-lv-alto { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--bd); }
+.pp-lv-alto > div { margin: 2px 0; }
+.pp-lv-ef, .pp-lv-ap { color: var(--ap); font-size: 12px; }
+.pp-lv-detener { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.pp-lv-gantt { padding: 0 14px; }
+.pp-lv-gf { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 8px; height: 18px; font-size: 11.5px; color: var(--ap); }
+.pp-lv-gf > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-gf.act > span { color: var(--acento); font-weight: 600; }
+.pp-lv-pista { position: relative; height: 10px; background: var(--bd2); border-radius: 2px; cursor: pointer; }
+.pp-lv-pista i { position: absolute; top: 0; bottom: 0; background: var(--ap); opacity: .55; border-radius: 1px; }
+.pp-lv-gf.act .pp-lv-pista i { background: var(--acento); opacity: .8; }
+.pp-lv-pista i.f { background: var(--qui); opacity: .9; }
+.pp-lv-cursor { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--tx); }
+.pp-lv-lado { background: var(--hoja); padding-bottom: 20px; }
+.pp-lv-ins { padding: 5px 14px; border-bottom: 1px solid var(--bd2); }
+.pp-lv-ins > div:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.pp-lv-ins .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-ins .c { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pp-lv-barra { height: 4px; border-radius: 2px; background: var(--bd2); margin-top: 3px; overflow: hidden; }
+.pp-lv-barra > i { display: block; height: 100%; width: 0; background: var(--acento); transition: width .45s ease-out; }
+.pp-lv-barra.exceso > i { background: var(--qui); } .pp-lv-barra.completo > i { background: var(--agr); }
+.pp-lv-fr { display: flex; align-items: flex-start; gap: 6px; padding: 4px 14px; border-bottom: 1px solid var(--bd2); }
+.pp-lv .pp-lv-fr-t { flex: 1; text-align: left; border: 0; background: none; padding: 0; min-height: 0; border-radius: 0; }
+.pp-lv .pp-lv-fr-t:hover:not(:disabled) { color: inherit; text-decoration: underline; }
+.pp-lv-fr-t span { font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.pp-lv-det summary { cursor: pointer; padding: 6px 14px; color: var(--ap); }
+.pp-lv-vacio { margin: 4px 14px; color: var(--ap); }
+/* movimiento solo mientras corre el lote y en la máquina en uso */
+.pp-lv.rep .pp-lv-maq.act .lv-imp { animation: lvImp .5s linear infinite; transform-box: fill-box; transform-origin: center; }
+.pp-lv.rep .pp-lv-maq.act .lv-rot { animation: lvRot 1.8s linear infinite; }
+.pp-lv.rep .pp-lv-maq.act .lv-mece { animation: lvMece 1.4s ease-in-out infinite alternate; }
+.pp-lv.rep .pp-lv-maq.act .lv-cinta { animation: lvCinta 1s linear infinite; }
+.pp-lv.rep .pp-lv-maq.act .lv-pun { animation: lvPun .6s ease-in-out infinite alternate; }
+.pp-lv.rep .pp-lv-maq.act .lv-sube { animation: lvSube .9s ease-in-out infinite alternate; }
+@keyframes lvImp { 0% { transform: scaleX(1); } 50% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+@keyframes lvRot { to { transform: rotate(360deg); } }
+@keyframes lvMece { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes lvCinta { to { transform: translateX(20px); } }
+@keyframes lvPun { to { transform: translateY(6px); } }
+@keyframes lvSube { from { transform: translateY(4px); opacity: .4; } to { transform: translateY(-6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pp-lv * { animation: none !important; transition: none !important; } }
+@media (max-width: 1100px) { .pp-lv-main { grid-template-columns: minmax(200px, 30%) 1fr; } .pp-lv-lado { grid-column: 1 / -1; border-top: 1px solid var(--bd); } }
 `;
   // ---- Plantilla para Producción: exportar e importar ----
   // 1) Exporta un .html autónomo con el RMD (8 listas del PDF, trazabilidad, logo) y el catálogo de SAP.

@@ -1,6 +1,7 @@
 # Lote virtual
 
-Página única, sin conexión, que **fabrica en pantalla** el lote de un RMD antes de que llegue a planta. Sirve para cualquier RMD:
+**Desde la 1.244.0 está dentro de la Edición rápida del portal** (botón «Lote virtual» de la barra, fabrica lo que llevas editado). Esta
+carpeta guarda además la página suelta, sin conexión, que **fabrica en pantalla** el lote de un RMD antes de que llegue a planta. Sirve para cualquier RMD:
 se abre la plantilla o el borrador `.html` que genera el userscript («Plantilla para Producción», Edición rápida), uno o varios a la vez.
 
 - Los pasos avanzan en el orden del RMD (estructuras → listas → pasos), con su numeración (4.4.7…).
@@ -12,14 +13,21 @@ se abre la plantilla o el borrador `.html` que genera el userscript («Plantilla
 - **El lote se detiene donde fallaría**: recipiente que pasa el 150 % de su capacidad, insumo que pasa 2 veces la receta, paso que depende de
   otro posterior, o un error de las reglas de revisión del editor (las mismas de la Edición rápida: Notificación, predecesores, etc.).
   Lo que no detiene (recipiente al borde, receta incompleta, homologación de textos) queda «por revisar».
+- **Máquinas** (1.244.0): cada equipo de la lista (y cada recipiente que nombran los pasos y no está en ella) es una máquina con su
+  tipo (tanque con o sin agitador, marmita, bombo, mezclador, secadora, molino, balanza, bomba, pistola, tableteadora, línea de envase,
+  codificadora, instrumento). Las de capacidad en kg se cargan por masa («CARGAR EL BOMBO … CON LOS NUCLEOS» mete el semielaborado de la
+  receta). Cada paso le pasa sus parámetros (rpm, °C, presión, Hz, mL/min) a la máquina que nombra el mismo texto o a la que los admite.
+  Avisa si la casilla de rango no acepta lo que pide el texto («41 °C ± 4 °C» con casilla 36 a 40) y si la palabra no va con la unidad
+  («VELOCIDAD DE AGITACION (40 psi - 50 psi)»).
 - Tiempo mínimo del lote: suma de «NO MENOS DE n MINUTOS / POR n HORAS…» de los pasos (sin «CADA n MINUTOS»).
 
 No escribe nada en SAP ni en ningún servidor.
 
 ## Piezas
 
-- `motor.js`: `loteVirtual(paquete, trabajo, PPN)`, función pura (sin DOM). Usa el núcleo del editor del userscript (`ppNucleo`): avisos,
-  numeración, lectura de equipos (`eqMenciones`, `eqDesc`), `esPasoSeparar`, `esPasoTotal`.
+- El motor es `PPN.loteVirtual(paquete, trabajo, { av, lm })` dentro de `ppNucleo` del userscript (bloque `==LOTE-VIRTUAL==`), función
+  pura sin DOM; la vista de la Edición rápida es `abrirLote` (bloque `==LOTE-VIRTUAL-VISTA==` de `ppEditorApp`). Prueba sin datos de SAP:
+  `tampermonkey/pruebas/qa_lote_virtual.mjs`.
 - `pagina.fuente.html`: la pantalla.
 - `construir.mjs`: arma `Lote virtual RMD.html` copiando `ppNucleo` del userscript. **Al cambiar el núcleo del userscript, reconstruir.**
 - `prueba.mjs`: corre el motor con plantillas/borradores reales (`--falla 4.4.7` exige dónde se detiene).
@@ -32,7 +40,8 @@ node lote-virtual/prueba.mjs --falla 4.4.7 "<Borrador RMD 2202609371 v6 ….html
 
 ## Supuestos del simulador
 
-- Volumen equivalente: líquidos por su volumen; sólidos por masa / 1,4 (se disuelven o se acomodan en el líquido). Capacidad en kg ≈ L.
+- Volumen equivalente: líquidos por su volumen; sólidos por masa / 1,4 (se disuelven o se acomodan en el líquido). Masa: líquidos 1 kg/L.
+  Una máquina con capacidad en L se compara por volumen y una en kg por masa.
 - «EN UNA OLLA …» (artículo indefinido) es un recipiente limpio: lo que tenía antes ya se usó. «EN LA OLLA …» es el mismo.
 - «CON AYUDA DE UNA JARRA …» / «USANDO» / «MEDIANTE»: herramienta, no recibe insumos.
 - Capacidad: la del texto del paso; si no la dice, la del equipo de la lista del mismo tipo.

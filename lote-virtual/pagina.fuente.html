@@ -185,9 +185,6 @@
 <script id="nucleo">
 @@NUCLEO@@
 </script>
-<script id="motor">
-@@MOTOR@@
-</script>
 <script id="demo" type="application/json">@@DEMO@@</script>
 <script>
 (() => {
@@ -214,7 +211,7 @@
     if (mb) { try { const j = JSON.parse(mb[1]); trabajo = j && j.trabajo && Array.isArray(j.trabajo.estructuras) ? j.trabajo : null; } catch (e) { trabajo = null; } }
     return { nombre, paq, trabajo, L: {} };
   }
-  const simular = (r, md) => r.L[md] || (r.L[md] = loteVirtual(r.paq, md === 'borrador' ? r.trabajo : null, PPN));
+  const simular = (r, md) => r.L[md] || (r.L[md] = PPN.loteVirtual(r.paq, md === 'borrador' ? r.trabajo : null));
   // un RMD vacío en SAP (producto nuevo) se fabrica con lo que trae el borrador
   const modoInicial = (r) => (r.trabajo && simular(r, 'sap').pasos.filter((x) => x.estrTipo === PPN.TIPO.PROCESOS).length < 3 ? 'borrador' : 'sap');
   const res = (r) => simular(r, modoInicial(r));

@@ -1,5 +1,5 @@
 // Arma «Lote virtual RMD.html»: un solo archivo, sin conexión, con el núcleo del editor copiado del userscript (reglas de revisión,
-// numeración, equipos) y el motor del lote (motor.js).
+// numeración, equipos) y el motor del lote (PPN.loteVirtual, dentro del mismo núcleo).
 //   node lote-virtual/construir.mjs [--salida <archivo.html>] [--demo <plantilla o borrador .html> ...]
 // --demo incluye esos RMD para abrirlos sin elegir archivos. La copia con demo lleva datos de SAP: no se sube al repositorio.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,6 @@ const sinCierre = (js) => js.replace(/<\/script/gi, '<\\/script');
 const VERSION = /const VERSION = '([^']+)'/.exec(US.join('\n'))[1];
 const partes = {
   '@@NUCLEO@@': sinCierre(`// núcleo del editor del userscript ${VERSION}\n` + bloque('  function ppNucleo() {', '  }')),
-  '@@MOTOR@@': sinCierre(readFileSync(join(AQUI, 'motor.js'), 'utf8')),
   '@@DEMO@@': JSON.stringify(demo).replace(/</g, '\\u003c'),
 };
 let html = readFileSync(join(AQUI, 'pagina.fuente.html'), 'utf8');
