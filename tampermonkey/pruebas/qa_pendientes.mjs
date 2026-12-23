@@ -108,6 +108,8 @@ const pl = Pendientes.plantilla('cc', { fecha: new Date(2026, 9, 22), iniciales:
 ok('Plantilla CC: «26-###-CC/C.Jesus/2026-10-22;descripción;proceso;moderado» con «###» seleccionado', pl.texto === '26-###-CC/C.Jesus/2026-10-22;descripción;proceso;moderado' && pl.texto.slice(...pl.sel) === '###', J(pl));
 const pp = Pendientes.plantilla('pendiente', { fecha: new Date(2026, 9, 22), iniciales: 'CJ' });
 ok('Plantilla pendiente: fecha + iniciales y el CC seleccionado; se reconoce como pendiente', pp.texto === '20261022CJ Pendiente aplicar 26-###-CC' && Pendientes.analizar(pp.texto).pendientes.length === 1, J(pp));
+const pb = Pendientes.plantilla('baja', { fecha: new Date(2026, 11, 22), iniciales: 'VM' });
+ok('Plantilla baja: «20261222VM inactivo/descontinuado: motivo» con «motivo» seleccionado', pb.texto === '20261222VM inactivo/descontinuado: motivo' && pb.texto.slice(pb.sel[0], pb.sel[1]) === 'motivo');
 ok('Plantilla baja: se reconoce como baja', Pendientes.analizar(Pendientes.plantilla('baja', { iniciales: 'CJ' }).texto + 'motivo').bajas.length === 1);
 
 // ---- NC / DES y listado de controles de cambio (Excel «CC-NC-DES para actualizar RMD») ----
