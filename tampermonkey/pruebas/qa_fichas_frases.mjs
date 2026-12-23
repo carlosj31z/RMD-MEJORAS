@@ -39,6 +39,14 @@ ver('dentro de una caja', leer('EMBALADO: COLOCAR 35 CAJAS DENTRO DE UNA CAJA DE
 ver('dentro de la caja', leer('EMBALADO: COLOCAR 20 FRASCOS DENTRO DE LA CAJA DE EMBALAJE, LA DISTRIBUCION INTERNA ES (05 DE LARGO, 04 DE ANCHO, 01 DE ALTO)'), { contiene: 20, dist: [5, 4, 1] });
 ver('paquetes', leer(['EMBALAR EN CAJAS DE EMBALAJE:', '02 PAQUETES x 80 CAJAS']), { contiene: 160 });
 ver('suma en el ancho', leer('EMBALADAS CON LA DISTRIBUCION INDICADA: 06 DE LARGO, 18 + 12 DE ANCHO, 04 DE ALTO'), { dist: null, combinada: { texto: '06 de largo, 18 + 12 de ancho, 04 de alto', num: '4.4.1', paso: 'EMBALADAS CON LA DISTRIBUCION INDICADA: 06 DE LARGO, 18 + 12 DE ANCHO, 04 DE ALTO' } });
+ver('costado en procesos menores', leer(['EMBALAR EN CAJAS DE EMBALAJE:', '12 CAJAS DE LARGO', '02 CAJAS DE ANCHO + 03 DE COSTADO', '04 NIVELES']).combinada, { texto: '12 cajas de largo / 02 cajas de ancho + 03 de costado / 04 niveles' });
+ver('ancho más ocho de costado', leer(['EMBALAR EN CAJAS DE EMBALAJE:', '15 CAJAS DE LARGO', '05 CAJAS DE ANCHO + 8 (COSTADO)', '02 NIVELES']).combinada, { texto: '15 cajas de largo / 05 cajas de ancho + 8 (costado) / 02 niveles' });
+ver('suma al final del ancho', leer('DISTRIBUCION INDICADA: 2 DE LARGO, 11 DE ANCHO + 6, 09 DE ALTO').combinada, { texto: '2 de largo, 11 de ancho + 6, 09 de alto' });
+ver('ancho por largo por nivel', leer(['EMBALAR EN CAJAS DE EMBALAJE:', '09 CAJAS DE ANCHO POR 13 CAJAS DE LARGO POR NIVEL CON LA SOLAPA HACIA ARRIBA. CANTIDAD POR NIVEL: 117 CAJAS COMPLETAR 03 NIVELES POR CAJA DE EMBALAJE']), { dist: [13, 9, 3], porNivel: null, niveles: null });
+ver('cajas estuche', leer('EMBALADO: COLOCAR 50 CAJAS ESTUCHE DENTRO DE UNA CAJA DE EMBALAJE'), { contiene: 50 });
+ver('colocar dentro', leer('ARMAR LAS CAJAS DE EMBALAJE, COLOCAR DENTRO 25 FRASCOS (5 X 5) + 1 FOLLETO'), { contiene: 25 });
+ver('cada parihuela debe tener', leer('CONSIDERAR QUE CADA PARIHUELA DEBE TENER UN TOTAL DE 72 BOLSAS'), { porPlataforma: 72 });
+ver('manda el paso de la parihuela', leer(['ARMAR LAS CAJAS DE EMBALAJE:', '06 CAJAS POR PISO 03 PISOS POR PARIHUELA'], ['COLOCAR LAS CAJAS EN PARIHUELAS:', '07 CAJAS POR PISO 04 PISOS POR PARIHUELA']), { porNivel: 7, niveles: 4, varios: { porNivel: [{ valor: 6, num: '4.4.1' }], niveles: [{ valor: 3, num: '4.4.1' }] } });
 ver('costado', leer('CON LA DISTRIBUCION INDICADA: 05 DE LARGO + 02 DE COSTADO, 04 DE ANCHO, 02 DE ALTO').combinada, { texto: '05 de largo + 02 de costado, 04 de ancho, 02 de alto' });
 ver('dos presentaciones', leer(['COLOCAR LAS CAJAS EN PARIHUELAS:', 'CAJA X 24: COLOCAR 10 CAJAS POR PISO, HASTA UNA ALTURA DE 12 PISOS. TOTAL DE CAJAS POR PARIHUELA: 120 CAJAS', 'CAJA X 72: COLOCAR 08 CAJAS POR PISO, HASTA UNA ALTURA DE 06 PISOS. TOTAL DE CAJAS POR PARIHUELA: 48 CAJAS']),
   { porNivel: 10, niveles: 12, porPlataforma: 120, varios: { porNivel: [{ valor: 8, num: '4.4.1' }], niveles: [{ valor: 6, num: '4.4.1' }], porPlataforma: [{ valor: 48, num: '4.4.1' }] } });
@@ -51,5 +59,9 @@ ver('contraste: base sin orden', est(leer('COLOCAR 80 CAJAS DEL PRODUCTO POR CAJ
 ver('contraste: el orden sí importa cuando el RMD lo dice', est(leer('DISTRIBUCION INDICADA: 05 DE LARGO, 08 DE ANCHO, 02 DE ALTO')), { dist: 'distinto', contiene: 'igual', porNivel: 'falta', niveles: 'falta', porPlataforma: 'info' });
 ver('contraste: más de un valor', est(leer(['COLOCAR EN PARIHUELAS:', '07 CAJAS POR PISO', '04 PISOS POR PARIHUELA'], ['COLOCAR EN PARIHUELAS:', '09 CAJAS POR PISO'])), { porNivel: 'revisar', niveles: 'igual' });
 ver('contraste: combinada', est(leer('DISTRIBUCION INDICADA: 06 DE LARGO, 18 + 12 DE ANCHO, 04 DE ALTO')), { dist: 'revisar', contiene: 'falta' });
+const DOS = [['COLOCAR LOS FRASCOS EN CAJAS DE EMBALAJE:', 'CAJA X 24 FRASCOS: DISTRIBUIR LOS FRASCOS EN 1 SOLO PISO A RAZON DE 24 FRASCOS POR CAJA (6X4)', 'CAJA X 72 FRASCOS: DISTRIBUIR LOS FRASCOS EN 3 PISOS A RAZON DE 72 FRASCOS POR CAJA'],
+  ['COLOCAR LAS CAJAS EN PARIHUELAS:', 'CAJA X 24: COLOCAR 21 CAJAS POR PISO, HASTA UNA ALTURA DE 12 PISOS. TOTAL DE CAJAS POR PARIHUELA: 252 CAJAS', 'CAJA X 72: COLOCAR 07 CAJAS POR PISO, HASTA UNA ALTURA DE 08 PISOS. TOTAL DE CAJAS POR PARIHUELA: 56 CAJAS']];
+ver('contraste: la presentación de la ficha', est(leer(...DOS), { dist: {}, masterU: 72, bultosCama: 7, camadas: 8, bultosPallet: 56, emb: {} }), { contiene: 'igual', porNivel: 'igual', niveles: 'igual', porPlataforma: 'igual' });
+ver('contraste: ninguna presentación es la de la ficha', est(leer(...DOS), { dist: {}, masterU: 36, bultosCama: 7, camadas: 8, bultosPallet: 56, emb: {} }), { contiene: 'revisar', porNivel: 'revisar' });
 ver('contraste: el total del RMD no cuadra', est(leer('COLOCAR EN PARIHUELAS, A RAZON DE 07 CAJAS POR PISO, HASTA UNA ALTURA DE 05 PISOS. TOTAL DE CAJAS DE EMBALAJE POR PARIHUELA: 28 CAJAS')), { porNivel: 'igual', niveles: 'distinto', porPlataforma: 'revisar' });
 console.log(`${n - fallas}/${n} pasan`); process.exit(fallas ? 1 : 0);

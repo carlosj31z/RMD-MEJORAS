@@ -6043,14 +6043,15 @@
     // («03 CAJAS DE LARGO / 03 CAJAS DE ANCHO / 02 NIVELES» suelen ir en procesos menores del paso de embalaje).
     const R_PLAT = '(?:PARIHUELAS?|PLATAFORMAS?|PALLETS?|PALETAS?|PALETS?|TARIMAS?)', R_EMB = '(?:DE\\s+)?(?:EMBALAJE|CORRUGAD[AO]S?|MASTER)', R_PISO = '(?:NIVEL(?:ES)?|PISOS?|CAMAS?|CAMADAS?)';
     const R_BULTO = `(?:CAJAS?|BULTOS?|PACKS?|PAQUETES?|BOLSAS?|SACOS?|BIDONES|GALONERAS?)(?:\\s+${R_EMB})?(?:\\s+ACONDICIONADAS?)?`;
-    const R_UNID = '(?:CAJAS?|UNIDADES|FRASCOS?|POTES?|BOLSAS?|TUBOS?|AMPOLLAS?|VIALES|VIAL|SACHETS?|SOBRES?|BLISTERS?|PACKS?|PAQUETES?|LATAS?|DISPENSADORES|DISPLAYS?|ESTUCHES?|KITS?|GALONERAS?|BIDONES)(?:\\s+DISPENSADORAS?)?(?:\\s+DEL?\\s+PRODUCTO)?';
+    const R_UNID = '(?:CAJAS?|UNIDADES|FRASCOS?|POTES?|BOLSAS?|TUBOS?|AMPOLLAS?|VIALES|VIAL|SACHETS?|SOBRES?|BLISTERS?|PACKS?|PAQUETES?|LATAS?|DISPENSADORES|DISPLAYS?|ESTUCHES?|KITS?|GALONERAS?|BIDONES)(?:\\s+(?:DISPENSADORAS?|ESTUCHES?))?(?:\\s+DEL?\\s+PRODUCTO)?';
     const R_DENTRO = new RegExp(`${N}\\s*${R_UNID}\\s+POR\\s+(?:CADA\\s+)?CAJA\\s+${R_EMB}\\s*,?\\s*DISTRIBUID[AO]S\\s+EN\\s+${N}\\s+(?:SOLO\\s+)?${R_PISO}(?:\\s+DE\\s+${N}\\s*${R_UNID}\\s+(?:POR|CADA|EN\\s+CADA)\\s+${R_PISO})?(?:\\s*\\(?\\s*${N}\\s*X\\s*${N}\\s*\\)?)?`);
+    const RX_PLAT = new RegExp(`\\b${R_PLAT}\\b`), RX_OPCION = /^\W*CAJA\s+X\s+(\d+)[^:]{0,30}:/;
     const RX_PALLET = new RegExp(`\\b${R_PLAT}\\b|APILAMIENTO|CAJAS?\\s+${R_EMB}\\s+POR\\s+${R_PISO}`), RX_CAJA = new RegExp(`ENCAJA|EMBALADO|DENTRO\\s+DE|POR\\s+(?:CADA\\s+)?CAJA\\s+${R_EMB}|EN\\s+(?:LAS\\s+)?CAJAS?\\s+${R_EMB}|ARMAR\\s+LAS?\\s+CAJAS?`);
     const RX_SUMA = /\d+\s*\+\s*\d+\s*(?:[A-Z]+\s+){0,3}?(?:DE\s+|A\s+LO\s+)?(?:LARGO|ANCHO|ALTO|COSTADO)|(?:LARGO|ANCHO|ALTO|COSTADO)\s*\+\s*\d+/;
     function datosRmd(lineas) {
       const r = { dist: null, contiene: null, niveles: null, porNivel: null, porPlataforma: null, cruzar: null, fuentes: {}, varios: {}, baseLibre: false, combinada: null, remite: null };
       const bloques = [];
-      lineas.forEach((l) => { const t = sinT(l.texto); if (!l.pm || !bloques.length) bloques.push({ num: l.num, texto: l.texto, t }); else { const b = bloques[bloques.length - 1]; b.t += ' ; ' + t; b.texto += ' / ' + l.texto; } });
+      lineas.forEach((l) => { const t = sinT(l.texto); if (!l.pm || !bloques.length) bloques.push({ num: l.num, texto: l.texto, cab: l.texto, t }); else { const b = bloques[bloques.length - 1]; b.t += ' ; ' + t; b.texto += ' / ' + l.texto; } });
       // vals: todos los valores del bloque; el primero manda y los distintos quedan en «varios»
       const poner = (campo, vals, b) => {
         (Array.isArray(vals) ? vals : [vals]).filter((x) => x).forEach((valor) => {
@@ -6063,7 +6064,7 @@
       const uno = (t, ...ps) => { const l = leer(t, ...ps); return l.length ? l[0] : null; };
       const P = '(?:[A-Z]+\\s+){0,3}?', eje = (e) => [`${N}\\s*${P}(?:DE\\s+|A\\s+LO\\s+)?${e}\\b`, `${e}\\s*:\\s*${N}`];
       const POR_NIVEL = [`${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA|CADA)\\s+${R_PISO}\\b`, `${R_BULTO}\\s+POR\\s+${R_PISO}\\s*:?\\s*${N}`];
-      const dudosos = [];
+      const dudosos = [], parihuela = [];
       bloques.forEach((b) => {
         let t = b.t, m; if (!r.remite && /FICHA\s+LOGISTICA/.test(t)) r.remite = { num: b.num, texto: b.texto };
         // «80 CAJAS POR CAJA DE EMBALAJE, DISTRIBUIDAS EN 2 PISOS DE 40 CAJAS POR PISO (5 X 8)»: pisos de dentro de la caja, no de la parihuela
@@ -6075,32 +6076,45 @@
         const pallet = RX_PALLET.test(t), encaja = RX_CAJA.test(t);
         // distribución dentro de la caja de embalaje
         if (RX_SUMA.test(t)) {
-          if (!r.combinada) { const x = /\d[\d\sXA-Z,+]*?(?:LARGO|ANCHO|ALTO|COSTADO)(?:[\d\sXA-Z,+]*(?:LARGO|ANCHO|ALTO|COSTADO))*/.exec(t); r.combinada = { texto: (x ? x[0] : '').trim().toLowerCase(), num: b.num, paso: b.texto }; }
+          if (!r.combinada) {
+            const ini = /\d+\s*(?:\+|(?:[A-Z]+\s+){0,3}?(?:LARGO|ANCHO|ALTO|COSTADO))/.exec(t), resto = ini ? t.slice(ini.index) : t, fin = [...resto.matchAll(/(?:LARGO|ANCHO|ALTO|COSTADO|EXTREMO)\b(?:\s*\+\s*\d+(?:\s*\(?COSTADO\)?)?)?(?:\s*\([A-Z ]+\))?|\d+\s+(?:NIVEL(?:ES)?|PISOS?)\b(?!\s+POR)/g)].pop();
+            r.combinada = { texto: resto.slice(0, fin ? fin.index + fin[0].length : 160).replace(/\s*;\s*/g, ' / ').trim().toLowerCase(), num: b.num, paso: b.texto };
+          }
         } else if ((m = new RegExp(`DISTRIBU\\w*[^0-9;]{0,60}${N}\\s*X\\s*${N}\\s*X\\s*${N}`).exec(t))) poner('dist', [[entero(m[1]), entero(m[2]), entero(m[3])]], b);
         else {
           const lar = uno(t, ...eje('LARGO')), anc = uno(t, ...eje('ANCHO'));
-          if (lar && anc) { const alt = uno(t, ...eje('ALTO'), `${N}\\s+${R_PISO}\\b(?!\\s+(?:POR|DE\\s+APILAMIENTO))`); if (alt) poner('dist', [[lar, anc, alt]], b); }
+          if (lar && anc) { const alt = uno(t, ...eje('ALTO'), `${N}\\s+${R_PISO}\\b(?!\\s+(?:POR\\s+(?!CAJA)|DE\\s+APILAMIENTO))`); if (alt) poner('dist', [[lar, anc, alt]], b); }
         }
         poner('contiene', leer(t, `CAJAS?\\s+${R_EMB}\\s+(?:CONTIENE|CONTIENEN|CONTENDRA|LLEVA|TENDRA|SON\\s+DE|ES\\s+DE)\\s*:?\\s*${N}`,
           `${N}\\s*${R_UNID}(?:\\s+(?:POR|X|DE)\\s+(?:UN|UNA|\\d+)\\s+[A-Z]+)?\\s+POR\\s+(?:CADA\\s+)?CAJA\\s+${R_EMB}`,
           `${N}\\s*${R_UNID}(?:\\s+(?:POR|X|DE)\\s+(?:UN|UNA|\\d+)\\s+[A-Z]+)?\\s+DENTRO\\s+DE\\s+(?:UNA|LA|CADA)\\s+CAJA\\s+${R_EMB}`,
           `(?:CANTIDAD|UNIDADES|CAJAS)\\s+POR\\s+CAJA\\s+${R_EMB}\\s*:?\\s*${N}`,
           `EMBALAR\\s+(?:EN\\s+CAJAS?\\s+(?:DE\\s+EMBALAJE\\s+)?)?(?:DE|POR|X)\\s*${N}\\s*${R_UNID}`,
-          `A\\s+RAZON\\s+DE\\s+${N}\\s*${R_UNID}\\s+POR\\s+CAJA\\b`), b);
+          `A\\s+RAZON\\s+DE\\s+${N}\\s*${R_UNID}\\s+POR\\s+CAJA\\b`, ...(pallet ? [] : [`COLOCAR\\s+DENTRO\\s+${N}\\s*${R_UNID}`])), b);
         if (r.contiene == null && encaja && !pallet && (m = new RegExp(`${N}\\s*PAQUETES?\\s*X\\s*${N}\\s*CAJAS`).exec(t))) poner('contiene', entero(m[1]) * entero(m[2]), b);
         if (pallet) {
-          poner('porNivel', leer(t, ...POR_NIVEL), b);
           const niv = leer(t, `${N}\\s*${R_PISO}\\s+(?:POR|EN\\s+(?:LA|EL|CADA))\\s+${R_PLAT}`,
             `(?:NIVEL(?:ES)?\\s+MAXIMO\\s+DE\\s+APILAMIENTO|APILAMIENTO\\s+MAXIMO|NUMERO\\s+DE\\s+NIVELES|N[°º]?\\s*DE\\s+NIVELES|MAXIMO\\s+DE\\s+NIVELES|${R_PISO}\\s+POR\\s+${R_PLAT})\\s*:?\\s*(?:DE\\s+)?${N}`,
             `(?:ALTURA|APILAR|APILADAS?|APILAMIENTO)\\s+(?:COMO\\s+)?(?:MAXIM[AO]\\s+)?(?:HASTA\\s+)?(?:DE\\s+|EN\\s+)?${N}\\s+${R_PISO}\\b`);
           // «10 CAJAS POR PISO / 05 NIVELES» en el paso de la parihuela
-          poner('niveles', niv.length || /LARGO|ANCHO/.test(t) ? niv : leer(t, `(?<!POR\\s)${N}\\s+${R_PISO}\\b(?!\\s+DE\\s+\\d)`), b);
-          poner('porPlataforma', leer(t, `${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA)\\s+${R_PLAT}`, `(?:TOTAL\\s+DE\\s+)?${R_BULTO}\\s+POR\\s+${R_PLAT}\\s*:?\\s*${N}`), b);
+          const niveles = niv.length || /LARGO|ANCHO/.test(t) ? niv : leer(t, `(?<!POR\\s)${N}\\s+${R_PISO}\\b(?!\\s+DE\\s+\\d)`);
+          parihuela.push({ b, propio: RX_PLAT.test(sinT(b.cab)), porNivel: leer(t, ...POR_NIVEL), niveles, porPlataforma: leer(t, `${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA)\\s+${R_PLAT}`, `(?:TOTAL\\s+DE\\s+)?${R_BULTO}\\s+POR\\s+${R_PLAT}\\s*:?\\s*${N}`,
+            `${R_PLAT}\\s+(?:DEBE\\s+TENER|CONTIENE|TENDRA)\\s+(?:UN\\s+TOTAL\\s+DE\\s+)?${N}\\s*${R_BULTO}`) });
         } else if (!encaja) dudosos.push([b, leer(t, ...POR_NIVEL)]);
         if ((m = new RegExp(`CRUZAR\\s+(?:LAS\\s+CAJAS\\s+)?(?:DESDE|A\\s+PARTIR\\s+DE|EN)\\s+(?:LA\\s+|EL\\s+)?(\\S+)\\s+${R_PISO}`).exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
       });
+      // manda el paso que trata de la parihuela sobre el que solo la nombra en un proceso menor
+      [...parihuela.filter((x) => x.propio), ...parihuela.filter((x) => !x.propio)].forEach((x) => ['porNivel', 'niveles', 'porPlataforma'].forEach((k) => poner(k, x[k], x.b)));
       if (r.porNivel == null) dudosos.forEach(([b, l]) => poner('porNivel', l, b));   // «N CAJAS POR PISO» en un paso que no nombra la parihuela
+      // dos presentaciones en el mismo RMD («CAJA X 24: …» / «CAJA X 72: …»): cada una con sus propios datos
+      const op = lineas.map((l) => { const m = RX_OPCION.exec(sinT(l.texto)); return m ? +m[1] : null; }), ops = [...new Set(op.filter(Boolean))];
+      if (ops.length > 1) r.opciones = ops.map((n) => ({ n, datos: { ...datosRmd(lineas.filter((l, i) => op[i] == null || op[i] === n)), contiene: n } }));
       return r;
+    }
+    // datos del RMD para una ficha: con dos presentaciones, los de la que tiene las unidades por caja de la ficha
+    function paraFicha(r, f) {
+      const d = (f && f.dist) || {}, o = (r.opciones || []).find((x) => x.n === f.masterU || x.n === d.largo * d.ancho * d.alto); if (!o) return r;
+      const v = { ...o.datos.varios }; delete v.contiene; return { ...o.datos, varios: v, opcion: o.n, otras: r.opciones.filter((x) => x !== o).map((x) => x.n) };
     }
     // pasos del RMD que hablan del encajado o del paletizado, con sus procesos menores
     const RX_REL = /EMBALAJE|PARIHUELA|PLATAFORMA|PALL?ETS?\b|PALET|APILA|FICHA\s+LOGISTICA|CRUZA|STRE\w*CH|CORRUGAD|DISTRIBUCION/;
@@ -6110,7 +6124,8 @@
     }
     // filas de la comparación: { clave, que, ficha, rmd, estado: 'igual' | 'distinto' | 'revisar' | 'falta' | 'info', nota, fuente }
     // «revisar»: el RMD da más de un valor o una distribución combinada; lo decide la persona
-    function comparar(f, r, insumos) {
+    function comparar(f, r0, insumos) {
+      const r = paraFicha(r0, f);
       const filas = [], d = f.dist || {}, fd = d.largo && d.ancho && d.alto ? [d.largo, d.ancho, d.alto] : null, varios = r.varios || {}, fmtD = (x) => (x ? x.map((n) => String(n).padStart(2, '0')).join(' × ') : null);
       const fila = (clave, que, vf, vr, igual, fuente, nota) => {
         const otros = varios[clave] || [], x = { clave, que, ficha: vf, rmd: vr, estado: vf == null ? 'info' : vr == null ? 'falta' : igual ? 'igual' : 'distinto', fuente: fuente || null, nota: nota || '' };
@@ -6124,7 +6139,7 @@
         fila('dist', QD, fmtD(fd), fmtD(r.dist), igual || base, r.fuentes.dist, !fd || !r.dist || igual ? '' : base ? 'El RMD no dice cuál lado es el largo.' : orden(fd) === orden(r.dist) ? 'Mismos números en otro orden (largo, ancho, alto).' : '');
       }
       const prodD = fd ? prod(fd) : null, calcC = r.contiene == null && r.dist, cont = calcC ? prod(r.dist) : r.contiene, porD = cont != null && cont !== f.masterU && cont === prodD;
-      fila('contiene', 'Unidades por caja de embalaje', f.masterU, cont, f.masterU === cont || porD, r.fuentes.contiene, [calcC ? 'Calculado: largo × ancho × alto.' : '', porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : ''].filter(Boolean).join(' '));
+      fila('contiene', 'Unidades por caja de embalaje', f.masterU, cont, f.masterU === cont || porD, r.fuentes.contiene, [calcC ? 'Calculado: largo × ancho × alto.' : '', r.opcion ? `Presentación «caja x ${r.opcion}» del RMD; también tiene caja x ${r.otras.join(' y x ')}.` : '', porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : ''].filter(Boolean).join(' '));
       fila('porNivel', 'Cajas de embalaje por nivel (bultos por cama)', f.bultosCama, r.porNivel, f.bultosCama === r.porNivel, r.fuentes.porNivel);
       fila('niveles', 'Niveles de apilamiento (camadas por pallet)', f.camadas, r.niveles, f.camadas === r.niveles, r.fuentes.niveles);
       const plat = r.porPlataforma != null ? r.porPlataforma : r.porNivel != null && r.niveles != null ? r.porNivel * r.niveles : null;
@@ -6139,7 +6154,7 @@
       }
       return filas;
     }
-    return { pdfLineas, textoDeLineas, leerFicha, leerFichaPdf, deNombre, datosRmd, pasosDe, comparar, num, llave };
+    return { pdfLineas, textoDeLineas, leerFicha, leerFichaPdf, deNombre, datosRmd, paraFicha, pasosDe, comparar, num, llave };
   })();
   // ==FICHALOG-FIN==
   // ==ESPVIG-INICIO==
@@ -26601,7 +26616,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (!actual) izq.innerHTML = `<p>${esc(error || (rmd.codigos.length ? 'No se encontró la ficha logística de este producto en la carpeta.' : 'Sin receta asociada no se puede ubicar la ficha.'))}</p>${porLeer}`;
       else {
         const f = actual.f, filas = flComparar(f, rmd), n = flResumen(filas); bCopiar.disabled = !(n.distinto || n.revisar || n.falta);
-        const r = FichaLog.datosRmd(rmd.lineas), lista = (t, xs) => (xs.length ? `<h4>${t}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+        const r = FichaLog.paraFicha(FichaLog.datosRmd(rmd.lineas), f), lista = (t, xs) => (xs.length ? `<h4>${t}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
         const remite = n.falta && r.remite ? `<p>En el paso <button type="button" class="rmd-fl-abrir" data-paso="${esc(r.remite.num)}">${esc(r.remite.num)}</button> el RMD remite a la ficha logística; lo que no indica puede estar cubierto por ese paso.</p>` : '';
         izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span>${n.revisar ? `<span class="rmd-fl-revisar"><b>${n.revisar}</b> por mirar</span>` : ''}<span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
           ${flDibujos(f, r)}${flTabla(f, filas)}${lista('Números que no cuadran dentro de la ficha', f.avisos)}${lista('Observaciones de la ficha', f.obs.map((x) => x.replace(/^\d+\s*\.?\s*-\s*/, '')))}${porLeer}`;
