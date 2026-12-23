@@ -26,7 +26,7 @@ ok('mismaUnidad: KGP ≠ kg', !PPN.mismaUnidad('KGP', 'kg'));
 ok('mismaUnidad: KGP = KGP', PPN.mismaUnidad('KGP', 'KGP'));
 ok('enUnidad: 4.5 kg = 4500 g', PPN.enUnidad(4.5, 'kg', 'g') === 4500);
 ok('enUnidad: L a kg no se convierte', PPN.enUnidad(1, 'L', 'kg') === null);
-ok('esPasoSeparar', PPN.esPasoSeparar('SEPARAR AGUA PURIFICADA EN UN RECIPIENTE') && !PPN.esPasoSeparar('INCORPORAR EL AGUA SEPARADA'));
+ok('esPasoSeparar', PPN.esPasoSeparar('SEPARAR AGUA PURIFICADA EN UN RECIPIENTE') && PPN.esPasoSeparar('PESAR EL TOTAL DE AGUA PURIFICADA EN UN RECIPIENTE') && !PPN.esPasoSeparar('PESAR 5 KG DE TALCO') && !PPN.esPasoSeparar('INCORPORAR EL AGUA SEPARADA'));
 
 // agua separada por fracción y luego usada: no se cuenta dos veces
 const agua = (q) => ins('2500000002', q, 'L');

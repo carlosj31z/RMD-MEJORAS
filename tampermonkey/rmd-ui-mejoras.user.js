@@ -21736,8 +21736,8 @@
     const mismaUnidad = (a, b) => { const x = unidadClave(a), y = unidadClave(b); return !x || !y || x === y || (x in UNIDADES && y in UNIDADES && UNIDADES[x][0] === UNIDADES[y][0] && UNIDADES[x][1] === UNIDADES[y][1]); };
     // cantidad en la unidad de destino; null si no se puede convertir
     const enUnidad = (c, de, a) => { const x = unidadClave(de), y = unidadClave(a); if (!x || !y || x === y) return c; const p = UNIDADES[x], q = UNIDADES[y]; return p && q && p[0] === q[0] ? (c * p[1]) / q[1] : null; };
-    // paso que solo aparta el insumo para usarlo en los pasos siguientes («SEPARAR AGUA PURIFICADA…»): no suma otra vez
-    const esPasoSeparar = (t) => /^(SEPARAR|RESERVAR|APARTAR)\b/.test(normalizar(t));
+    // paso que solo aparta el insumo para usarlo en los pasos siguientes («SEPARAR AGUA PURIFICADA…», «PESAR EL TOTAL DE AGUA…»): no suma otra vez
+    const esPasoSeparar = (t) => /^(SEPARAR|RESERVAR|APARTAR)\b|^PESAR (EL|LA) (CANTIDAD )?TOTAL\b/.test(normalizar(t));
     // uso de cada insumo en los pasos, en la unidad de la receta: { usado, separado, total, otraUnidad: [pm con otra unidad, no sumados] }
     const usoInsumos = (estructuras, sin) => {
       const receta = new Map(), uso = new Map(), vivos = (l) => (l || []).filter((x) => !x.quitado);
