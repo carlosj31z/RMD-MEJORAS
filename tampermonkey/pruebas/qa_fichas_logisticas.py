@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     ver("F6 manda la ficha más reciente", pg.evaluate("__rmdStats.fichas.de(['6000000001']).map((x) => x.f.numero)")[0] == "101-V2" and pg.evaluate("__rmdStats.fichas.de(['6000000001']).length") == 2)
     r = pg.evaluate("async () => { const F = __rmdStats.fichas, m = await F.rmds(['A', 'B', 'C']); return ['A', 'B'].map((k, i) => F.comparar(F.de(m.get(k).codigos).find((x) => x.f.numero !== '100').f, m.get(k)).map((x) => [x.clave, x.estado, x.ficha, x.rmd, x.fuente && x.fuente.num])); }")
     ra, rb = [{x[0]: x[1:] for x in y} for y in r]
-    ver("C1 contraste del primero", ra["dist"][0] == "igual" and ra["contiene"][0] == "igual" and ra["porNivel"][0] == "igual" and ra["niveles"] == ["distinto", 9, 7, "1.4.4"] and ra["caja"][0] == "igual" and ra["cruzar"][0] == "falta", ra)
+    ver("C1 contraste del primero", ra["dist"][0] == "igual" and ra["contiene"][0] == "igual" and ra["porNivel"][0] == "igual" and ra["niveles"] == ["distinto", 9, 7, "1.4.4"] and ra["caja"][0] == "igual" and ra["cruzar"][0] == "info", ra)
     ver("C2 contraste del segundo", rb["niveles"][0] == "igual" and rb["porPlataforma"][0] == "igual" and rb["caja"][0] == "distinto", rb)
     pg.evaluate("() => { __rmdStats.fichas.estado.lista = null; bajados.length = 0; return __rmdStats.fichas.listar().then((l) => __rmdStats.fichas.leerVarias(__rmdStats.fichas.porLeer())); }")
     ver("F7 lo leído no se vuelve a bajar", pg.evaluate("bajados.length") == 0)
@@ -128,7 +128,7 @@ with sync_playwright() as pw:
     ver("V5 guarda la revisión", pg.evaluate("alm.fichasrev.A.estado + '|' + alm.fichasrev.A.nota") == "corregir|Van 9 niveles")
     pg.keyboard.press("Escape"); ver("V6 Escape cierra", pg.locator(".rmd-modal").count() == 0)
     pg.evaluate("() => { __rmdStats.fichas.revisar(); }"); pg.click(".rmd-btn.primario"); pg.wait_for_selector(".rmd-fl-lote .rmd-tabla")
-    ver("L1 grupos", pg.locator("[data-g]").all_inner_texts() == ["Con diferencias (2)", "El RMD no lo indica todo (0)", "Coinciden (0)", "Sin ficha (1)", "Por corregir (1)", "Todos (3)"], pg.locator("[data-g]").all_inner_texts())
+    ver("L1 grupos", pg.locator("[data-g]").all_inner_texts() == ["Con diferencias (2)", "Por mirar (0)", "El RMD no lo indica todo (0)", "Coinciden (0)", "Sin ficha (1)", "Por corregir (1)", "Todos (3)"], pg.locator("[data-g]").all_inner_texts())
     pg.screenshot(path=f"{CAP}/fichas_lote.png")
     pg.click("[data-g=todos]"); pg.fill("[data-b]", "dos 2200000002"); ver("L4 busca", pg.locator(".rmd-fl-lote tbody tr").count() == 1 and pg.locator("[data-g=todos]").inner_text() == "Todos (1)")
     pg.fill("[data-b]", ""); pg.click("[data-g=dif]")

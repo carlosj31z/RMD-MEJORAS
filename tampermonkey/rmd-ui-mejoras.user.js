@@ -1165,7 +1165,7 @@
   .rmd-fl-dibs .cruzado .t, .rmd-fl-dibs .cruzado .f { fill: color-mix(in srgb, var(--rmd-acento) 16%, var(--rmd-superficie)); } .rmd-fl-dibs .cruzado .l { fill: color-mix(in srgb, var(--rmd-acento) 32%, var(--rmd-superficie)); } .rmd-fl-dibs .base path { fill: var(--rmd-borde); }
   .rmd-fl-tabla td, .rmd-fl-tabla tbody th { font-variant-numeric: tabular-nums; } .rmd-fl-tabla tbody th { background: none; color: var(--rmd-texto); font: 14px/1.35 var(--rmd-fuente); padding: 6px 8px; vertical-align: top; } .rmd-fl-tabla tr.grupo th { padding-top: 14px; font-weight: 600; } .rmd-fl-tabla b { font-weight: 600; } .rmd-fl-tabla small, .rmd-fl-pasos small { display: block; color: var(--rmd-apagado); font-size: 12px; } .rmd-fl-tabla .rmd-fl-abrir { display: block; font-size: 12px; }
   .rmd-fl-pasos { list-style: none; margin: 0; padding: 0; } .rmd-fl-pasos > li { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; padding: 8px; border-bottom: 1px solid var(--rmd-borde); } .rmd-fl-pasos .num { color: var(--rmd-apagado); font-variant-numeric: tabular-nums; } .rmd-fl-pasos > li.aqui { background: color-mix(in srgb, var(--rmd-acento) 10%, transparent); }
-  .rmd-fl-igual { color: var(--rmd-verde); } .rmd-fl-distinto { color: var(--rmd-rojo); } .rmd-fl-falta { color: var(--rmd-ambar); } .rmd-fl-nada, .rmd-fl-nota { color: var(--rmd-apagado); }
+  .rmd-fl-igual { color: var(--rmd-verde); } .rmd-fl-distinto { color: var(--rmd-rojo); } .rmd-fl-falta, .rmd-fl-revisar { color: var(--rmd-ambar); } .rmd-fl-nada, .rmd-fl-nota { color: var(--rmd-apagado); }
   .rmd-fl-rev { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .rmd-fl-rev input { flex: 0 1 260px; } .rmd-fl-rev span { color: var(--rmd-apagado); font-size: 13px; }
   .rmd-fl-abrir { padding: 0; border: 0; background: none; color: var(--rmd-acento-texto); font: inherit; cursor: pointer; text-align: left; } .rmd-fl-abrir:hover { text-decoration: underline; } .rmd-fl-abrir:focus-visible { outline: 2px solid var(--rmd-acento); outline-offset: 2px; }
   @media (max-width: 900px) { .rmd-fl-ventana .rmd-modal-cuerpo { overflow: auto; } .rmd-fl-dos { grid-template-columns: 1fr; } .rmd-fl-der { border: 0; padding: 0; min-height: 420px; } .rmd-fl-dibs { grid-template-columns: 1fr; } }
@@ -6041,40 +6041,65 @@
     const N = '(\\d{1,4}(?:[.,]\\d{3})*)', entero = (t) => (t == null ? null : +String(t).replace(/[.,]/g, ''));
     // lineas: [{ num, texto, pm }] en el orden del RMD (pasos y procesos menores). Cada paso se lee junto con sus procesos menores
     // («03 CAJAS DE LARGO / 03 CAJAS DE ANCHO / 02 NIVELES» suelen ir en procesos menores del paso de embalaje).
+    const R_PLAT = '(?:PARIHUELAS?|PLATAFORMAS?|PALLETS?|PALETAS?|PALETS?|TARIMAS?)', R_EMB = '(?:DE\\s+)?(?:EMBALAJE|CORRUGAD[AO]S?|MASTER)', R_PISO = '(?:NIVEL(?:ES)?|PISOS?|CAMAS?|CAMADAS?)';
+    const R_BULTO = `(?:CAJAS?|BULTOS?|PACKS?|PAQUETES?|BOLSAS?|SACOS?|BIDONES|GALONERAS?)(?:\\s+${R_EMB})?(?:\\s+ACONDICIONADAS?)?`;
+    const R_UNID = '(?:CAJAS?|UNIDADES|FRASCOS?|POTES?|BOLSAS?|TUBOS?|AMPOLLAS?|VIALES|VIAL|SACHETS?|SOBRES?|BLISTERS?|PACKS?|PAQUETES?|LATAS?|DISPENSADORES|DISPLAYS?|ESTUCHES?|KITS?|GALONERAS?|BIDONES)(?:\\s+DISPENSADORAS?)?(?:\\s+DEL?\\s+PRODUCTO)?';
+    const R_DENTRO = new RegExp(`${N}\\s*${R_UNID}\\s+POR\\s+(?:CADA\\s+)?CAJA\\s+${R_EMB}\\s*,?\\s*DISTRIBUID[AO]S\\s+EN\\s+${N}\\s+(?:SOLO\\s+)?${R_PISO}(?:\\s+DE\\s+${N}\\s*${R_UNID}\\s+(?:POR|CADA|EN\\s+CADA)\\s+${R_PISO})?(?:\\s*\\(?\\s*${N}\\s*X\\s*${N}\\s*\\)?)?`);
+    const RX_PALLET = new RegExp(`\\b${R_PLAT}\\b|APILAMIENTO|CAJAS?\\s+${R_EMB}\\s+POR\\s+${R_PISO}`), RX_CAJA = new RegExp(`ENCAJA|EMBALADO|DENTRO\\s+DE|POR\\s+(?:CADA\\s+)?CAJA\\s+${R_EMB}|EN\\s+(?:LAS\\s+)?CAJAS?\\s+${R_EMB}|ARMAR\\s+LAS?\\s+CAJAS?`);
+    const RX_SUMA = /\d+\s*\+\s*\d+\s*(?:[A-Z]+\s+){0,3}?(?:DE\s+|A\s+LO\s+)?(?:LARGO|ANCHO|ALTO|COSTADO)|(?:LARGO|ANCHO|ALTO|COSTADO)\s*\+\s*\d+/;
     function datosRmd(lineas) {
-      const r = { dist: null, contiene: null, niveles: null, porNivel: null, porPlataforma: null, cruzar: null, fuentes: {}, remite: null };
+      const r = { dist: null, contiene: null, niveles: null, porNivel: null, porPlataforma: null, cruzar: null, fuentes: {}, varios: {}, baseLibre: false, combinada: null, remite: null };
       const bloques = [];
       lineas.forEach((l) => { const t = sinT(l.texto); if (!l.pm || !bloques.length) bloques.push({ num: l.num, texto: l.texto, t }); else { const b = bloques[bloques.length - 1]; b.t += ' ; ' + t; b.texto += ' / ' + l.texto; } });
-      const poner = (campo, valor, b) => { if (r[campo] == null && valor != null && !(Array.isArray(valor) && valor.some((x) => !x))) { r[campo] = valor; r.fuentes[campo] = { num: b.num, texto: b.texto }; } };
-      const P = '(?:[A-Z]+\\s+){0,3}?', PLAT = '(?:PARIHUELAS?|PLATAFORMAS?|PALLETS?|PALETAS?|PALETS?)', CAJ = '(?:CAJAS?|BULTOS?)(?:\\s+(?:DE\\s+)?(?:EMBALAJE|CORRUGAD[AO]S?|MASTER))?';
-      const re = (s) => new RegExp(s);
-      const uno = (t, ...ps) => { for (const p of ps) { const m = re(p).exec(t); if (m) return entero(m[1]); } return null; };
+      // vals: todos los valores del bloque; el primero manda y los distintos quedan en «varios»
+      const poner = (campo, vals, b) => {
+        (Array.isArray(vals) ? vals : [vals]).filter((x) => x).forEach((valor) => {
+          if (r[campo] == null) { r[campo] = valor; r.fuentes[campo] = { num: b.num, texto: b.texto }; }
+          else if (String(r[campo]) !== String(valor) && !(r.varios[campo] || []).some((x) => String(x.valor) === String(valor))) (r.varios[campo] = r.varios[campo] || []).push({ valor, num: b.num });
+        });
+      };
+      // valores de la primera forma que aparece en el texto
+      const leer = (t, ...ps) => { for (const p of ps) { const l = [...t.matchAll(new RegExp(p, 'g'))].map((m) => entero(m[1])); if (l.length) return l; } return []; };
+      const uno = (t, ...ps) => { const l = leer(t, ...ps); return l.length ? l[0] : null; };
+      const P = '(?:[A-Z]+\\s+){0,3}?', eje = (e) => [`${N}\\s*${P}(?:DE\\s+|A\\s+LO\\s+)?${e}\\b`, `${e}\\s*:\\s*${N}`];
+      const POR_NIVEL = [`${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA|CADA)\\s+${R_PISO}\\b`, `${R_BULTO}\\s+POR\\s+${R_PISO}\\s*:?\\s*${N}`];
+      const dudosos = [];
       bloques.forEach((b) => {
-        const t = b.t; if (!r.remite && /FICHA\s+LOGISTICA/.test(t)) r.remite = { num: b.num, texto: b.texto };
-        // distribución dentro de la caja de embalaje
-        let m = re(`DISTRIBU\\w*[^0-9;]{0,60}${N}\\s*X\\s*${N}\\s*X\\s*${N}`).exec(t);
-        if (m) poner('dist', [entero(m[1]), entero(m[2]), entero(m[3])], b);
-        else {
-          const lar = uno(t, `${N}\\s*${P}(?:DE|A\\s+LO)\\s+LARGO`, `LARGO\\s*:\\s*${N}`), anc = uno(t, `${N}\\s*${P}(?:DE|A\\s+LO)\\s+ANCHO`, `ANCHO\\s*:\\s*${N}`);
-          if (lar != null && anc != null && !re(`POR\\s+${PLAT}`).test(t.slice(0, 0))) {
-            const alt = uno(t, `${N}\\s*${P}(?:DE|A\\s+LO)\\s+ALTO`, `ALTO\\s*:\\s*${N}`, `${N}\\s+(?:NIVELES|PISOS|CAMAS|CAMADAS)(?!\\s+(?:POR|DE\\s+APILAMIENTO))`);
-            poner('dist', [lar, anc, alt], b);
-          }
+        let t = b.t, m; if (!r.remite && /FICHA\s+LOGISTICA/.test(t)) r.remite = { num: b.num, texto: b.texto };
+        // «80 CAJAS POR CAJA DE EMBALAJE, DISTRIBUIDAS EN 2 PISOS DE 40 CAJAS POR PISO (5 X 8)»: pisos de dentro de la caja, no de la parihuela
+        if ((m = R_DENTRO.exec(t))) {
+          poner('contiene', entero(m[1]), b);
+          if (m[4] && m[5] && r.dist == null) { poner('dist', [[entero(m[4]), entero(m[5]), entero(m[2])]], b); r.baseLibre = true; }
+          t = t.replace(m[0], ' ; ');
         }
-        let n = uno(t, `(?:CAJA|CAJAS)\\s+(?:DE\\s+)?(?:EMBALAJE|CORRUGAD[AO]S?|MASTER)\\s+(?:CONTIENE|CONTENDRA|LLEVA|TENDRA)\\s*:?\\s*${N}`,
-          `(?:CANTIDAD|UNIDADES|CAJAS)\\s+POR\\s+CAJA\\s+(?:DE\\s+)?(?:EMBALAJE|CORRUGADA|MASTER)\\s*:?\\s*${N}`,
-          `EMBALAR\\s+(?:EN\\s+CAJAS?\\s+(?:DE\\s+EMBALAJE\\s+)?)?(?:DE|POR|X)\\s*${N}\\s*(?:CAJAS|UNIDADES|FRASCOS|AMPOLLAS|TUBOS|SACHETS|BLISTERS)`);
-        poner('contiene', n, b);
-        n = uno(t, `${N}\\s*${CAJ}\\s+POR\\s+(?:NIVEL|CAMA|CAMADA|PISO)\\b`, `${CAJ}\\s+POR\\s+(?:NIVEL|CAMA|CAMADA|PISO)\\s*:?\\s*${N}`);
-        poner('porNivel', n, b);
-        n = uno(t, `${N}\\s*(?:PISOS|NIVELES|CAMAS|CAMADAS)\\s+(?:POR|EN\\s+(?:LA|EL|CADA))\\s+${PLAT}`,
-          `(?:NIVEL(?:ES)?\\s+MAXIMO\\s+DE\\s+APILAMIENTO|APILAMIENTO\\s+MAXIMO|NUMERO\\s+DE\\s+NIVELES|N[°º]?\\s*DE\\s+NIVELES|MAXIMO\\s+DE\\s+NIVELES|(?:PISOS|NIVELES|CAMAS|CAMADAS)\\s+POR\\s+${PLAT})\\s*:?\\s*(?:DE\\s+)?${N}`,
-          `APILAR\\s+(?:COMO\\s+)?MAXIMO\\s+(?:HASTA\\s+)?${N}\\s+(?:NIVELES|CAMAS|CAMADAS|PISOS)`);
-        poner('niveles', n, b);
-        n = uno(t, `${N}\\s*${CAJ}\\s+(?:POR|EN\\s+CADA)\\s+${PLAT}`, `(?:TOTAL\\s+DE\\s+)?${CAJ}\\s+POR\\s+${PLAT}\\s*:?\\s*${N}`);
-        poner('porPlataforma', n, b);
-        if ((m = /CRUZAR\s+(?:LAS\s+CAJAS\s+)?(?:DESDE|A\s+PARTIR\s+DE|EN)\s+(?:LA\s+|EL\s+)?(\S+)\s+(?:CAMA|CAMADA|NIVEL|PISO)/.exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
+        const pallet = RX_PALLET.test(t), encaja = RX_CAJA.test(t);
+        // distribución dentro de la caja de embalaje
+        if (RX_SUMA.test(t)) {
+          if (!r.combinada) { const x = /\d[\d\sXA-Z,+]*?(?:LARGO|ANCHO|ALTO|COSTADO)(?:[\d\sXA-Z,+]*(?:LARGO|ANCHO|ALTO|COSTADO))*/.exec(t); r.combinada = { texto: (x ? x[0] : '').trim().toLowerCase(), num: b.num, paso: b.texto }; }
+        } else if ((m = new RegExp(`DISTRIBU\\w*[^0-9;]{0,60}${N}\\s*X\\s*${N}\\s*X\\s*${N}`).exec(t))) poner('dist', [[entero(m[1]), entero(m[2]), entero(m[3])]], b);
+        else {
+          const lar = uno(t, ...eje('LARGO')), anc = uno(t, ...eje('ANCHO'));
+          if (lar && anc) { const alt = uno(t, ...eje('ALTO'), `${N}\\s+${R_PISO}\\b(?!\\s+(?:POR|DE\\s+APILAMIENTO))`); if (alt) poner('dist', [[lar, anc, alt]], b); }
+        }
+        poner('contiene', leer(t, `CAJAS?\\s+${R_EMB}\\s+(?:CONTIENE|CONTIENEN|CONTENDRA|LLEVA|TENDRA|SON\\s+DE|ES\\s+DE)\\s*:?\\s*${N}`,
+          `${N}\\s*${R_UNID}(?:\\s+(?:POR|X|DE)\\s+(?:UN|UNA|\\d+)\\s+[A-Z]+)?\\s+POR\\s+(?:CADA\\s+)?CAJA\\s+${R_EMB}`,
+          `${N}\\s*${R_UNID}(?:\\s+(?:POR|X|DE)\\s+(?:UN|UNA|\\d+)\\s+[A-Z]+)?\\s+DENTRO\\s+DE\\s+(?:UNA|LA|CADA)\\s+CAJA\\s+${R_EMB}`,
+          `(?:CANTIDAD|UNIDADES|CAJAS)\\s+POR\\s+CAJA\\s+${R_EMB}\\s*:?\\s*${N}`,
+          `EMBALAR\\s+(?:EN\\s+CAJAS?\\s+(?:DE\\s+EMBALAJE\\s+)?)?(?:DE|POR|X)\\s*${N}\\s*${R_UNID}`,
+          `A\\s+RAZON\\s+DE\\s+${N}\\s*${R_UNID}\\s+POR\\s+CAJA\\b`), b);
+        if (r.contiene == null && encaja && !pallet && (m = new RegExp(`${N}\\s*PAQUETES?\\s*X\\s*${N}\\s*CAJAS`).exec(t))) poner('contiene', entero(m[1]) * entero(m[2]), b);
+        if (pallet) {
+          poner('porNivel', leer(t, ...POR_NIVEL), b);
+          const niv = leer(t, `${N}\\s*${R_PISO}\\s+(?:POR|EN\\s+(?:LA|EL|CADA))\\s+${R_PLAT}`,
+            `(?:NIVEL(?:ES)?\\s+MAXIMO\\s+DE\\s+APILAMIENTO|APILAMIENTO\\s+MAXIMO|NUMERO\\s+DE\\s+NIVELES|N[°º]?\\s*DE\\s+NIVELES|MAXIMO\\s+DE\\s+NIVELES|${R_PISO}\\s+POR\\s+${R_PLAT})\\s*:?\\s*(?:DE\\s+)?${N}`,
+            `(?:ALTURA|APILAR|APILADAS?|APILAMIENTO)\\s+(?:COMO\\s+)?(?:MAXIM[AO]\\s+)?(?:HASTA\\s+)?(?:DE\\s+|EN\\s+)?${N}\\s+${R_PISO}\\b`);
+          // «10 CAJAS POR PISO / 05 NIVELES» en el paso de la parihuela
+          poner('niveles', niv.length || /LARGO|ANCHO/.test(t) ? niv : leer(t, `(?<!POR\\s)${N}\\s+${R_PISO}\\b(?!\\s+DE\\s+\\d)`), b);
+          poner('porPlataforma', leer(t, `${N}\\s*${R_BULTO}\\s+(?:POR|EN\\s+CADA)\\s+${R_PLAT}`, `(?:TOTAL\\s+DE\\s+)?${R_BULTO}\\s+POR\\s+${R_PLAT}\\s*:?\\s*${N}`), b);
+        } else if (!encaja) dudosos.push([b, leer(t, ...POR_NIVEL)]);
+        if ((m = new RegExp(`CRUZAR\\s+(?:LAS\\s+CAJAS\\s+)?(?:DESDE|A\\s+PARTIR\\s+DE|EN)\\s+(?:LA\\s+|EL\\s+)?(\\S+)\\s+${R_PISO}`).exec(t))) { const w = m[1].toLowerCase(); poner('cruzar', /^ultim/.test(w) ? 'última' : ORDINAL[w] || num(w) || w, b); }
       });
+      if (r.porNivel == null) dudosos.forEach(([b, l]) => poner('porNivel', l, b));   // «N CAJAS POR PISO» en un paso que no nombra la parihuela
       return r;
     }
     // pasos del RMD que hablan del encajado o del paletizado, con sus procesos menores
@@ -6083,21 +6108,30 @@
       const g = []; lineas.forEach((l) => { if (!l.pm || !g.length) g.push({ ...l, hijos: [] }); else g[g.length - 1].hijos.push(l); });
       return g.filter((p) => RX_REL.test(sinT(p.texto)) || p.hijos.some((h) => RX_REL.test(sinT(h.texto))));
     }
-    // filas de la comparación: { clave, que, ficha, rmd, estado: 'igual' | 'distinto' | 'falta' | 'info', detalle, fuente }
+    // filas de la comparación: { clave, que, ficha, rmd, estado: 'igual' | 'distinto' | 'revisar' | 'falta' | 'info', nota, fuente }
+    // «revisar»: el RMD da más de un valor o una distribución combinada; lo decide la persona
     function comparar(f, r, insumos) {
-      const filas = [], d = f.dist || {}, fd = d.largo && d.ancho && d.alto ? [d.largo, d.ancho, d.alto] : null;
-      const fila = (clave, que, vf, vr, igual, fuente, nota) => filas.push({ clave, que, ficha: vf, rmd: vr, estado: vf == null ? 'info' : vr == null ? 'falta' : igual ? 'igual' : 'distinto', fuente: fuente || null, nota: nota || '' });
-      const fmtD = (x) => (x ? x.map((n) => String(n).padStart(2, '0')).join(' × ') : null);
-      let notaD = '';
-      if (fd && r.dist && fmtD(fd) !== fmtD(r.dist) && [...fd].sort((a, b) => a - b).join() === [...r.dist].sort((a, b) => a - b).join()) notaD = 'Mismos números en otro orden (largo, ancho, alto).';
-      fila('dist', 'Distribución en la caja de embalaje (largo × ancho × alto)', fmtD(fd), fmtD(r.dist), fmtD(fd) === fmtD(r.dist), r.fuentes.dist, notaD);
-      const prodD = fd ? fd[0] * fd[1] * fd[2] : null, porD = r.contiene != null && r.contiene !== f.masterU && r.contiene === prodD;
-      fila('contiene', 'Unidades por caja de embalaje', f.masterU, r.contiene, f.masterU === r.contiene || porD, r.fuentes.contiene, porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : '');
+      const filas = [], d = f.dist || {}, fd = d.largo && d.ancho && d.alto ? [d.largo, d.ancho, d.alto] : null, varios = r.varios || {}, fmtD = (x) => (x ? x.map((n) => String(n).padStart(2, '0')).join(' × ') : null);
+      const fila = (clave, que, vf, vr, igual, fuente, nota) => {
+        const otros = varios[clave] || [], x = { clave, que, ficha: vf, rmd: vr, estado: vf == null ? 'info' : vr == null ? 'falta' : igual ? 'igual' : 'distinto', fuente: fuente || null, nota: nota || '' };
+        if (vr != null && otros.length) { x.nota = [x.nota, `El RMD también dice ${otros.map((o) => `${Array.isArray(o.valor) ? fmtD(o.valor) : o.valor} (paso ${o.num})`).join(', ')}.`].filter(Boolean).join(' '); if (vf != null) x.estado = 'revisar'; }
+        filas.push(x); return x;
+      };
+      const orden = (x) => [...x].sort((a, b) => a - b).join(), QD = 'Distribución en la caja de embalaje (largo × ancho × alto)', prod = (x) => x[0] * x[1] * x[2];
+      if (r.combinada && r.dist == null) fila('dist', QD, fmtD(fd), r.combinada.texto, false, { num: r.combinada.num, texto: r.combinada.paso }, 'El RMD combina dos acomodos: compáralo con el PDF.').estado = fd ? 'revisar' : 'info';
+      else {
+        const base = !!(fd && r.dist && r.baseLibre && fd[2] === r.dist[2] && orden(fd.slice(0, 2)) === orden(r.dist.slice(0, 2))), igual = fmtD(fd) === fmtD(r.dist);
+        fila('dist', QD, fmtD(fd), fmtD(r.dist), igual || base, r.fuentes.dist, !fd || !r.dist || igual ? '' : base ? 'El RMD no dice cuál lado es el largo.' : orden(fd) === orden(r.dist) ? 'Mismos números en otro orden (largo, ancho, alto).' : '');
+      }
+      const prodD = fd ? prod(fd) : null, calcC = r.contiene == null && r.dist, cont = calcC ? prod(r.dist) : r.contiene, porD = cont != null && cont !== f.masterU && cont === prodD;
+      fila('contiene', 'Unidades por caja de embalaje', f.masterU, cont, f.masterU === cont || porD, r.fuentes.contiene, [calcC ? 'Calculado: largo × ancho × alto.' : '', porD ? `La ficha cuenta ${f.masterU}; el RMD cuenta los ${prodD} empaques de la distribución de la ficha.` : ''].filter(Boolean).join(' '));
       fila('porNivel', 'Cajas de embalaje por nivel (bultos por cama)', f.bultosCama, r.porNivel, f.bultosCama === r.porNivel, r.fuentes.porNivel);
       fila('niveles', 'Niveles de apilamiento (camadas por pallet)', f.camadas, r.niveles, f.camadas === r.niveles, r.fuentes.niveles);
       const plat = r.porPlataforma != null ? r.porPlataforma : r.porNivel != null && r.niveles != null ? r.porNivel * r.niveles : null;
-      fila('porPlataforma', 'Cajas de embalaje por plataforma', f.bultosPallet, plat, f.bultosPallet === plat, r.fuentes.porPlataforma, r.porPlataforma == null && plat != null ? 'Calculado: cajas por nivel × niveles.' : '');
-      if (f.cruzar != null || r.cruzar != null) fila('cruzar', 'Cruzar las cajas desde la cama', f.cruzar, r.cruzar, String(f.cruzar) === String(r.cruzar), r.fuentes.cruzar);
+      const fp = fila('porPlataforma', 'Cajas de embalaje por plataforma', f.bultosPallet, plat, f.bultosPallet === plat, r.fuentes.porPlataforma, r.porPlataforma == null && plat != null ? 'Calculado: cajas por nivel × niveles.' : '');
+      if (r.porPlataforma != null && r.porNivel != null && r.niveles != null && !varios.porNivel && !varios.niveles && !varios.porPlataforma && r.porNivel * r.niveles !== r.porPlataforma) { fp.nota = `En el RMD, ${r.porNivel} cajas por nivel × ${r.niveles} niveles = ${r.porNivel * r.niveles}.`; if (fp.estado === 'igual') fp.estado = 'revisar'; }
+      if (fp.estado === 'falta') fp.estado = 'info';                       // se deduce de cajas por nivel y niveles, que ya salen como faltantes
+      if (f.cruzar != null || r.cruzar != null) { const c = fila('cruzar', 'Cruzar las cajas desde la cama', f.cruzar, r.cruzar, String(f.cruzar) === String(r.cruzar), r.fuentes.cruzar); if (c.estado === 'falta') c.estado = 'info'; }
       if (f.emb && f.emb.codigo) {
         const cajas = (insumos || []).filter((i) => /^11\d{8}$/.test(String(i.comp || '')) && /CAJA|CORRUG|EMBALAJE|MASTER/i.test(i.desc || ''));
         const esta = (insumos || []).some((i) => String(i.comp || '') === f.emb.codigo);
@@ -26447,9 +26481,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     insumos.filter(act).forEach((x) => { const r = porMd.get(x.mdId_mdId); if (r) r.insumos.push({ comp: norm(x.Component).replace(/^0+/, ''), desc: norm(x.Maktx) }); });
     return porMd;
   }
-  const FL_ESTADO = { igual: 'Coincide', distinto: 'Distinto', falta: 'El RMD no lo indica', info: '' };
+  const FL_ESTADO = { igual: 'Coincide', distinto: 'Distinto', revisar: 'Por mirar', falta: 'El RMD no lo indica', info: '' }, FL_VER = ['distinto', 'revisar', 'falta'];
   const flComparar = (f, r) => FichaLog.comparar(f, FichaLog.datosRmd(r.lineas), r.insumos);
-  const flResumen = (filas) => ({ distinto: filas.filter((x) => x.estado === 'distinto').length, falta: filas.filter((x) => x.estado === 'falta').length, igual: filas.filter((x) => x.estado === 'igual').length });
+  const flResumen = (filas) => ({ distinto: filas.filter((x) => x.estado === 'distinto').length, revisar: filas.filter((x) => x.estado === 'revisar').length, falta: filas.filter((x) => x.estado === 'falta').length, igual: filas.filter((x) => x.estado === 'igual').length });
   const flFecha = (f) => (f && f.fecha ? f.fecha.split('-').reverse().join('/') : '');
   const flNumero = (c) => { const n = String((c.f && c.f.numero) || c.a.numero || ''); return n + (c.a.ver > 1 && !/-V/i.test(n) ? '-V' + c.a.ver : ''); };
   // Lo que decide la persona sobre cada RMD; se guarda en este navegador junto con la ficha que estaba mirando
@@ -26502,7 +26536,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (typeof x !== 'object') return `<tr class="solo"><th scope="row">${esc(rot)}</th><td>${esc(x)}</td><td colspan="2"></td></tr>`;
       if (x.ficha == null && x.rmd == null) return '';
       return `<tr class="${x.estado}"><th scope="row">${esc(rot)}${sub ? `<small>${esc(sub)}</small>` : ''}</th><td><b>${val(x.ficha)}</b></td><td><b>${val(x.rmd)}</b>${x.nota ? `<small>${esc(x.nota)}</small>` : ''}</td>
-        <td><span class="rmd-fl-${x.estado}">${x.ficha == null ? 'La ficha no lo indica' : FL_ESTADO[x.estado]}</span>${x.fuente ? `<button type="button" class="rmd-fl-abrir" data-paso="${esc(x.fuente.num)}">Paso ${esc(x.fuente.num)}</button>` : ''}</td></tr>`;
+        <td><span class="rmd-fl-${x.estado}">${x.ficha == null ? 'La ficha no lo indica' : x.estado === 'info' ? '<span class="rmd-fl-nada">El RMD no lo indica</span>' : FL_ESTADO[x.estado]}</span>${x.fuente ? `<button type="button" class="rmd-fl-abrir" data-paso="${esc(x.fuente.num)}">Paso ${esc(x.fuente.num)}</button>` : ''}</td></tr>`;
     };
     return `<table class="rmd-tabla rmd-fl-tabla"><thead><tr><th>Dato</th><th>Ficha</th><th>RMD</th><th>Contraste</th></tr></thead>${G.map(([t, xs]) => { const h = xs.map(fila).join(''); return h ? `<tbody><tr class="grupo"><th colspan="4">${t}</th></tr>${h}</tbody>` : ''; }).join('')}</table>`;
   }
@@ -26510,7 +26544,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   function flPasos(rmd, filas, conIr) {
     const ps = FichaLog.pasosDe(rmd.lineas), usa = new Map(); filas.forEach((x) => { if (x.fuente) usa.set(x.fuente.num, [...(usa.get(x.fuente.num) || []), x]); });
     if (!ps.length) return '<p>El RMD no tiene pasos sobre encajado o paletizado.</p>';
-    return `<ol class="rmd-fl-pasos">${ps.map((p) => `<li data-num="${esc(p.num)}"><span class="num">${esc(p.num)}</span><div>${esc(p.texto)}${p.hijos.length ? `<ul>${p.hijos.map((h) => `<li>${esc(h.texto)}</li>`).join('')}</ul>` : ''}${(usa.get(p.num) || []).length ? `<small>${usa.get(p.num).map((x) => `<span class="rmd-fl-${x.estado}">${FL_CORTO[x.clave] || esc(x.que)}${x.estado === 'distinto' ? `: la ficha dice ${esc(x.ficha)}` : ''}</span>`).join(' · ')}</small>` : ''}${conIr && p.id ? `<button type="button" class="rmd-fl-abrir rmd-fl-ir" data-ir="${esc(p.id)}">Ir a este paso</button>` : ''}</div></li>`).join('')}</ol>`;
+    return `<ol class="rmd-fl-pasos">${ps.map((p) => `<li data-num="${esc(p.num)}"><span class="num">${esc(p.num)}</span><div>${esc(p.texto)}${p.hijos.length ? `<ul>${p.hijos.map((h) => `<li>${esc(h.texto)}</li>`).join('')}</ul>` : ''}${(usa.get(p.num) || []).length ? `<small>${usa.get(p.num).map((x) => `<span class="rmd-fl-${x.estado}">${FL_CORTO[x.clave] || esc(x.que)}${x.estado === 'distinto' || x.estado === 'revisar' ? `: la ficha dice ${esc(x.ficha)}` : ''}</span>`).join(' · ')}</small>` : ''}${conIr && p.id ? `<button type="button" class="rmd-fl-abrir rmd-fl-ir" data-ir="${esc(p.id)}">Ir a este paso</button>` : ''}</div></li>`).join('')}</ol>`;
   }
   // edicion (Edición rápida): { lineas(), cambios, irA(id) } con los pasos como están en la edición
   async function abrirFichaLogistica(md, leido, alRevisar, edicion) {
@@ -26523,7 +26557,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
     const bPdf = botonModal('Abrir la ficha en SharePoint', '', () => { if (actual) window.open(flUrl(actual.a.ruta), '_blank', 'noopener'); }); bPdf.disabled = true;
     const bCopiar = botonModal('Copiar diferencias', '', async () => {
-      const xs = actual ? flComparar(actual.f, rmd).filter((x) => x.estado === 'distinto' || x.estado === 'falta') : []; if (!xs.length) return;
+      const xs = actual ? flComparar(actual.f, rmd).filter((x) => FL_VER.includes(x.estado)) : []; if (!xs.length) return;
       const t = [`RMD ${md.codigo} v${md.version} ${md.descripcion || ''}`.trim(), `Ficha logística N° ${flNumero(actual)}${actual.f.fecha ? ` del ${flFecha(actual.f)}` : ''}`, ...xs.map((x) => `- ${x.que}: ficha ${x.ficha}, RMD ${x.rmd == null ? 'no lo indica' : x.rmd}${x.fuente ? ` (paso ${x.fuente.num})` : ''}`)].join('\n');
       if (await copiarAlPortapapeles(t)) toast('Diferencias copiadas.'); else toast('No se pudo copiar al portapapeles.', true);
     }); bCopiar.disabled = true;
@@ -26566,10 +26600,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const porLeer = quedan ? `<p class="rmd-fl-nota">Quedan ${quedan} fichas sin leer en este navegador; ${actual ? 'puede haber otra más reciente de este producto' : 'este producto puede estar en una de ellas'}. Se leen una sola vez; después, solo las nuevas o cambiadas.</p>` : '';
       if (!actual) izq.innerHTML = `<p>${esc(error || (rmd.codigos.length ? 'No se encontró la ficha logística de este producto en la carpeta.' : 'Sin receta asociada no se puede ubicar la ficha.'))}</p>${porLeer}`;
       else {
-        const f = actual.f, filas = flComparar(f, rmd), n = flResumen(filas); bCopiar.disabled = !(n.distinto || n.falta);
+        const f = actual.f, filas = flComparar(f, rmd), n = flResumen(filas); bCopiar.disabled = !(n.distinto || n.revisar || n.falta);
         const r = FichaLog.datosRmd(rmd.lineas), lista = (t, xs) => (xs.length ? `<h4>${t}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
         const remite = n.falta && r.remite ? `<p>En el paso <button type="button" class="rmd-fl-abrir" data-paso="${esc(r.remite.num)}">${esc(r.remite.num)}</button> el RMD remite a la ficha logística; lo que no indica puede estar cubierto por ese paso.</p>` : '';
-        izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span><span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
+        izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span>${n.revisar ? `<span class="rmd-fl-revisar"><b>${n.revisar}</b> por mirar</span>` : ''}<span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
           ${flDibujos(f, r)}${flTabla(f, filas)}${lista('Números que no cuadran dentro de la ficha', f.avisos)}${lista('Observaciones de la ficha', f.obs.map((x) => x.replace(/^\d+\s*\.?\s*-\s*/, '')))}${porLeer}`;
       }
       await pintarPanel();
@@ -26590,7 +26624,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       <p class="rmd-progreso" hidden></p><div class="rmd-fl-res"></div>`;
     const prog = v.cuerpo.querySelector('.rmd-progreso'), res = v.cuerpo.querySelector('.rmd-fl-res');
     const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
-    const GRUPOS = { dif: ['Con diferencias', (x) => x.n && x.n.distinto], falta: ['El RMD no lo indica todo', (x) => x.n && !x.n.distinto && x.n.falta], igual: ['Coinciden', (x) => x.n && !x.n.distinto && !x.n.falta], sin: ['Sin ficha', (x) => !x.n], corregir: ['Por corregir', (x) => revDe(x).estado === 'corregir'], todos: ['Todos', () => true] };
+    const GRUPOS = { dif: ['Con diferencias', (x) => x.n && x.n.distinto], revisar: ['Por mirar', (x) => x.n && !x.n.distinto && x.n.revisar], falta: ['El RMD no lo indica todo', (x) => x.n && !x.n.distinto && !x.n.revisar && x.n.falta], igual: ['Coinciden', (x) => x.n && !x.n.distinto && !x.n.revisar && !x.n.falta], sin: ['Sin ficha', (x) => !x.n], corregir: ['Por corregir', (x) => revDe(x).estado === 'corregir'], todos: ['Todos', () => true] };
     const nFicha = (x) => (x.c ? flNumero(x.c) : ''), revDe = (x) => revs[x.md.mdId] || {}, cambio = (x) => !!(revDe(x).estado && x.c && revDe(x).ficha && revDe(x).ficha !== x.c.a.clave);
     const iBus = v.cuerpo.querySelector('[data-b]'), plano = (t) => SIN_ACENTOS(t).toUpperCase();
     iBus.addEventListener('input', () => pintar());
@@ -26599,7 +26633,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const ver = vis.filter(GRUPOS[filtro][1]); iBus.hidden = !filas.length;
       res.innerHTML = `<div class="rmd-fl-filtros">${Object.entries(GRUPOS).map(([k, [t, fn]]) => `<button type="button" class="rmd-btn" data-g="${k}" aria-pressed="${k === filtro}">${t} (${vis.filter(fn).length})</button>`).join('')}</div>
         <table class="rmd-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Planta</th><th>Estado</th><th>Ficha</th><th>Contraste</th><th>Tu revisión</th></tr></thead><tbody>${ver.slice(0, 400).map((x) => `<tr><td class="rmd-nowrap"><button type="button" class="rmd-fl-abrir" data-i="${filas.indexOf(x)}">${esc(x.md.codigo)} v${esc(x.md.version)}</button></td><td>${esc(x.md.descripcion)}</td><td>${esc(x.md.planta)}</td><td>${esc(x.md.estado)}</td><td class="rmd-nowrap">${esc(nFicha(x))}</td>
-          <td>${x.filas ? x.filas.filter((f) => f.estado === 'distinto' || f.estado === 'falta').map((f) => `<div><b class="rmd-fl-${f.estado}">${esc(f.que)}</b>: ficha ${esc(f.ficha)}, RMD ${f.rmd == null ? 'no lo indica' : esc(f.rmd)}</div>`).join('') || 'Coincide' : esc(x.motivo)}</td><td>${esc(revDe(x).estado ? FL_REV[revDe(x).estado] : '')}${revDe(x).nota ? `<div class="rmd-fl-nota">${esc(revDe(x).nota)}</div>` : ''}${cambio(x) ? '<div class="rmd-fl-falta">La ficha cambió</div>' : ''}</td></tr>`).join('')}</tbody></table>${ver.length > 400 ? `<p class="rmd-fl-nota">Se muestran 400 de ${ver.length}; el Excel los trae todos.</p>` : ''}`;
+          <td>${x.filas ? x.filas.filter((f) => FL_VER.includes(f.estado)).map((f) => `<div><b class="rmd-fl-${f.estado}">${esc(f.que)}</b>: ficha ${esc(f.ficha)}, RMD ${f.rmd == null ? 'no lo indica' : esc(f.rmd)}${f.estado === 'revisar' && f.nota ? `. ${esc(f.nota)}` : ''}</div>`).join('') || 'Coincide' : esc(x.motivo)}</td><td>${esc(revDe(x).estado ? FL_REV[revDe(x).estado] : '')}${revDe(x).nota ? `<div class="rmd-fl-nota">${esc(revDe(x).nota)}</div>` : ''}${cambio(x) ? '<div class="rmd-fl-falta">La ficha cambió</div>' : ''}</td></tr>`).join('')}</tbody></table>${ver.length > 400 ? `<p class="rmd-fl-nota">Se muestran 400 de ${ver.length}; el Excel los trae todos.</p>` : ''}`;
     };
     res.addEventListener('click', (e) => {
       const g = e.target.closest('[data-g]'); if (g) { filtro = g.dataset.g; pintar(); return; }
@@ -26634,8 +26668,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         cab.forEach((t, c) => h.poner({ c, r: 0 }, t, 'normal')); datos.forEach((d, i) => d.forEach((x, c) => { if (x !== '' && x != null) h.poner({ c, r: i + 1 }, x, 'normal'); }));
       };
       const base = (x) => [x.md.codigo, x.md.version, x.md.descripcion, x.md.planta, x.md.estado, x.rmd.codigos.join(', '), nFicha(x)];
-      hoja('Acondicionados', 'FichasRMD', ['Código RMD', 'Versión', 'Producto', 'Planta', 'Estado', 'Código SAP', 'Ficha', 'Fecha de la ficha', 'Coinciden', 'Distintos', 'Sin indicar en el RMD', 'Contraste', 'Tu revisión', 'Nota'], [13, 9, 48, 14, 13, 24, 12, 16, 11, 11, 20, 34, 15, 40],
-        filas.map((x) => [...base(x), x.c ? flFecha(x.c.f) : '', ...(x.n ? [x.n.igual, x.n.distinto, x.n.falta] : ['', '', '']), x.n ? (x.n.distinto ? 'Con diferencias' : x.n.falta ? 'El RMD no lo indica todo' : 'Coincide') : x.motivo, revDe(x).estado ? FL_REV[revDe(x).estado] : '', revDe(x).nota || '']), true);
+      hoja('Acondicionados', 'FichasRMD', ['Código RMD', 'Versión', 'Producto', 'Planta', 'Estado', 'Código SAP', 'Ficha', 'Fecha de la ficha', 'Coinciden', 'Distintos', 'Por mirar', 'Sin indicar en el RMD', 'Contraste', 'Tu revisión', 'Nota'], [13, 9, 48, 14, 13, 24, 12, 16, 11, 11, 11, 20, 34, 15, 40],
+        filas.map((x) => [...base(x), x.c ? flFecha(x.c.f) : '', ...(x.n ? [x.n.igual, x.n.distinto, x.n.revisar, x.n.falta] : ['', '', '', '']), x.n ? (x.n.distinto ? 'Con diferencias' : x.n.revisar ? 'Por mirar' : x.n.falta ? 'El RMD no lo indica todo' : 'Coincide') : x.motivo, revDe(x).estado ? FL_REV[revDe(x).estado] : '', revDe(x).nota || '']), true);
       hoja('Detalle', 'FichasDetalle', ['Código RMD', 'Versión', 'Producto', 'Planta', 'Estado', 'Código SAP', 'Ficha', 'Dato', 'Valor en la ficha', 'Valor en el RMD', 'Resultado', 'Paso', 'Texto del RMD'], [13, 9, 48, 14, 13, 24, 12, 46, 18, 30, 20, 10, 80],
         filas.flatMap((x) => (x.filas || []).filter((f) => f.estado !== 'info').map((f) => [...base(x), f.que, f.ficha, f.rmd, FL_ESTADO[f.estado], f.fuente ? f.fuente.num : '', f.fuente ? f.fuente.texto : ''])));
       descargarArchivo(`Fichas logisticas vs RMD ${hoy.getFullYear()}-${dd(hoy.getMonth() + 1)}-${dd(hoy.getDate())}.xlsx`, await libro.generar(), TIPO_XLSX);
