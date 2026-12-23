@@ -50,7 +50,7 @@ ver('cada parihuela debe tener', leer('CONSIDERAR QUE CADA PARIHUELA DEBE TENER 
 ver('manda el paso de la parihuela', leer(['ARMAR LAS CAJAS DE EMBALAJE:', '06 CAJAS POR PISO 03 PISOS POR PARIHUELA'], ['COLOCAR LAS CAJAS EN PARIHUELAS:', '07 CAJAS POR PISO 04 PISOS POR PARIHUELA']), { porNivel: 7, niveles: 4, varios: { porNivel: [{ valor: 6, num: '4.4.1' }], niveles: [{ valor: 3, num: '4.4.1' }] } });
 ver('costado', leer('CON LA DISTRIBUCION INDICADA: 05 DE LARGO + 02 DE COSTADO, 04 DE ANCHO, 02 DE ALTO').combinada, { texto: '05 de largo + 02 de costado, 04 de ancho, 02 de alto' });
 ver('dos presentaciones', leer(['COLOCAR LAS CAJAS EN PARIHUELAS:', 'CAJA X 24: COLOCAR 10 CAJAS POR PISO, HASTA UNA ALTURA DE 12 PISOS. TOTAL DE CAJAS POR PARIHUELA: 120 CAJAS', 'CAJA X 72: COLOCAR 08 CAJAS POR PISO, HASTA UNA ALTURA DE 06 PISOS. TOTAL DE CAJAS POR PARIHUELA: 48 CAJAS']),
-  { porNivel: 10, niveles: 12, porPlataforma: 120, varios: { porNivel: [{ valor: 8, num: '4.4.1' }], niveles: [{ valor: 6, num: '4.4.1' }], porPlataforma: [{ valor: 48, num: '4.4.1' }] } });
+  { porNivel: 10, niveles: 12, porPlataforma: 120, varios: { porNivel: [{ valor: 8, num: '4.4.1' }], niveles: [{ valor: 6, num: '4.4.1' }], porPlataforma: [{ valor: 48, num: '4.4.1' }], contiene: [{ valor: 72, num: '4.4.1.2' }] } });
 ver('cruzar', leer('APILAR LAS CAJAS EN LA PARIHUELA Y CRUZAR DESDE LA QUINTA CAMA'), { cruzar: 5 });
 ver('nada que leer', leer('REALIZAR LA LIMPIEZA DE LA MESA.', 'CADA CAJA CONTIENE 10 BLISTERS POR 10 TABLETAS'), { dist: null, contiene: null, porNivel: null, niveles: null, porPlataforma: null });
 
