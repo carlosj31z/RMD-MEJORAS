@@ -1,6 +1,6 @@
 ---
 name: ocr-motor-1235
-description: 1.235.0: lector OCR de borradores impresos/escaneados y motor más ágil; cómo funciona y qué falta
+description: 1.235.0/1.236.0: borradores impresos o escaneados por «Importar borrador» (OCR) y motor más ágil
 ---
 # 1.235.0: lector de borradores impresos o escaneados y motor más ágil (2026-12-23)
 
@@ -12,12 +12,18 @@ Pedido de Carlos en el hilo «Optimizar y mejorar el portal RMD» (plan ambicios
 - Librerías en `tampermonkey/vendor/ocr/` (ver su LEEME). Se bajan de la rama principal por raw.githubusercontent (sirve `text/plain` + nosniff:
   por eso se convierten en blob URLs) y quedan en Cache API `rmd-ocr-1`. UMD evaluados con `define`/`module` tapados (UI5 tiene AMD).
   `corePath` termina en `#.js` para que Tesseract lo use tal cual. pdf.js cae al hilo principal si la página no deja crear el trabajador.
-- Bloque puro `==OCRN==` (`OcrN`: cabecera, resumen, marcas, cotejar, lineasDistintas) con prueba `tampermonkey/pruebas/qa_ocr_borrador.mjs`
-  (datos inventados: el repo es público, no meter textos de RMD reales). Portal: bloque `==OCR==` (`ocrLeer`, `ocrAnalizar`, `abrirOcr`, `abrirOcrJunto`).
-- Entradas: plantilla › Importar › «Leer un PDF impreso o escaneado»; error «este PDF no trae los datos del borrador» → «Leer el texto del PDF»;
-  imágenes soltadas en la plantilla; campanita › adjuntos › «Leer texto». No escribe en SAP.
+- 1.236.0, pedido de Carlos («debe poder ingresarse los pdf escaneados no solo leerlo», «que sea el mismo apartado que no se diferencie del de
+  importar»): sin ventana aparte. `abrirImportarBorrador` → si `ppLeerPdf` falla con `sinDatos` o es imagen, `ocrBorrador` → `ocrArmar` lee el RMD de
+  SAP en la versión del documento, arma `prop.trabajo` y sigue la revisión e ingreso de siempre.
+- Bloque puro `==OCRN==`: `resumen` (filas con lugar y proceso menor de la columna N.°), `marcas` («Cambiado Paso …»), `cuerpo` y
+  `aplicar(arbol, cambios, …)` → `{ trabajo, dudas, pendientes }`. Numeración del resumen impreso: agregar/cambiar/casillas/mover usan la final;
+  quitar usa la de SAP. `prop.ocr` = `{ archivo, paginas, impreso, resumen, dudas, pendientes, otraVersion }`.
+- `dudas` (números nuevos, palabras raras) = avisos «Por confirmar»; `pendientes` = lo que no se pudo convertir (Configuración, predecesores…),
+  a la vista en la revisión y al costado de la Edición rápida (`ocrPanel`).
+- Pruebas: `qa_ocr_borrador.mjs` (40 borradores al azar ida y vuelta, 20 con ruido) y `qa_importar_escaneado.py` (imagen → revisión, SAP simulado).
+  Datos inventados: el repo es público, no meter textos de RMD reales.
 - QR por página: descartado por ahora (el `trabajo` gz pesa 22–28 KB = 20–30 QR por borrador); el OCR cubre el caso.
-- Falta: probar en el portal real (CSP de blob workers y descarga desde raw) y con un escaneo de verdad con letra a mano.
+- Límite: las correcciones escritas a mano no se convierten.
 
 ## Motor
 - `ajustarTodo(zona)`: funciones `SOLO_DIALOGO` / `SOLO_PAGINA` solo corren en su zona; mutaciones del propio script (`esPropio`) no disparan pasada si solo cambian atributos o texto (un elemento suyo que entra o sale sí: gestionarOrbes y otras actúan sobre las ventanas del script).
