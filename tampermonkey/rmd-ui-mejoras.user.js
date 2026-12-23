@@ -26292,11 +26292,14 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       const D = pal(limpiar(despues)), S = pal(sap); if (!S.length) return D.join(' ');
       const A = pal(limpiar(antes)), eq = (a, b) => a === b || (llano(a) && llano(a) === llano(b)), leida = new Map();
       alinear(A, S, eq).forEach(([i, j]) => { if (i >= 0 && j >= 0) leida.set(j, A[i]); });
-      const out = [];
-      alinear(D, S, eq).forEach(([i, j]) => {
+      const out = [], pares = alinear(D, S, eq);
+      // cifra leída como letra (D6 → DE) y punto de más entre dos palabras que no cambiaron (MENOS. DE)
+      const cifra = (d, s) => d.length === s.length && /[A-Z]/i.test(s) && [...s].every((x, k) => x === d[k] || (/\d/.test(x) && /[A-Z]/i.test(d[k])));
+      const punto = (d, s, k) => d === s + '.' && pares[k + 1] && pares[k + 1][0] >= 0 && pares[k + 1][1] >= 0 && eq(D[pares[k + 1][0]], S[pares[k + 1][1]]);
+      pares.forEach(([i, j], n) => {
         if (i < 0) return; const d = D[i], s = j >= 0 ? S[j] : null; if (s == null || d === s) { out.push(d); return; }
         const sinNum = !/\d/.test(d + s), casi = sinNum && s.length >= 4 && largo(llano(d), llano(s)) <= (s.length >= 8 ? 2 : 1) && !voc.has(llano(d));
-        out.push(leida.get(j) === d || (llano(d) === llano(s) && !/[.,;:]$/.test(d) === !/[.,;:]$/.test(s)) || casi ? s : d);
+        out.push(leida.get(j) === d || (llano(d) === llano(s) && !/[.,;:]$/.test(d) === !/[.,;:]$/.test(s)) || casi || cifra(d, s) || punto(d, s, n) ? s : d);
       });
       return out.join(' ');
     }
@@ -26443,7 +26446,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       // 6. equipos y utensilios: por su código
       const plano = (t) => llano(t).replace(/ /g, ''), textoEq = (q) => [q.desc, q.codigo, q.ref].filter(Boolean).join(' ');
       const puntos = (q, t) => { const k = plano(t); let p = 0; if (q.codigo && plano(q.codigo).length >= 4 && k.includes(plano(q.codigo))) p += 1; if (q.ref && plano(q.ref).length >= 4 && k.includes(plano(q.ref))) p += 1; return p + parecido(q.desc, String(t).split(/\s[-·:]\s/)[0]) * 0.9; };
-      const elegirEq = (l, t) => { const r = l.map((q) => [q, puntos(q, t)]).sort((a, b) => b[1] - a[1]); return r[0] && r[0][1] >= (r[0][0].codigo || r[0][0].ref ? 1.4 : 0.85) && !(r[1] && r[1][1] === r[0][1]) ? r[0][0] : null; };
+      const mismoEq = (q) => plano(`${q.clase || ''} ${q.codigo || ''} ${q.ref || ''} ${q.desc || ''}`);   // SAP repite el mismo equipo en muchas filas del catálogo
+      const elegirEq = (l, t) => { const r = l.map((q) => [q, puntos(q, t)]).sort((a, b) => b[1] - a[1]); return r[0] && r[0][1] >= (r[0][0].codigo || r[0][0].ref ? 1.4 : 0.85) && !r.some((x) => x[1] === r[0][1] && mismoEq(x[0]) !== mismoEq(r[0][0])) ? r[0][0] : null; };
       T.filter((c) => esEquipo(c)).forEach((c) => {
         const e = W.estructuras.map((y) => [y, Math.max(parecido(c.donde, y.nombre), nums.get(y.id) && nums.get(y.id) === c.lugar ? 0.7 : 0)]).sort((a, b) => b[1] - a[1])[0][0], k = ['equipos', 'utensilios'];
         if (c.accion === 'Quitar') { const q = elegirEq(k.flatMap((z) => vivos(e[z] || [])), c.antes); if (q) q.quitado = true; listo(c, !!q, 'no se encontró ese equipo en el RMD de SAP'); return; }
@@ -27668,8 +27672,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const cab = extra.desdeVista ? `<div class="rmd-pp-cab"><div><b>RMD ${esc(r.codigo)} v${esc(r.version)}</b> · ${esc(r.descripcion)}</div></div>` : `<div class="rmd-pp-cab"><div><b>RMD ${esc(r.codigo)} v${esc(r.version)}</b> · ${esc(r.descripcion)}<br><span class="rmd-nota">${prop.ocr ? `Leído de «${esc(prop.ocr.archivo)}» (${prop.ocr.paginas} página${prop.ocr.paginas === 1 ? '' : 's'})${prop.ocr.impreso ? ` · impreso el ${esc(prop.ocr.impreso)}` : ''}` : `Plantilla del ${esc(fechaHoraCorta(datos.generado))} · ${datos.desdePdf ? 'PDF generado' : 'borrador guardado'} el ${esc(fechaHoraCorta(prop.guardado))}`}</span></div>
         <div><b>${esc(s.nombre || '—')}</b> · ${esc(s.area || '')}<br><span class="rmd-nota">${esc(s.motivo || '')}${s.cc ? ' · ' + esc(s.cc) : ''}</span></div></div>`;
     if (!an.destino) {
+      const solic = an.lin.versiones.find((m) => +m.estadoIdRmd_iMaestraId === 464 && +m.version > +r.version);
       v.cuerpo.innerHTML = `${cab}<p class="rmd-progreso error">Solo se puede importar en un RMD <b>Ingresado</b>. El RMD ${esc(r.codigo)} (v${esc(r.version)}) está ${esc(an.base.estado || r.estado)} y su master no tiene una versión Ingresada posterior.</p>
-        <p class="rmd-nota">Puedes crear la versión Ingresada desde aquí con «Crear la versión Ingresada ahora» (usa el botón «Nueva Versión» del portal) o hacerlo en el portal y volver a importar este borrador.</p>`;
+        <p class="rmd-nota">${solic ? `Hay una solicitud pendiente de la versión ${esc(solic.version)} (${esc(solic.codigo)}): apruébala y, cuando quede Ingresada, vuelve a importar este borrador.` : 'Puedes crear la versión Ingresada desde aquí con «Crear la versión Ingresada ahora» (usa el botón «Nueva Versión» del portal) o hacerlo en el portal y volver a importar este borrador.'}</p>`;
       const origen = [...an.lin.versiones].filter((m) => +m.estadoIdRmd_iMaestraId !== 466).sort((a, b) => +b.version - +a.version)[0];
       const puede = origen && +origen.estadoIdRmd_iMaestraId === 465;
       const bVersion = botonModal('Crear la versión Ingresada ahora', 'primario', async () => {

@@ -118,4 +118,13 @@ t('líneas distintas de SAP (escaneo sin resumen)', () => {
   const est = [{ etiquetas: [{ pasos: [{ id: 'a', texto: 'MEZCLAR LOS POLVOS DURANTE 5 MINUTOS' }, { id: 'b', texto: 'GRANULAR' }] }] }];
   assert.deepEqual(OcrN.lineasDistintas([p1], est, new Map([['a', '4.4.1'], ['b', '4.4.2']])).map((x) => x.lugar), ['4.4.1', '4.4.2']);
 });
+t('cifra leída como letra y punto de más: vale el texto de SAP', () => {
+  assert.equal(OcrN.acomodar('MOLINO (TIPO: DE / N° 29), MANUALMENTE POR NO MENOS. DE 10 MINUTOS', 'MOLINO (TIPO: D6 / N° 29), POR NO MENOS DE 10 MINUTOS', 'MOLINO (TIPO: D6 / N° 29), POR NO MENOS DE 10 MINUTOS', new Map()), 'MOLINO (TIPO: D6 / N° 29), MANUALMENTE POR NO MENOS DE 10 MINUTOS');
+});
+t('equipo repetido en el catálogo de SAP: se toma; dos distintos con el mismo puntaje, no', () => {
+  const arbol = { estructuras: [{ id: 'Q', estructuraId: 'E2', nombre: 'EQUIPOS', numeracion: true, orden: 1, tipo: 2, etiquetas: [], pasos: [], equipos: [], utensilios: [], insumos: [], espec: [] }] };
+  const c = [{ lugar: '1', accion: 'Agregar', proceso: false, pm: null, donde: 'EQUIPOS', antes: '', despues: 'DESEMPOLVADOR - 10000002 - SOL-E181', comentario: '' }], q = (id, desc = 'DESEMPOLVADOR') => ({ clase: 'equipos', equipoId: id, codigo: '10000002', ref: 'SOL-E181', desc });
+  const leido = (equipos) => OcrN.aplicar(arbol, c.map((x) => ({ ...x })), { ...op1, numeros: PPN.numerar(arbol.estructuras), equipos });
+  assert.equal(leido([q('a'), q('b'), q('c')]).trabajo.estructuras[0].equipos.length, 1); assert.equal(leido([q('a', 'TAMIZADOR'), q('b', 'TAMIZADOS')]).trabajo.estructuras[0].equipos.length, 0);
+});
 console.log(`${ok} pruebas OK`);
