@@ -21877,14 +21877,16 @@
     // con el catálogo de SAP, las palabras propias de ese tipo de equipo (marca o modelo: INOXPA, GRACO, OHAUS…).
     const EQ_TIPOS = ['AGITADOR', 'BALANZA', 'BOMBO', 'BOMBA', 'ELECTROBOMBA', 'LICUADORA', 'TANQUE', 'TERMOMETRO', 'HOMOGENIZADOR', 'MOLINO', 'MEZCLADOR', 'TABLETEADORA', 'ENCAPSULADORA',
       'ENVASADORA', 'LLENADORA', 'SELLADORA', 'TERMOSELLADORA', 'CODIFICADORA', 'LOTIZADORA', 'ESTUCHADORA', 'ENCARTONADORA', 'BLISTERA', 'ETIQUETADORA', 'ENCINTADORA', 'DETECTOR',
-      'DESEMPOLVADOR', 'MARMITA', 'REACTOR', 'AUTOCLAVE', 'SECADORA', 'ESTUFA', 'HORNO', 'GRANULADOR', 'LUSTRADORA', 'LIOFILIZADOR', 'TUNEL', 'CHILLER', 'PHMETRO', 'DUROMETRO',
-      'FRIABILIZADOR', 'VERNIER', 'REFRACTOMETRO', 'LAVADORA', 'TAMIZADOR', 'MICRONIZADOR', 'DOSIFICADORA', 'TAPONADORA', 'SOPLADORA', 'EMULSIONADOR', 'SACHETEADORA', 'ENSOBRADORA',
+      'DESEMPOLVADOR', 'MARMITA', 'REACTOR', 'AUTOCLAVE', 'SECADORA', 'ESTUFA', 'HORNO', 'GRANULADOR', 'LUSTRADORA', 'LIOFILIZADOR', 'CHILLER', 'PHMETRO', 'DUROMETRO',
+      'FRIABILIZADOR', 'VERNIER', 'REFRACTOMETRO', 'LAVADORA', 'TAMIZADOR', 'MICRONIZADOR', 'TAPONADORA', 'SOPLADORA', 'EMULSIONADOR', 'SACHETEADORA', 'ENSOBRADORA',
       'ENVOLVEDORA', 'REVISADORA', 'IMPRESORA', 'PISTOLA', 'TERMOHIGROMETRO', 'VISCOSIMETRO', 'COMPRESORA',
       // utensilios: suelen estar dentro de un agrupador (UTENSILIO GENERAL…): se revisan solo si se conocen sus miembros
       'OLLA', 'JARRA', 'ESPATULA', 'CUCHARON', 'BALDE', 'TAMIZ', 'PROBETA', 'BEAKER', 'EMBUDO', 'PALETA', 'VARILLA', 'PRESURIZADOR', 'MANGUERA', 'BAGUETA', 'TAZON'];
     const EQ_UTENSILIOS = new Set(['OLLA', 'JARRA', 'ESPATULA', 'CUCHARON', 'BALDE', 'TAMIZ', 'PROBETA', 'BEAKER', 'EMBUDO', 'PALETA', 'VARILLA', 'PRESURIZADOR', 'MANGUERA', 'BAGUETA', 'TAZON']);
-    const EQ_SINONIMO = { HOMOGENEIZADOR: 'HOMOGENIZADOR', MEZCLADORA: 'MEZCLADOR', GRANULADORA: 'GRANULADOR', SECADOR: 'SECADORA', DOSIFICADOR: 'DOSIFICADORA', ELECTROBOMBA: 'BOMBA', COMPRESOR: 'COMPRESORA' };
+    const EQ_SINONIMO = { HOMOGENEIZADOR: 'HOMOGENIZADOR', MEZCLADORA: 'MEZCLADOR', GRANULADORA: 'GRANULADOR', SECADOR: 'SECADORA', ELECTROBOMBA: 'BOMBA', COMPRESOR: 'COMPRESORA' };
     const EQ_TIPO = new Set(EQ_TIPOS.map((t) => EQ_SINONIMO[t] || t));
+    // tipos que suelen ser parte de otra máquina o de un sistema (agitador de un tanque, bomba de recirculación…): sus dudas van como sugerencia
+    const EQ_PARTES = new Set(['AGITADOR', 'MEZCLADOR', 'BOMBA', 'PISTOLA', 'MANGUERA', 'CHILLER', 'IMPRESORA', 'DETECTOR']);
     // palabras que cortan la descripción del equipo dentro del paso
     const EQ_CORTE = new Set(['SEGUN', 'POR', 'PARA', 'HASTA', 'Y', 'E', 'O', 'U', 'EN', 'A', 'AL', 'SOBRE', 'HACIA', 'DURANTE', 'QUE', 'SE', 'LOS', 'LAS', 'EL', 'LO', 'CADA', 'MEDIANTE', 'ASI', 'COMO', 'LUEGO',
       'HACER', 'REALIZAR', 'VERIFICAR', 'COLOCAR', 'INCORPORAR', 'AGITAR', 'ENCENDER', 'APAGAR', 'PREVIAMENTE', 'HASTA', 'SIN', 'ENTRE', 'DONDE', 'CUANDO', 'MIENTRAS', 'APROX', 'APROXIMADAMENTE']);
@@ -21893,7 +21895,7 @@
       'N', 'NO', 'NRO', 'NUMERO', 'AUTOMATICA', 'AUTOMATICO', 'SEMIAUTOMATICA', 'ELECTRICA', 'ELECTRICO', 'INDUSTRIAL', 'PORTATIL', 'SANITARIA', 'SANITARIO', 'LINEA', 'SALA', 'AREA', 'PRODUCCION',
       'FABRICACION', 'ENVASE', 'ACONDICIONADO', 'PROCESO', 'EQUIPO', 'MAQUINA', 'USO', 'SOLIDOS', 'LIQUIDOS', 'SEMISOLIDOS', 'NUEVO', 'NUEVA', 'GRANDE', 'PEQUENA', 'PEQUENO', 'MEDIANO', 'MEDIANA']);
     const EQ_UNID = { L: ['v', 1], LT: ['v', 1], LTS: ['v', 1], LITRO: ['v', 1], LITROS: ['v', 1], ML: ['v', 0.001], KG: ['m', 1], KGS: ['m', 1], G: ['m', 0.001], GR: ['m', 0.001] };
-    const eqTokens = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\bPH[\s-]?METRO/g, 'PHMETRO').replace(/\bC\s*\/\s*/g, 'CCON ')
+    const eqTokens = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\bPH[\s-]?METRO/g, 'PHMETRO').replace(/\bC\s*\/\s*/g, 'CCON ').replace(/\b(\d{1,2})\s(\d{3})(?=\s*(?:L|LT|LTS|LITROS?|ML|KG|KGS|G|GR)\b)/g, '$1$2')
       .match(/\d+(?:[.,]\d+)?[A-Z]*|[A-Z][A-Z0-9]*|[,;:()./]/g) || [];
     const eqRaiz = (w) => { if (EQ_SINONIMO[w]) return EQ_SINONIMO[w]; let r = w;
       if (r.length > 5 && /CES$/.test(r)) r = r.slice(0, -3) + 'Z'; else if (r.length > 5 && /[RLND]ES$/.test(r)) r = r.slice(0, -2); else if (r.length > 4 && /[AEIOU]S$/.test(r)) r = r.slice(0, -1);
@@ -21912,9 +21914,9 @@
     const eqCapIgual = (a, b) => !a || !b || (a.mag === b.mag && Math.abs(a.n - b.n) <= 1e-6 * Math.max(1, a.n));
     // descripción de un equipo (lista o catálogo): { tipo, toks, cap }
     function eqDesc(desc) {
-      const tk = eqTokens(desc); let tipo = null;
-      for (let i = 0; i < tk.length && !tipo; i++) { const r = eqRaiz(tk[i]); if (EQ_TIPO.has(r) && tk[i - 1] !== 'CCON') tipo = r; }
-      return { tipo, toks: [...new Set(tk.filter(eqPalabra).map(eqRaiz).filter((w) => w !== tipo && !EQ_GENERICAS.has(w) && w.length >= 2))], cap: eqCapacidad(tk) };
+      const tk = eqTokens(desc); let tipo = null; const tipos = new Set();
+      for (let i = 0; i < tk.length; i++) { const r = eqRaiz(tk[i]); if (!EQ_TIPO.has(r)) continue; tipos.add(r); if (!tipo && tk[i - 1] !== 'CCON') tipo = r; }
+      return { tipo, tipos, toks: [...new Set(tk.filter(eqPalabra).map(eqRaiz).filter((w) => !tipos.has(w) && !EQ_GENERICAS.has(w) && w.length >= 2))], cap: eqCapacidad(tk) };
     }
     // equipos que nombra un texto: [{ tipo, plural, quals, cap, parteDe, texto }]
     function eqMenciones(texto) {
@@ -21952,34 +21954,55 @@
         lista.push({ ...eqDesc(x.desc), desc: x.desc, x, clase: k === 'equipos' ? 'equipo' : 'utensilio' });
       })));
       if (!lista.length && !grupos.length) return;                       // sin lista de equipos (p. ej. solo procedimiento): nada que comparar
-      const todos = lista.concat(grupos), deTipo = (t) => todos.filter((y) => y.tipo === t), RX_PREP = /PREPARACION DE (LAS )?(MAQUINAS|EQUIPOS)/;
-      const nombrados = new Set(), enPrep = new Set(), hayPrep = { si: false };
+      const todos = lista.concat(grupos), deTipo = (t) => todos.filter((y) => y.tipos.has(t)), RX_PREP = /PREPARACION DE (LAS )?(MAQUINAS|EQUIPOS)/;
+      const tokLista = new Set(); todos.forEach((y) => y.toks.forEach((w) => tokLista.add(w)));
+      const nombrados = new Set(), enPrep = new Set(), hayPrep = { si: false }, dudas = new Map();
       const cubrir = (m, cands, prep) => {
         let c = cands.filter((y) => eqCapIgual(m.cap, y.cap));
         if (!m.plural) { const dis = m.toks.filter((w) => c.some((y) => y.toks.some((v) => eqParece(v, w))) && !c.every((y) => y.toks.some((v) => eqParece(v, w)))); if (dis.length) c = c.filter((y) => dis.some((w) => y.toks.some((v) => eqParece(v, w)))); }
         c.forEach((y) => { nombrados.add(y); if (prep) enPrep.add(y); });
       };
+      // palabras del paso que describen al equipo: marca o modelo del catálogo, palabras de la lista, capacidad
+      const propia = (w, t) => { const r = eqRaiz(w), v = voc && voc.get(t); return (v && v.has(r)) || [...tokLista].some((u) => eqParece(u, r)); };
+      const recortar = (m) => {
+        let fin = 0;
+        m.crudo.forEach((w, j) => { if (!j) return; if (/^\d/.test(w) || EQ_UNID[w] || (eqPalabra(w) && !EQ_GENERICAS.has(w) && w.length >= 3 && propia(w, m.tipo))) fin = j; });
+        return { texto: m.crudo.slice(0, fin + 1).join(' ').replace(/CCON /g, 'C/'), propias: m.toks.filter((w) => w.length >= 3 && propia(w, m.tipo)) };
+      };
+      const anotar = (x, nivel, txt, clave) => { const d = dudas.get(clave); if (d) d.mas++; else dudas.set(clave, { id: x.id, nivel, txt, mas: 0 }); };
       const revisarTexto = (x, prep) => {
-        const ms = eqMenciones(x.texto), dichos = new Set();
+        const ms = eqMenciones(x.texto), dichos = new Set(), tk = eqTokens(x.texto), valv = tk.indexOf('VALVULA');
         ms.forEach((m) => {
           const cands = deTipo(m.tipo); cubrir(m, cands, prep);
           if (m.parteDe && deTipo(m.parteDe).length) return;               // «TOLVA DE LA TABLETEADORA», «TANQUE DEL BOMBO…»: es parte de otro equipo de la lista
-          let txt = null;
-          if (!cands.length) { if (EQ_UTENSILIOS.has(m.tipo) && grupoSinMiembros) return; txt = `Nombra «${m.texto}» y no está en la lista de equipos y utensilios del RMD.`; }
-          else if (m.cap && cands.some((y) => y.cap) && !cands.some((y) => eqCapIgual(m.cap, y.cap))) txt = `Nombra «${m.texto}» y en la lista no hay uno de ${m.cap.txt} (hay ${[...new Set(cands.filter((y) => y.cap).map((y) => y.cap.txt))].join(', ')}).`;
-          else if (voc && !m.plural) { const v = voc.get(m.tipo), fuera = m.toks.filter((w) => w.length >= 4 && v && v.has(w) && !cands.some((y) => y.toks.some((u) => eqParece(u, w))));
-            if (fuera.length) txt = `Nombra «${m.texto}» y en la lista ${cands.length === 1 ? 'está' : 'están'} ${cands.slice(0, 3).map((y) => `«${y.desc}»`).join(', ')}: revisa que sea el mismo equipo.`; }
-          if (txt && !dichos.has(m.tipo)) { dichos.add(m.tipo); add(x.id, 'aviso', txt, 'equipo'); }
+          if (valv >= 0 && valv < tk.indexOf(m.crudo[0])) return;          // lista de válvulas de un sistema: «VALVULA … PARA MARMITA MOVIL»
+          if (dichos.has(m.tipo)) return;
+          const { texto, propias } = recortar(m), parte = EQ_PARTES.has(m.tipo);
+          let nivel = 'aviso', txt = null;
+          if (!cands.length) {
+            if (m.plural || (EQ_UTENSILIOS.has(m.tipo) && grupoSinMiembros)) return;
+            if (!propias.length && !m.cap) nivel = 'info';                // sin marca ni capacidad: puede ser parte de otra máquina («VELOCIDAD DEL MEZCLADOR»)
+            txt = `Nombra «${texto}» y no está en la lista de equipos y utensilios del RMD.`;
+          } else if (m.cap && cands.some((y) => y.cap) && !cands.some((y) => eqCapIgual(m.cap, y.cap))) {
+            if (parte) nivel = 'info';
+            txt = `Nombra «${texto}» y en la lista no hay uno de ${m.cap.txt} (hay ${[...new Set(cands.filter((y) => y.cap).map((y) => y.cap.txt))].join(', ')}).`;
+          } else if (voc && !m.plural) {
+            const v = voc.get(m.tipo), fuera = m.toks.filter((w) => w.length >= 4 && v && v.has(w) && !cands.some((y) => y.toks.some((u) => eqParece(u, w))));
+            if (fuera.length) { nivel = 'info'; txt = `Nombra «${texto}» y en la lista ${cands.length === 1 ? 'está' : 'están'} ${[...new Set(cands.map((y) => y.desc))].slice(0, 3).map((d) => `«${d}»`).join(', ')}: revisa que sea el mismo equipo.`; }
+          }
+          if (txt) { dichos.add(m.tipo); anotar(x, nivel, txt, `${m.tipo}|${texto}|${tk.join(' ')}`); }
         });
       };
       trabajo.estructuras.forEach((e) => { if ((e.equipos || []).length || (e.utensilios || []).length) return;
         const recorrer = (l, prep) => vivos(l).forEach((p) => { revisarTexto(p, prep); vivos(p.pm).filter((m) => !m.insumo).forEach((m) => revisarTexto(m, prep)); });
         recorrer(e.pasos, false); (e.etiquetas || []).forEach((t) => { const prep = RX_PREP.test(String(t.nombre || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()); if (prep && vivos(t.pasos).length) hayPrep.si = true; recorrer(t.pasos, prep); }); });
+      // el mismo texto repetido (copias del mismo paso en varias partes): un solo aviso
+      dudas.forEach((d) => add(d.id, d.nivel, d.mas ? `${d.txt} Se repite en ${d.mas} ${d.mas === 1 ? 'paso más' : 'pasos más'} con el mismo texto.` : d.txt, 'equipo'));
       // en la lista y ningún paso lo nombra; equipos sin paso de preparación
       lista.forEach((y) => {
         if (!y.tipo) return;                                              // tipo desconocido: no se puede saber si un paso lo nombra
         if (!nombrados.has(y)) add(y.x.id, 'aviso', `Ningún paso nombra ${y.clase === 'equipo' ? 'este equipo' : 'este utensilio'}${y.cap ? ` de ${y.cap.txt}` : ''}: quítalo de la lista o revisa el paso que lo usa.`, 'equipo', null, { quitar: true });
-        else if (y.clase === 'equipo' && hayPrep.si && !enPrep.has(y)) add(y.x.id, 'aviso', 'Ningún paso de PREPARACION DE LAS MAQUINAS O EQUIPOS lo nombra: falta su preparación.', 'equipo');
+        else if (y.clase === 'equipo' && hayPrep.si && !enPrep.has(y)) add(y.x.id, 'info', 'Ningún paso de PREPARACION DE LAS MAQUINAS O EQUIPOS lo nombra: revisa que tenga su preparación.', 'equipo');
       });
     }
     // ==EQUIPOS-NOMBRADOS-FIN==

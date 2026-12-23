@@ -86,6 +86,31 @@ t = base(); t.estructuras[1].etiquetas[1].pasos.push(paso('USAR EL HOMOGENEIZADO
 ok('modo producción: sin avisos de equipos', deEq(t, { modo: 'produccion' }).length === 0);
 r = []; PPN.avisos(t, { base: [] }).forEach((l) => l.forEach((x) => x.k === 'equipo' && r.push(x))); ok('sin ctx.equipos: no se revisa', r.length === 0);
 
+// ruido visto en el portal (43 RMD autorizados)
+const nivelDe = (r, rx) => (r.find((x) => rx.test(x.texto)) || {}).nivel;
+t = base(); t.estructuras[1].etiquetas[1].pasos[0].pm.push({ id: 'v1', texto: 'VALVULA DE INGRESO DE VAPOR PARA MARMITA MOVIL' });
+ok('lista de válvulas de un sistema: sin aviso', !deEq(t).some((x) => x.id === 'v1'), JSON.stringify(deEq(t)));
+t = base(); t.estructuras[1].etiquetas[1].pasos[0].pm.push({ id: 'z1', texto: 'VELOCIDAD DEL MEZCLADOR (37 Hz):' });
+r = deEq(t); ok('mención sin marca ni capacidad: solo sugerencia', nivelDe(r, /MEZCLADOR/) === 'info', JSON.stringify(r));
+t = base(); t.estructuras[1].etiquetas[1].pasos[0].pm.push({ id: 'z2', texto: 'AGUA BLANDA PARA ENFRIAMIENTO DE HOMOGENEIZADORES' });
+ok('plural que no está en la lista: sin aviso', !deEq(t).some((x) => x.id === 'z2'), JSON.stringify(deEq(t)));
+t = base(); t.estructuras[1].etiquetas[1].pasos[0].pm.push({ id: 'h1', texto: 'HOMOGENEIZAR CON EL HOMOGENEIZADOR INOXPA POR 10 MINUTOS.' });
+ok('equipo con marca que no está: aviso', nivelDe(deEq(t), /INOXPA/) === 'aviso', JSON.stringify(deEq(t)));
+t = base(); t.estructuras[1].etiquetas[1].pasos.push(paso('TRASVASAR CON LA BOMBA GRACO POWER FLO.'));
+ok('otra marca del mismo tipo: sugerencia', nivelDe(deEq(t), /GRACO/) === 'info', JSON.stringify(deEq(t)));
+t = base(); t.estructuras[0].equipos.push(eq('ENVASADORA Y TAPONADORA FILAMATIC')); t.estructuras[1].etiquetas[0].pasos.push(paso('PREPARAR LA ENVASADORA FILAMATIC.'));
+t.estructuras[1].etiquetas[1].pasos.push(paso('COLOCAR LOS FRASCOS EN LA TAPONADORA FILAMATIC.'));
+ok('equipo de dos tipos («ENVASADORA Y TAPONADORA»)', !deEq(t).some((x) => /TAPONADORA|Ningún paso/.test(x.texto)), JSON.stringify(deEq(t)));
+t = base(); t.estructuras[1].etiquetas[1].pasos.push(paso('TAPAR SI LA TAPONADORA NO FUNCIONA.'));
+r = deEq(t); ok('el texto citado no arrastra palabras del paso', r.some((x) => /«TAPONADORA»/.test(x.texto)), JSON.stringify(r));
+t = base(); [1, 2, 3].forEach(() => t.estructuras[1].etiquetas[1].pasos.push(paso('USAR EL HOMOGENEIZADOR INOXPA.')));
+r = deEq(t).filter((x) => /INOXPA/.test(x.texto)); ok('el mismo texto en varios pasos: un solo aviso', r.length === 1 && /Se repite en 2 pasos/.test(r[0].texto), JSON.stringify(r));
+t = base(); t.estructuras[1].etiquetas[0].pasos.splice(1, 1);
+ok('sin paso de preparación: sugerencia', nivelDe(deEq(t), /PREPARACION DE LAS MAQUINAS/) === 'info', JSON.stringify(deEq(t)));
+t = base(); t.estructuras[1].etiquetas[1].pasos.push(paso('EN EL TRIBLENDER DE 1 000 L.'));
+ok('«1 000 L» es mil litros', PPN.eqMenciones('EN EL TANQUE DE 1 000 L MEZCLAR')[0].cap.n === 1000);
+ok('«BG 150 150 KG» no es 150 150', PPN.eqDesc('BOMBO JIANGNAN BG 150 150 KG').cap.n === 150);
+
 // unidades frente a la lista de materiales de SAP
 const ins = (comp, cant, um) => ({ id: `i${++n}`, insumo: true, comp, mat: comp, texto: comp, cant: String(cant), um });
 const conReceta = (pm, receta) => ({ estructuras: [{ id: 'E', estructuraId: 'E', nombre: 'PROCEDIMIENTO', insumos: receta.map(([comp, cant, um]) => ({ id: 'r-' + comp, comp, desc: comp, cant: String(cant), um, matnr: '6000001' })), pasos: [paso('INCORPORAR:', pm)] }] });
