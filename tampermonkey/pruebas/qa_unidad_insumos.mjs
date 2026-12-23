@@ -65,5 +65,27 @@ ok('G y GR con receta g: sin aviso', avisos(t6).length === 0, JSON.stringify(avi
 const t7 = trabajo([paso('INCORPORAR:', [ins('T', 1, 'kg'), ins('T', 1, 'kg')])], [['T', 1.5, 'kg']]);
 ok('suma de más sin separar: avisa', avisos(t7).length === 2 && /suman 2 kg de T y la receta tiene 1.5 kg/.test(avisos(t7)[0].texto), JSON.stringify(avisos(t7)));
 
+// v1.240.0: pasos que ya llevan el total (casos 2202609791, 2202609729, 2202609557)
+const dex = (q) => ins('1000001080', q, 'KGP'), api = (q) => ins('2500000010', q, 'L');
+const t791 = trabajo([
+  paso('VERIFICAR EL PESO DE LA MATERIA PRIMA CONFORME AL POE PGV1-202 VIGENTE.', [dex(1100)]),
+  paso('EN EL TANQUE DE FABRICACION 2 DE 20 000 L, ABRIR LAS VALVULAS N° 18 Y N° 14 Y LLENAR:', [api(12000)]),
+  ...[1, 2, 3, 4].flatMap(() => [paso('EN EL SISTEMA TRIBLENDER, ABRIR LA VALVULA N° 1 Y LLENAR:', [api(500)]), paso('ADICIONAR POCO A POCO LA MATERIA PRIMA.', [dex(275)]),
+    paso('ENJUAGAR LA PARED DE LA TOLVA CON 2 L DE AGUA PARA INYECCION FRIA.', [api(2)]), paso('LLENAR EL TANQUE HASTA LA MARCA INDICADA EN LA REGLA DE ENRASE.', [api(1000)])]),
+  paso('EN EL TANQUE DE FABRICACION 2 DE 20 000 L, UBICAR LA REGLA DE ENRASE Y LLENAR HASTA LA MARCA INDICADA EN LA REGLA DE ENRASE.', [api(20000)]),
+], [['1000001080', 1100, 'KGP'], ['2500000010', 20000, 'L']]);
+ok('verificación del peso y enrase final no se suman (2202609791)', avisos(t791).length === 0, JSON.stringify(avisos(t791)));
+const ap = (q) => ins('2500000009', q, 'L');
+const t729 = trabajo([paso('EN EL TANQUE DE FABRICACION DE 500 L, ABRIR LA VALVULA N° 59B Y AGREGAR:', [ap(200)]), paso('TRASVASAR HACIA EL TANQUE MOVIL DE 200 L:', [ap(70)]),
+  paso('ADICIONAR EN CONSTANTE AGITACION:', [ap(2)]), paso('TRASVASAR DIRECTAMENTE:', [ap(0.5), ap(1)]), paso('ADICIONAR DIRECTAMENTE:', [ap(0.5), ap(0.5), ap(0.5)]),
+  paso('UTILIZANDO LA REGLA DE MEDICION, ENRASAR EL PRODUCTO CON EL AGUA RESTANTE, TRASVASAR:', [ap(200)])], [['2500000009', 200, 'L']]);
+ok('carga inicial con toda el agua y luego se usa de ella (2202609729)', avisos(t729).length === 0, JSON.stringify(avisos(t729)));
+const t557 = trabajo([paso('EN EL REACTOR DE 200 L, RECOLECTAR 100 L DE AGUA PARA INYECCION.', [api(100), api(30)]), paso('EN UN BALON DE VIDRIO ADICIONAR:', [api(4)]),
+  paso('LLEVAR A VOLUMEN FINAL CON:', [api(6)]), paso('EN UNA OLLA DE 30 L AÑADIR:', [api(14)]), paso('LLEVAR A VOLUMEN FINAL LA SUSPENSION, MEDIANTE PESO.', [api(60)])], [['2500000010', 60, 'L']]);
+const a557 = avisos(t557);
+ok('volumen final no se suma; las adiciones de más sí se avisan (2202609557)', a557.length > 0 && a557.every((x) => /suman 148 L/.test(x.texto)), JSON.stringify(a557));
+const tdos = trabajo([paso('INCORPORAR:', [dex(1100)]), paso('INCORPORAR OTRA VEZ:', [dex(1100)])], [['1000001080', 1100, 'KGP']]);
+ok('dos pasos con toda la receta: sí avisa', avisos(tdos).length > 0, JSON.stringify(avisos(tdos)));
+
 console.log(fallas ? `\n${fallas} falla(s)` : '\nTodo pasa');
 process.exit(fallas ? 1 : 0);
