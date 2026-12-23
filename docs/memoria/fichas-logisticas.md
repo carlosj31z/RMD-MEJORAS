@@ -15,3 +15,4 @@ description: Fichas logísticas de SharePoint frente a los acondicionados (1.233
 - Lectura de los pasos (`datosRmd`) ajustada con las frases reales de los 866 acondicionados Autorizados e Ingresados (22/12/2026); casos en `qa_fichas_frases.mjs`. «N CAJAS POR PISO» solo cuenta para la parihuela si el paso habla de ella: en ATE hay pasos con pisos de DENTRO de la caja.
 - Estado «Por mirar»: el RMD da más de un valor (dos presentaciones o una contradicción), la distribución combina dos acomodos («18 + 12 DE ANCHO») o su total por parihuela no cuadra con sus propios números.
 - Ningún RMD indica desde qué cama se cruzan las cajas: se muestra como dato de la ficha, no como faltante.
+- Probada en el portal en solo lectura (22/12/2026, DESKTOP-KJ339H3, 0 escrituras): 2202608869, 2202609801 y 2202609791 (Fabricación: el botón no sale). Por mejorar: en su lugar por defecto el panel tapa la barra de botones de la ventana de pasos; hay que moverlo.
