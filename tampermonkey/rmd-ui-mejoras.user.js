@@ -12341,8 +12341,8 @@
   const fechaCorta = (d) => (d ? `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}` : '');
   // El portal a veces copia el separador de miles como decimal (÷1000 o ÷1 000 000): se considera igual.
   const cantidadIgual = (qSap, qRmd) => Math.abs(qSap - qRmd) <= 1e-6 || (qSap >= 1000 && [1e3, 1e6].some((f) => Math.abs(qSap - qRmd * f) <= 1e-6 * Math.max(1, qSap)));
-  // Descripción de un material: sin mayúsculas, tildes ni espacios de más (solo cuenta un cambio de texto real)
-  const descClave = (t) => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  // Descripción de un material: sin mayúsculas, tildes ni espacios («PEBD 5mL» = «PEBD5mL»): solo cuenta un cambio de texto real
+  const descClave = (t) => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, '');
   function diferenciasBom(sap, rmd) {
     const agrupar = (filas) => { const m = new Map(); filas.forEach((x) => { const k = norm(x.Component); if (!k) return; const g = m.get(k) || { comp: k, desc: norm(x.Maktx || x.ItemText1 || ''), mk: '', q: 0, u: norm(x.CompUnit), n: 0, fecha: null, cambio: '' }; g.q += cantidadNum(x.CompQty) || 0; g.n++; if (!g.desc) g.desc = norm(x.Maktx || x.ItemText1 || ''); if (!g.mk) g.mk = norm(x.Maktx);
       const f = fechaBom(x.ValidFrom); if (f && (!g.fecha || f > g.fecha)) { g.fecha = f; g.cambio = norm(x.ChangeNo); } m.set(k, g); }); return m; };
@@ -22151,7 +22151,7 @@
         trabajo.estructuras.forEach((e) => (e.insumos || []).filter(deLm).forEach((i) => { const l = L[sin0(i.comp)]; if (!i.comp) return;
           if (!l) add(insClave(i), 'aviso', `Ya no está en la lista de materiales vigente en SAP${ctx.lm.matnr ? ` (${ctx.lm.matnr})` : ''}: saca y vuelve a meter la receta (matraz de la lista) o revisa la Lista de Materiales.`, 'cant');
           else if (!mismaUnidad(i.um, l.um)) add(insClave(i), 'aviso', `Unidad distinta a la lista de materiales de SAP: la receta del RMD tiene ${fmtCant(i.cant)} ${i.um} y la lista de materiales ${f6(l.q)} ${l.um}. Saca y vuelve a meter la receta (matraz de la lista) para que tome la unidad de SAP.`, 'cant');
-          else if (l.d && i.desc && normalizar(l.d) !== normalizar(i.desc)) add(insClave(i), 'aviso', `Descripción cambiada en SAP: el RMD dice «${i.desc}» y la lista de materiales de SAP hoy dice «${l.d}» (mismo código ${i.comp}). Saca y vuelve a meter la receta (matraz de la lista) para que tome la descripción de SAP.`, 'cant'); }));
+          else if (l.d && i.desc && normalizar(l.d).replace(/ /g, '') !== normalizar(i.desc).replace(/ /g, '')) add(insClave(i), 'aviso', `Descripción cambiada en SAP: el RMD dice «${i.desc}» y la lista de materiales de SAP hoy dice «${l.d}» (mismo código ${i.comp}). Saca y vuelve a meter la receta (matraz de la lista) para que tome la descripción de SAP.`, 'cant'); }));
         insumosPm.forEach((m) => { const l = L[sin0(m.comp)], r = receta.get(m.comp); if (!l || !m.um || (r && !mismaUnidad(m.um, r.um))) return;      // distinta a la receta: ya lleva su aviso
           if (!mismaUnidad(m.um, l.um)) add(m.id, 'aviso', `Unidad distinta a la lista de materiales de SAP: en el paso dice ${fmtCant(m.cant)} ${m.um} y la lista de materiales tiene ${f6(l.q)} ${l.um}.`, 'cant'); });
       }

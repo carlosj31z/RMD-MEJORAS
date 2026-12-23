@@ -31,6 +31,8 @@ ok('reemplazo sigue igual', JSON.stringify(tipos(d)) === '["reemplazo:110"]', JS
 const rc = { Matnr: '6000000951', Text1: 'GRANEL PRODUCTO X 500MG' };
 ok('receta con otra descripción', (S.difNombreReceta(rc, { Text1: 'GRANEL PRODUCTO X 500 MG TAB' }) || {}).tipo === 'nombre');
 ok('receta igual salvo mayúsculas: nada', S.difNombreReceta(rc, { Text1: 'granel producto x 500mg' }) === null);
+ok('receta que solo pierde un espacio (GRAVAMIN «PEBD 5mL» → «PEBD5mL»): nada', S.difNombreReceta({ Matnr: '5000000222', Text1: 'GRAVAMIN 50mg/5mL INY PEBD 5mL' }, { Text1: 'GRAVAMIN 50mg/5mL INY PEBD5mL' }) === null);
+ok('AMOXIDIN «(LATAM)» → «(LATAM) EC»: sí', !!S.difNombreReceta({ Matnr: '6000001653', Text1: 'AMOXIDIN CL 400 PVO SUS FCO105mL CJAx1 (LATAM)' }, { Text1: 'AMOXIDIN CL 400 PVO SUS FCO105mL CJAx1 (LATAM) EC' }));
 ok('SAP sin Text1: nada', S.difNombreReceta(rc, {}) === null && S.difNombreReceta(rc, null) === null);
 d = S.conNombreReceta([{ tipo: 'nuevo', comp: '1' }], rc, { Text1: 'OTRA' });
 ok('nombre va primero en las diferencias', d[0].tipo === 'nombre' && d[0].descAntes === rc.Text1 && d[0].desc === 'OTRA' && d.length === 2);
