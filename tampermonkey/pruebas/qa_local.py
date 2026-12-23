@@ -1880,11 +1880,13 @@ with sync_playwright() as p:
                 pg.wait_for_timeout(250)
             x = {"botones": fr.locator("[data-a=ficha]").count()}
             if x["botones"]:
+                fr.evaluate("() => { const e = window.parent.__rmdVistaEmb, f = e.ficha; e.ficha = (ed) => { window.parent.__edFicha = ed; f(ed); }; }")
                 fr.click("[data-a=ficha]"); pg.wait_for_selector(".rmd-fl-ventana"); pg.wait_for_timeout(300)
+                x["lineas"] = pg.evaluate("() => window.__edFicha.lineas().map((l) => [l.id, l.num]).filter(([i]) => ['P1', 'P11', 'M1', 'P21'].includes(i))")
                 x["encima"] = pg.evaluate("() => { const b = document.querySelector('.rmd-fl-ventana').getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + 20); return !!e.closest('.rmd-fl-ventana'); }")
                 pg.keyboard.press("Escape"); pg.wait_for_timeout(200); x["cerrada"] = pg.locator(".rmd-fl-ventana").count() == 0; x["vista"] = pg.locator(".rmd-vista-fondo").count() == 1
             sal[etapa] = x; pg.evaluate("() => window.__rmdStats.vista.cerrar()")
-        return sal == {"ACONDICIONADO": {"botones": 1, "encima": True, "cerrada": True, "vista": True}, "FABRICACION": {"botones": 0}}, json.dumps(sal)
+        return sal == {"ACONDICIONADO": {"botones": 1, "encima": True, "lineas": [["P1", "1"], ["P11", "2.1.2"], ["M1", "2.1.2.1"], ["P21", "2.2.2"]], "cerrada": True, "vista": True}, "FABRICACION": {"botones": 0}}, json.dumps(sal)
 
     @prueba("LN57 Vista simple de ingreso (v1.123.0): se abre DENTRO del portal a pantalla completa con la vista completa de Documentación Técnica (tipo de dato, decimales, Depende, casillas por paso y Conforme / Proceso menor por etiqueta); ⚙ Configuración cambia tipo, decimales, Clave Modelo, Puesto, color y Depende con sus reglas en vivo; «Copiar resumen» resume cambios y errores; «Guardar en SAP» no entrega con errores propios (muestra qué corregir) y, corregidos, entrega el borrador al portal; las escrituras siguen el Guardar de la tabla de Pasos del portal (Clave Modelo / Puesto solo en Notificación, color en formato + colorHex + colorRgb); Cerrar quita la vista sin tocar las ventanas del portal")
     def _():

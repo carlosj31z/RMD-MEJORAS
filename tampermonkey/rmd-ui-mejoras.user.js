@@ -1156,6 +1156,7 @@
   .rmd-modal.rmd-fl-ventana { width: min(1360px, 96vw); height: 92vh; max-height: 92vh; } .rmd-modal.rmd-fl-lote { width: min(1240px, 96vw); max-height: 92vh; } .rmd-fl-ventana .rmd-modal-cuerpo { display: flex; flex-direction: column; overflow: hidden; }
   .rmd-fl-cab { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; margin: 0 0 10px; } .rmd-fl-cab b { font-weight: 600; } .rmd-fl-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; } .rmd-fl-filtros [aria-pressed="true"] { border-color: var(--rmd-acento); color: var(--rmd-acento-texto); font-weight: 600; }
   .rmd-fl-cab select, .rmd-fl-rev select, .rmd-fl-rev input { height: 32px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 14px var(--rmd-fuente); }
+  .rmd-fl-cab input[type=search] { flex: 0 1 330px; height: 32px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 14px var(--rmd-fuente); } .rmd-fl-cab input[hidden] { display: none; } .rmd-fl-ir { display: block; margin-top: 4px; font-size: 13px; }
   .rmd-fl-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; } .rmd-fl-dos[hidden] { display: none; } .rmd-fl-izq { overflow: auto; padding-right: 8px; } .rmd-fl-der { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--rmd-borde); padding-left: 24px; }
   .rmd-fl-panel { flex: 1; min-height: 0; overflow: auto; } .rmd-fl-panel iframe { width: 100%; height: 100%; border: 1px solid var(--rmd-borde); display: block; box-sizing: border-box; } .rmd-fl-ventana .rmd-btn[hidden] { display: none; } .rmd-fl-cuenta { display: flex; flex-wrap: wrap; gap: 4px 20px; } .rmd-fl-cuenta b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .rmd-fl-ventana h4 { margin: 14px 0 6px; font: 600 14px var(--rmd-fuente); } .rmd-fl-ventana ul { margin: 0; padding-left: 18px; } .rmd-fl-dibs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .rmd-fl-dibs h4 { margin-top: 0; } .rmd-fl-dibs section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -23649,7 +23650,7 @@
         <div class="pp-botones pp-herr">${htmlIrA()}
         <select id="pp-ver" class="pp-ver" aria-label="Qué filas se ven" title="Deja a la vista solo las filas con avisos o con cambios">${[['', 'Ver todo el RMD'], ['avisos', 'Ver solo avisos'], ['cambios', 'Ver solo cambios']].map(([v, t]) => `<option value="${v}"${v === VER ? ' selected' : ''}>${t}</option>`).join('')}</select>
         <button type="button" data-a="buscar-reemplazar" title="Busca un texto en todos los pasos y lo reemplaza con vista previa (Ctrl+H)">Buscar y reemplazar</button>
-        ${EMB && EMB.ficha ? '<button type="button" data-a="ficha" title="Lo que indica la ficha logística del producto junto a los pasos de este RMD, como están en SAP">Ficha logística</button>' : ''}
+        ${EMB && EMB.ficha ? '<button type="button" data-a="ficha" title="Lo que indica la ficha logística del producto junto a los pasos de este RMD, con los cambios que llevas">Ficha logística</button>' : ''}
         <label class="pp-detectar" title="Muestra y deja editar la configuración de cada paso: tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color"><input type="checkbox" id="pp-vista-dt"${DT ? ' checked' : ''}> Vista completa (DOC)</label>
         <details class="pp-menu"><summary>Más</summary><div>
         <label class="pp-detectar" title="Marca en rojo las palabras con tilde de los pasos (en los pasos ninguna palabra lleva tilde). Apagada por defecto"><input type="checkbox" id="pp-detectar"${PPN.detectarTildes() ? ' checked' : ''}> Detectar tildes</label>
@@ -24083,6 +24084,15 @@
     }
 
     // ---------- acciones ----------
+    // pasos y procesos menores como están en la edición: { id, num, texto, pm }
+    function lineasTrabajo() {
+      const n = PPN.numerar(W.estructuras, BASE.estructuras), out = [], orden = (l) => [...(l || [])].sort((a, b) => (+a.orden || 0) - (+b.orden || 0));
+      orden(W.estructuras).forEach((e) => [e.pasos, ...orden(e.etiquetas).map((t) => t.pasos)].forEach((ps) => (ps || []).filter((p) => !p.quitado).forEach((p, i) => {
+        const num = n.get(p.id) || String(i + 1); out.push({ id: p.id, num, texto: String(p.texto || ''), pm: false });
+        (p.pm || []).filter((m) => !m.quitado && !m.comp).forEach((m, j) => out.push({ id: m.id, num: `${num}.${j + 1}`, texto: String(m.texto || ''), pm: true }));
+      })));
+      return out;
+    }
     function irA(id) {
       if (VER) { const o = document.querySelector(`.pp-doc [data-id="${CSS.escape(id)}"]`); if (!o || o.closest('.pp-fuera')) { VER = ''; aplicarVer(); } }
       const el = document.querySelector(`[data-id="${CSS.escape(id)}"]`); if (!el) return;
@@ -24514,7 +24524,7 @@
       else if (a === 'dep-rapido') depRapido(id, b);
       else if (a === 'config-etq') editarConfigEtiqueta(b.dataset.id);
       else if (a === 'sap') guardarEnSap();
-      else if (a === 'ficha') { if (EMB && EMB.ficha) EMB.ficha(); }
+      else if (a === 'ficha') { if (EMB && EMB.ficha) EMB.ficha({ lineas: lineasTrabajo, cambios: contar().total, irA: (x) => { irA(x); seleccionar(x); } }); }
       else if (a === 'resumen') copiarResumen();
       else if (a === 'obs-plegar') obsPlegar();
       else if (a.startsWith('obs-')) obsAccion(a, b);
@@ -26497,12 +26507,13 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     return `<table class="rmd-tabla rmd-fl-tabla"><thead><tr><th>Dato</th><th>Ficha</th><th>RMD</th><th>Contraste</th></tr></thead>${G.map(([t, xs]) => { const h = xs.map(fila).join(''); return h ? `<tbody><tr class="grupo"><th colspan="4">${t}</th></tr>${h}</tbody>` : ''; }).join('')}</table>`;
   }
   const FL_CORTO = { dist: 'distribución', contiene: 'unidades por caja', porNivel: 'cajas por nivel', niveles: 'niveles', porPlataforma: 'cajas por parihuela', cruzar: 'cruce', caja: 'código de caja' };
-  function flPasos(rmd, filas) {
+  function flPasos(rmd, filas, conIr) {
     const ps = FichaLog.pasosDe(rmd.lineas), usa = new Map(); filas.forEach((x) => { if (x.fuente) usa.set(x.fuente.num, [...(usa.get(x.fuente.num) || []), x]); });
     if (!ps.length) return '<p>El RMD no tiene pasos sobre encajado o paletizado.</p>';
-    return `<ol class="rmd-fl-pasos">${ps.map((p) => `<li data-num="${esc(p.num)}"><span class="num">${esc(p.num)}</span><div>${esc(p.texto)}${p.hijos.length ? `<ul>${p.hijos.map((h) => `<li>${esc(h.texto)}</li>`).join('')}</ul>` : ''}${(usa.get(p.num) || []).length ? `<small>${usa.get(p.num).map((x) => `<span class="rmd-fl-${x.estado}">${FL_CORTO[x.clave] || esc(x.que)}${x.estado === 'distinto' ? `: la ficha dice ${esc(x.ficha)}` : ''}</span>`).join(' · ')}</small>` : ''}</div></li>`).join('')}</ol>`;
+    return `<ol class="rmd-fl-pasos">${ps.map((p) => `<li data-num="${esc(p.num)}"><span class="num">${esc(p.num)}</span><div>${esc(p.texto)}${p.hijos.length ? `<ul>${p.hijos.map((h) => `<li>${esc(h.texto)}</li>`).join('')}</ul>` : ''}${(usa.get(p.num) || []).length ? `<small>${usa.get(p.num).map((x) => `<span class="rmd-fl-${x.estado}">${FL_CORTO[x.clave] || esc(x.que)}${x.estado === 'distinto' ? `: la ficha dice ${esc(x.ficha)}` : ''}</span>`).join(' · ')}</small>` : ''}${conIr && p.id ? `<button type="button" class="rmd-fl-abrir rmd-fl-ir" data-ir="${esc(p.id)}">Ir a este paso</button>` : ''}</div></li>`).join('')}</ol>`;
   }
-  async function abrirFichaLogistica(md, leido, alRevisar) {
+  // edicion (Edición rápida): { lineas(), cambios, irA(id) } con los pasos como están en la edición
+  async function abrirFichaLogistica(md, leido, alRevisar, edicion) {
     let viva = true, rmd = leido || null, elegida = null, actual = null, vista = 'pasos', urlPdf = null, rev = {}, tick = 0;
     const cerrar = () => { viva = false; if (urlPdf) URL.revokeObjectURL(urlPdf); v.cerrar(); };
     const v = ventana(`Ficha logística y RMD ${md.codigo} v${md.version}`, { reporte: true, cancelar: cerrar });
@@ -26511,6 +26522,11 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const q = (s) => v.cuerpo.querySelector(s), cab = q('.rmd-fl-cab'), prog = q('.rmd-progreso'), dos = q('.rmd-fl-dos'), izq = q('.rmd-fl-izq'), panel = q('.rmd-fl-panel');
     const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
     const bPdf = botonModal('Abrir la ficha en SharePoint', '', () => { if (actual) window.open(flUrl(actual.a.ruta), '_blank', 'noopener'); }); bPdf.disabled = true;
+    const bCopiar = botonModal('Copiar diferencias', '', async () => {
+      const xs = actual ? flComparar(actual.f, rmd).filter((x) => x.estado === 'distinto' || x.estado === 'falta') : []; if (!xs.length) return;
+      const t = [`RMD ${md.codigo} v${md.version} ${md.descripcion || ''}`.trim(), `Ficha logística N° ${flNumero(actual)}${actual.f.fecha ? ` del ${flFecha(actual.f)}` : ''}`, ...xs.map((x) => `- ${x.que}: ficha ${x.ficha}, RMD ${x.rmd == null ? 'no lo indica' : x.rmd}${x.fuente ? ` (paso ${x.fuente.num})` : ''}`)].join('\n');
+      if (await copiarAlPortapapeles(t)) toast('Diferencias copiadas.'); else toast('No se pudo copiar al portapapeles.', true);
+    }); bCopiar.disabled = true;
     const bTodas = botonModal('Leer todas las fichas', '', async () => {
       bTodas.disabled = true;
       try { await flLeerVarias(flPorLeer(), (h, t) => avance(`Leyendo las fichas… ${h} de ${t}`), () => viva); if (viva) await pintar(); } catch (e) { avance('No se pudo leer: ' + e.message, true); } finally { bTodas.disabled = false; }
@@ -26523,11 +26539,11 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       try { await flRevisar(md.mdId, rev); setTxt(avisoRev, 'Guardado en este navegador'); if (alRevisar) alRevisar(); } catch (e) { setTxt(avisoRev, 'No se pudo guardar: ' + e.message); }
     };
     sRev.addEventListener('change', guardarRev); iNota.addEventListener('change', guardarRev);
-    v.pie.append(caja, bTodas, bPdf, botonModal('Cerrar', '', cerrar));
+    v.pie.append(caja, bTodas, bCopiar, bPdf, botonModal('Cerrar', '', cerrar));
     const pintarPanel = async () => {
       v.cuerpo.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === vista)));
       const mio = ++tick; if (urlPdf) { URL.revokeObjectURL(urlPdf); urlPdf = null; }
-      if (vista === 'pasos') { panel.innerHTML = flPasos(rmd, actual ? flComparar(actual.f, rmd) : []); return; }
+      if (vista === 'pasos') { panel.innerHTML = flPasos(rmd, actual ? flComparar(actual.f, rmd) : [], !!edicion); return; }
       if (!actual) { panel.innerHTML = '<p>No hay ficha para mostrar.</p>'; return; }
       panel.innerHTML = '<p class="rmd-fl-nota">Abriendo el PDF…</p>';
       try { const u8 = await flBajar(actual.a); if (!viva || mio !== tick) return; urlPdf = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' })); const fr = document.createElement('iframe'); fr.title = 'PDF de la ficha logística'; fr.src = urlPdf; panel.replaceChildren(fr); }
@@ -26537,20 +26553,21 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       if (vista !== 'pasos') { vista = 'pasos'; await pintarPanel(); }
       panel.querySelectorAll('[data-num]').forEach((li) => { const si = li.dataset.num === num; li.classList.toggle('aqui', si); if (si) li.scrollIntoView({ block: 'nearest' }); });
     };
-    v.cuerpo.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'), p = e.target.closest('[data-paso]'); if (b) { vista = b.dataset.v; pintarPanel(); } else if (p) irAlPaso(p.dataset.paso); });
+    v.cuerpo.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'), p = e.target.closest('[data-paso]'), ir = e.target.closest('[data-ir]'); if (ir && edicion) { const id = ir.dataset.ir; cerrar(); edicion.irA(id); } else if (b) { vista = b.dataset.v; pintarPanel(); } else if (p) irAlPaso(p.dataset.paso); });
     const pintar = async () => {
       let error = null; for (const c of flDe(rmd.codigos)) if (!c.f) { try { await flLeer(c.a); } catch (e) { error = `No se pudo leer «${c.a.nombre}»: ${e.message}.`; } }
       if (!viva) return;
       const fichas = flDe(rmd.codigos).filter((c) => c.f), quedan = flPorLeer().length, cods = rmd.codigos.length ? `Código SAP ${rmd.codigos.join(', ')}` : 'Sin receta asociada';
-      bTodas.hidden = !quedan; actual = fichas.find((c) => c.a.clave === elegida) || fichas[0] || null; bPdf.disabled = !actual; avance(''); dos.hidden = false;
+      bTodas.hidden = !quedan; actual = fichas.find((c) => c.a.clave === elegida) || fichas[0] || null; bPdf.disabled = !actual; bCopiar.disabled = true; avance(''); dos.hidden = false;
       const op = (c) => `N° ${flNumero(c)}${c.f.fecha ? ', ' + flFecha(c.f) : ''}${c.f.estado ? ', ' + c.f.estado : ''}`;
-      cab.innerHTML = `<b>${esc(md.descripcion || '')}</b><span>${esc(cods)}</span>${fichas.length > 1 ? `<label>Ficha <select>${fichas.map((c) => `<option value="${esc(c.a.clave)}"${c === actual ? ' selected' : ''}>${esc(op(c))}</option>`).join('')}</select></label>` : actual ? `<span>Ficha ${esc(op(actual))}</span>` : ''}${actual && actual.a.modificado ? `<span class="rmd-fl-nota">Archivo actualizado el ${esc(new Date(actual.a.modificado).toLocaleDateString('es-PE'))}</span>` : ''}`;
+      cab.innerHTML = `<b>${esc(md.descripcion || '')}</b><span>${esc(cods)}</span>${fichas.length > 1 ? `<label>Ficha <select>${fichas.map((c) => `<option value="${esc(c.a.clave)}"${c === actual ? ' selected' : ''}>${esc(op(c))}</option>`).join('')}</select></label>` : actual ? `<span>Ficha ${esc(op(actual))}</span>` : ''}${actual && actual.a.modificado ? `<span class="rmd-fl-nota">Archivo actualizado el ${esc(new Date(actual.a.modificado).toLocaleDateString('es-PE'))}</span>` : ''}${edicion && edicion.cambios ? '<span class="rmd-fl-nota">Incluye tus cambios sin guardar en SAP</span>' : ''}`;
       const s = cab.querySelector('select'); if (s) s.addEventListener('change', () => { elegida = s.value; pintar(); });
       setTxt(avisoRev, rev.estado && actual && rev.ficha && rev.ficha !== actual.a.clave ? 'La ficha cambió desde tu revisión' : '');
       const porLeer = quedan ? `<p class="rmd-fl-nota">Quedan ${quedan} fichas sin leer en este navegador; ${actual ? 'puede haber otra más reciente de este producto' : 'este producto puede estar en una de ellas'}. Se leen una sola vez; después, solo las nuevas o cambiadas.</p>` : '';
       if (!actual) izq.innerHTML = `<p>${esc(error || (rmd.codigos.length ? 'No se encontró la ficha logística de este producto en la carpeta.' : 'Sin receta asociada no se puede ubicar la ficha.'))}</p>${porLeer}`;
       else {
-        const f = actual.f, filas = flComparar(f, rmd), n = flResumen(filas), r = FichaLog.datosRmd(rmd.lineas), lista = (t, xs) => (xs.length ? `<h4>${t}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+        const f = actual.f, filas = flComparar(f, rmd), n = flResumen(filas); bCopiar.disabled = !(n.distinto || n.falta);
+        const r = FichaLog.datosRmd(rmd.lineas), lista = (t, xs) => (xs.length ? `<h4>${t}</h4><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
         const remite = n.falta && r.remite ? `<p>En el paso <button type="button" class="rmd-fl-abrir" data-paso="${esc(r.remite.num)}">${esc(r.remite.num)}</button> el RMD remite a la ficha logística; lo que no indica puede estar cubierto por ese paso.</p>` : '';
         izq.innerHTML = `<p class="rmd-fl-cuenta"><span class="rmd-fl-distinto"><b>${n.distinto}</b> ${n.distinto === 1 ? 'distinto' : 'distintos'}</span><span class="rmd-fl-falta"><b>${n.falta}</b> sin indicar en el RMD</span><span class="rmd-fl-igual"><b>${n.igual}</b> ${n.igual === 1 ? 'coincide' : 'coinciden'}</span></p>${remite}
           ${flDibujos(f, r)}${flTabla(f, filas)}${lista('Números que no cuadran dentro de la ficha', f.avisos)}${lista('Observaciones de la ficha', f.obs.map((x) => x.replace(/^\d+\s*\.?\s*-\s*/, '')))}${porLeer}`;
@@ -26559,7 +26576,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     };
     try {
       const modelo = controladorPrincipal().getView().getModel('mainModelv2');
-      await Promise.all([flListar(), rmd ? null : flLeerRmds(modelo, [md.mdId]).then((m) => { rmd = m.get(md.mdId); }), flRevisiones().then((r) => { rev = r[md.mdId] || {}; sRev.value = rev.estado || ''; iNota.value = rev.nota || ''; })]);
+      await Promise.all([flListar(), rmd ? null : flLeerRmds(modelo, [md.mdId]).then((m) => { rmd = m.get(md.mdId); if (edicion) rmd = { ...rmd, lineas: edicion.lineas() }; }), flRevisiones().then((r) => { rev = r[md.mdId] || {}; sRev.value = rev.estado || ''; iNota.value = rev.nota || ''; })]);
       const nuevas = flPorLeer(); if (viva && nuevas.length && nuevas.length <= 60) await flLeerVarias(nuevas, (h, t) => avance(`Leyendo fichas nuevas… ${h} de ${t}`), () => viva);
       if (viva) await pintar();
     } catch (e) { avance('No se pudo leer: ' + e.message, true); }
@@ -26569,15 +26586,18 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     let viva = true, corre = false, filas = [], filtro = 'dif', revs = {}; const cerrar = () => { if (document.querySelector('.rmd-fl-ventana')) return; viva = false; v.cerrar(); };
     const v = ventana('Fichas logísticas de los acondicionados', { reporte: true, cancelar: cerrar }); v.fondo.querySelector('.rmd-modal').classList.add('rmd-fl-lote');
     v.cuerpo.innerHTML = `<p>Compara el encajado y el paletizado de cada acondicionado con su ficha logística de SharePoint. No cambia nada en SAP.</p>
-      <div class="rmd-fl-cab"><label>Planta <select data-f="planta"><option value="">Todas</option><option>ATE</option><option>LIMA</option></select></label><label><input type="checkbox" data-e="465" checked> Autorizados</label><label><input type="checkbox" data-e="467" checked> Ingresados</label></div>
+      <div class="rmd-fl-cab"><label>Planta <select data-f="planta"><option value="">Todas</option><option>ATE</option><option>LIMA</option></select></label><label><input type="checkbox" data-e="465" checked> Autorizados</label><label><input type="checkbox" data-e="467" checked> Ingresados</label><input type="search" data-b placeholder="Buscar producto, RMD, código SAP o ficha" aria-label="Buscar en la revisión" hidden></div>
       <p class="rmd-progreso" hidden></p><div class="rmd-fl-res"></div>`;
     const prog = v.cuerpo.querySelector('.rmd-progreso'), res = v.cuerpo.querySelector('.rmd-fl-res');
     const avance = (t, error) => { if (!viva) return; setTxt(prog, t); prog.hidden = !t; prog.classList.toggle('error', !!error); };
     const GRUPOS = { dif: ['Con diferencias', (x) => x.n && x.n.distinto], falta: ['El RMD no lo indica todo', (x) => x.n && !x.n.distinto && x.n.falta], igual: ['Coinciden', (x) => x.n && !x.n.distinto && !x.n.falta], sin: ['Sin ficha', (x) => !x.n], corregir: ['Por corregir', (x) => revDe(x).estado === 'corregir'], todos: ['Todos', () => true] };
     const nFicha = (x) => (x.c ? flNumero(x.c) : ''), revDe = (x) => revs[x.md.mdId] || {}, cambio = (x) => !!(revDe(x).estado && x.c && revDe(x).ficha && revDe(x).ficha !== x.c.a.clave);
+    const iBus = v.cuerpo.querySelector('[data-b]'), plano = (t) => SIN_ACENTOS(t).toUpperCase();
+    iBus.addEventListener('input', () => pintar());
     const pintar = () => {
-      const ver = filas.filter(GRUPOS[filtro][1]);
-      res.innerHTML = `<div class="rmd-fl-filtros">${Object.entries(GRUPOS).map(([k, [t, fn]]) => `<button type="button" class="rmd-btn" data-g="${k}" aria-pressed="${k === filtro}">${t} (${filas.filter(fn).length})</button>`).join('')}</div>
+      const ps = plano(iBus.value).split(' ').filter(Boolean), vis = ps.length ? filas.filter((x) => { const t = plano([x.md.descripcion, x.md.codigo, x.rmd.codigos.join(' '), nFicha(x)].join(' ')); return ps.every((p) => t.includes(p)); }) : filas;
+      const ver = vis.filter(GRUPOS[filtro][1]); iBus.hidden = !filas.length;
+      res.innerHTML = `<div class="rmd-fl-filtros">${Object.entries(GRUPOS).map(([k, [t, fn]]) => `<button type="button" class="rmd-btn" data-g="${k}" aria-pressed="${k === filtro}">${t} (${vis.filter(fn).length})</button>`).join('')}</div>
         <table class="rmd-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Planta</th><th>Estado</th><th>Ficha</th><th>Contraste</th><th>Tu revisión</th></tr></thead><tbody>${ver.slice(0, 400).map((x) => `<tr><td class="rmd-nowrap"><button type="button" class="rmd-fl-abrir" data-i="${filas.indexOf(x)}">${esc(x.md.codigo)} v${esc(x.md.version)}</button></td><td>${esc(x.md.descripcion)}</td><td>${esc(x.md.planta)}</td><td>${esc(x.md.estado)}</td><td class="rmd-nowrap">${esc(nFicha(x))}</td>
           <td>${x.filas ? x.filas.filter((f) => f.estado === 'distinto' || f.estado === 'falta').map((f) => `<div><b class="rmd-fl-${f.estado}">${esc(f.que)}</b>: ficha ${esc(f.ficha)}, RMD ${f.rmd == null ? 'no lo indica' : esc(f.rmd)}</div>`).join('') || 'Coincide' : esc(x.motivo)}</td><td>${esc(revDe(x).estado ? FL_REV[revDe(x).estado] : '')}${revDe(x).nota ? `<div class="rmd-fl-nota">${esc(revDe(x).nota)}</div>` : ''}${cambio(x) ? '<div class="rmd-fl-falta">La ficha cambió</div>' : ''}</td></tr>`).join('')}</tbody></table>${ver.length > 400 ? `<p class="rmd-fl-nota">Se muestran 400 de ${ver.length}; el Excel los trae todos.</p>` : ''}`;
     };
@@ -26683,7 +26703,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       minusculas: (t) => (textoEnMayusculas(t) ? redactarEnMinusculas(t) : String(t == null ? '' : t)),   // v1.165.0: «Todo en minúsculas»
       uso: (cods, cb) => usoDePasosPorCodigo(cods, cb).catch(() => {}),          // v1.129.0: en cuántos masters Autorizados / Ingresados está cada paso
       guardar: (p2) => { vistaGuardar(paq, p2).catch((e) => toast('No se pudo revisar: ' + e.message, true)); }, cerrar: () => { if (VISTA) VISTA.cerrar(); },
-      ficha: on('fichalog') && paq.rmd.mdId && flEsAco(paq.rmd.etapa) ? () => abrirFichaLogistica({ mdId: paq.rmd.mdId, codigo: paq.rmd.codigo, version: paq.rmd.version, descripcion: paq.rmd.descripcion }) : null };
+      ficha: on('fichalog') && paq.rmd.mdId && flEsAco(paq.rmd.etapa) ? (ed) => abrirFichaLogistica({ mdId: paq.rmd.mdId, codigo: paq.rmd.codigo, version: paq.rmd.version, descripcion: paq.rmd.descripcion }, null, null, ed) : null };
     const titulo = `Edición rápida · RMD ${paq.rmd.codigo} v${paq.rmd.version}${extra.referencia ? ` · homologar con ${extra.referencia.nombre}` : ''}`, html = ppHtml(await ppEmpacar(paq), prop, titulo, true);
     const f = document.createElement('div'); f.className = 'rmd-vista-fondo'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', titulo);
     const fr = document.createElement('iframe'); fr.className = 'rmd-vista-marco'; fr.title = titulo; f.appendChild(fr);

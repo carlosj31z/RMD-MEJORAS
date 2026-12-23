@@ -52,6 +52,7 @@ const alm = window.alm = {}, Almacen = { leer: async (k) => alm[k], guardar: asy
 const plantaDe = (t) => (/ATE/.test(t) ? 'ATE' : 'LIMA'), modeloListaPrincipal = () => ({}), controladorPrincipal = () => ({ getView: () => ({ getModel: () => ({ getData: () => window.abierto }) }) });
 const dialogos = () => [...document.querySelectorAll('.sapMDialog')], cabecera = (d) => norm((d.querySelector('h2') || {}).textContent);
 const mdParaEquipos = (m) => m, leerEntidadCompleta = async () => MDS, leerPorIds = async (m, ent, campo, ids, p, x, avisar) => { if (avisar) avisar(1, 1); return (BD[ent] || []).filter((r) => ids.includes(r[campo])); };
+const copiarAlPortapapeles = async (t) => { window.copiado = t; return true; };
 window.sap = { ui: { require: () => function () {}, model: {} } };
 const Xlsx = { crearLibro: () => { const hojas = window.hojas = {}; return { hoja: (n) => { hojas[n] = []; return { poner: ({ c, r }, v) => { (hojas[n][r] = hojas[n][r] || [])[c] = v; } }; }, generar: async () => new Uint8Array(1) }; } };
 const descargarArchivo = (n) => { window.descargado = n; };
@@ -120,6 +121,8 @@ with sync_playwright() as pw:
     pg.evaluate("document.documentElement.classList.add('sapUiTheme-sap_fiori_3_dark')"); pg.screenshot(path=f"{CAP}/fichas_oscuro.png"); pg.evaluate("document.documentElement.classList.remove('sapUiTheme-sap_fiori_3_dark')")
     pg.click(".rmd-fl-tabla tr.distinto [data-paso]"); ver("V3 va al paso", pg.locator(".rmd-fl-pasos > li.aqui .num").inner_text() == "1.4.4")
     pg.screenshot(path=f"{CAP}/fichas_contraste.png")
+    pg.get_by_role("button", name="Copiar diferencias").click(); pg.wait_for_function("window.copiado")
+    ver("V7 copia las diferencias", "- Niveles de apilamiento (camadas por pallet): ficha 9, RMD 7 (paso 1.4.4)" in pg.evaluate("window.copiado") and "coincide" not in pg.evaluate("window.copiado").lower(), pg.evaluate("window.copiado"))
     pg.click("[data-v=pdf]"); pg.wait_for_selector(".rmd-fl-panel iframe"); ver("V4 PDF dentro de la ventana", True)
     pg.select_option(".rmd-fl-rev select", "corregir"); pg.fill(".rmd-fl-rev input", "Van 9 niveles"); pg.press(".rmd-fl-rev input", "Tab"); pg.wait_for_timeout(100)
     ver("V5 guarda la revisión", pg.evaluate("alm.fichasrev.A.estado + '|' + alm.fichasrev.A.nota") == "corregir|Van 9 niveles")
@@ -127,10 +130,20 @@ with sync_playwright() as pw:
     pg.evaluate("() => { __rmdStats.fichas.revisar(); }"); pg.click(".rmd-btn.primario"); pg.wait_for_selector(".rmd-fl-lote .rmd-tabla")
     ver("L1 grupos", pg.locator("[data-g]").all_inner_texts() == ["Con diferencias (2)", "El RMD no lo indica todo (0)", "Coinciden (0)", "Sin ficha (1)", "Por corregir (1)", "Todos (3)"], pg.locator("[data-g]").all_inner_texts())
     pg.screenshot(path=f"{CAP}/fichas_lote.png")
+    pg.click("[data-g=todos]"); pg.fill("[data-b]", "dos 2200000002"); ver("L4 busca", pg.locator(".rmd-fl-lote tbody tr").count() == 1 and pg.locator("[data-g=todos]").inner_text() == "Todos (1)")
+    pg.fill("[data-b]", ""); pg.click("[data-g=dif]")
     pg.click(".rmd-fl-lote .rmd-fl-abrir >> nth=0"); pg.wait_for_selector(".rmd-fl-ventana .rmd-fl-tabla"); pg.keyboard.press("Escape")
     ver("L2 Escape cierra solo el contraste", pg.locator(".rmd-fl-lote").count() == 1 and pg.locator(".rmd-fl-ventana").count() == 0)
     pg.get_by_role("button", name="Exportar Excel").click(); pg.wait_for_function("window.descargado")
     ver("L3 Excel", pg.evaluate("hojas.Acondicionados.length === 4 && hojas.Detalle.length > 5 && hojas.Acondicionados.some((f) => f.includes('Van 9 niveles'))"))
+    # Desde la Edición rápida: manda lo que está en la edición
+    pg.evaluate("""() => { document.querySelectorAll('.rmd-modal-fondo').forEach((x) => x.remove()); window.ido = null;
+      __rmdStats.fichas.abrir({ mdId: 'A', codigo: '2200000001', version: 2, descripcion: 'PRODUCTO UNO' }, null, null, { cambios: 1, irA: (x) => { window.ido = x; }, lineas: () => [
+        { id: 'p1', num: '1.4.4', texto: 'COLOCAR LAS CAJAS DE EMBALAJE EN PARIHUELAS DISTRIBUIDAS EN:', pm: false }, { id: 'm1', num: '1.4.4.1', texto: '08 CAJAS POR PISO', pm: true }, { id: 'm2', num: '1.4.4.2', texto: '09 PISOS POR PARIHUELA', pm: true }] }); }""")
+    pg.wait_for_selector(".rmd-fl-tabla"); t = pg.locator(".rmd-fl-tabla tr", has_text="Camadas por pallet").inner_text()
+    ver("E1 usa los pasos de la edición", "Coincide" in t and "cambios sin guardar" in pg.locator(".rmd-fl-cab").inner_text(), t)
+    pg.screenshot(path=f"{CAP}/fichas_edicion.png")
+    pg.click("[data-ir]"); ver("E2 vuelve al paso en la edición", pg.evaluate("window.ido") == "p1" and pg.locator(".rmd-modal").count() == 0)
     # Botón en «Configurar el RMD»
     pg.evaluate("""() => { document.querySelectorAll('.rmd-modal-fondo').forEach((x) => x.remove());
       document.body.insertAdjacentHTML('beforeend', '<div class="sapMDialog" role="dialog"><h2>2200000001 - PRODUCTO UNO</h2><div class="sapMListHdr"><span class="sapMTBSpacer"></span></div></div>');
