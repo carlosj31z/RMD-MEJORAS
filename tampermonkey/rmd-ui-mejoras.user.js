@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.239.0
+// @version      1.240.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.239.0';                                                       // mantener igual a @version
+  const VERSION = '1.240.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -21738,16 +21738,19 @@
     const enUnidad = (c, de, a) => { const x = unidadClave(de), y = unidadClave(a); if (!x || !y || x === y) return c; const p = UNIDADES[x], q = UNIDADES[y]; return p && q && p[0] === q[0] ? (c * p[1]) / q[1] : null; };
     // paso que solo aparta el insumo para usarlo en los pasos siguientes («SEPARAR AGUA PURIFICADA…», «PESAR EL TOTAL DE AGUA…»): no suma otra vez
     const esPasoSeparar = (t) => /^(SEPARAR|RESERVAR|APARTAR)\b|^PESAR (EL|LA) (CANTIDAD )?TOTAL\b/.test(normalizar(t));
-    // uso de cada insumo en los pasos, en la unidad de la receta: { usado, separado, total, otraUnidad: [pm con otra unidad, no sumados] }
+    // paso que pone o comprueba la cantidad final («ENRASAR…», «LLEVAR A VOLUMEN FINAL…», «…HASTA LA MARCA… DE ENRASE», «VERIFICAR EL PESO…»)
+    const esPasoTotal = (t) => { const n = normalizar(t); return /^VERIFICAR (EL )?PESO\b/.test(n) || /\bENRAS(AR|E)\b|\bLLEVAR A VOLUMEN( FINAL)?\b|\bVOLUMEN FINAL\b/.test(n); };
+    // uso de cada insumo en los pasos, en la unidad de la receta: { usado, separado, final (el mayor de los pasos de total), total, enteros, otraUnidad: [pm con otra unidad, no sumados] }
+    // enteros: cantidades de cada insumo en pasos que no son de total, para ver si un solo paso ya lleva toda la receta
     const usoInsumos = (estructuras, sin) => {
       const receta = new Map(), uso = new Map(), vivos = (l) => (l || []).filter((x) => !x.quitado);
       (estructuras || []).forEach((e) => (e.insumos || []).forEach((i) => { if (i.comp && !receta.has(i.comp)) receta.set(i.comp, i); }));
       (estructuras || []).forEach((e) => [e.pasos || [], ...(e.etiquetas || []).map((t) => t.pasos || [])].forEach((l) => vivos(l).forEach((p) => vivos(p.pm).forEach((m) => {
-        if (!m.insumo || (sin && m.id === sin)) return; const r = receta.get(m.comp), u = uso.get(m.comp) || { usado: 0, separado: 0, otraUnidad: [] }; uso.set(m.comp, u);
+        if (!m.insumo || (sin && m.id === sin)) return; const r = receta.get(m.comp), u = uso.get(m.comp) || { usado: 0, separado: 0, final: 0, enteros: [], otraUnidad: [] }; uso.set(m.comp, u);
         const c = num(m.cant); if (c == null || Number.isNaN(c)) return;
         const v = !r ? c : mismaUnidad(m.um, r.um) ? enUnidad(c, m.um, r.um) : null; if (v == null) { u.otraUnidad.push(m); return; }   // otra unidad: ya lleva su propio aviso
-        if (esPasoSeparar(p.texto)) u.separado += v; else u.usado += v; }))));
-      uso.forEach((u) => { u.total = Math.max(u.usado, u.separado); });
+        if (esPasoSeparar(p.texto)) u.separado += v; else if (esPasoTotal(p.texto)) u.final = Math.max(u.final, v); else { u.usado += v; u.enteros.push(v); } }))));
+      uso.forEach((u) => { u.total = Math.max(u.usado, u.separado, u.final); });
       return uso;
     };
     // insumo de la receta como proceso menor: «DESCRIPCIÓN (código) cantidad UM»
@@ -22120,7 +22123,9 @@
           add(m.id, 'aviso', `Unidad distinta a la receta: en el paso dice ${fmtCant(m.cant)} ${m.um} y la receta tiene ${q != null && !Number.isNaN(q) ? f6(q) + ' ' : ''}${r.um}${v != null ? ` (${fmtCant(m.cant)} ${m.um} = ${f6(v)} ${r.um})` : ''}. Quita el insumo del paso y agrégalo otra vez para que tome la unidad de la receta.`, 'cant'); }
         // v1.136.0: la cantidad dentro de un paso del procedimiento sí se cambia en el RMD (sin aviso de la Lista de Materiales)
         const u = uso.get(m.comp);
-        if (u && !u.otraUnidad.length && q != null && !Number.isNaN(q) && u.total > q * 1.0001) add(m.id, insumosPm.every((y) => y.comp !== m.comp || (igualQueSap(y) && !String(y.id).startsWith('n:'))) ? 'info' : 'aviso', `En los pasos suman ${f6(u.total)} ${r.um || m.um || ''} de ${m.comp}${u.separado && u.usado ? ` (sin contar ${f6(u.separado)} ${r.um || ''} que solo se separan)` : ''} y la receta tiene ${f6(q)} ${r.um || ''}.`, 'cant');
+        // un solo paso ya lleva toda la receta («…AGREGAR: 200 L» y luego se usa de esa agua): lo demás sale de ahí, no se suma
+        const deUnPaso = u && q != null && u.enteros.filter((v) => Math.abs(v - q) <= q * 1e-4).length === 1;
+        if (u && !deUnPaso && !u.otraUnidad.length && q != null && !Number.isNaN(q) && u.total > q * 1.0001) add(m.id, insumosPm.every((y) => y.comp !== m.comp || (igualQueSap(y) && !String(y.id).startsWith('n:'))) ? 'info' : 'aviso', `En los pasos suman ${f6(u.total)} ${r.um || m.um || ''} de ${m.comp}${u.separado && u.usado ? ` (sin contar ${f6(u.separado)} ${r.um || ''} que solo se separan)` : ''} y la receta tiene ${f6(q)} ${r.um || ''}.`, 'cant');
       });
       // v1.239.0: unidad de la receta del RMD y de los pasos frente a la lista de materiales vigente en SAP (ctx.lm = { matnr, comps: { componente: { um, q } } })
       if (ctx.lm && ctx.lm.comps) {
@@ -22762,7 +22767,7 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, esPasoTotal, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
