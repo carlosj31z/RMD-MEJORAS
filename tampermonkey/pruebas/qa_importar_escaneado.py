@@ -29,6 +29,14 @@ SAP_JS = r"""(rmd) => {
     (e.catalogo || []).forEach((x) => cat(x, ee, null));
     (e.equipos || []).forEach((q, k) => bd.MD_ES_EQUIPO.push({ mdEstructuraEquipoId: `${me}q${k + 1}`, mdId_mdId: 'M1', mdEstructuraId_mdEstructuraId: me, equipoId_equipoId: 'Q' + q[0], equipoId: { equnr: q[0], CodigoGaci: q[1], eqktx: q[2] }, orden: k + 1, activo: true })); });
   [...(rmd.equipos || []), ...rmd.estructuras.flatMap((e) => e.equipos || [])].forEach((q) => bd.EQUIPO.push({ equipoId: 'Q' + q[0], equnr: q[0], CodigoGaci: q[1], eqktx: q[2], activo: true }));
+  if (rmd.nueva) {   // el documento es de la v3 (Suspendida) y se ingresa en la v4, con otros ids
+    const otra = (t, f) => bd[t].push(...bd[t].map((x) => ({ ...x, ...f(x) }))), m1 = bd.MD[0]; m1.estadoIdRmd = { contenido: 'Suspendido' }; m1.estadoIdRmd_iMaestraId = 468;
+    bd.MD.push({ ...m1, mdId: 'M2', codigo: rmd.nueva, version: rmd.version + 1, mdIdVersionAnt: 'M1', estadoIdRmd: { contenido: 'Ingresado' }, estadoIdRmd_iMaestraId: 467 });
+    const n = (v) => (v == null ? v : 'x' + v), E = 'mdEstructuraId_mdEstructuraId';
+    otra('MD_ESTRUCTURA', (x) => ({ mdId_mdId: 'M2', mdEstructuraId: n(x.mdEstructuraId) })); otra('MD_ES_ETIQUETA', (x) => ({ mdId_mdId: 'M2', mdEsEtiquetaId: n(x.mdEsEtiquetaId), [E]: n(x[E]) }));
+    otra('MD_ES_PASO', (x) => ({ mdId_mdId: 'M2', mdEstructuraPasoId: n(x.mdEstructuraPasoId), [E]: n(x[E]), mdEsEtiquetaId_mdEsEtiquetaId: n(x.mdEsEtiquetaId_mdEsEtiquetaId) }));
+    otra('MD_ES_PASO_INSUMO_PASO', (x) => ({ mdId_mdId: 'M2', mdEstructuraPasoInsumoPasoId: n(x.mdEstructuraPasoInsumoPasoId), pasoId_mdEstructuraPasoId: n(x.pasoId_mdEstructuraPasoId) })); otra('MD_ES_EQUIPO', (x) => ({ mdId_mdId: 'M2', mdEstructuraEquipoId: n(x.mdEstructuraEquipoId), [E]: n(x[E]) }));
+  }
   window.__sim = { bd, escrituras: 0 }; const esc = () => { window.__sim.escrituras++; };
   const modelo = { read: (ruta, o) => { const m = /^\/([A-Z_]+)(\/\$count)?/.exec(ruta), l = (bd[m[1]] || []).filter((r) => (o.filters || []).every((f) => pasa(r, f))); setTimeout(() => o.success(m[2] ? String(l.length) : { results: +(o.urlParameters || {}).$skip > 0 ? [] : l }), 2); }, create: esc, update: esc, remove: esc, callFunction: esc, getServiceMetadata: () => ({}), metadataLoaded: () => Promise.resolve() };
   const vista = { getModel: (n) => (n === 'mainModelv2' ? modelo : null) }, reg = { btnExpPdf: { mEventRegistry: { press: [{ oListener: { getView: () => vista } }] } } };
@@ -57,8 +65,8 @@ HOJA = [[[40, "Borrador RMD 2202000001 v3 - FABRICACION - PRODUCTO PRUEBA 10mg T
         [[N, "2.2.4"], [C, "Configuración"], [D, "Depende: 2.2.1"]], [[C, "PROCEDIMIENTO >"]], [[C, "FABRICACION"]]]
 
 
-def main():
-    captura = sys.argv[1] if len(sys.argv) > 1 else None
+def correr(nueva, captura=None):
+    print("- versión nueva Ingresada" if nueva else "- misma versión")
     exe = os.environ.get("CHROMIUM") or ("/opt/pw-browsers/chromium" if Path("/opt/pw-browsers/chromium").exists() else None)
     with sync_playwright() as p:
         br = p.chromium.launch(headless=True, **({"executable_path": exe} if exe else {"channel": "chrome"})); pg = br.new_page(viewport={"width": 1400, "height": 1000})
@@ -66,7 +74,7 @@ def main():
         pg.route("**/ui5appruntime.html", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body="<!doctype html><body><div id='app'></div></body>"))
         pg.route("**/vendor/ocr/**", lambda r: r.fulfill(status=200, headers={"Access-Control-Allow-Origin": "*"}, content_type="application/octet-stream", body=(VENDOR / r.request.url.split("/")[-1]).read_bytes()))
         pg.add_init_script("window.__rmdSinInicio = true"); pg.goto(URL); pg.evaluate(SCRIPT.read_text(encoding="utf-8")); pg.wait_for_timeout(500)
-        pg.evaluate(SAP_JS, {**RMD, "PROCESOS": pg.evaluate("() => window.__rmdStats.plantilla.nucleo.TIPO.PROCESOS")})
+        pg.evaluate(SAP_JS, {**RMD, "nueva": nueva, "PROCESOS": pg.evaluate("() => window.__rmdStats.plantilla.nucleo.TIPO.PROCESOS")})
         png = pg.evaluate(PINTAR_JS, HOJA)
         pg.evaluate("() => window.__rmdStats.plantilla.abrir('2202000001')"); pg.click("[data-p=importar]")
         with pg.expect_file_chooser() as fc: pg.click(".rmd-pp-soltar")
@@ -74,7 +82,7 @@ def main():
         fc.value.set_files({"name": "escaneado.png", "mimeType": "image/png", "buffer": base64.b64decode(png)})
         pg.wait_for_function("() => document.querySelector('.rmd-pp-checks, .rmd-progreso.error')", timeout=240000)
         r = pg.evaluate("""() => { const u = window.__rmdStats.plantilla.ultimo, m = document.querySelector('.rmd-modal'); if (!u) return { error: m.innerText };
-          return { titulo: m.querySelector('h3').textContent, cambios: u.an.cambios.map((c) => [c.accion, c.numero || '', c.codigo || '', !!c.nuevo, c.despues || c.antes || (c.campos || []).map((x) => x.campo + ' ' + x.despues).join()]), pend: u.prop.ocr.pendientes.map((c) => [c.lugar, c.accion]), sol: u.prop.solicitud,
+          return { titulo: m.querySelector('h3').textContent, cambios: u.an.cambios.map((c) => [c.accion, c.numero || '', c.codigo || '', !!c.nuevo, c.despues || c.antes || (c.campos || []).map((x) => x.campo + ' ' + x.despues).join()]), pend: u.prop.ocr.pendientes.map((c) => [c.lugar, c.accion]), sol: u.prop.solicitud, lect: Object.values(u.an.avisos instanceof Map ? Object.fromEntries(u.an.avisos) : {}).filter((l) => l.some((a) => a.k === 'lectura')).length,
             pie: [...m.querySelectorAll('.rmd-modal-pie button')].filter((b) => b.offsetParent).map((b) => [b.textContent, b.disabled]), texto: m.innerText, escrituras: window.__sim.escrituras }; }""")
         if captura: pg.screenshot(path=captura)
         if "error" in r: print("FALLA", r["error"], errores); br.close(); return 1
@@ -82,11 +90,11 @@ def main():
                     ("agregar", "2.2.1 › proceso menor 2", "TEMPERATURA DEL MEZCLADOR:"), ("agregar", "2.2.3", "TAMIZAR EL GRANULADO POR MALLA 20.")}
         hay = {(c[0], c[1], c[4]) for c in r["cambios"]}; ing = next((b for b in r["pie"] if b[0].startswith("Ingresar en SAP")), None)
         pruebas = [("misma ventana que un borrador normal", r["titulo"] == "Borrador de Producción" and ing is not None), ("«Ingresar en SAP…» habilitado", bool(ing) and not ing[1]), ("cambios leídos = cambios del borrador", hay == esperado), ("paso existente con su código", any(c[4].startswith("TAMIZAR") and c[2] == "3100" and not c[3] for c in r["cambios"])),
-                   ("lo que no se puede llevar queda a la vista", r["pend"] == [["2.2.4", "Configuración"]] and "no se pudo llevar" in r["texto"]), ("el número nuevo pide confirmación", "Confirma en el documento los números leídos: 15" in r["texto"]), ("solicitante leído", r["sol"]["nombre"] == "Ana Prueba"), ("sin escrituras ni errores", r["escrituras"] == 0 and not errores)]
+                   ("lo que no se puede llevar queda a la vista", r["pend"] == [["2.2.4", "Configuración"]] and "no se pudo llevar" in r["texto"]), ("el número nuevo pide confirmación", "Confirma en el documento los números leídos: 15" in r["texto"]), ("«Por confirmar» conserva sus avisos", r["lect"] == 2), ("solicitante leído", r["sol"]["nombre"] == "Ana Prueba"), ("sin escrituras ni errores", r["escrituras"] == 0 and not errores)]
         for n, ok in pruebas: print("PASA " if ok else "FALLA", n)
         if not all(ok for _, ok in pruebas): print(json.dumps(r, ensure_ascii=False, indent=1)[:5000], errores, sorted(hay ^ esperado))
         br.close(); return 0 if all(ok for _, ok in pruebas) else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(correr(None, sys.argv[1] if len(sys.argv) > 1 else None) + correr(2202000009))

@@ -10966,7 +10966,7 @@
       conLectura, leerTodoDe, esc, toast, usuarioVisible, persona: personaPortal, fetch: (u, op) => window.fetch(u, op),
       externos: () => { try { const P = sap.ui.require('sap/ui/core/Popup'); if (P && P.addExternalContent) P.addExternalContent(['.rmd-bs-fondo'], true); } catch (e) { /* sin popup */ } },
       abrirRmd: (codigo, version) => abrirRmdPorCodigo(String(codigo), 'configurar', version != null && version !== '' ? version : undefined),
-      abrirBorrador: (texto, nombre, pdf, md) => abrirImportarBorrador(texto, nombre, pdf, md ? { codigo: md.codigo, version: md.version, solicitud: +md.estadoIdRmd_iMaestraId === 464 ? { codigo: md.codigo, version: md.version } : null } : {}),
+      abrirBorrador: (texto, nombre, pdf, md) => abrirImportarBorrador(texto, nombre, pdf, md ? { codigo: md.codigo, version: md.version, solicitud: +md.estadoIdRmd_iMaestraId === 464 ? { codigo: md.codigo || md.codigoSolicitud, version: md.version } : null } : {}),
       abrirApp: (hash) => { let ruta = '/site/portalprd'; try { ruta = window.top.location.pathname || ruta; } catch (e) { /* otro origen */ } window.open(location.origin + ruta + '#' + hash, '_blank'); },
       alCambiarPendientes: (n) => pintarCampana(n),
     });
@@ -27674,7 +27674,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (!an.destino) {
       const solic = extra.solicitud || an.lin.versiones.find((m) => +m.estadoIdRmd_iMaestraId === 464 && +m.version > +r.version);
       v.cuerpo.innerHTML = `${cab}<p class="rmd-progreso error">Solo se puede importar en un RMD <b>Ingresado</b>. El RMD ${esc(r.codigo)} (v${esc(r.version)}) está ${esc(an.base.estado || r.estado)} y su master no tiene una versión Ingresada posterior.</p>
-        <p class="rmd-nota">${solic ? `Hay una solicitud pendiente de la versión ${esc(solic.version)} (${esc(solic.codigo)}): apruébala y, cuando quede Ingresada, vuelve a importar este borrador.` : 'Puedes crear la versión Ingresada desde aquí con «Crear la versión Ingresada ahora» (usa el botón «Nueva Versión» del portal) o hacerlo en el portal y volver a importar este borrador.'}</p>`;
+        <p class="rmd-nota">${solic ? `Hay una solicitud pendiente de la versión ${esc(solic.version)} (${esc(solic.codigo || solic.codigoSolicitud)}): apruébala y, cuando quede Ingresada, vuelve a importar este borrador.` : 'Puedes crear la versión Ingresada desde aquí con «Crear la versión Ingresada ahora» (usa el botón «Nueva Versión» del portal) o hacerlo en el portal y volver a importar este borrador.'}</p>`;
       const origen = [...an.lin.versiones].filter((m) => +m.estadoIdRmd_iMaestraId !== 466).sort((a, b) => +b.version - +a.version)[0];
       const puede = origen && +origen.estadoIdRmd_iMaestraId === 465;
       const bVersion = botonModal('Crear la versión Ingresada ahora', 'primario', async () => {
@@ -27794,6 +27794,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const planta = (d.sucursalId && d.sucursalId.contenido) || datos.rmd.planta, correcciones = PPN.corregirTrabajo(rb.trabajo, planta);
     const datos2 = { ...datos, nuevo: undefined, arbol: an.actual, huella: PPN.huella(an.actual), rmd: { ...datos.rmd, mdId: d.mdId, codigo: String(d.codigo), version: d.version, estado: d.estado || datos.rmd.estado, ...(otro ? { descripcion: d.descripcion || datos.rmd.descripcion, planta, etapa: d.nivelTxt || datos.rmd.etapa, area: d.areaRmdTxt || datos.rmd.area, principal: d.codigoversionprincipal || String(d.codigo), observacion: d.observacion != null ? d.observacion : datos.rmd.observacion } : {}) } };
     const prop2 = { ...prop, base: { mdId: d.mdId, codigo: String(d.codigo), version: d.version, huella: datos2.huella }, trabajo: rb.trabajo };
+    if (prop.ocr) prop2.ocr = { ...prop.ocr, dudas: Object.fromEntries(Object.entries(prop.ocr.dudas || {}).map(([id, l]) => [rb.traduce.get(id) || id, l])) };
     const an2 = await ppAnalizar(datos2, prop2);
     return { datos: datos2, prop: prop2, an: an2, rehecho: { aplicados: rb.aplicados, conflictos: rb.notas, correcciones, otro, de: `${datos.rmd.codigo} v${datos.rmd.version}`, deDesc: datos.rmd.descripcion } };
   }
