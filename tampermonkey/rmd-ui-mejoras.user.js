@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.234.0
+// @version      1.235.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.234.0';                                                       // mantener igual a @version
+  const VERSION = '1.235.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -216,7 +216,13 @@
   let dlgPasada = null;                                                // visibles durante una pasada (se calcula una vez)
   const dialogos = () => (dlgPasada ? dlgPasada.slice() : dialogosVisibles());
   const anotarError = (nombre, e) => { const s = window.__rmdStats; if (s) s.errores = (s.errores || []).slice(-9).concat(nombre + ': ' + ((e && e.message) || e)); };
-  const aislar = (nombre, f) => { try { return f(); } catch (e) { anotarError(nombre, e); return undefined; } };
+  // Medidor: tiempo por mejora en esta sesión (pestaña «Rendimiento» del panel; __rmdStats.perf)
+  const PERF = { inicio: performance.now(), fn: new Map(), pasadas: 0, parciales: 0, propias: 0, lecturas: { pedidas: 0, compartidas: 0 } };
+  const medir = (nombre, f) => {
+    const t = performance.now();
+    try { return f(); } finally { const ms = performance.now() - t, x = PERF.fn.get(nombre) || { n: 0, ms: 0, max: 0 }; x.n++; x.ms += ms; if (ms > x.max) x.max = ms; PERF.fn.set(nombre, x); }
+  };
+  const aislar = (nombre, f) => { try { return medir(nombre, f); } catch (e) { anotarError(nombre, e); return undefined; } };
 
   // ==SOLICITUD-RAPIDA==
   // v1.147.0 (pedido de Carlos): la app «Solicitud de Manufactura Digital» (mif.rmd.solicitud) tardaba ~30 s: al elegir SOLICITUD espera la lista
@@ -448,6 +454,14 @@
   /* ── Comparar dos RMD (lado a lado) ── */
   .rmd-modal.rmd-cmp-ventana { width: min(1100px, 96vw); }
   .rmd-cmp-ventana .rmd-modal-cuerpo { overflow: visible; min-height: 300px; }
+  .rmd-rend table { border-collapse: collapse; width: 100%; font-size: 13px; margin-bottom: 12px; } .rmd-rend th, .rmd-rend td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--rmd-borde); } .rmd-rend-tabla td:not(:first-child), .rmd-rend-tabla th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; } .rmd-rend-res th { font-weight: 400; color: var(--rmd-apagado); width: 45%; } .rmd-rend-lenta td:first-child { font-weight: 600; }
+  .rmd-ocr .rmd-ocr-cab { margin: 0 0 6px; } .rmd-ocr-aviso { color: var(--rmd-ambar); } .rmd-ocr-cod { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin: 6px 0 10px; } .rmd-ocr-cod input { width: 120px; margin-left: 6px; }
+  .rmd-ocr-tabla-cont { max-height: 52vh; overflow: auto; border: 1px solid var(--rmd-borde); } .rmd-ocr-tabla { border-collapse: collapse; width: 100%; font-size: 13px; } .rmd-ocr-tabla th { position: sticky; top: 0; background: var(--rmd-cabecera); text-align: left; font-weight: 600; }
+  .rmd-ocr-tabla th, .rmd-ocr-tabla td { padding: 4px 8px; border-bottom: 1px solid var(--rmd-borde); vertical-align: top; } .rmd-ocr-tabla td:first-child { white-space: nowrap; } .rmd-ocr-tabla tr.rmd-ocr-coincide td:last-child { color: var(--rmd-verde); }
+  .rmd-ocr-tabla tr.rmd-ocr-parecido td:last-child, .rmd-ocr-tabla tr.rmd-ocr-revisar td:last-child { color: var(--rmd-ambar); } .rmd-ocr-tabla tr.rmd-ocr-nuevo td:last-child { color: var(--rmd-teal); }
+  .rmd-ocr-flota { position: fixed; right: 16px; bottom: 16px; z-index: 100001; width: 360px; max-height: 60vh; display: flex; flex-direction: column; background: var(--rmd-superficie); color: var(--rmd-texto); border: 1px solid var(--rmd-borde); border-radius: 4px; box-shadow: var(--rmd-sombra); font: 13px var(--rmd-fuente); }
+  .rmd-ocr-flota-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: var(--rmd-cabecera); border-bottom: 1px solid var(--rmd-borde); } .rmd-ocr-flota.plegado .rmd-ocr-flota-lista { display: none; }
+  .rmd-ocr-flota-lista { margin: 0; padding: 6px 8px 8px 28px; overflow: auto; } .rmd-ocr-flota-lista li { margin-bottom: 6px; } .rmd-ocr-flota-lista li.hecho { opacity: .55; } .rmd-ocr-flota-txt { cursor: copy; padding: 2px 4px; border-left: 2px solid var(--rmd-borde); margin: 2px 0; } .rmd-ocr-quitar { text-decoration: line-through; }
   .rmd-cmp-filtros { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: end; margin: 0 0 10px; font-size: 13px; }
   .rmd-cmp-filtros label { display: flex; flex-direction: column; gap: 3px; color: var(--rmd-apagado); } .rmd-cmp-filtros label.rmd-cmp-chk { flex-direction: row; align-items: center; gap: 6px; color: var(--rmd-texto); padding-bottom: 6px; }
   .rmd-cmp-filtros select { min-width: 150px; max-width: 240px; min-height: 30px; padding: 3px 6px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 13px var(--rmd-fuente); }
@@ -3593,6 +3607,7 @@
 
   let pendiente = false;
   window.__rmdStats = { ajustes: 0, listas: () => dialogos().map((d) => d.__rmdListaEfectiva || ''), reglasDeFila, espec: { abrir: abrirModificarEspec }, ponerCambios };   // pruebas
+  window.__rmdStats.perf = PERF;
   window.__rmdStats.faseVb = { reglaFaseVb, numeroFase, casillasVbDe, cache: VB_CASILLAS };   // pruebas
   window.__rmdStats.encajar = { uno: encajarEnPantalla, todo: encajarTodo };   // pruebas
   // Al desactivar las mejoras se retira todo lo añadido
@@ -3665,10 +3680,17 @@
   let habiaVentanaPM = false;
   // métricas: __rmdStats.ajusteMs / ajusteMax / ajusteTotalMs
   let ajusteIni = 0;
-  function ajustarTodo() {
-    const t0 = performance.now(); ajusteIni = t0; const previo = dlgPasada, previoE = exportarMemo; dlgPasada = dialogosVisibles(); exportarMemo = null;
+  // Despacho por zona: una pasada que solo viene de cambios dentro de ventanas no corre lo de la lista principal, y al revés.
+  // Sin zona (llamada directa, temporizador, ventana que se abre o se cierra) corre todo.
+  let zonaPasada = null;
+  const SOLO_DIALOGO = new Set([gestionarDocumentosCitados, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasMultiples, gestionarPuestoRecetas,
+    gestionarEdicionPasos, gestionarNotifPasos, gestionarTrazabilidad, gestionarFormulasLista]);
+  const SOLO_PAGINA = new Set([gestionarColumnasLista, gestionarRevisores, gestionarAlertaRecetas, gestionarBotonesLista, gestionarSaludo]);
+  function ajustarTodo(zona) {
+    const t0 = performance.now(); ajusteIni = t0; const previo = dlgPasada, previoE = exportarMemo, previoZ = zonaPasada; dlgPasada = dialogosVisibles(); exportarMemo = null;
+    zonaPasada = zona && !(zona.dlg && zona.pag) ? zona : null; PERF.pasadas++; if (zonaPasada) PERF.parciales++;
     try { ajustarTodoCuerpo(); } finally {
-      dlgPasada = previo; exportarMemo = previoE;
+      dlgPasada = previo; exportarMemo = previoE; zonaPasada = previoZ;
       const s = window.__rmdStats, ms = performance.now() - t0; s.ajusteMs = Math.round(ms * 10) / 10; s.ajusteMax = Math.max(s.ajusteMax || 0, s.ajusteMs); s.ajusteTotalMs = Math.round((s.ajusteTotalMs || 0) + ms);
     }
   }
@@ -3680,22 +3702,46 @@
     const hayVentanaPM = dialogos().some(esDialogoPM); if (habiaVentanaPM && !hayVentanaPM) pmSucio = Date.now(); habiaVentanaPM = hayVentanaPM;
     const nDlg = dialogos().length; if (nDlg < dialogosAntes) generacionRmd++; dialogosAntes = nDlg;
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
-    document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
+    if (!zonaPasada || zonaPasada.dlg) document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
     [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
-      try { f(); } catch (e) { anotarError(f.name, e); }
+      if (zonaPasada && ((!zonaPasada.dlg && SOLO_DIALOGO.has(f)) || (!zonaPasada.pag && SOLO_PAGINA.has(f)))) return;
+      try { medir(f.name, f); } catch (e) { anotarError(f.name, e); }
     });
     aislar('gestionarTextosMayusculas', gestionarTextosMayusculas);
   }
   const esPropio = (n) => n.nodeType === 1 && ((n.id && n.id.startsWith('rmd')) || /(^|\s)rmd-/.test(n.getAttribute('class') || ''));
-  function programarAjuste() {
+  let zonaPend = null;
+  function programarAjuste(zona) {
+    const z = zona || { dlg: true, pag: true };
+    zonaPend = zonaPend ? { dlg: zonaPend.dlg || z.dlg, pag: zonaPend.pag || z.pag } : { dlg: z.dlg, pag: z.pag };
     if (pendiente) return; pendiente = true; ultimaActividad = Date.now();
-    setTimeout(() => { pendiente = false; ajustarTodo(); }, 30);   // setTimeout (no rAF) para que corra con la pestaña en segundo plano
+    setTimeout(() => { pendiente = false; const zz = zonaPend; zonaPend = null; ajustarTodo(zz); }, 30);   // setTimeout (no rAF) para que corra con la pestaña en segundo plano
   }
+  // Cambios de atributos o de texto en elementos del propio script (avance, clases): no piden otra pasada. Un elemento suyo que entra o sale sí
+  // (otras mejoras actúan sobre las ventanas del script).
+  const mutacionPropia = (m) => {
+    if (m.type === 'attributes') return esPropio(m.target);
+    if (m.type === 'characterData') { const p = m.target.parentElement; return !!p && esPropio(p); }
+    const nodos = [...m.addedNodes, ...m.removedNodes];
+    return nodos.length > 0 && esPropio(m.target) && nodos.every((n) => n.nodeType === 3);
+  };
+  // dlg = dentro de una ventana; pag = página del portal fuera del área estática de UI5; lo demás (área estática, ventana que entra o sale) = las dos
+  const zonaDe = (m) => {
+    const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    if (!el || !el.closest) return { dlg: true, pag: true };
+    if (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.classList && n.classList.contains('sapMDialog'))) return { dlg: true, pag: true };
+    if (el.closest('.sapMDialog')) return { dlg: true, pag: false };
+    if (el.closest('#sap-ui-static, .sapMPopover, .sapMSelectList, .sapMMenu, .sapUiMnu')) return { dlg: true, pag: true };
+    return { dlg: false, pag: true };
+  };
   new MutationObserver((ms) => {
-    if (pendiente) return;
-    if (ms.every((m) => m.type === 'attributes' && esPropio(m.target))) return;   // atributos de elementos del script: no requieren otra pasada
-    programarAjuste();
+    if (pendiente && zonaPend && zonaPend.dlg && zonaPend.pag) return;   // ya viene una pasada completa
+    const ajenas = ms.filter((m) => !mutacionPropia(m));
+    if (!ajenas.length) { PERF.propias++; return; }
+    let z = { dlg: false, pag: false };
+    for (const m of ajenas) { const x = zonaDe(m); z = { dlg: z.dlg || x.dlg, pag: z.pag || x.pag }; if (z.dlg && z.pag) break; }
+    programarAjuste(z);
   }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-checked', 'readonly', 'disabled', 'aria-readonly', 'aria-disabled'] });  // aria-checked: casillas tardías; readonly/disabled: campos habilitados después
   // UI5 rellena valores sin cambiar el DOM: se compara una firma de las tablas
   let firmaPrev = '';
@@ -7543,7 +7589,24 @@
   // pruebas: .xlsx en base64
   const aBase64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   // Todas las filas de una entidad (páginas de 1000, límite del servicio)
-  async function leerTodoDe(modeloPortal, entidad, filtros, params) { return conLectura(modeloPortal, (modelo) => leerTodoCon(modelo, entidad, filtros, params)); }
+  // Lecturas compartidas: si dos mejoras piden la misma tabla con los mismos filtros mientras la primera lectura sigue en curso, reciben esa misma
+  // lectura. Al terminar se olvida: lo que se pida después se lee otra vez del servidor (nunca se entrega algo leído antes de una escritura).
+  const LECTURAS = new Map();
+  const claveFiltro = (f) => (Array.isArray(f) ? f.map(claveFiltro) : f && typeof f === 'object'
+    ? [f.sPath, f.sOperator, f.oValue1 instanceof Date ? f.oValue1.toISOString() : f.oValue1, f.oValue2 instanceof Date ? f.oValue2.toISOString() : f.oValue2, f.bAnd, f.aFilters ? claveFiltro(f.aFilters) : null]
+    : f);
+  function lecturaCompartida(partes, leer) {
+    let clave; try { clave = JSON.stringify(partes.map((x, i) => (i === 2 ? claveFiltro(x) : x))); } catch (e) { return leer(); }
+    PERF.lecturas.pedidas++;
+    const previa = LECTURAS.get(clave);
+    if (previa) { PERF.lecturas.compartidas++; return previa.then((r) => (Array.isArray(r) ? r.slice() : r)); }
+    const p = Promise.resolve().then(leer); LECTURAS.set(clave, p);
+    const quitar = () => { if (LECTURAS.get(clave) === p) LECTURAS.delete(clave); }; p.then(quitar, quitar);
+    return p.then((r) => (Array.isArray(r) ? r.slice() : r));
+  }
+  async function leerTodoDe(modeloPortal, entidad, filtros, params) {
+    return lecturaCompartida(['todo', entidad, filtros || null, params || null, (modeloPortal && modeloPortal.sServiceUrl) || ''], () => conLectura(modeloPortal, (modelo) => leerTodoCon(modelo, entidad, filtros, params)));
+  }
   async function leerTodoCon(modelo, entidad, filtros, params) {
     const leer = (skip) => new Promise((ok, mal) => modelo.read('/' + entidad, { filters: filtros, urlParameters: { ...params, $top: '1000', $skip: String(skip) },
       success: (r) => ok((r && r.results) || []), error: (e) => mal(new Error(`el servidor no respondió al leer ${entidad} (${(e && e.statusCode) || 'sin código'})`)) }));
@@ -9466,7 +9529,10 @@
   // MD_ES_EQUIPO y MD_ES_UTENSILIO en páginas de 1000 (6 en paralelo); una fila por master y equipo.
   const ICONO_EQUIPOS = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6.2h12M6.5 6.2v7.3"/></svg>';
   // filtros (opcional): los mismos en el conteo y en cada página
-  async function leerEntidadCompleta(modeloPortal, entidad, params, clave, avisar, filtros) { return conLectura(modeloPortal, (modelo) => leerEntidadCompletaCon(modelo, entidad, params, clave, avisar, filtros)); }
+  async function leerEntidadCompleta(modeloPortal, entidad, params, clave, avisar, filtros) {
+    const leer = () => conLectura(modeloPortal, (modelo) => leerEntidadCompletaCon(modelo, entidad, params, clave, avisar, filtros));
+    return avisar ? leer() : lecturaCompartida(['completa', entidad, filtros || null, [params || null, clave || null], (modeloPortal && modeloPortal.sServiceUrl) || ''], leer);   // (con avance a la vista: lectura propia)
+  }
   async function leerEntidadCompletaCon(modelo, entidad, params, clave, avisar, filtros) {
     const leer = (ruta, u) => new Promise((ok, mal) => modelo.read(ruta, { filters: filtros, urlParameters: u, success: ok, error: (e) => mal(new Error(`el servidor no respondió al leer ${entidad} (${(e && e.statusCode) || 'sin código'})`)) }));
     const POR = 1000, total = Number(await leer(`/${entidad}/$count`, {})) || 0, paginas = Math.max(1, Math.ceil(total / POR)), out = new Array(paginas);
@@ -10252,6 +10318,7 @@
     const extDe = (n) => (String(n || '').split('.').pop() || '').toLowerCase();
     const adjVisible = (a) => ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'html', 'htm', 'txt', 'csv'].includes(extDe(a.Name));
     const adjBorrador = (a) => ['html', 'htm', 'pdf'].includes(extDe(a.Name));
+    const adjOcr = (a) => ['pdf', 'png', 'jpg', 'jpeg', 'tif', 'tiff', 'bmp', 'webp'].includes(extDe(a.Name));
     const bytesCache = new Map();
     async function bytesAdjunto(a) {
       const k = a.codigoRM + '|' + a.Name; if (bytesCache.has(k)) return bytesCache.get(k);
@@ -10640,7 +10707,7 @@
         pintarAdjCount(md.mdId, l);
         const z = abierto() && S.sel === md.mdId && $('.rmd-bs-adjs'); if (!z) return;
         z.innerHTML = l.length ? `<ul class="rmd-bs-adjl">${l.map((a, i) => `<li><span class="rmd-bs-adjn">${esc(a.Name)}${a.tam ? ` <small>${esc(tamTxt(a.tam))}</small>` : ''}${a.origen === 'Configuracion' ? ' <small>Configuración</small>' : ''}</span>
-          <span class="rmd-bs-adjb">${adjVisible(a) ? `<button type="button" class="rmd-bs-txt" data-a="adjver" data-i="${i}">Ver</button>` : ''}<button type="button" class="rmd-bs-txt" data-a="adjbajar" data-i="${i}">Descargar</button>${adjBorrador(a) && D.abrirBorrador ? `<button type="button" class="rmd-bs-txt" data-a="adjborr" data-i="${i}" title="Abre la revisión del borrador en el portal (no escribe nada en SAP hasta que confirmes el ingreso)">Revisar como borrador</button>` : ''}</span></li>`).join('')}</ul>` : '<span class="rmd-bs-tenue">Sin adjuntos</span>';
+          <span class="rmd-bs-adjb">${adjVisible(a) ? `<button type="button" class="rmd-bs-txt" data-a="adjver" data-i="${i}">Ver</button>` : ''}<button type="button" class="rmd-bs-txt" data-a="adjbajar" data-i="${i}">Descargar</button>${adjBorrador(a) && D.abrirBorrador ? `<button type="button" class="rmd-bs-txt" data-a="adjborr" data-i="${i}" title="Abre la revisión del borrador en el portal (no escribe nada en SAP hasta que confirmes el ingreso)">Revisar como borrador</button>` : ''}${adjOcr(a) && D.abrirOcr ? `<button type="button" class="rmd-bs-txt" data-a="adjocr" data-i="${i}" title="Lee el texto del documento (impreso o escaneado) y lo coteja con el RMD de SAP. No escribe en SAP">Leer texto</button>` : ''}</span></li>`).join('')}</ul>` : '<span class="rmd-bs-tenue">Sin adjuntos</span>';
         z.__adjs = l;
       });
     }
@@ -10659,6 +10726,8 @@
       if (a === 'original') { D.abrirApp('solicitud-display?sap-ui-app-id-hint=saas_approuter_mif.rmd.solicitud'); return; }
       const md = S.detalle.get(S.sel) || buscarFila(S.sel); if (!md) return;
       if (a === 'abrirrmd') { cerrar(); D.abrirRmd(md.codigo, md.version); return; }
+      if (a === 'adjocr') { const l = $('.rmd-bs-adjs').__adjs || [], x = l[+t.dataset.i]; if (!x) return; t.disabled = true;
+        try { const u8 = await bytesAdjunto(x); cerrar(); D.abrirOcr(u8, x.Name, md); } catch (e) { D.toast(`No se pudo leer «${x.Name}»: ${e.message || e}`, true); } finally { t.disabled = false; } return; }
       if (a === 'adjver' || a === 'adjbajar' || a === 'adjborr') { const l = $('.rmd-bs-adjs').__adjs || [], x = l[+t.dataset.i]; if (!x) return; t.disabled = true;
         try { await (a === 'adjver' ? verAdjunto(x) : a === 'adjbajar' ? bajarAdjunto(x) : revisarBorradorAdjunto(x)); } catch (e) { D.toast(`No se pudo ${a === 'adjver' ? 'abrir' : a === 'adjbajar' ? 'descargar' : 'revisar'} «${x.Name}»: ${e.message || e}`, true); } finally { t.disabled = false; } return; }
       if (a === 'aprobar') return confirmarAprobar(md);
@@ -10905,6 +10974,7 @@
       externos: () => { try { const P = sap.ui.require('sap/ui/core/Popup'); if (P && P.addExternalContent) P.addExternalContent(['.rmd-bs-fondo'], true); } catch (e) { /* sin popup */ } },
       abrirRmd: (codigo, version) => abrirRmdPorCodigo(String(codigo), 'configurar', version != null && version !== '' ? version : undefined),
       abrirBorrador: (texto, nombre, pdf) => abrirImportarBorrador(texto, nombre, pdf),
+      abrirOcr: (u8, nombre, md) => abrirOcr({ u8, nombre }, md ? { codigo: md.codigo, version: md.version } : {}),
       abrirApp: (hash) => { let ruta = '/site/portalprd'; try { ruta = window.top.location.pathname || ruta; } catch (e) { /* otro origen */ } window.open(location.origin + ruta + '#' + hash, '_blank'); },
       alCambiarPendientes: (n) => pintarCampana(n),
     });
@@ -26079,6 +26149,352 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     let cambios = 0; try { cambios = PPN.cambios(datos.arbol, prop.trabajo, { tipos: datos.tipos }).length; } catch (e) { /* solo para el resumen */ }
     return { nombre: PPN.nombreArchivo('Borrador', datos.rmd, d, 'html'), html, rmd: datos.rmd, guardado: prop.guardado, cambios };
   }
+  // ==OCRN-INICIO==
+  // Lectura de borradores impresos o escaneados: lo que devuelve el OCR (palabras con su caja) se convierte en la lista de cambios del resumen,
+  // las marcas del cuerpo (Nuevo / Cambiado / Quitado + código de paso) y, contra el RMD de SAP, qué coincide y qué hay que revisar.
+  const OcrN = (() => {
+    const sinTildes = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const llano = (t) => sinTildes(t).toUpperCase().replace(/[^A-Z0-9Ñ]+/g, ' ').trim();
+    const fichas = (t) => llano(t).split(' ').filter(Boolean);
+    // parecido 0..1 por palabras (Dice con multiconjuntos): aguanta letras sueltas mal leídas y palabras partidas
+    function parecido(a, b) {
+      const A = fichas(a), B = fichas(b); if (!A.length && !B.length) return 1; if (!A.length || !B.length) return 0;
+      const m = new Map(); A.forEach((w) => m.set(w, (m.get(w) || 0) + 1)); let c = 0;
+      B.forEach((w) => { const n = m.get(w); if (n) { c++; m.set(w, n - 1); } });
+      return (2 * c) / (A.length + B.length);
+    }
+    // parte de «a» que está en «b» (la marca del cuerpo a veces solo trae la última línea del texto)
+    function contencion(a, b) {
+      const A = fichas(a), B = fichas(b); if (!A.length) return 0; const m = new Map(); B.forEach((w) => m.set(w, (m.get(w) || 0) + 1)); let c = 0;
+      A.forEach((w) => { const n = m.get(w); if (n) { c++; m.set(w, n - 1); } }); return c / A.length;
+    }
+    // «44.17», «4.458», «441>» → 4.4.17 / 4.4.58 / 4.4.1 (las secciones del RMD van de 1 a 9)
+    function lugar(t) {
+      const d = String(t || '').replace(/[^0-9]/g, ''); if (!d) return '';
+      if (d.length === 1) return d; if (d.length === 2) return `${d[0]}.${d[1]}`;
+      return `${d[0]}.${d[1]}.${String(+d.slice(2))}`;
+    }
+    const ACCIONES = [['Cambiar texto', /^CAMBIAR\s+TEXTO/], ['Cambiar paso', /^CAMBIAR\s+PASO/], ['Quitar', /^QUITAR/], ['Agregar', /^AGREGAR/], ['Mover', /^MOVER/],
+      ['Casillas', /^CASILLAS/], ['Configuración', /^CONFIGURACION/], ['Duplicar', /^DUPLICAR/], ['Cambiar', /^CAMBIAR/]];
+    const accionDe = (t) => { const l = llano(t); const a = ACCIONES.find(([, rx]) => rx.test(l)); return a ? a[0] : ''; };
+    const lineaTexto = (l) => l.texto != null ? l.texto : l.palabras.map((w) => w.t).join(' ');
+    const esRuido = (t) => /^\s*file:\/\//i.test(t) || /^\s*\d{1,2}\/\d{1,2}\/\d{2,4},/.test(t);
+    // Cabecera del documento: «Borrador RMD 2202506713 v7 - FABRICACION - DONAMED F 2mg TAB»
+    function cabecera(paginas) {
+      const todo = paginas.map((p) => p.lineas.map(lineaTexto).join('\n')).join('\n');
+      const m = /(?:BORRADOR\s+)?RMD\s+(\d{7,10})\s*[vV]\s*(\d{1,3})(?:\s*-\s*([A-ZÁÉÍÓÚÑ ]+?)\s*-\s*([^\n]+))?/i.exec(todo);
+      const etapa = m && m[3] ? llano(m[3]) : (/\b(FABRICACION|ENVASE|ACONDICIONADO)\b/.exec(llano(todo.slice(0, 4000))) || [])[1] || '';
+      return { codigo: m ? m[1] : '', version: m ? +m[2] : null, etapa, producto: m && m[4] ? m[4].trim() : '' };
+    }
+    // Tabla «Resumen del borrador»: N.º | Cambio | Antes | Después | Comentario. Las columnas se ubican por la posición de sus títulos en cada página.
+    function resumen(paginas) {
+      const filas = []; let fila = null, activo = false;
+      for (const p of paginas) {
+        let cols = null;
+        for (const l of p.lineas) {
+          const t = lineaTexto(l), L = llano(t), ws = l.palabras || [];
+          if (/\bCAMBIO\b/.test(L) && /\bANTES\b/.test(L) && /\bDESPUES\b/.test(L)) {
+            const x = (rx) => { const w = ws.find((y) => rx.test(llano(y.t))); return w ? w.x0 : null; };
+            cols = { cambio: x(/^CAMBIO$/), antes: x(/^ANTES$/), despues: x(/^DESPUES$/), coment: x(/^COMENTARIO$/) };
+            if (cols.cambio == null || cols.antes == null || cols.despues == null) cols = null; else activo = true;
+            continue;
+          }
+          if (/PASO NUEVO \(NO EXISTE|ESTE PDF LLEVA LOS DATOS/.test(sinTildes(t).toUpperCase())) { activo = false; cols = null; continue; }
+          if (!activo || !cols || esRuido(t) || !ws.length) continue;
+          const col = (w) => (w.x0 < cols.cambio - 6 ? 'n' : w.x0 < cols.antes - 6 ? 'c' : w.x0 < cols.despues - 6 ? 'a' : cols.coment != null && w.x0 >= cols.coment - 6 ? 'm' : 'd');
+          const grupos = { n: [], c: [], a: [], d: [], m: [] }; ws.forEach((w) => grupos[col(w)].push(w.t));
+          const n0 = grupos.n.join(' ').trim();
+          const empieza = (/^\d/.test(n0) && lugar(n0)) || (!n0 && accionDe(grupos.c.join(' ')) && (!fila || grupos.a.length || grupos.d.length || !fila.c.length) ? 'sin' : '');
+          // un número corto sin texto en «Cambio» bajo una fila de un paso es el número del proceso menor que pasó a otra línea
+          const continua = empieza && fila && /^\d{1,2}$/.test(n0.replace(/[^\d]/g, '')) && !grupos.c.length && /\./.test(fila.lugar);
+          if (empieza && !continua) { fila = { lugar: empieza === 'sin' ? '' : lugar(n0), c: [], a: [], d: [], m: [], pm: null, pagina: p.numero }; filas.push(fila); }
+          else if (continua) fila.pmExtra = n0.replace(/[^\d]/g, '');
+          if (!fila) continue;
+          ['c', 'a', 'd', 'm'].forEach((k) => fila[k].push(...grupos[k]));
+        }
+      }
+      return filas.map((f) => {
+        const c = f.c.join(' ').replace(/[>»|*]+/g, ' ').replace(/\s+/g, ' ').trim(), lc = llano(c);
+        const pm = (/MENOR\s*(\d{1,2})\b/.exec(lc) || [])[1] || f.pmExtra || null;
+        const donde = c.replace(/^(Cambiar texto|Cambiar paso|Quitar|Agregar|Mover|Casillas|Configuraci[oó]n|Duplicar|Cambiar)\s*/i, '').replace(/\b(proceso|menor)\b/gi, '').replace(/\b\d{1,2}\b/g, '').replace(/\s+/g, ' ').trim();
+        const limpio = (arr) => arr.join(' ').replace(/\s*[|]\s*/g, ' ').replace(/\bV\s?[*º°]\s?B\s?[*º°]?/g, 'V°B°').replace(/\bN\s?[*º]/g, 'N°').replace(/\s+/g, ' ').trim();
+        return { lugar: f.lugar, accion: accionDe(c), proceso: /PROCESO\s*MENOR|MENOR/.test(lc) || !!f.pmExtra, pm: pm ? +pm : null, donde,
+          antes: limpio(f.a), despues: limpio(f.d), comentario: limpio(f.m), pagina: f.pagina };
+      });
+    }
+    // Marcas del cuerpo del borrador: «… Nuevo Paso 186389», «Cambiado Paso 182341», «Quitado»
+    function marcas(paginas) {
+      const out = [];
+      paginas.forEach((p) => { let previa = ''; p.lineas.forEach((l) => {
+        const t = lineaTexto(l), m = /\b(Nuevo|Cambiado|Quitado|Movido)\b(.*)$/i.exec(t); if (esRuido(t)) return; if (!m) { previa = t; return; }
+        const cod = /\bPaso\s*(\d{3,6})\b/i.exec(m[2]), nuevo = /Paso\s+nuevo/i.test(m[2]);
+        let antes = t.slice(0, m.index).replace(/^\s*\d[\d.,]*\s*[-.]+\s*/, '').replace(/[\[\]|]+/g, ' ').trim();
+        if (antes.replace(/[^A-Za-z0-9]/g, '').length < 6) antes = previa.replace(/^\s*[-–]\s*/, '').replace(/^\s*\d[\d.,]*\s*[-.]+\s*/, '').replace(/[\[\]|]+/g, ' ').trim();   // la marca va en su propia línea, bajo el texto
+        out.push({ pagina: p.numero, estado: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), codigo: cod ? cod[1] : '', nuevo, texto: antes });
+        previa = t;
+      }); });
+      return out;
+    }
+    // Ubica cada cambio en el RMD de SAP (estructuras del árbol + numeración «4.4.17») y dice si el «Antes» coincide
+    function cotejar(cambios, estructuras, numeros, marcasDoc) {
+      const porNum = new Map(); estructuras.forEach((e) => (e.etiquetas || []).forEach((t) => (t.pasos || []).forEach((p) => { const n = numeros.get(p.id); if (n) porNum.set(n, p); })));
+      const equipos = []; estructuras.forEach((e) => [...(e.equipos || []), ...(e.utensilios || [])].forEach((q) => equipos.push(q)));
+      const textoEq = (q) => [q.texto, q.desc, q.descripcion, q.codigo, q.ref].filter(Boolean).join(' ');
+      return cambios.map((c) => {
+        const r = { ...c, sap: '', sapCodigo: '', parecido: null, estado: 'revisar', nota: '' };
+        const paso = porNum.get(c.lugar);
+        if (/^\d+\.\d+\.\d+$/.test(c.lugar)) {
+          if (!paso) { r.nota = `no hay paso ${c.lugar} en el RMD de SAP`; }
+          else {
+            const obj = c.proceso && c.pm ? (paso.pm || [])[c.pm - 1] : paso;
+            if (c.accion === 'Agregar') { r.sap = paso.texto; r.sapCodigo = paso.codigo || ''; r.estado = 'nuevo'; r.nota = c.proceso ? `se agrega en ${c.lugar}` : `hoy en ${c.lugar}: ${paso.texto}`; }
+            else if (!obj) r.nota = `el paso ${c.lugar} no tiene proceso menor ${c.pm}`;
+            else {
+              r.sap = obj.texto || ''; r.sapCodigo = obj.codigo || '';
+              const ref = c.antes || '';
+              r.parecido = ref ? parecido(ref, obj.texto) : null;
+              r.estado = !ref ? (c.accion === 'Casillas' || c.accion === 'Configuración' ? 'ubicado' : 'revisar') : r.parecido >= 0.75 ? 'coincide' : r.parecido >= 0.5 ? 'parecido' : 'revisar';
+              if (r.estado === 'revisar' && ref) r.nota = 'el texto «Antes» no se parece al de SAP: el RMD cambió o el OCR leyó mal';
+            }
+          }
+        } else if (c.lugar && /EQUIPO|INSTRUMENTO|MATERIAL|UTENSILIO/.test(llano(c.donde))) {
+          const ref = c.antes || c.despues, mejor = equipos.map((q) => [q, parecido(ref, textoEq(q))]).sort((a, b) => b[1] - a[1])[0];
+          if (c.accion === 'Quitar') { r.parecido = mejor ? mejor[1] : 0; r.estado = r.parecido >= 0.5 ? 'coincide' : 'revisar'; if (mejor) r.sap = textoEq(mejor[0]); }
+          else if (c.accion === 'Agregar') { r.estado = mejor && mejor[1] >= 0.75 ? 'revisar' : 'nuevo'; r.nota = r.estado === 'revisar' ? 'ya parece estar en el RMD' : ''; }
+        } else if (!c.lugar || /^\d$/.test(c.lugar)) r.estado = c.antes ? 'revisar' : 'nuevo';
+        // código del paso nuevo o cambiado, de las marcas del cuerpo
+        if (c.despues && marcasDoc && marcasDoc.length && /^\d+\.\d+|^$/.test(c.lugar)) {
+          const nd = fichas(c.despues).length, util = (x) => { const n = fichas(x.texto).length; return n >= 2 && n >= 0.4 * nd; };
+          const nota = (x) => { const p = parecido(c.despues, x.texto), k = contencion(x.texto, c.despues); return p >= 0.6 ? p + k * 0.01 : k >= 0.8 ? k * 0.6 : 0; };
+          const m = marcasDoc.filter((x) => x.codigo && util(x)).map((x) => [x, nota(x)]).sort((a, b) => b[1] - a[1])[0];
+          if (m && m[1] > 0) r.codigoNuevo = m[0].codigo;
+          else if (marcasDoc.some((x) => x.nuevo && util(x) && nota(x) > 0)) r.pasoNuevo = true;
+        }
+        return r;
+      });
+    }
+    // Escaneo sin resumen (p. ej. RMD impreso con correcciones a mano): cada línea numerada se compara con el texto de SAP en ese número
+    function lineasDistintas(paginas, estructuras, numeros) {
+      const porNum = new Map(); estructuras.forEach((e) => (e.etiquetas || []).forEach((t) => (t.pasos || []).forEach((p) => { const n = numeros.get(p.id); if (n) porNum.set(n, p); })));
+      const out = []; let actual = null;
+      const cerrar = () => { if (!actual) return; const p = porNum.get(actual.lugar); if (p) { const s = parecido(actual.texto, p.texto); if (s < 0.85) out.push({ ...actual, sap: p.texto, sapCodigo: p.codigo || '', parecido: s }); } actual = null; };
+      paginas.forEach((pg) => pg.lineas.forEach((l) => {
+        const t = lineaTexto(l); if (esRuido(t)) return;
+        const m = /^\s*(\d[\d.,]{3,8})\s*[-.]*\s*(.+)$/.exec(t);
+        if (m && /^\d+\.\d+\.\d+$/.test(lugar(m[1]))) { cerrar(); actual = { lugar: lugar(m[1]), texto: m[2].replace(/[\[\]|]+/g, ' ').trim(), pagina: pg.numero }; }
+        else if (actual && /^[A-ZÁÉÍÓÚÑ0-9(]/.test(t.trim()) && !/VERIFICADO POR|FECHA:/.test(llano(t))) actual.texto += ' ' + t.replace(/[\[\]|]+/g, ' ').trim();
+        else cerrar();
+      }));
+      cerrar(); return out;
+    }
+    return { sinTildes, llano, parecido, contencion, lugar, accionDe, cabecera, resumen, marcas, cotejar, lineasDistintas };
+  })();
+  // ==OCRN-FIN==
+  // ==OCR==
+  // Lector de texto para borradores impresos o escaneados. Tesseract.js (OCR) y pdf.js viajan en el repo (tampermonkey/vendor/ocr) y se bajan
+  // de GitHub solo la primera vez; quedan en la caché del navegador. Todo corre en el navegador: no se instala nada.
+  const OCR = { base: 'https://raw.githubusercontent.com/carlosj31z/RMD-MEJORAS/claude/rmd-automation-ingreso-vh53j1/tampermonkey/vendor/ocr/', caja: 'rmd-ocr-1', libs: null, cargando: null };
+  async function ocrBytes(nombre, avisar) {
+    const url = OCR.base + nombre; let c = null;
+    try { c = await caches.open(OCR.caja); const r = await c.match(url); if (r) return new Uint8Array(await r.arrayBuffer()); } catch (e) { c = null; }
+    avisar(`Descargando el lector de texto (${nombre}); solo la primera vez…`);
+    const r = await fetch(url); if (!r.ok) throw new Error(`no se pudo descargar ${nombre} (${r.status})`);
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (c) { try { await c.put(url, new Response(b.slice())); } catch (e) { /* sin espacio: se baja otra vez la próxima */ } }
+    return b;
+  }
+  const ocrBlob = (u8, tipo = 'text/javascript') => URL.createObjectURL(new Blob([u8], { type: tipo }));
+  // Los dos archivos son UMD: se evalúan con define/module/exports tapados para que queden como globales (y no en el cargador de UI5)
+  const ocrEvaluar = (u8, global) => new Function('define', 'module', 'exports', new TextDecoder().decode(u8) + `\n;return globalThis[${JSON.stringify(global)}];`)(undefined, undefined, undefined);
+  function ocrLibs(avisar) {
+    if (OCR.libs) return Promise.resolve(OCR.libs);
+    if (OCR.cargando) return OCR.cargando;
+    OCR.cargando = (async () => {
+      const [t, p, pw, w, core] = await Promise.all(['tesseract.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js'].map((n) => ocrBytes(n, avisar)));
+      const Tesseract = ocrEvaluar(t, 'Tesseract'), pdfjs = ocrEvaluar(p, 'pdfjsLib');
+      if (!Tesseract || !pdfjs) throw new Error('no se pudo preparar el lector de texto');
+      pdfjs.GlobalWorkerOptions.workerSrc = ocrBlob(pw);
+      OCR.libs = { Tesseract, pdfjs, pdfWorker: pw, worker: ocrBlob(w), core: ocrBlob(core) + '#.js' };   // («#.js»: Tesseract usa el archivo tal cual si la ruta termina en js)
+      return OCR.libs;
+    })();
+    OCR.cargando.catch(() => { OCR.cargando = null; });
+    return OCR.cargando;
+  }
+  async function ocrTrabajador(L, avisar) {
+    return L.Tesseract.createWorker('spa', 1, {
+      workerPath: L.worker, corePath: L.core, langPath: OCR.base.replace(/\/$/, ''), workerBlobURL: false, gzip: true,
+      logger: (m) => { if (m && /loading|initializ/i.test(m.status || '') && m.progress < 1) avisar('Preparando el lector de texto…'); },
+    });
+  }
+  // Páginas del archivo como lienzos de ~300 ppp (PDF) o la imagen tal cual (ampliada si es chica)
+  async function* ocrPaginas(L, u8, nombre, avisar) {
+    const esPdf = u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
+    if (!esPdf) {
+      const bmp = await createImageBitmap(new Blob([u8])), k = bmp.width < 1600 ? 1600 / bmp.width : 1;
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      yield { numero: 1, total: 1, lienzo: c }; return;
+    }
+    let doc;
+    try { doc = await L.pdfjs.getDocument({ data: u8.slice(), isEvalSupported: false }).promise; }
+    catch (e) {                                                        // sin trabajador (política de la página): pdf.js en el hilo principal
+      if (!globalThis.pdfjsWorker) ocrEvaluar(L.pdfWorker, 'pdfjsWorker');
+      doc = await L.pdfjs.getDocument({ data: u8.slice(), isEvalSupported: false }).promise;
+    }
+    for (let i = 1; i <= doc.numPages; i++) {
+      avisar(`Preparando la página ${i} de ${doc.numPages}…`);
+      const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), k = Math.min(300 / 72, 2600 / v0.width), vp = pg.getViewport({ scale: k });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise; pg.cleanup();
+      yield { numero: i, total: doc.numPages, lienzo: c };
+    }
+    doc.destroy();
+  }
+  // Lee el archivo y devuelve las páginas con sus líneas y palabras (cajas en píxeles). op.cancelado() corta entre páginas.
+  async function ocrLeer(u8, nombre, op = {}) {
+    const avisar = op.avisar || (() => {}), L = await ocrLibs(avisar);
+    const n = Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+    avisar('Preparando el lector de texto…');
+    const trabajadores = await Promise.all(Array.from({ length: n }, () => ocrTrabajador(L, avisar)));
+    const paginas = [], cola = [], t0 = Date.now(); let hechas = 0, total = 0;
+    try {
+      const leerUna = async (w, p) => {
+        const { data } = await w.recognize(p.lienzo, {}, { text: true, blocks: true });
+        const lineas = (data.lines || []).map((l) => ({ texto: l.text.replace(/\n$/, ''), palabras: (l.words || []).map((x) => ({ t: x.text, x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1, conf: x.confidence })) }))
+          .filter((l) => l.palabras.length);
+        paginas[p.numero - 1] = { numero: p.numero, ancho: p.lienzo.width, alto: p.lienzo.height, lineas, confianza: data.confidence };
+        hechas++; const faltan = total ? Math.round(((Date.now() - t0) / hechas) * (total - hechas) / 1000) : 0;
+        avisar(`Leyendo el texto: página ${hechas} de ${total}${faltan > 4 ? `, faltan ~${faltan} s` : ''}…`);
+        p.lienzo.width = p.lienzo.height = 0;
+      };
+      const libres = [...trabajadores], enCurso = new Set();
+      for await (const p of ocrPaginas(L, u8, nombre, () => {})) {
+        if (op.cancelado && op.cancelado()) break;
+        total = p.total; if (!hechas) avisar(`Leyendo el texto: página 1 de ${total}…`);
+        while (!libres.length) await Promise.race(enCurso);
+        const w = libres.pop(), tarea = leerUna(w, p).finally(() => { enCurso.delete(tarea); libres.push(w); });
+        enCurso.add(tarea); cola.push(tarea);
+      }
+      await Promise.all(cola);
+    } finally { trabajadores.forEach((w) => w.terminate().catch(() => {})); }
+    if (op.cancelado && op.cancelado()) { const e = new Error('lectura cancelada'); e.cancelado = true; throw e; }
+    return paginas.filter(Boolean);
+  }
+  // Lee el borrador y lo coteja con el RMD de SAP: cambios del resumen ubicados en el RMD, códigos de paso y (sin resumen) líneas distintas de SAP
+  async function ocrAnalizar(paginas, op = {}) {
+    const avisar = op.avisar || (() => {}), cab = OcrN.cabecera(paginas), cambios = OcrN.resumen(paginas), marcasDoc = OcrN.marcas(paginas);
+    const codigo = String(op.codigo || cab.codigo || '').trim(), version = op.version != null && op.version !== '' ? +op.version : cab.version;
+    const r = { cab, codigo, version, cambios, marcas: marcasDoc, cotejo: null, distintas: [], md: null, error: '' };
+    const ctrl = controladorPrincipal(), modelo = ctrl && ctrl.getView().getModel('mainModelv2');
+    if (!codigo || !modelo) { r.cotejo = OcrN.cotejar(cambios, [], new Map(), marcasDoc); r.error = !codigo ? 'no se encontró el código del RMD en el documento: escríbelo' : 'abre la lista «Configuración Manufactura Digital» para cotejar con SAP'; return r; }
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
+    avisar('Leyendo el RMD de SAP…');
+    const mds = (await leerTodoDe(modelo, 'MD', [new F('codigo', 'EQ', isNaN(+codigo) ? codigo : +codigo)], { $expand: 'estadoIdRmd,sucursalId', $orderby: 'mdId' })).sort((a, b) => b.version - a.version);
+    const md = (version != null && mds.find((m) => +m.version === +version)) || mds[0];
+    if (!md) { r.cotejo = OcrN.cotejar(cambios, [], new Map(), marcasDoc); r.error = `no se encontró el RMD ${codigo} en SAP`; return r; }
+    r.md = { mdId: md.mdId, codigo: md.codigo, version: md.version, descripcion: md.descripcion, estado: norm(md.estadoIdRmd && md.estadoIdRmd.contenido), otraVersion: version != null && +md.version !== +version };
+    const [arbol, cat] = await Promise.all([ppLeerArbol(modelo, md), ppCatalogo(modelo, false, avisar).catch(() => null)]);
+    const numeros = PPN.numerar(arbol.estructuras);
+    r.cotejo = OcrN.cotejar(cambios, arbol.estructuras, numeros, marcasDoc);
+    if (!cambios.length) r.distintas = OcrN.lineasDistintas(paginas, arbol.estructuras, numeros);
+    // el texto «Después» que ya existe tal cual en el catálogo de SAP trae su código
+    if (cat && cat.pasos) {
+      const porTexto = new Map(); cat.pasos.forEach((p) => { const k = OcrN.llano(p[4]); if (!porTexto.has(k)) porTexto.set(k, []); porTexto.get(k).push(String(p[0])); });
+      r.cotejo.forEach((c) => { if (!c.despues || c.codigoNuevo) return; const l = porTexto.get(OcrN.llano(c.despues)); if (l && l.length) { c.codigoNuevo = l[0]; c.codigoOtros = l.length - 1; c.pasoNuevo = false; } });
+    }
+    return r;
+  }
+  const OCR_ESTADOS = { coincide: 'Coincide con SAP', parecido: 'Parecido: revisar', revisar: 'Revisar', nuevo: 'Nuevo', ubicado: 'Ubicado' };
+  function ocrExcel(r, nombreArchivo) {
+    const libro = Xlsx.crearLibro(), cab = ['Lugar', 'Cambio', 'Proceso menor', 'Antes (leído)', 'Después (leído)', 'Código de paso', 'En SAP hoy', 'Cotejo', 'Nota', 'Página'];
+    const filas = (r.cotejo || []).map((c) => [c.lugar, c.accion + (c.donde ? ' · ' + c.donde : ''), c.pm || '', c.antes, c.despues, c.codigoNuevo || (c.pasoNuevo ? 'paso nuevo' : ''), c.sap, OCR_ESTADOS[c.estado] || c.estado, c.nota || '', c.pagina || '']);
+    const h = libro.hoja('Cambios', { activa: true, congelar: 'A2', cols: [10, 34, 8, 60, 60, 14, 60, 16, 40, 8].map((w, i) => [i + 1, i + 1, w]), tabla: { nombre: 'Cambios', ref: `A1:${Xlsx.letra(cab.length - 1)}${Math.max(2, filas.length + 1)}`, estilo: 'TableStyleMedium2' } });
+    cab.forEach((t, c) => h.poner({ c, r: 0 }, t, 'normal')); filas.forEach((f, i) => f.forEach((x, c) => { if (x !== '' && x != null) h.poner({ c, r: i + 1 }, x, c === 9 || c === 2 ? 'normal' : 'texto'); }));
+    if (r.distintas.length) {
+      const cab2 = ['Lugar', 'Leído en el documento', 'En SAP hoy', 'Código', 'Parecido', 'Página'], f2 = r.distintas.map((d) => [d.lugar, d.texto, d.sap, d.sapCodigo, Math.round(d.parecido * 100) + ' %', d.pagina]);
+      const h2 = libro.hoja('Distinto de SAP', { congelar: 'A2', cols: [10, 70, 70, 10, 10, 8].map((w, i) => [i + 1, i + 1, w]), tabla: { nombre: 'Distinto', ref: `A1:F${Math.max(2, f2.length + 1)}`, estilo: 'TableStyleMedium2' } });
+      cab2.forEach((t, c) => h2.poner({ c, r: 0 }, t, 'normal')); f2.forEach((f, i) => f.forEach((x, c) => { if (x !== '' && x != null) h2.poner({ c, r: i + 1 }, x, c === 1 || c === 2 ? 'texto' : 'normal'); }));
+    }
+    const hI = libro.hoja('Información', { cols: [[1, 1, 26], [2, 2, 90]] });
+    [['Archivo', nombreArchivo], ['RMD', r.md ? `${r.md.codigo} v${r.md.version} · ${r.md.descripcion} (${r.md.estado})` : `${r.codigo} v${r.version || ''}`],
+      ['Leído', new Date().toLocaleString('es-PE')], ['Cómo se leyó', 'Lectura de texto (OCR) en el navegador. Revisa cada fila antes de llevarla a SAP: el OCR puede confundir letras y números.']]
+      .forEach(([a, b], i) => { hI.poner({ c: 0, r: i }, a, 'negrita'); hI.poner({ c: 1, r: i }, b, 'texto'); });
+    return libro;
+  }
+  // Ventana «Leer borrador impreso o escaneado»
+  function abrirOcr(archivo, op = {}) {
+    let cancelado = false, ocupado = true, res = null, paginas = null;
+    const v = ventana('Leer borrador impreso o escaneado', { cancelar: () => { if (ocupado) { cancelado = true; return; } v.cerrar(); } });
+    v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-ocr');
+    const nombre = archivo.nombre || 'archivo';
+    v.cuerpo.innerHTML = `<p class="rmd-nota">«${esc(nombre)}». La lectura corre en este navegador; nada se escribe en SAP.</p><p class="rmd-progreso rmd-espera rmd-ocr-est" role="status">Preparando…</p><div class="rmd-ocr-res"></div>`;
+    const est = v.cuerpo.querySelector('.rmd-ocr-est'), cont = v.cuerpo.querySelector('.rmd-ocr-res');
+    const bCancelar = botonModal('Cancelar', '', () => { if (ocupado) cancelado = true; else v.cerrar(); });
+    const bExcel = botonModal('Descargar Excel', '', async () => { if (!res) return; const u8 = await ocrExcel(res, nombre).generar(); descargarArchivo(`Cambios leidos ${res.codigo || ''} ${nombre.replace(/\.[^.]+$/, '')}.xlsx`.replace(/\s+/g, ' '), u8, TIPO_XLSX); });
+    const bCopiar = botonModal('Copiar', '', () => {
+      if (!res) return; const t = ['Lugar\tCambio\tAntes\tDespués\tCódigo\tCotejo', ...(res.cotejo || []).map((c) => [c.lugar, c.accion, c.antes, c.despues, c.codigoNuevo || (c.pasoNuevo ? 'nuevo' : ''), OCR_ESTADOS[c.estado] || c.estado].join('\t'))].join('\n');
+      navigator.clipboard.writeText(t).then(() => toast('Copiado'), () => toast('No se pudo copiar', true));
+    });
+    const bEditar = botonModal('Abrir en la Edición rápida', 'primario', () => { if (res && res.md) { v.cerrar(); abrirOcrJunto(res); } });
+    bExcel.hidden = bCopiar.hidden = bEditar.hidden = true;
+    v.pie.append(bCancelar, bCopiar, bExcel, bEditar);
+    const pintar = () => {
+      const r = res, c = r.cotejo || [], cuenta = (e) => c.filter((x) => x.estado === e).length;
+      const enc = r.md ? `RMD <b>${esc(r.md.codigo)} v${esc(r.md.version)}</b> · ${esc(r.md.descripcion || '')} · ${esc(r.md.estado)}${r.md.otraVersion ? ` <span class="rmd-ocr-aviso">el documento es de la v${esc(r.version)}: se cotejó con la v${esc(r.md.version)}</span>` : ''}` : `RMD ${esc(r.codigo || '¿?')}${r.version ? ' v' + esc(r.version) : ''}`;
+      cont.innerHTML = `<p class="rmd-ocr-cab">${enc}</p>${r.error ? `<p class="rmd-ocr-aviso">${esc(r.error)}</p>` : ''}
+        <div class="rmd-ocr-cod"><label>Código del RMD <input class="rmd-ocr-codigo" value="${esc(r.codigo || '')}" inputmode="numeric"></label><label>Versión <input class="rmd-ocr-version" value="${esc(r.version == null ? '' : r.version)}" inputmode="numeric"></label><button type="button" class="rmd-btn rmd-ocr-recotejar">Cotejar otra vez</button></div>
+        ${c.length ? `<p class="rmd-nota">${c.length} cambio(s) leídos del resumen: ${cuenta('coincide')} coinciden con SAP, ${cuenta('parecido') + cuenta('revisar')} para revisar, ${cuenta('nuevo')} nuevos. Revisa cada fila: el OCR puede confundir letras y números.</p>
+        <div class="rmd-ocr-tabla-cont"><table class="rmd-ocr-tabla"><thead><tr><th>Lugar</th><th>Cambio</th><th>Antes</th><th>Después</th><th>Código</th><th>Cotejo</th></tr></thead><tbody>${c.map((x) => `<tr class="rmd-ocr-${x.estado}">
+          <td>${esc(x.lugar || '—')}${x.pm ? `<br><span class="rmd-nota">PM ${esc(x.pm)}</span>` : ''}</td><td>${esc(x.accion)}${x.donde ? `<br><span class="rmd-nota">${esc(x.donde)}</span>` : ''}</td>
+          <td>${esc(x.antes)}${x.sap && x.estado !== 'coincide' && x.antes ? `<br><span class="rmd-nota">SAP: ${esc(x.sap)}</span>` : ''}</td><td>${esc(x.despues)}</td>
+          <td>${x.codigoNuevo ? esc(x.codigoNuevo) + (x.codigoOtros ? ` <span class="rmd-nota">(+${x.codigoOtros})</span>` : '') : x.pasoNuevo ? 'paso nuevo' : ''}</td>
+          <td>${esc(OCR_ESTADOS[x.estado] || x.estado)}${x.parecido != null && x.estado !== 'coincide' ? ` (${Math.round(x.parecido * 100)} %)` : ''}${x.nota ? `<br><span class="rmd-nota">${esc(x.nota)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        : r.distintas.length ? `<p class="rmd-nota">El documento no trae el resumen de un borrador. Se compararon sus líneas numeradas con el RMD de SAP: ${r.distintas.length} se leen distinto (posibles correcciones a mano). Confírmalas tú: la letra a mano casi nunca se lee bien.</p>
+        <div class="rmd-ocr-tabla-cont"><table class="rmd-ocr-tabla"><thead><tr><th>Lugar</th><th>Leído</th><th>En SAP hoy</th><th>Parecido</th></tr></thead><tbody>${r.distintas.map((d) => `<tr class="rmd-ocr-revisar"><td>${esc(d.lugar)}</td><td>${esc(d.texto)}</td><td>${esc(d.sap)}${d.sapCodigo ? ` <span class="rmd-nota">(${esc(d.sapCodigo)})</span>` : ''}</td><td>${Math.round(d.parecido * 100)} %</td></tr>`).join('')}</tbody></table></div>`
+        : '<p class="rmd-nota">No se encontraron cambios ni diferencias con SAP en el texto leído.</p>'}`;
+      const recotejar = cont.querySelector('.rmd-ocr-recotejar');
+      recotejar.addEventListener('click', () => correrAnalisis({ codigo: cont.querySelector('.rmd-ocr-codigo').value.trim(), version: cont.querySelector('.rmd-ocr-version').value.trim() }));
+      bExcel.hidden = bCopiar.hidden = !(c.length || r.distintas.length); bEditar.hidden = !r.md || r.md.estado !== 'Ingresado'; bCancelar.textContent = 'Cerrar';
+    };
+    const correrAnalisis = async (o) => {
+      ocupado = true; est.hidden = false; est.classList.add('rmd-espera'); est.classList.remove('error');
+      try { res = await ocrAnalizar(paginas, { ...o, avisar: (t) => setTxt(est, t) }); est.hidden = true; pintar(); }
+      catch (e) { est.classList.remove('rmd-espera'); est.classList.add('error'); setTxt(est, 'No se pudo cotejar con SAP: ' + e.message); }
+      finally { ocupado = false; }
+    };
+    (async () => {
+      try {
+        paginas = await ocrLeer(archivo.u8, nombre, { avisar: (t) => setTxt(est, t), cancelado: () => cancelado });
+        window.__rmdStats.ocrUltimo = paginas;
+        await correrAnalisis({ codigo: op.codigo, version: op.version });
+      } catch (e) {
+        ocupado = false; est.classList.remove('rmd-espera');
+        if (e.cancelado) { v.cerrar(); return; }
+        est.classList.add('error'); setTxt(est, 'No se pudo leer el documento: ' + e.message); bCancelar.textContent = 'Cerrar';
+      }
+    })();
+  }
+  // Edición rápida del RMD con la lista leída a un lado (panel flotante que se puede mover y plegar)
+  function abrirOcrJunto(res) {
+    document.querySelectorAll('.rmd-ocr-flota').forEach((x) => x.remove());
+    const p = document.createElement('div'); p.className = 'rmd-ocr-flota'; p.setAttribute('role', 'complementary');
+    const lista = (res.cotejo || []).length ? res.cotejo : res.distintas.map((d) => ({ lugar: d.lugar, accion: 'Distinto de SAP', antes: d.sap, despues: d.texto, estado: 'revisar' }));
+    p.innerHTML = `<div class="rmd-ocr-flota-cab"><b>Cambios leídos · ${esc(res.md.codigo)} v${esc(res.md.version)}</b><span><button type="button" class="rmd-btn" data-a="plegar">Plegar</button><button type="button" class="rmd-btn" data-a="cerrar">Cerrar</button></span></div>
+      <ol class="rmd-ocr-flota-lista">${lista.map((c, i) => `<li><label><input type="checkbox" data-i="${i}"> <b>${esc(c.lugar || '—')}</b> ${esc(c.accion)}${c.pm ? ` (PM ${esc(c.pm)})` : ''}</label>
+        ${c.despues ? `<div class="rmd-ocr-flota-txt" title="Clic para copiar">${esc(c.despues)}</div>` : ''}${c.antes && c.accion === 'Quitar' ? `<div class="rmd-ocr-flota-txt rmd-ocr-quitar">${esc(c.antes)}</div>` : ''}
+        ${c.codigoNuevo ? `<div class="rmd-nota">Paso ${esc(c.codigoNuevo)}</div>` : ''}</li>`).join('')}</ol>`;
+    document.body.appendChild(p);
+    p.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-a]'); if (a) { if (a.dataset.a === 'cerrar') p.remove(); else p.classList.toggle('plegado'); return; }
+      const t = e.target.closest('.rmd-ocr-flota-txt'); if (t) navigator.clipboard.writeText(t.textContent).then(() => toast('Texto copiado'), () => {});
+    });
+    p.addEventListener('change', (e) => { const li = e.target.closest('li'); if (li) li.classList.toggle('hecho', e.target.checked); });
+    try { const P = sap.ui.require('sap/ui/core/Popup'); if (P && P.addExternalContent) P.addExternalContent(['.rmd-ocr-flota'], true); } catch (e) { /* sin UI5 */ }
+    abrirEdicionRapida(res.md.codigo, res.md.version);
+  }
+  window.__rmdStats.ocr = { OcrN, leer: ocrLeer, analizar: ocrAnalizar, abrir: abrirOcr, libs: ocrLibs, OCR };   // pruebas
+  // ==OCR-FIN==
   function abrirPlantillaProduccion(codigo) {
     const ctrl = controladorPrincipal(); if (!ctrl) { toast('Abre la lista «Configuración Manufactura Digital».', true); return; }
     const asoc = ctrl.getView().getModel('asociarDatos'), abierto = asoc && asoc.getData() && asoc.getData().codigo;
@@ -26099,7 +26515,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       <div class="rmd-pp-soltar">Arrastra aquí el PDF o el .html de Producción</div>
       <details class="rmd-cb-nota rmd-pp-pdfhtml"><summary>Convertir PDF en HTML</summary>
         <p class="rmd-nota">Para que Producción siga editando un borrador que solo tiene en PDF. Elige o arrastra aquí los PDF. No escribe en SAP. No sirve un PDF escaneado o impreso con otro programa.</p>
-        <button type="button" class="rmd-btn rmd-pp-pdfhtml-elegir">Elegir PDF…</button><div class="rmd-pp-pdfhtml-res" role="status"></div></details></section>`;
+        <button type="button" class="rmd-btn rmd-pp-pdfhtml-elegir">Elegir PDF…</button><div class="rmd-pp-pdfhtml-res" role="status"></div></details>
+      <details class="rmd-cb-nota rmd-pp-ocr"><summary>Leer un PDF impreso o escaneado</summary>
+        <p class="rmd-nota">Para un borrador impreso con otra impresora, escaneado o fotografiado, o un RMD con correcciones a mano. Se lee el texto en este navegador y se coteja con el RMD de SAP. No escribe en SAP.</p>
+        <button type="button" class="rmd-btn rmd-pp-ocr-elegir">Elegir PDF o imagen…</button></details></section>`;
     const cod = v.cuerpo.querySelector('.rmd-pp-cod'), est = v.cuerpo.querySelector('.rmd-pp-estado');
     const pn = ppPanelNuevo(v, ctrl);
     const zona = v.cuerpo.querySelector('.rmd-pp-pdfhtml'), bPdf = zona.querySelector('.rmd-pp-pdfhtml-elegir'), resPdf = zona.querySelector('.rmd-pp-pdfhtml-res');
@@ -26123,6 +26542,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     zona.addEventListener('dragleave', () => zona.classList.remove('encima'));
     zona.addEventListener('drop', (e) => { e.preventDefault(); zona.classList.remove('encima'); convertirPdf([...((e.dataTransfer && e.dataTransfer.files) || [])]); });
     window.__rmdStats.pdfAHtml = { convertir: convertirPdf, convertirUno: ppPdfAHtml };   // pruebas
+    v.cuerpo.querySelector('.rmd-pp-ocr-elegir').addEventListener('click', () => {
+      if (ocupado) return; const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,application/pdf,image/*';
+      i.addEventListener('change', async () => { const f = i.files && i.files[0]; if (!f) return; v.cerrar(); abrirOcr({ u8: new Uint8Array(await f.arrayBuffer()), nombre: f.name }); }); i.click();
+    });
     const bGen = botonModal('Generar plantilla', 'primario', async () => {
       if (ocupado) return; let nuevo = null, c = cod.value.trim();
       if (pn.activo()) { const e = pn.elegido(); if (e.error) { setTxt(est, e.error); est.classList.add('error'); return; } ({ nuevo } = e); c = e.base; }
@@ -26960,7 +27383,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   // Abre el primer archivo válido; si ninguno, informa el motivo
   async function abrirArchivos(lista) {
     if (!lista.length) return;
-    const errores = []; for (const f of lista) { const r = await ppArchivoValido(f); if (r.texto || r.pdf) { abrirImportarBorrador(r.texto, f.name, r.pdf); return; } errores.push(`${f.name}: ${r.error}`); }
+    const errores = []; for (const f of lista) {
+      if (/^image\//.test(f.type || '') || /\.(png|jpe?g|tiff?|bmp|webp)$/i.test(f.name || '')) { abrirOcr({ u8: new Uint8Array(await f.arrayBuffer()), nombre: f.name }); return; }
+      const r = await ppArchivoValido(f); if (r.texto || r.pdf) { abrirImportarBorrador(r.texto, f.name, r.pdf); return; } errores.push(`${f.name}: ${r.error}`);
+    }
     toast(`No se abrió ningún borrador. ${errores.slice(0, 2).join(' · ')}`, true);
   }
   function ppVentanaBorrador() {
@@ -26978,7 +27404,14 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       correcciones = PPN.corregirTrabajo(prop.trabajo, datos.rmd.planta);   // v1.142.0: sin saltos de línea y «HAGAN» -> «REALICEN»
       if (datos.nuevo) { pintarProductoNuevo(v, datos, prop, correcciones); return; }
       an = await ppAnalizar(datos, prop);
-    } catch (e) { v.cuerpo.innerHTML = `<p class="rmd-progreso error">No se pudo abrir «${esc(nombreArchivo || 'el archivo')}»: ${esc(e.message)}</p>`; v.pie.append(botonModal('Cerrar', '', () => v.cerrar())); return; }
+    } catch (e) {
+      v.cuerpo.innerHTML = `<p class="rmd-progreso error">No se pudo abrir «${esc(nombreArchivo || 'el archivo')}»: ${esc(e.message)}</p>`; v.pie.append(botonModal('Cerrar', '', () => v.cerrar()));
+      if (pdf && /no trae los datos del borrador/.test(e.message)) {                                   // impreso con otra impresora o escaneado: se puede leer el texto
+        v.cuerpo.insertAdjacentHTML('beforeend', '<p class="rmd-nota">Se puede leer su texto y cotejarlo con el RMD de SAP.</p>');
+        v.pie.append(botonModal('Leer el texto del PDF', 'primario', () => { v.cerrar(); abrirOcr({ u8: pdf, nombre: nombreArchivo }); }));
+      }
+      return;
+    }
     pintarImportacion(v, datos, prop, an, { correcciones });
   }
   // Copia de la estructura del RMD base al RMD nuevo vacío (como «Copiar de otro RMD» del portal). simular: arma todo y no escribe
@@ -28276,6 +28709,38 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   window.__rmdStats.cargador = { estado: estadoCargador, versionNueva, aviso: avisoVersionNueva, avisoCargador: avisoCargadorNuevo, porActualizar: cargadorPorActualizar, desde: window.__rmdDesdeCargador || null };   // pruebas
   const iconoPanel = (n) => `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONOS_PANEL[n] || ''}</svg>`;
   const clavePanel = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function abrirRendimiento() {
+    const w = ventana('Rendimiento de las mejoras', { cancelar: () => w.cerrar() }); w.fondo.querySelector('.rmd-modal').classList.add('rmd-rend');
+    const ms = (x) => (x < 10 ? x.toFixed(1) : Math.round(x)).toLocaleString('es-PE') + ' ms';
+    const datos = () => {
+      const s = window.__rmdStats || {}, filas = [...PERF.fn].map(([n, x]) => ({ n, veces: x.n, total: x.ms, prom: x.ms / Math.max(1, x.n), max: x.max })).sort((a, b) => b.total - a.total);
+      return { s, filas, resumen: [
+        ['Script cargado a los', ms(PERF.inicio) + ' de abrir la página'],
+        ['Inicio del script', PERF.listo != null ? ms(PERF.listo - PERF.inicio) : '—'],
+        ['Pasadas de ajuste', `${PERF.pasadas.toLocaleString('es-PE')} (${PERF.parciales.toLocaleString('es-PE')} solo de una zona)`],
+        ['Cambios propios omitidos', PERF.propias.toLocaleString('es-PE')],
+        ['Última pasada / la más lenta', `${ms(s.ajusteMs || 0)} / ${ms(s.ajusteMax || 0)}`],
+        ['Tiempo total en pasadas', ms(s.ajusteTotalMs || 0)],
+        ['Lecturas pedidas / compartidas', `${PERF.lecturas.pedidas} / ${PERF.lecturas.compartidas}`],
+        ['Sesión abierta hace', `${Math.round((performance.now() - PERF.inicio) / 60000)} min`],
+      ] };
+    };
+    const pintar = () => {
+      const d = datos();
+      w.cuerpo.innerHTML = '<table class="rmd-rend-res"><tbody>' + d.resumen.map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('') + '</tbody></table>' +
+        '<table class="rmd-rend-tabla"><thead><tr><th>Mejora</th><th>Veces</th><th>Total</th><th>Promedio</th><th>Máximo</th></tr></thead><tbody>' +
+        d.filas.slice(0, 60).map((f) => `<tr${f.max > 50 ? ' class="rmd-rend-lenta"' : ''}><td>${esc(f.n)}</td><td>${f.veces.toLocaleString('es-PE')}</td><td>${ms(f.total)}</td><td>${ms(f.prom)}</td><td>${ms(f.max)}</td></tr>`).join('') +
+        '</tbody></table>';
+    };
+    const copiar = () => {
+      const d = datos(), t = [`Versión\t${VERSION}`, ...d.resumen.map((r) => r.join('\t')), '', 'Mejora\tVeces\tTotal ms\tPromedio ms\tMáximo ms',
+        ...d.filas.map((f) => [f.n, f.veces, f.total.toFixed(1), f.prom.toFixed(2), f.max.toFixed(1)].join('\t'))].join('\n');
+      navigator.clipboard.writeText(t).then(() => toast('Copiado'), () => toast('No se pudo copiar', true));
+    };
+    w.pie.append(botonModal('Copiar', '', copiar), botonModal('Poner en cero', '', () => { PERF.fn.clear(); PERF.pasadas = PERF.parciales = PERF.propias = 0; PERF.lecturas.pedidas = PERF.lecturas.compartidas = 0; const s = window.__rmdStats; if (s) s.ajusteMax = s.ajusteTotalMs = 0; pintar(); }),
+      botonModal('Actualizar', '', pintar), botonModal('Cerrar', 'primario', () => w.cerrar()));
+    pintar();
+  }
   function panel() {
     const T = Object.fromEntries(OPC.map(([k, t, d]) => [k, { t, d: d || '' }]));
     const sw = (attrs, marcado) => `<input type="checkbox" role="switch" class="rmd-pn-sw" ${attrs}${marcado ? ' checked' : ''}>`;
@@ -28290,7 +28755,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
           `<section class="rmd-pn-grupo" data-g="${g}"><div class="rmd-pn-gcab"><button type="button" class="rmd-pn-abrir" aria-expanded="false" title="Ver una por una las mejoras de «${esc(nombre)}»"><span class="rmd-pn-flecha">${iconoPanel('flecha')}</span><span class="rmd-pn-txt"><span class="rmd-pn-t">${esc(nombre)}</span><span class="rmd-pn-d rmd-pn-cuenta"></span></span></button>` +
           `${sw(`data-g="${g}" aria-label="Activar o desactivar todo el grupo ${esc(nombre)}" title="Activar o desactivar todo el grupo"`, false)}</div><div class="rmd-pn-items">${ks.map(fila).join('')}</div></section>`).join('') +
         '<p class="rmd-pn-vacio" hidden>Ninguna mejora coincide con la búsqueda.</p></div>' +
-        '<div class="rmd-pn-pie"><div class="rmd-pn-acciones"><button type="button" class="rmd-btn rmd-abrir-reglas" title="Crear o activar tus reglas de revisión y cargar la lista de documentos vigentes (se guardan solo en este navegador)">Reglas de revisión</button><button type="button" class="rmd-btn rmd-mod-masivas" title="Suspender varios master o agregarles una observación (con el Guardar de Asociar fórmulas de cada uno)">Modificaciones masivas</button></div>' +
+        '<div class="rmd-pn-pie"><div class="rmd-pn-acciones"><button type="button" class="rmd-btn rmd-abrir-reglas" title="Crear o activar tus reglas de revisión y cargar la lista de documentos vigentes (se guardan solo en este navegador)">Reglas de revisión</button><button type="button" class="rmd-btn rmd-mod-masivas" title="Suspender varios master o agregarles una observación (con el Guardar de Asociar fórmulas de cada uno)">Modificaciones masivas</button><button type="button" class="rmd-btn rmd-abrir-rend" title="Cuánto tardó cada mejora en esta sesión">Rendimiento</button></div>' +
         '<div class="rmd-pn-pie2"><span></span><button type="button" class="rmd-btn rmd-restablecer" title="Deja todas las mejoras como vienen de inicio">Restablecer</button></div>' +
         '</div>' +
       '</div>';
@@ -28340,6 +28805,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && p.open && !document.querySelector('.rmd-modal-fondo')) { e.stopPropagation(); e.preventDefault(); cerrar(); p.querySelector('summary').focus(); } }, true);
     p.querySelector('.rmd-mod-masivas').addEventListener('click', () => { cerrar(); abrirModificacionesMasivas('suspender'); });
     p.querySelector('.rmd-abrir-reglas').addEventListener('click', () => { cerrar(); abrirReglas(); });
+    p.querySelector('.rmd-abrir-rend').addEventListener('click', () => { cerrar(); abrirRendimiento(); });
     // versión: con el cargador, el clic revisa SharePoint (o recarga si ya hay otra lista); sin él, abre la instalación del cargador
     const ver = p.querySelector('.rmd-pn-ver'), verEst = ver.querySelector('.rmd-pn-est'); let buscando = 0;
     const pintarVersion = () => {
@@ -28379,5 +28845,5 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     if (!!on('ancho') !== html.classList.contains('rmd-ui')) aplicarClases();
   }
   new MutationObserver(montarPanel).observe(html, { childList: true });
-  aplicarClases(); panel(); ajustarTodo();
+  aplicarClases(); panel(); ajustarTodo(); PERF.listo = performance.now();
 })();

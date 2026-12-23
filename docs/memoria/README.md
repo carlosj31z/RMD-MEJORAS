@@ -185,6 +185,7 @@ Reglas formales: `docs/reglas_y_acuerdos.md`. Historial por versión: `CLAUDE.md
 - [vigentes-cargador-cc-sp](vigentes-cargador-cc-sp.md): 1.186.0-1.192.0: Vigentes (especificaciones), CC en vivo de SharePoint, cargador autoactualizable desde GitHub
 - [vista-simple-ingreso](vista-simple-ingreso.md): «Edición rápida» (v1.123.0+): editor tipo borrador dentro del portal con vista completa DT; decisiones y sesión vencida
 - [fichas-logisticas](fichas-logisticas.md): fichas logísticas de SharePoint frente a los acondicionados (1.233.0 y 1.234.0)
+- [ocr-motor-1235](ocr-motor-1235.md): lector OCR de borradores impresos o escaneados y motor más ágil (1.235.0)
 - [producto-nuevo-1229](producto-nuevo-1229.md): plantilla e ingreso de un producto nuevo desde un RMD base (1.229.0)
 - [ingresar-en-sap-1228](ingresar-en-sap-1228.md): ventana «Ingresar en SAP» e importación en una sola lista (1.228.0)
 - [edicion-rapida-1227](edicion-rapida-1227.md): Edición rápida 1.227.0, avisos en una línea, panel Revisión, buscar y reemplazar
