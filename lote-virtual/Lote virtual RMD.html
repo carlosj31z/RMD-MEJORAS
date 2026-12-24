@@ -1497,10 +1497,12 @@ function ppNucleo() {
       BAGUETA: 'mano', MANGA: 'otro', PUNZON: 'otro', PUNZONES: 'otro', BOLSA: 'bolsa', EMBUDO: 'embudo', BINES: 'tolva', BIN: 'tolva', PRESURIZADOR: 'tanque', MEZCLADORA: 'mezclador', GRANULADORA: 'mezclador', AMASADOR: 'mezclador',
       BATIDORA: 'agitador', HOMOGENEIZADOR: 'agitador', ELECTROBOMBA: 'bomba', ENCAPSULADORA: 'encapsuladora', MICROSCOPIO: 'instrumento', SARTOCHECK: 'instrumento', INTEGRITEST: 'instrumento',
       PIE: 'instrumento', LEAK: 'instrumento', CARGADOR: 'vacio' });
-    const KIND_FRASE = [[/POR VACIO|AUTOCARGA|CARGADOR DE POLVO|TRANSPORTE\s*\/\s*CARGA|DOSIFICADOR VOLUMETRICO/, 'vacio'], [/LECHO FLUIDO/, 'secadora'], [/DESPIROGENIZ/, 'horno'],
+    const KIND_FRASE = [[/TUNEL(ES)? DE PASO|ESCLUSA/, 'laminar'], [/POR VACIO|AUTOCARGA|CARGADOR DE POLVO|TRANSPORTE\s*\/\s*CARGA|DOSIFICADOR VOLUMETRICO/, 'vacio'], [/LECHO FLUIDO/, 'secadora'], [/DESPIROGENIZ/, 'horno'],
       [/FLUJO (DE )?AIRE|FLUJO LAMINAR/, 'laminar'], [/DETECTOR DE METAL/, 'detector'], [/PLATAFORMA GIRATORIA/, 'envolvedora'], [/MESA ROTATIVA|MESA CRIBADA|TRANSPORTE DE (FRASCOS|CAJAS)/, 'faja'],
       [/TRIBLENDER/, 'tanque'], [/SISTEMA DE ENFRIAMIENTO/, 'termico'], [/SISTEMA DE ETIQUETADO/, 'etiquetadora'], [/MAQUINA DE INSPECCION|REVISADORA DE/, 'pantalla'], [/SOPLADO DE FRASCOS/, 'sopladora'],
       [/MESA SOPLADORA/, 'faja'], [/FLOW PACK/, 'selladora'], [/TERMO ?TRANSFERENCIA|LASER/, 'codificadora']];
+    // listas que preparan, documentan o cierran el lote: sus pasos nombran máquinas pero no las ponen a trabajar
+    const LISTA_SIN_PROC = /^\W*(PREPARACION|DOCUMENTACION|PRECAUCION|NOTAS|RENDIMIENTO|CONDICIONES)/;
     const KIND_SALTA = new Set(['MAQUINA', 'EQUIPO', 'SISTEMA', 'DE', 'DEL', 'LA', 'EL', 'Y', 'CON', 'PARA']);
     const kindEq = (desc, tipo) => {
       const u = up(desc), w0 = (u.match(/[A-Z]+/) || [''])[0]; if (KIND[w0] === 'otro') return 'otro';   // accesorio de otra máquina (MANGA, PUNZON)
@@ -1528,13 +1530,14 @@ function ppNucleo() {
       MEZCLADOR: 'Mezclador', TOLVA: 'Tolva', HOMOGENIZADOR: 'Homogenizador', EMULSIONADOR: 'Emulsionador', RECIPIENTE: 'Recipiente sin especificar' };
     const ultimoDeTipo = new Map();
     const capTxt = (c) => (c ? (c.mag === 'v' ? `${+c.n.toFixed(3)} L` : `${+c.n.toFixed(3)} kg`) : '');
+    const esDeTipo = (x, tipo) => x.tipo === tipo || (tipo !== 'RECIPIENTE' && !x.grupo && new RegExp(`\\b${tipo}\\b`).test(up(x.desc)));
     const recipiente = (tipo, cap, texto) => {
       let c = cap;
-      if (!c) { const r = ultimoDeTipo.get(tipo); if (r) return r; const eq = lista.find((x) => x.tipo === tipo && x.cap); if (eq) c = eq.cap; }
+      if (!c) { const r = ultimoDeTipo.get(tipo); if (r) return r; const eq = lista.find((x) => esDeTipo(x, tipo) && x.cap); if (eq) c = eq.cap; }
       const clave = tipo + (c ? ' ' + c.mag + c.n : '');
       let r = recip.get(clave);
       if (!r) {
-        const cand = lista.filter((x) => x.tipo === tipo && (c ? x.cap && x.cap.mag === c.mag && Math.abs(x.cap.n - c.n) < 1e-6 : true) && !x.recip);
+        const cand = lista.filter((x) => esDeTipo(x, tipo) && (c ? x.cap && x.cap.mag === c.mag && Math.abs(x.cap.n - c.n) < 1e-6 : true) && !x.recip);
         const eq = cand.length === 1 || (c && cand.length) ? cand[0] : null;
         r = { clave, tipo, nombre: `${NOMBRE[tipo] || tipo}${c ? ' ' + capTxt(c) : ''}`, texto: texto || '', cap: c ? c.n : null, capMag: c ? c.mag : null, vol: 0, masa: 0, items: new Map(), max: 0, maxMasa: 0, pasos: [], eq: eq ? eq.id : null };
         if (eq) eq.recip = clave;
@@ -1795,7 +1798,7 @@ function ppNucleo() {
       [x.recipiente, ...x.efectos.flatMap((e) => [e.de, e.a])].filter(Boolean).forEach((cl) => { const r = recip.get(cl); const id = maqDeRecip(r); if (id) activas.add(id); });
       // proceso del paso (el verbo que aparece primero) y, si no nombra máquinas, las de la lista que hacen ese proceso
       // solo en el procedimiento; «FECHA / HORA …» no es un proceso y un título («GRANULACION (PRIMERA FRACCION)») no enciende máquinas
-      x.proc = x.estr.tipo === TIPO.PROCESOS && !/^(FECHA|HORA)\b/.test(n) ? procesoDe(p.texto, vivos(p.pm).filter((m) => !m.insumo).map((m) => m.texto)) : null;
+      x.proc = x.estr.tipo === TIPO.PROCESOS && !/^(FECHA|HORA)\b/.test(n) && !LISTA_SIN_PROC.test(up(x.etq ? x.etq.nombre : '')) ? procesoDe(p.texto, vivos(p.pm).filter((m) => !m.insumo).map((m) => m.texto)) : null;
       x.inferidas = [];
       const titulo = n.split(' ').length <= 6 && !vivos(p.pm).length && /[:.)]\s*$|^[^a-z]*$/.test(String(p.texto).trim());
       if (!activas.size && x.proc && x.proc.kinds.length && !titulo) {

@@ -65,7 +65,7 @@ const eq = (desc) => ({ id: id(), desc, codigo: 'EQ-' + n });
     ['ENVOLVEDORA CON PLATAFORMA GIRATORIA', 'envolvedora'], ['TECLE ELECTRICO DE CADENA', 'carga'], ['LAVADORA DE VIALES', 'lavadora'], ['SELLADORA DE BOLSA MANUAL', 'selladora'],
     ['TRANSPORTADOR POR VACIO N 2', 'vacio'], ['SECADORA DE LECHO FLUIDO (TIPO TF 60)', 'secadora'], ['DETECTOR DE METALES', 'detector'], ['DESEMPOLVADOR DE TABLETAS', 'tamiz'],
     ['MAQUINA SELLADORA CONTINUA N 1', 'selladora'], ['TERMOMETRO BIMETALICO', 'instrumento'], ['ELECTROBOMBA DE TRASVASE', 'bomba'], ['MANGA PARA SECADORA DE LECHO FLUIDO', 'otro'],
-    ['CHILLER (PASTEURIZADO)', 'termico'], ['MESA DE ACERO INOXIDABLE', 'mesa'], ['BALON DE VIDRIO DE 20 L', 'balon'], ['ESPATULA DE ACERO INOXIDABLE', 'mano']];
+    ['CHILLER (PASTEURIZADO)', 'termico'], ['MESA DE ACERO INOXIDABLE', 'mesa'], ['BALON DE VIDRIO DE 20 L', 'balon'], ['ESPATULA DE ACERO INOXIDABLE', 'mano'], ['TUNEL DE PASO N 2', 'laminar']];
   const p = rmd([paso('FECHA / HORA INICIO:')], [], casos.map(([d]) => eq(d)));
   const L = PPN.loteVirtual(p, null, { av: new Map() });
   casos.forEach(([d, k], i) => ok(L.maquinas[i] && L.maquinas[i].kind === k, `«${d}» se dibuja como ${k}` + (L.maquinas[i] && L.maquinas[i].kind !== k ? ` (salió ${L.maquinas[i].kind})` : '')));
@@ -81,5 +81,12 @@ const eq = (desc) => ({ id: id(), desc, codigo: 'EQ-' + n });
   ok(L.pasos[4].inferidas.includes(tab.id) && L.pasos[4].maquinas.includes(tab.id), 'comprimir enciende la tableteadora aunque el paso no la nombre');
   ok(!L.pasos[6].inferidas.length, 'un título («COMPRESION:») no enciende máquinas');
   ok(L.pasos[3].proc.fx === 'calor', 'el secado lleva el efecto de calor');
+}
+{ // una lista de preparación nombra máquinas pero no las pone a trabajar; «REACTOR DE 500 L» es el «TANQUE REACTOR … 500 L» de la lista
+  const T = PPN.TIPO, p = rmd([paso('AGREGAR AL REACTOR DE 500 L:', [ins('A1', '300', 'L')])], [{ id: 'r1', comp: 'A1', desc: 'AGUA', cant: '300', um: 'L' }], [eq('TANQUE REACTOR DE FABRICACION DE 500 L'), eq('BOMBO DE RECUBRIMIENTO')]);
+  p.arbol.estructuras[2].etiquetas.unshift({ id: 't0', nombre: 'PREPARACION DE LAS MAQUINAS O EQUIPOS', orden: 0, pasos: [paso('PREPARAR EL BOMBO DE RECUBRIMIENTO SEGUN EL INSTRUCTIVO')] });
+  const L = PPN.loteVirtual(p, null, { av: new Map() });
+  ok(!L.pasos[0].proc, 'un paso de preparación no es un proceso del flujo');
+  ok((L.recipientes.find((r) => r.tipo === 'REACTOR') || {}).eq, 'el reactor del paso es el tanque reactor de la lista: ' + L.recipientes.map((r) => r.nombre).join(', '));
 }
 process.exit(mal ? 1 : 0);

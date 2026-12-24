@@ -22849,10 +22849,12 @@
         BAGUETA: 'mano', MANGA: 'otro', PUNZON: 'otro', PUNZONES: 'otro', BOLSA: 'bolsa', EMBUDO: 'embudo', BINES: 'tolva', BIN: 'tolva', PRESURIZADOR: 'tanque', MEZCLADORA: 'mezclador', GRANULADORA: 'mezclador', AMASADOR: 'mezclador',
         BATIDORA: 'agitador', HOMOGENEIZADOR: 'agitador', ELECTROBOMBA: 'bomba', ENCAPSULADORA: 'encapsuladora', MICROSCOPIO: 'instrumento', SARTOCHECK: 'instrumento', INTEGRITEST: 'instrumento',
         PIE: 'instrumento', LEAK: 'instrumento', CARGADOR: 'vacio' });
-      const KIND_FRASE = [[/POR VACIO|AUTOCARGA|CARGADOR DE POLVO|TRANSPORTE\s*\/\s*CARGA|DOSIFICADOR VOLUMETRICO/, 'vacio'], [/LECHO FLUIDO/, 'secadora'], [/DESPIROGENIZ/, 'horno'],
+      const KIND_FRASE = [[/TUNEL(ES)? DE PASO|ESCLUSA/, 'laminar'], [/POR VACIO|AUTOCARGA|CARGADOR DE POLVO|TRANSPORTE\s*\/\s*CARGA|DOSIFICADOR VOLUMETRICO/, 'vacio'], [/LECHO FLUIDO/, 'secadora'], [/DESPIROGENIZ/, 'horno'],
         [/FLUJO (DE )?AIRE|FLUJO LAMINAR/, 'laminar'], [/DETECTOR DE METAL/, 'detector'], [/PLATAFORMA GIRATORIA/, 'envolvedora'], [/MESA ROTATIVA|MESA CRIBADA|TRANSPORTE DE (FRASCOS|CAJAS)/, 'faja'],
         [/TRIBLENDER/, 'tanque'], [/SISTEMA DE ENFRIAMIENTO/, 'termico'], [/SISTEMA DE ETIQUETADO/, 'etiquetadora'], [/MAQUINA DE INSPECCION|REVISADORA DE/, 'pantalla'], [/SOPLADO DE FRASCOS/, 'sopladora'],
         [/MESA SOPLADORA/, 'faja'], [/FLOW PACK/, 'selladora'], [/TERMO ?TRANSFERENCIA|LASER/, 'codificadora']];
+      // listas que preparan, documentan o cierran el lote: sus pasos nombran máquinas pero no las ponen a trabajar
+      const LISTA_SIN_PROC = /^\W*(PREPARACION|DOCUMENTACION|PRECAUCION|NOTAS|RENDIMIENTO|CONDICIONES)/;
       const KIND_SALTA = new Set(['MAQUINA', 'EQUIPO', 'SISTEMA', 'DE', 'DEL', 'LA', 'EL', 'Y', 'CON', 'PARA']);
       const kindEq = (desc, tipo) => {
         const u = up(desc), w0 = (u.match(/[A-Z]+/) || [''])[0]; if (KIND[w0] === 'otro') return 'otro';   // accesorio de otra máquina (MANGA, PUNZON)
@@ -22880,13 +22882,14 @@
         MEZCLADOR: 'Mezclador', TOLVA: 'Tolva', HOMOGENIZADOR: 'Homogenizador', EMULSIONADOR: 'Emulsionador', RECIPIENTE: 'Recipiente sin especificar' };
       const ultimoDeTipo = new Map();
       const capTxt = (c) => (c ? (c.mag === 'v' ? `${+c.n.toFixed(3)} L` : `${+c.n.toFixed(3)} kg`) : '');
+      const esDeTipo = (x, tipo) => x.tipo === tipo || (tipo !== 'RECIPIENTE' && !x.grupo && new RegExp(`\\b${tipo}\\b`).test(up(x.desc)));
       const recipiente = (tipo, cap, texto) => {
         let c = cap;
-        if (!c) { const r = ultimoDeTipo.get(tipo); if (r) return r; const eq = lista.find((x) => x.tipo === tipo && x.cap); if (eq) c = eq.cap; }
+        if (!c) { const r = ultimoDeTipo.get(tipo); if (r) return r; const eq = lista.find((x) => esDeTipo(x, tipo) && x.cap); if (eq) c = eq.cap; }
         const clave = tipo + (c ? ' ' + c.mag + c.n : '');
         let r = recip.get(clave);
         if (!r) {
-          const cand = lista.filter((x) => x.tipo === tipo && (c ? x.cap && x.cap.mag === c.mag && Math.abs(x.cap.n - c.n) < 1e-6 : true) && !x.recip);
+          const cand = lista.filter((x) => esDeTipo(x, tipo) && (c ? x.cap && x.cap.mag === c.mag && Math.abs(x.cap.n - c.n) < 1e-6 : true) && !x.recip);
           const eq = cand.length === 1 || (c && cand.length) ? cand[0] : null;
           r = { clave, tipo, nombre: `${NOMBRE[tipo] || tipo}${c ? ' ' + capTxt(c) : ''}`, texto: texto || '', cap: c ? c.n : null, capMag: c ? c.mag : null, vol: 0, masa: 0, items: new Map(), max: 0, maxMasa: 0, pasos: [], eq: eq ? eq.id : null };
           if (eq) eq.recip = clave;
@@ -23147,7 +23150,7 @@
         [x.recipiente, ...x.efectos.flatMap((e) => [e.de, e.a])].filter(Boolean).forEach((cl) => { const r = recip.get(cl); const id = maqDeRecip(r); if (id) activas.add(id); });
         // proceso del paso (el verbo que aparece primero) y, si no nombra máquinas, las de la lista que hacen ese proceso
         // solo en el procedimiento; «FECHA / HORA …» no es un proceso y un título («GRANULACION (PRIMERA FRACCION)») no enciende máquinas
-        x.proc = x.estr.tipo === TIPO.PROCESOS && !/^(FECHA|HORA)\b/.test(n) ? procesoDe(p.texto, vivos(p.pm).filter((m) => !m.insumo).map((m) => m.texto)) : null;
+        x.proc = x.estr.tipo === TIPO.PROCESOS && !/^(FECHA|HORA)\b/.test(n) && !LISTA_SIN_PROC.test(up(x.etq ? x.etq.nombre : '')) ? procesoDe(p.texto, vivos(p.pm).filter((m) => !m.insumo).map((m) => m.texto)) : null;
         x.inferidas = [];
         const titulo = n.split(' ').length <= 6 && !vivos(p.pm).length && /[:.)]\s*$|^[^a-z]*$/.test(String(p.texto).trim());
         if (!activas.size && x.proc && x.proc.kinds.length && !titulo) {
@@ -25392,16 +25395,39 @@
         pintarPasos(); pintarFlujo(); pintarPlanta(); pintarGantt(); pintarFrenos(); filtrar(); ir(0);
       }
       // flujo del proceso: los procesos de planta en el orden del lote; clic = ir al primer paso del tramo
+      // un ciclo que se repite seguido (una fracción tras otra) se muestra una vez con «× n»; cada botón reúne los pasos de todas las vueltas
+      function flujoCorto(fl) {
+        const K = fl.map((t) => t.k), out = []; let i = 0;
+        const igual = (a, b, n) => { for (let k = 0; k < n; k++) if (K[a + k] !== K[b + k]) return false; return true; };
+        while (i < fl.length) {
+          let mejor = null;
+          for (let n = 1; n <= 8 && i + 2 * n <= fl.length; n++) {
+            let r = 1; while (i + (r + 1) * n <= fl.length && igual(i, i + r * n, n)) r++;
+            if (r >= 2 && (!mejor || n * r > mejor.n * mejor.r)) mejor = { n, r };
+          }
+          if (!mejor) { out.push({ ks: [i], veces: 1 }); i++; continue; }
+          const grupo = [];
+          for (let k = 0; k < mejor.n; k++) grupo.push({ ks: Array.from({ length: mejor.r }, (_, v) => i + v * mejor.n + k) });
+          out.push({ ciclo: grupo, veces: mejor.r }); i += mejor.n * mejor.r;
+        }
+        return out;
+      }
       function pintarFlujo() {
         const fl = L.flujo || [];
         q('flujo').hidden = !fl.length;
-        q('flujo').innerHTML = fl.map((t, k) => `<button type="button" class="pp-lv-fl${t.fallas ? ' f' : t.revisar ? ' r' : ''}" data-i="${t.desde}" data-k="${k}" title="${esc(`${t.nombre}: paso${t.pasos.length === 1 ? '' : 's'} ${t.pasos.map((i) => L.pasos[i].num || i + 1).join(', ')}${t.fallas ? ` · ${t.fallas} con falla` : t.revisar ? ` · ${t.revisar} por revisar` : ''}`)}">${esc(t.nombre)}${t.pasos.length > 1 ? `<small>${t.pasos.length}</small>` : ''}</button>`).join('');
+        const boton = (ks) => {
+          const ts = ks.map((k) => fl[k]), t = ts[0], pasos = ts.flatMap((x) => x.pasos), fa = ts.reduce((a, x) => a + x.fallas, 0), rv = ts.reduce((a, x) => a + x.revisar, 0);
+          return `<button type="button" class="pp-lv-fl${fa ? ' f' : rv ? ' r' : ''}" data-i="${t.desde}" data-k="${ks.join(',')}" title="${esc(`${t.nombre}: paso${pasos.length === 1 ? '' : 's'} ${pasos.map((i) => L.pasos[i].num || i + 1).join(', ')}${fa ? ` · ${fa} con falla` : rv ? ` · ${rv} por revisar` : ''}`)}">${esc(t.nombre)}${pasos.length > 1 ? `<small>${pasos.length}</small>` : ''}</button>`;
+        };
+        q('flujo').innerHTML = flujoCorto(fl).map((g) => g.ciclo
+          ? `<span class="pp-lv-ciclo" title="Se repite ${g.veces} veces seguidas (una por fracción o carga)">${g.ciclo.map((c) => boton(c.ks)).join('')}<em>× ${g.veces}</em></span>`
+          : boton(g.ks)).join('');
       }
       const buscable = (x) => PPN.normalizar([x.num, x.texto, x.proc ? x.proc.nombre : '', ...x.pm.map((m) => m.texto), ...x.maquinas.map((id) => { const m = L.maquinas.find((y) => y.id === id); return m ? m.nombre : ''; })].join(' '));
       function filtrar() {
         const t = PPN.normalizar(q('buscar').value || ''), v = q('ver').value, cont = q('pasos'); let vistos = 0;
         cont.querySelectorAll('.pp-lv-p').forEach((el) => {
-          const x = L.pasos[+el.dataset.i], av = x.frenos.some((f) => !f.regla || f.nivel === 'falla');
+          const x = L.pasos[+el.dataset.i], av = x.frenos.length > 0;
           const ok = (!t || t.split(' ').every((w) => el.dataset.s.includes(w))) && (!v || (v === 'av' && av) || (v === 'proc' && x.proc && !/^(registrar|limpiar|esperar)$/.test(x.proc.k)) || (v === 'maq' && x.maquinas.length));
           el.hidden = !ok; if (ok) vistos++;
         });
@@ -25478,7 +25504,7 @@
         const x = L.pasos[cur];
         q('pos').textContent = `Paso ${cur + 1} de ${L.pasos.length}${x.tiempo ? ' · llevamos al menos ' + horas(x.tiempo) : ''}`;
         raiz.querySelectorAll('.pp-lv-p').forEach((el) => { const k = +el.dataset.i; el.classList.toggle('act', k === cur); el.classList.toggle('fut', k > cur); });
-        raiz.querySelectorAll('.pp-lv-fl').forEach((b) => { const t = L.flujo[+b.dataset.k]; const en = t && cur >= t.desde && cur <= t.hasta && t.pasos.includes(cur); b.classList.toggle('act', !!en); if (en && !reloj) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); else if (en) b.parentNode.scrollLeft = Math.max(0, b.offsetLeft - b.parentNode.clientWidth / 2); });
+        raiz.querySelectorAll('.pp-lv-fl').forEach((b) => { const en = b.dataset.k.split(',').some((k) => { const t = L.flujo[+k]; return t && t.pasos.includes(cur); }); b.classList.toggle('act', !!en); if (en && !reloj) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); else if (en) { const nav = q('flujo'); nav.scrollLeft = Math.max(0, b.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - nav.clientWidth / 2); } });
         const el = raiz.querySelector(`.pp-lv-p[data-i="${cur}"]`), c = q('pasosSec'); if (el && !el.hidden) c.scrollTo({ top: Math.max(0, el.offsetTop - c.clientHeight / 2), behavior: reloj ? 'auto' : 'smooth' });
         pintarPaso(); actualizarPlanta(); pintarReceta();
         // la primera máquina en uso, a la vista dentro de la planta (sin mover si ya se ve)
@@ -26183,7 +26209,10 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
 .pp-lv-flujo { display: flex; align-items: center; overflow-x: auto; padding: 4px 14px; border-bottom: 1px solid var(--bd); background: var(--hoja); scrollbar-width: thin; }
 .pp-lv-flujo[hidden] { display: none; }
 .pp-lv .pp-lv-fl { flex: 0 0 auto; border: 0; border-radius: 0; background: none; min-height: 24px; padding: 0 2px; color: var(--ap); font-size: 12px; white-space: nowrap; }
-.pp-lv-fl + .pp-lv-fl::before { content: "›"; margin: 0 8px 0 4px; color: var(--bd); font-weight: 400; }
+.pp-lv-flujo > * + *::before, .pp-lv-ciclo > .pp-lv-fl + .pp-lv-fl::before { content: "›"; margin: 0 8px 0 4px; color: var(--bd); font-weight: 400; }
+.pp-lv-ciclo { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.pp-lv-ciclo > .pp-lv-fl:first-of-type { padding-left: 6px; border-left: 1px solid var(--bd); }
+.pp-lv-ciclo em { font-style: normal; font-size: 11px; color: var(--ap); padding: 0 6px 0 4px; border-right: 1px solid var(--bd); white-space: nowrap; }
 .pp-lv-fl small { margin-left: 3px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .pp-lv .pp-lv-fl.f { color: var(--qui); } .pp-lv .pp-lv-fl.r { color: var(--cam); }
 .pp-lv .pp-lv-fl.act { color: var(--acento); font-weight: 600; }
