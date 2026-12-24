@@ -13,6 +13,7 @@ se abre la plantilla o el borrador `.html` que genera el userscript («Plantilla
 - **El lote se detiene donde fallaría**: recipiente que pasa el 150 % de su capacidad, insumo que pasa 2 veces la receta, paso que depende de
   otro posterior, o un error de las reglas de revisión del editor (las mismas de la Edición rápida: Notificación, predecesores, etc.).
   Lo que no detiene (recipiente al borde, receta incompleta, homologación de textos) queda «por revisar».
+- **Equipos y procesos de las dos plantas** (1.245.0): el tipo de máquina sale de la palabra que la nombra (`kindEq`: 40 dibujos para los 109 tipos de equipo y 71 de utensilio de ATE y LIMA). Cada paso del procedimiento tiene su proceso (`procesoDe`, tabla `PROC`: el primer verbo que aparece) y el lote trae `flujo` (procesos en orden, sin registro ni limpieza). Si el paso no nombra la máquina, se usa la de la lista que hace ese proceso (`inferidas`), salvo en los títulos.
 - **Máquinas** (1.244.0): cada equipo de la lista (y cada recipiente que nombran los pasos y no está en ella) es una máquina con su
   tipo (tanque con o sin agitador, marmita, bombo, mezclador, secadora, molino, balanza, bomba, pistola, tableteadora, línea de envase,
   codificadora, instrumento). Las de capacidad en kg se cargan por masa («CARGAR EL BOMBO … CON LOS NUCLEOS» mete el semielaborado de la

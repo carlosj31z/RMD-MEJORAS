@@ -183,7 +183,7 @@
 </div>
 
 <script id="nucleo">
-// núcleo del editor del userscript 1.244.0
+// núcleo del editor del userscript 1.245.0
 function ppNucleo() {
   const TIPO = { COND: 483, CUADRO: 484, EQUIPOS: 485, ESPEC: 486, PROCESOS: 487, FORMULA: 488, FIRMAS: 489 };
   const RANGO = 443;                                                        // tipo «Rango»: valor inicial, final y margen
@@ -1482,11 +1482,37 @@ function ppNucleo() {
       LOTIZADORA: 'codificadora', IMPRESORA: 'codificadora', DETECTOR: 'instrumento', TERMOMETRO: 'instrumento', PHMETRO: 'instrumento', DUROMETRO: 'instrumento', FRIABILIZADOR: 'instrumento',
       VERNIER: 'instrumento', REFRACTOMETRO: 'instrumento', TERMOHIGROMETRO: 'instrumento', VISCOSIMETRO: 'instrumento' };
     const AGITA = new Set(['TANQUE', 'MARMITA', 'REACTOR', 'EMULSIONADOR']);
+    // v1.245.0: los 109 tipos de equipo y 71 de utensilio de ATE y LIMA (lectura del 23/12/2026), por la primera palabra que los nombra
+    Object.assign(KIND, { AUTOCLAVE: 'autoclave', PASTEURIZADOR: 'autoclave', ESTERILIZADOR: 'autoclave', LIOFILIZADOR: 'autoclave', HORNO: 'horno', ESTUFA: 'horno', TUNEL: 'horno',
+      FAJA: 'faja', FAJAS: 'faja', TRANSPORTADOR: 'faja', TRANSPORTADORA: 'faja', PULMON: 'faja', ALIMENTADOR: 'faja', MESA: 'mesa', PANTALLA: 'pantalla', REVISADORA: 'pantalla',
+      MODULO: 'laminar', CABINA: 'laminar', FLUJO: 'laminar', BLISTERA: 'blistera', FOLIADORA: 'blistera', ETIQUETADORA: 'etiquetadora', TERMOIMPRESORA: 'codificadora',
+      ENCINTADORA: 'cajas', EMBALADORA: 'cajas', ENGRAPADORA: 'cajas', ENCARTONADORA: 'cajas', ESTUCHADORA: 'estuchadora', ENVOLVEDORA: 'envolvedora',
+      PALETIZADOR: 'carga', TECLE: 'carga', APILADOR: 'carga', TRASPALETA: 'carga', TRANSPALETA: 'carga', MANIPULADOR: 'carga', ELEVADOR: 'carga', MONTACARGA: 'carga', MONTACARGAS: 'carga',
+      LAVADORA: 'lavadora', ENVASADORA: 'llenadora', LLENADORA: 'llenadora', DOSIFICADORA: 'llenadora', DOSIFICADOR: 'llenadora', TAPONADORA: 'llenadora', TAPADORA: 'llenadora',
+      COLOCADORA: 'llenadora', ENSAMBLADORA: 'llenadora', ABASTECEDORA: 'llenadora', SELLADORA: 'selladora', TERMOSELLADORA: 'selladora', SACHETEADORA: 'selladora', ENSOBRADORA: 'selladora',
+      SOPLADORA: 'sopladora', EXTRUSORA: 'sopladora', INYECTO: 'sopladora', INYECTORA: 'sopladora', REPROCESADOR: 'sopladora', FILTRO: 'filtro', PORTAFILTRO: 'filtro', PREFILTRO: 'filtro',
+      CARCASA: 'filtro', CAPSULA: 'filtro', CARTUCHO: 'filtro', CHILLER: 'termico', GENERADOR: 'termico', CALENTADOR: 'termico', RESISTENCIA: 'termico', CHAQUETA: 'termico', CINTURON: 'termico',
+      COMPRESORA: 'termico', COMPRESOR: 'termico', COCINILLA: 'termico', DETECTOR: 'detector', REBOBINADORA: 'rollo', TAMIZ: 'tamiz', TAMIZADOR: 'tamiz', MALLA: 'tamiz', DESEMPOLVADOR: 'tamiz',
+      BALON: 'balon', MATRAZ: 'balon', REGLA: 'regla', VARILLA: 'regla', ESPATULA: 'mano', CUCHARON: 'mano', CUCHARA: 'mano', CUCHARITA: 'mano', PALETA: 'mano', REMO: 'mano', PINZA: 'mano',
+      BAGUETA: 'mano', MANGA: 'otro', PUNZON: 'otro', PUNZONES: 'otro', BOLSA: 'bolsa', EMBUDO: 'embudo', BINES: 'tolva', BIN: 'tolva', PRESURIZADOR: 'tanque', MEZCLADORA: 'mezclador', GRANULADORA: 'mezclador', AMASADOR: 'mezclador',
+      BATIDORA: 'agitador', HOMOGENEIZADOR: 'agitador', ELECTROBOMBA: 'bomba', ENCAPSULADORA: 'encapsuladora', MICROSCOPIO: 'instrumento', SARTOCHECK: 'instrumento', INTEGRITEST: 'instrumento',
+      PIE: 'instrumento', LEAK: 'instrumento', CARGADOR: 'vacio' });
+    const KIND_FRASE = [[/POR VACIO|AUTOCARGA|CARGADOR DE POLVO|TRANSPORTE\s*\/\s*CARGA|DOSIFICADOR VOLUMETRICO/, 'vacio'], [/LECHO FLUIDO/, 'secadora'], [/DESPIROGENIZ/, 'horno'],
+      [/FLUJO (DE )?AIRE|FLUJO LAMINAR/, 'laminar'], [/DETECTOR DE METAL/, 'detector'], [/PLATAFORMA GIRATORIA/, 'envolvedora'], [/MESA ROTATIVA|MESA CRIBADA|TRANSPORTE DE (FRASCOS|CAJAS)/, 'faja'],
+      [/TRIBLENDER/, 'tanque'], [/SISTEMA DE ENFRIAMIENTO/, 'termico'], [/SISTEMA DE ETIQUETADO/, 'etiquetadora'], [/MAQUINA DE INSPECCION|REVISADORA DE/, 'pantalla'], [/SOPLADO DE FRASCOS/, 'sopladora'],
+      [/MESA SOPLADORA/, 'faja'], [/FLOW PACK/, 'selladora'], [/TERMO ?TRANSFERENCIA|LASER/, 'codificadora']];
+    const KIND_SALTA = new Set(['MAQUINA', 'EQUIPO', 'SISTEMA', 'DE', 'DEL', 'LA', 'EL', 'Y', 'CON', 'PARA']);
+    const kindEq = (desc, tipo) => {
+      const u = up(desc), w0 = (u.match(/[A-Z]+/) || [''])[0]; if (KIND[w0] === 'otro') return 'otro';   // accesorio de otra máquina (MANGA, PUNZON)
+      for (const [rx, k] of KIND_FRASE) if (rx.test(u)) return k;
+      let n = 0; for (const w of u.match(/[A-Z]+/g) || []) { if (KIND_SALTA.has(w)) continue; const k = KIND[w] || (w.length > 4 && /S$/.test(w) ? KIND[w.slice(0, -1)] : null); if (k) return k; if (++n >= 3) break; }
+      return (tipo && KIND[tipo]) || null;
+    };
     const lista = [];
     est.forEach((e) => ['equipos', 'utensilios'].forEach((k) => vivos(e[k]).forEach((x) => {
       const d = eqDesc(x.desc || ''), grupo = !!(x.agrupadorId && !x.utensilioId), ux = up(x.desc);
       lista.push({ id: x.id, desc: x.desc || '', codigo: x.ref || x.codigo || '', clase: k === 'equipos' ? 'equipo' : 'utensilio', grupo, tipo: d.tipo, toks: d.toks, cap: d.cap,
-        kind: KIND[d.tipo] || (grupo ? 'grupo' : 'otro'), agita: AGITA.has(d.tipo) || /\bAGITADOR|HOMOGENI/.test(ux) && KIND[d.tipo] === 'tanque', camisa: d.tipo === 'MARMITA' || /\bCHAQUETA|ENCHAQUETAD/.test(ux), usos: [], recip: null });
+        kind: kindEq(x.desc || '', d.tipo) || (grupo ? 'grupo' : 'otro'), agita: AGITA.has(d.tipo) || /\bAGITADOR|HOMOGENI|TRIBLENDER/.test(ux) && kindEq(x.desc || '', d.tipo) === 'tanque', camisa: d.tipo === 'MARMITA' || /\bCHAQUETA|ENCHAQUETAD/.test(ux) && kindEq(x.desc || '', d.tipo) === 'tanque', usos: [], recip: null });
     })));
     const comunes = (a, b) => a.filter((w) => b.includes(w)).length;
     const equipoDe = (m) => {
@@ -1584,8 +1610,11 @@ function ppNucleo() {
       return out.map((p) => ({ ...p, unidad: p.mag === 'pres' ? (p.unidad === 'KGCM2' ? 'kg/cm²' : String(p.unidad || '').toLowerCase()) : P_TXT[p.mag] }));
     }
     const txtParam = (p) => (p.min != null && p.max != null && p.min !== p.max ? `${fmt(p.min)} a ${fmt(p.max)} ${p.unidad}` : p.min == null ? `hasta ${fmt(p.max)} ${p.unidad}` : p.max == null ? `desde ${fmt(p.min)} ${p.unidad}` : `${fmt(p.min)} ${p.unidad}`).trim();
-    const P_KIND = { rpm: ['agitador', 'tanque', 'bombo', 'mezclador', 'licuadora', 'molino', 'tableteadora'], temp: ['secadora', 'bombo', 'tanque', 'linea', 'instrumento'], pres: ['pistola', 'bomba', 'bombo', 'tanque', 'linea'],
-      hz: ['agitador', 'tanque', 'mezclador', 'bombo', 'molino', 'bomba', 'tableteadora', 'linea'], caudal: ['bomba', 'pistola', 'bombo'], pct: [] };
+    const P_KIND = { rpm: ['agitador', 'tanque', 'bombo', 'mezclador', 'licuadora', 'molino', 'tableteadora', 'encapsuladora', 'tamiz'],
+      temp: ['secadora', 'horno', 'autoclave', 'bombo', 'tanque', 'termico', 'selladora', 'blistera', 'llenadora', 'sopladora', 'linea', 'instrumento'],
+      pres: ['pistola', 'bomba', 'autoclave', 'filtro', 'llenadora', 'vacio', 'bombo', 'tanque', 'selladora', 'linea'],
+      hz: ['agitador', 'tanque', 'mezclador', 'bombo', 'molino', 'bomba', 'tableteadora', 'faja', 'llenadora', 'blistera', 'etiquetadora', 'codificadora', 'cajas', 'linea'],
+      caudal: ['bomba', 'pistola', 'llenadora', 'filtro', 'bombo'], pct: [] };
     // la palabra del texto orienta a qué parte de la máquina va («PRESION DE ATOMIZACION» a la pistola, «… DE LA CAMARA» al bombo)
     const P_PISTA = [[/ATOMIZ|PISTOLA/, ['pistola']], [/\bBOMBO\b|CAMARA|\bCAMA\b|AIRE|TABLETAS/, ['bombo', 'secadora']], [/AGITACION|AGITADOR/, ['agitador', 'tanque']], [/BOMBA|CAUDAL|FLUJO/, ['bomba', 'pistola']]];
     // lo que dice que mide frente a la unidad: «VELOCIDAD DE AGITACION (40 psi - 50 psi)»
@@ -1600,6 +1629,53 @@ function ppNucleo() {
       if (m) return { num: m[1], fuentes: refs(u.slice(0, m.index)) };
       if (i != null && RX_ANT.test(u)) { for (let j = i - 1; j >= 0; j--) if (ubic.has(pasos[j].p.id)) return { num: pasos[j].num, fuentes: [], anterior: true }; }
       return null;
+    }
+
+    // ---- procesos de planta: el verbo que abre el paso (o el primero que aparece) y las máquinas que lo hacen.
+    // [clave, nombre, qué hace la máquina, expresión, tipos de máquina, efecto en el dibujo]
+    const PROC = [
+      ['despirogenizar', 'Despirogenización', 'despirogenizando', /DESPIROGENIZ/, ['horno'], 'calor'],
+      ['esterilizar', 'Esterilización', 'esterilizando', /\bESTERILIZ|\bAUTOCLAV|\bPASTEURIZ/, ['autoclave'], 'vapor'],
+      ['pesar', 'Pesada', 'pesando', /\b(PESAR|PESADA|PESAJE|TARAR|TARA)\b/, ['balanza'], ''],
+      ['tamizar', 'Tamizado', 'tamizando', /\b(TAMIZAR|TAMIZADO|DESEMPOLVAR|DESEMPOLVADO|CERNIR|ZARANDEAR)\b|\bPOR (EL |LA )?(TAMIZ|TAMIZADOR|MALLA|DESEMPOLVADOR)\b/, ['tamiz', 'molino'], ''],
+      ['moler', 'Molienda', 'moliendo', /\b(MOLER|MOLIENDA|MICRONIZAR|TRITURAR)\b|\bPOR (EL )?(MOLINO|MICRONIZADOR)\b/, ['molino'], ''],
+      ['amasar', 'Amasado y granulación', 'granulando', /\b(AMASAR|AMASADO|GRANULAR|GRANULACION|HUMECTAR)\b|\bPOR (EL )?GRANULADOR\b/, ['mezclador'], ''],
+      ['secar', 'Secado', 'secando', /\b(SECAR|SECADO|PRESECADO|DESHUMEDECER)\b/, ['secadora', 'horno'], 'calor'],
+      ['comprimir', 'Compresión', 'comprimiendo', /\b(COMPRIMIR|COMPRESION|TABLETEAR|TABLETEADO)\b/, ['tableteadora'], ''],
+      ['encapsular', 'Encapsulado', 'encapsulando', /\b(ENCAPSULAR|ENCAPSULADO)\b/, ['encapsuladora'], ''],
+      ['recubrir', 'Recubrimiento', 'recubriendo', /\b(RECUBRIR|RECUBRIMIENTO|ATOMIZAR|ATOMIZACION|PULVERIZAR)\b/, ['bombo', 'pistola'], 'spray'],
+      ['lustrar', 'Lustrado', 'lustrando', /\bLUSTR(AR|ADO)\b/, ['bombo'], ''],
+      ['calentar', 'Calentamiento', 'calentando', /\b(CALENTAR|CALENTAMIENTO|FUNDIR|FUNDIDO)\b/, ['tanque', 'termico'], 'calor'],
+      ['enfriar', 'Enfriamiento', 'enfriando', /\b(ENFRIAR|ENFRIAMIENTO|REFRIGERAR)\b/, ['tanque', 'termico'], 'frio'],
+      ['disolver', 'Disolución', 'disolviendo', /\b(DISOLVER|DISOLUCION|DISPERSAR|DISPERSION|SOLUBILIZAR|LICUAR)\b/, ['tanque', 'agitador', 'licuadora'], ''],
+      ['mezclar', 'Mezcla', 'mezclando', /\b(MEZCLAR|MEZCLANDO|MEZCLADO|HOMOGENEIZAR|HOMOGENIZAR|HOMOGENIZACION|HOMOGENEIZACION)\b/, ['mezclador', 'tanque', 'agitador'], ''],
+      ['agitar', 'Agitación', 'agitando', /\b(AGITAR|RECIRCULAR|BURBUJEAR)\b/, ['agitador', 'tanque'], ''],
+      ['filtrar', 'Filtración', 'filtrando', /\b(FILTRAR|FILTRACION|FILTRADO|INTEGRIDAD)\b/, ['filtro', 'bomba'], 'gotas'],
+      ['trasvasar', 'Trasvase', 'trasvasando', /\b(TRASVASAR|TRASVASE|TRANSFERIR|DESCARGAR)\b/, ['bomba', 'vacio'], ''],
+      ['enrasar', 'Enrase', 'enrasando', /\b(ENRASAR|ENRASE|LLEVAR A VOLUMEN)\b/, ['tanque', 'regla'], ''],
+      ['ph', 'Medición de pH', 'midiendo', /\b(REGULAR|AJUSTAR|AJUSTE|MEDIR|LLEVAR)\b.{0,30}\bPH\b/, ['instrumento'], ''],
+      ['lavar', 'Lavado', 'lavando', /\b(LAVAR|LAVADO)\b/, ['lavadora'], 'gotas'],
+      ['soplar', 'Soplado', 'soplando', /\b(SOPLAR|SOPLADO|PREFORMAS?)\b/, ['sopladora'], 'calor'],
+      ['blistear', 'Blisteado', 'formando blíster', /\bBLISTE(AR|ADO|RA)\b|\bTERMOFORMA/, ['blistera'], 'calor'],
+      ['envasar', 'Envasado', 'llenando', /\b(ENVASAR|ENVASADO|LLENAR|LLENADO|DOSIFICAR|DOSIFICACION)\b/, ['llenadora', 'blistera', 'selladora'], ''],
+      ['sellar', 'Sellado y cierre', 'sellando', /\b(SELLAR|SELLADO|TAPAR|TAPONAR|TAPADO|ROSCAR)\b/, ['selladora', 'llenadora'], 'calor'],
+      ['inspeccionar', 'Inspección', 'revisando', /\b(INSPECCIONAR|INSPECCION|REVISAR LAS? (AMPOLLAS|VIALES|FRASCOS)|PARTICULAS EXTRANAS)\b/, ['pantalla', 'detector'], ''],
+      ['codificar', 'Codificado e impresión', 'imprimiendo', /\b(CODIFICAR|CODIFICADO|LOTIZAR|LOTIZADO|IMPRIMIR|IMPRESION)\b/, ['codificadora'], ''],
+      ['etiquetar', 'Etiquetado', 'etiquetando', /\b(ETIQUETAR|ETIQUETADO)\b/, ['etiquetadora'], ''],
+      ['estuchar', 'Estuchado', 'estuchando', /\b(ESTUCHAR|ESTUCHADO|ENSOBRAR|ARMAR LA PROMOCION)\b/, ['estuchadora'], ''],
+      ['encajar', 'Encajado y embalaje', 'encajando', /\b(ENCAJAR|ENCAJADO|EMBALAR|EMBALADO|ENCINTAR|CERRAR LA CAJA|ARMAR LA CAJA)\b/, ['cajas', 'faja'], ''],
+      ['paletizar', 'Paletizado', 'paletizando', /\b(PALETIZAR|PALETIZADO|ENVOLVER LA PARIHUELA|STRETCH)\b/, ['envolvedora', 'carga'], ''],
+      ['muestrear', 'Muestreo y control', 'muestreando', /\b(MUESTREO|MUESTREAR|CONTRAMUESTRA|TOMAR (LA |UNA )?MUESTRA)\b/, ['instrumento'], ''],
+      ['esperar', 'Espera y reposo', 'en reposo', /\b(REPOSAR|REPOSO|ESPERAR)\b/, [], ''],
+      ['limpiar', 'Limpieza y despeje', 'en limpieza', /\b(LIMPIEZA|SANITIZAR|SANITIZACION|DESPEJE|LIMPIAR)\b/, [], ''],
+      ['registrar', 'Registro y rendimiento', '', /^(REGISTRAR|ENTREGAR LA DOCUMENTACION)|\b(RENDIMIENTO|MERMA)\b/, [], ''],
+    ];
+    const PROC_POR = new Map(PROC.map(([k, nombre, accion, rx, kinds, fx]) => [k, { k, nombre, accion, kinds, fx }]));
+    function procesoDe(texto, pms) {
+      const ver = (t) => { const u = normalizar(t); let mejor = null;
+        PROC.forEach(([k, , , rx]) => { const m = rx.exec(u); if (m && (!mejor || m.index < mejor.i)) mejor = { k, i: m.index }; }); return mejor; };
+      const a = ver(texto) || (pms || []).map(ver).find(Boolean);
+      return a ? PROC_POR.get(a.k) : null;
     }
 
     // ---- pasos en el orden del lote
@@ -1717,6 +1793,14 @@ function ppNucleo() {
       // máquinas activas en el paso: las que nombra y los recipientes que se mueven
       const activas = new Set(x.equipos);
       [x.recipiente, ...x.efectos.flatMap((e) => [e.de, e.a])].filter(Boolean).forEach((cl) => { const r = recip.get(cl); const id = maqDeRecip(r); if (id) activas.add(id); });
+      // proceso del paso (el verbo que aparece primero) y, si no nombra máquinas, las de la lista que hacen ese proceso
+      // solo en el procedimiento; «FECHA / HORA …» no es un proceso y un título («GRANULACION (PRIMERA FRACCION)») no enciende máquinas
+      x.proc = x.estr.tipo === TIPO.PROCESOS && !/^(FECHA|HORA)\b/.test(n) ? procesoDe(p.texto, vivos(p.pm).filter((m) => !m.insumo).map((m) => m.texto)) : null;
+      x.inferidas = [];
+      const titulo = n.split(' ').length <= 6 && !vivos(p.pm).length && /[:.)]\s*$|^[^a-z]*$/.test(String(p.texto).trim());
+      if (!activas.size && x.proc && x.proc.kinds.length && !titulo) {
+        for (const k of x.proc.kinds) { const q = lista.find((y) => !y.grupo && y.kind === k); if (q) { activas.add(q.id); x.inferidas.push(q.id); if (!q.usos.includes(i)) q.usos.push(i); break; } }
+      }
       x.maquinas = activas;
       // parámetros de proceso (velocidad, temperatura, presión): a la máquina que nombra el mismo texto o a la activa que los admite
       const kindDe = (id) => { if (/^r:/.test(id)) { const r = recip.get(id.slice(2)); return r ? KIND[r.tipo] || 'tanque' : 'otro'; } const q = lista.find((y) => y.id === id); return q ? q.kind : 'otro'; };
@@ -1774,14 +1858,22 @@ function ppNucleo() {
     pasos.forEach((x, i) => x.maquinas.forEach((id) => { const q = maquinas.find((y) => y.id === id); if (q && !q.usos.includes(i)) { q.usos.push(i); q.usos.sort((a, b) => a - b); } }));
     const sinUso = lista.filter((q) => !q.usos.length && !q.grupo && !q.recip);
     const primera = frenos.find((f) => f.nivel === 'falla');
+    // flujo del proceso: los procesos en el orden del lote, juntando los pasos seguidos del mismo proceso (los de registro y limpieza no cortan el tramo)
+    const flujo = [];
+    pasos.forEach((x, i) => {
+      const k = x.proc && !/^(registrar|limpiar)$/.test(x.proc.k) ? x.proc.k : null; if (!k) return;
+      const u = flujo[flujo.length - 1];
+      if (u && u.k === k && u.estr === x.estr.nombre) { u.hasta = i; u.pasos.push(i); } else flujo.push({ k, nombre: x.proc.nombre, estr: x.estr.nombre, desde: i, hasta: i, pasos: [i] });
+    });
+    flujo.forEach((t) => { t.fallas = t.pasos.filter((i) => pasos[i].frenos.some((f) => f.nivel === 'falla')).length; t.revisar = t.pasos.filter((i) => pasos[i].frenos.some((f) => f.nivel === 'revisar' && !f.regla)).length; });
     return {
       rmd: paq.rmd, pasos: pasos.map((x) => ({ id: x.p.id, num: x.num, texto: x.p.texto, tipo: x.p.tipo, codigo: x.p.codigo, estr: x.estr.nombre, estrTipo: x.estr.tipo, etq: x.etq ? x.etq.nombre : '',
         pm: vivos(x.p.pm).map((m) => ({ id: m.id, texto: m.texto, insumo: !!m.insumo, comp: m.comp, cant: m.cant, um: m.um, tipo: m.tipo })),
-        dep: x.dep, equipos: [...x.equipos], maquinas: [...x.maquinas], params: x.params, recipiente: x.recipiente || null, efectos: x.efectos, frenos: x.frenos, minutos: x.minutos, tiempo: x.tiempo })),
+        dep: x.dep, equipos: [...x.equipos], maquinas: [...x.maquinas], inferidas: x.inferidas, proc: x.proc ? { k: x.proc.k, nombre: x.proc.nombre, accion: x.proc.accion, fx: x.proc.fx, kinds: x.proc.kinds } : null, params: x.params, recipiente: x.recipiente || null, efectos: x.efectos, frenos: x.frenos, minutos: x.minutos, tiempo: x.tiempo })),
       recipientes: [...recip.values()].map((r) => ({ clave: r.clave, nombre: r.nombre, texto: r.texto, tipo: r.tipo, cap: r.cap, capMag: r.capMag, max: r.max, maxMasa: r.maxMasa, pasos: r.pasos, eq: r.eq })),
       maquinas, equipos: lista.map((q) => ({ id: q.id, desc: q.desc, codigo: q.codigo, clase: q.clase, grupo: q.grupo, usos: q.usos })),
       receta: [...receta.values()].map((r) => ({ comp: r.comp, desc: r.desc, cant: r.cant, um: r.um, usado: r.usado, separado: r.separado, pasos: r.pasos, cargado: r.cargado })),
-      estados, frenos, sueltos, sinUso: sinUso.map((q) => q.id), primera: primera ? primera.paso : null, tiempo, aplicado: aplicado.vol,
+      estados, frenos, sueltos, flujo, sinUso: sinUso.map((q) => q.id), primera: primera ? primera.paso : null, tiempo, aplicado: aplicado.vol,
       fallas: frenos.filter((f) => f.nivel === 'falla').length + sueltos.filter((f) => f.nivel === 'falla').length,
       revisar: frenos.filter((f) => f.nivel === 'revisar').length + sueltos.filter((f) => f.nivel === 'revisar').length,
     };

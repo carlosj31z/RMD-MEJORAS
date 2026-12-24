@@ -1,4 +1,4 @@
-// Lote virtual (v1.244.0): PPN.loteVirtual con un RMD armado a mano (sin datos de SAP).
+// Lote virtual (v1.244.0, v1.245.0): PPN.loteVirtual con un RMD armado a mano (sin datos de SAP).
 //   node tampermonkey/pruebas/qa_lote_virtual.mjs
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -57,5 +57,29 @@ const eq = (desc) => ({ id: id(), desc, codigo: 'EQ-' + n });
   const L = PPN.loteVirtual(rmd([p1, p2], []), null, { av: new Map() });
   ok(L.frenos.some((f) => f.clase === 'pred' && f.nivel === 'falla' && f.paso === 0), 'depende de un paso que va después: se detiene');
   ok(L.frenos.some((f) => f.clase === 'ref'), 'cita un paso que no existe');
+}
+{ // v1.245.0: tipos de máquina de las dos plantas por la palabra que los nombra
+  const casos = [['FAJA TRANSPORTADORA N 1', 'faja'], ['CODIFICADORA VIDEOJET N 2', 'codificadora'], ['LOTIZADORA HAPA N 1', 'codificadora'], ['ENVASADORA Y TAPONADORA', 'llenadora'],
+    ['AUTOCLAVE DE VAPOR N 2', 'autoclave'], ['TUNEL DE DESPIROGENIZACION', 'horno'], ['PANTALLA REVISADORA N 3', 'pantalla'], ['MODULO CON FLUJO DE AIRE UNIDIRECCIONAL', 'laminar'],
+    ['BLISTERA N 1', 'blistera'], ['ETIQUETADORA DE AMPOLLAS', 'etiquetadora'], ['ENCINTADORA DE CAJAS N 2', 'cajas'], ['ESTUCHADORA COMPACT', 'estuchadora'],
+    ['ENVOLVEDORA CON PLATAFORMA GIRATORIA', 'envolvedora'], ['TECLE ELECTRICO DE CADENA', 'carga'], ['LAVADORA DE VIALES', 'lavadora'], ['SELLADORA DE BOLSA MANUAL', 'selladora'],
+    ['TRANSPORTADOR POR VACIO N 2', 'vacio'], ['SECADORA DE LECHO FLUIDO (TIPO TF 60)', 'secadora'], ['DETECTOR DE METALES', 'detector'], ['DESEMPOLVADOR DE TABLETAS', 'tamiz'],
+    ['MAQUINA SELLADORA CONTINUA N 1', 'selladora'], ['TERMOMETRO BIMETALICO', 'instrumento'], ['ELECTROBOMBA DE TRASVASE', 'bomba'], ['MANGA PARA SECADORA DE LECHO FLUIDO', 'otro'],
+    ['CHILLER (PASTEURIZADO)', 'termico'], ['MESA DE ACERO INOXIDABLE', 'mesa'], ['BALON DE VIDRIO DE 20 L', 'balon'], ['ESPATULA DE ACERO INOXIDABLE', 'mano']];
+  const p = rmd([paso('FECHA / HORA INICIO:')], [], casos.map(([d]) => eq(d)));
+  const L = PPN.loteVirtual(p, null, { av: new Map() });
+  casos.forEach(([d, k], i) => ok(L.maquinas[i] && L.maquinas[i].kind === k, `«${d}» se dibuja como ${k}` + (L.maquinas[i] && L.maquinas[i].kind !== k ? ` (salió ${L.maquinas[i].kind})` : '')));
+}
+{ // v1.245.0: proceso de cada paso, flujo del proceso y máquina del proceso cuando el paso no la nombra
+  const p = rmd([paso('FECHA / HORA INICIO:'), paso('TAMIZAR MANUALMENTE POR TAMIZ N 30 Y LUEGO MEZCLAR'), paso('MEZCLAR POR 10 MINUTOS.'), paso('SECAR A 50 °C POR 55 MINUTOS'),
+    paso('COMPRIMIR EL PRODUCTO DE ACUERDO A LAS ESPECIFICACIONES'), paso('REGISTRAR LA INFORMACION REQUERIDA'), paso('COMPRESION:'), paso('CODIFICAR EL NUMERO DE LOTE EN LAS CAJAS')],
+    [], [eq('SECADORA DE LECHO FLUIDO'), eq('TABLETEADORA ROTATIVA DE 16 PUNZONES'), eq('CODIFICADORA VIDEOJET')]);
+  const L = PPN.loteVirtual(p, null, { av: new Map() }), k = L.pasos.map((x) => (x.proc ? x.proc.k : '-'));
+  ok(k.join(',') === '-,tamizar,mezclar,secar,comprimir,registrar,comprimir,codificar', 'proceso de cada paso: ' + k.join(','));
+  ok(L.flujo.map((t) => t.k).join(',') === 'tamizar,mezclar,secar,comprimir,codificar', 'flujo del proceso sin el registro: ' + L.flujo.map((t) => t.nombre).join(' > '));
+  const tab = L.maquinas.find((m) => m.kind === 'tableteadora');
+  ok(L.pasos[4].inferidas.includes(tab.id) && L.pasos[4].maquinas.includes(tab.id), 'comprimir enciende la tableteadora aunque el paso no la nombre');
+  ok(!L.pasos[6].inferidas.length, 'un título («COMPRESION:») no enciende máquinas');
+  ok(L.pasos[3].proc.fx === 'calor', 'el secado lleva el efecto de calor');
 }
 process.exit(mal ? 1 : 0);
