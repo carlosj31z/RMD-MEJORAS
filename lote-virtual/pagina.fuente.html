@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lote virtual RMD</title>
+<style>
+  :root { --rmd-texto: #32363a; --rmd-apagado: #6a6d70; --rmd-superficie: #ffffff; --rmd-barra: #f7f7f7; --rmd-cabecera: #f2f2f2; --rmd-borde: #d9d9d9;
+    --rmd-borde-campo: #89919a; --rmd-acento: #0a6ed1; --rmd-acento-texto: #0a6ed1; --rmd-rojo: #bb0000; --rmd-ambar: #b45f06; --rmd-verde: #107e3e; --rmd-fuente: "72", "72full", Arial, Helvetica, sans-serif;
+    color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --rmd-texto: #fafafa; --rmd-apagado: #a9b0b6; --rmd-superficie: #29313a; --rmd-barra: #1e242b; --rmd-cabecera: #232931; --rmd-borde: #3a4552;
+    --rmd-borde-campo: #667689; --rmd-acento: #1b8dec; --rmd-acento-texto: #91c8f6; --rmd-rojo: #ff8888; --rmd-ambar: #fabd64; --rmd-verde: #abe2ab; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.45 var(--rmd-fuente); color: var(--rmd-texto); background: var(--rmd-barra); display: flex; flex-direction: column; }
+  button, select, input { font: inherit; color: inherit; }
+  button { border: 1px solid var(--rmd-borde-campo); background: var(--rmd-superficie); border-radius: 4px; padding: 4px 12px; cursor: pointer; min-height: 30px; }
+  button:hover { border-color: var(--rmd-acento); }
+  button.principal { background: var(--rmd-acento); border-color: var(--rmd-acento); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.enlace { border: 0; background: none; padding: 0; min-height: 0; color: var(--rmd-acento-texto); text-align: left; }
+  select { border: 1px solid var(--rmd-borde-campo); background: var(--rmd-superficie); border-radius: 4px; padding: 4px 6px; min-height: 30px; }
+  .apagado { color: var(--rmd-apagado); }
+  .rojo { color: var(--rmd-rojo); } .ambar { color: var(--rmd-ambar); } .verde { color: var(--rmd-verde); } .acento { color: var(--rmd-acento-texto); }
+  header { background: var(--rmd-superficie); border-bottom: 1px solid var(--rmd-borde); padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+  header .tit { flex: 1; min-width: 0; }
+  header .marca { font-size: 12px; color: var(--rmd-apagado); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .sub { font-size: 12px; color: var(--rmd-apagado); }
+  header .acc { display: flex; gap: 8px; align-items: center; }
+  .veredicto { background: var(--rmd-superficie); border-bottom: 1px solid var(--rmd-borde); padding: 8px 16px; display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .veredicto .frase { font-size: 15px; font-weight: 600; }
+  .veredicto .cifras { color: var(--rmd-apagado); font-size: 13px; }
+  .control { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--rmd-borde); background: var(--rmd-cabecera); }
+  .control input[type=range] { flex: 1; accent-color: var(--rmd-acento); }
+  .control .pos { font-variant-numeric: tabular-nums; min-width: 120px; text-align: right; color: var(--rmd-apagado); font-size: 13px; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(260px, 30%) 1fr minmax(280px, 27%); }
+  main > section { min-height: 0; overflow: auto; border-right: 1px solid var(--rmd-borde); }
+  main > section:last-child { border-right: 0; }
+  h2 { font-size: 12px; font-weight: 600; color: var(--rmd-apagado); margin: 14px 16px 6px; }
+  /* pasos */
+  .pasos { background: var(--rmd-superficie); }
+  .pasos .grupo { position: sticky; top: 0; background: var(--rmd-cabecera); padding: 5px 16px; font-size: 12px; font-weight: 600; color: var(--rmd-apagado); border-bottom: 1px solid var(--rmd-borde); z-index: 1; }
+  .paso { display: grid; grid-template-columns: 54px 1fr auto; gap: 8px; padding: 5px 16px; border-bottom: 1px solid var(--rmd-borde); cursor: pointer; font-size: 13px; }
+  .paso .n { font-variant-numeric: tabular-nums; color: var(--rmd-apagado); }
+  .paso .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .paso .m { font-size: 12px; }
+  .paso.futuro .t { color: var(--rmd-apagado); }
+  .paso.actual { background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); }
+  .paso.actual .n, .paso.actual .t { color: var(--rmd-texto); font-weight: 600; }
+  .paso:hover { background: color-mix(in srgb, var(--rmd-acento) 6%, transparent); }
+  /* centro */
+  .centro { padding-bottom: 24px; }
+  .tarjeta { background: var(--rmd-superficie); border: 1px solid var(--rmd-borde); border-radius: 4px; margin: 0 16px; padding: 12px 14px; }
+  .paso-act .lugar { font-size: 12px; color: var(--rmd-apagado); }
+  .paso-act .texto { font-size: 15px; font-weight: 600; margin: 2px 0 8px; }
+  .paso-act .dep { font-size: 12px; color: var(--rmd-apagado); margin-bottom: 6px; }
+  .pm { font-size: 13px; padding: 3px 0; border-top: 1px solid var(--rmd-borde); display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .pm:first-of-type { border-top: 0; }
+  .pm.ins { font-weight: 600; }
+  .pm .dest { color: var(--rmd-apagado); font-weight: 400; white-space: nowrap; }
+  .alto { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rmd-borde); }
+  .alto .f { font-size: 13px; margin: 3px 0; }
+  .alto .f b { font-weight: 600; }
+  .alto .detener { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .alto .detener .que { font-weight: 600; color: var(--rmd-rojo); }
+  .efecto { font-size: 12px; color: var(--rmd-apagado); }
+  .recipientes { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 16px; }
+  .recip { width: 84px; text-align: center; font-size: 12px; }
+  .recip .cuerpo { position: relative; height: 92px; margin: 30px auto 6px; width: 64px; border: 2px solid var(--rmd-borde-campo); border-top: 0; border-radius: 0 0 10px 10px; overflow: visible; background: var(--rmd-superficie); }
+  .recip .cuerpo.sincap { border-style: dashed; border-top: 0; }
+  .recip .nivel { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 8px 8px; background: color-mix(in srgb, var(--rmd-acento) 30%, transparent); transition: height .45s ease-out; }
+  .recip .derrame { position: absolute; left: -8px; right: -8px; bottom: 100%; height: 0; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--rmd-rojo) 35%, transparent); transition: height .45s ease-out; }
+  .recip.desborda .cuerpo { border-color: var(--rmd-rojo); }
+  .recip.desborda .nivel { background: color-mix(in srgb, var(--rmd-rojo) 35%, transparent); }
+  .recip.activo .cuerpo { border-color: var(--rmd-acento); }
+  .recip.desborda.activo .cuerpo { border-color: var(--rmd-rojo); }
+  .recip .nom { font-weight: 600; }
+  .recip .cif { font-variant-numeric: tabular-nums; color: var(--rmd-apagado); }
+  .recip.desborda .cif { color: var(--rmd-rojo); font-weight: 600; }
+  .recip.vacio { opacity: .55; }
+  .recip.vacio.activo { opacity: 1; }
+  .equipos { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px; font-size: 13px; }
+  .eq { color: var(--rmd-apagado); }
+  .eq.usado { color: var(--rmd-texto); }
+  .eq.ahora { color: var(--rmd-acento-texto); font-weight: 600; }
+  .eq .cod { font-size: 11px; color: var(--rmd-apagado); }
+  .eq.nunca { font-style: italic; }
+  /* receta y frenos */
+  .lado { padding-bottom: 24px; }
+  .ins-fila { padding: 6px 16px; border-bottom: 1px solid var(--rmd-borde); font-size: 13px; }
+  .ins-fila .cab { display: flex; justify-content: space-between; gap: 8px; }
+  .ins-fila .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ins-fila .c { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .barra { height: 4px; border-radius: 2px; background: var(--rmd-borde); margin-top: 4px; overflow: hidden; }
+  .barra > i { display: block; height: 100%; background: var(--rmd-acento); width: 0; transition: width .45s ease-out; }
+  .barra.exceso > i { background: var(--rmd-rojo); }
+  .barra.completo > i { background: var(--rmd-verde); }
+  .freno { padding: 6px 16px; border-bottom: 1px solid var(--rmd-borde); font-size: 13px; cursor: pointer; }
+  .freno:hover { background: color-mix(in srgb, var(--rmd-acento) 6%, transparent); }
+  .freno .q { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 6px; }
+  details.texto-reglas summary { cursor: pointer; padding: 6px 16px; font-size: 13px; color: var(--rmd-apagado); }
+  .vacio-msg { padding: 6px 16px; font-size: 13px; color: var(--rmd-apagado); }
+  /* inicio y lista de varios */
+  .portada { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .portada .caja { max-width: 560px; background: var(--rmd-superficie); border: 1px solid var(--rmd-borde); border-radius: 4px; padding: 24px 28px; }
+  .portada h1 { font-size: 18px; margin: 0 0 8px; }
+  .portada p { margin: 6px 0; }
+  .soltar { margin-top: 14px; border: 1px dashed var(--rmd-borde-campo); border-radius: 4px; padding: 22px; text-align: center; color: var(--rmd-apagado); }
+  body.arrastrando .soltar, body.arrastrando .tabla-varios { border-color: var(--rmd-acento); }
+  .varios { flex: 1; overflow: auto; padding: 12px 16px 24px; }
+  table.tabla-varios { width: 100%; border-collapse: collapse; background: var(--rmd-superficie); border: 1px solid var(--rmd-borde); font-size: 13px; }
+  .tabla-varios th { text-align: left; font-weight: 600; color: var(--rmd-apagado); background: var(--rmd-cabecera); padding: 6px 10px; border-bottom: 1px solid var(--rmd-borde); position: sticky; top: 0; }
+  .tabla-varios td { padding: 6px 10px; border-bottom: 1px solid var(--rmd-borde); vertical-align: top; }
+  .tabla-varios tr.fila { cursor: pointer; }
+  .tabla-varios tr.fila:hover td { background: color-mix(in srgb, var(--rmd-acento) 6%, transparent); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .recip .nivel, .recip .derrame, .barra > i { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="tit">
+    <div class="marca">Lote virtual</div>
+    <h1 id="titulo">Elige un RMD</h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="acc">
+    <button id="volverLista" hidden>Lista de RMD</button>
+    <select id="modo" hidden title="Qué se simula"><option value="sap">Como está en SAP</option><option value="borrador">Con los cambios del borrador</option></select>
+    <button id="abrir">Abrir RMD…</button>
+    <button id="fabricar" class="principal" hidden>Fabricar lote</button>
+  </div>
+  <input type="file" id="archivo" accept=".html,.htm" multiple hidden>
+</header>
+
+<div class="portada" id="portada">
+  <div class="caja">
+    <h1>Fabrica el lote antes de que llegue a planta</h1>
+    <p>Abre la plantilla o el borrador .html de uno o varios RMD (los que genera la mejora «Plantilla para Producción» o la Edición rápida).</p>
+    <p class="apagado">Los pasos avanzan en el orden del RMD, los equipos se marcan cuando se usan y los insumos caen en sus recipientes. El lote se detiene donde fallaría en planta: un recipiente que se desborda, un insumo que no cuadra con la receta, un paso que depende de otro que aún no ocurre o una regla de revisión que no se cumple. No se escribe nada en SAP.</p>
+    <div class="soltar" id="soltar">Suelta aquí los archivos .html o <button class="enlace" id="abrir2">elígelos</button></div>
+    <p class="apagado" id="cargando" hidden></p>
+  </div>
+</div>
+
+<div class="varios" id="varios" hidden>
+  <table class="tabla-varios">
+    <thead><tr><th>RMD</th><th>Etapa</th><th>Descripción</th><th>Resultado</th><th class="num">Fallas</th><th class="num">Por revisar</th><th class="num">Tiempo mínimo</th></tr></thead>
+    <tbody id="filasVarios"></tbody>
+  </table>
+</div>
+
+<div id="vista" hidden style="display:contents">
+  <div class="veredicto"><span class="frase" id="frase"></span><span class="cifras" id="cifras"></span></div>
+  <div class="control">
+    <button id="inicio">Al inicio</button>
+    <button id="ant">Anterior</button>
+    <button id="sig">Siguiente</button>
+    <button id="irFalla">Ir a la falla</button>
+    <input type="range" id="barra" min="0" max="0" value="0" aria-label="Paso del lote">
+    <select id="vel" title="Velocidad"><option value="900">Lenta</option><option value="420" selected>Normal</option><option value="140">Rápida</option></select>
+    <span class="pos" id="pos"></span>
+  </div>
+  <main>
+    <section class="pasos" id="pasos"></section>
+    <section class="centro">
+      <h2>Recipientes</h2>
+      <div class="recipientes" id="recipientes"></div>
+      <h2>Paso</h2>
+      <div class="tarjeta paso-act" id="pasoAct"></div>
+      <h2>Equipos y utensilios de la lista</h2>
+      <div class="equipos" id="equipos"></div>
+    </section>
+    <section class="lado">
+      <h2>Receta</h2>
+      <div id="receta"></div>
+      <h2>Dónde se detiene</h2>
+      <div id="frenos"></div>
+    </section>
+  </main>
+</div>
+
+<script id="nucleo">
+@@NUCLEO@@
+</script>
+<script id="demo" type="application/json">@@DEMO@@</script>
+<script>
+(() => {
+  'use strict';
+  const PPN = ppNucleo();
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = (v, d) => { if (v == null || !Number.isFinite(v)) return '—'; const a = Math.abs(v); return v.toLocaleString('es-PE', { maximumFractionDigits: d != null ? d : a >= 100 ? 0 : a >= 10 ? 1 : 3 }); };
+  const horas = (m) => { if (!m) return 'sin tiempos en los pasos'; const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} h${r ? ' ' + r + ' min' : ''}` : `${r} min`; };
+  const RMDS = [];                       // { nombre, paq, trabajo, L: { sap, borrador } }
+  let A = null, modo = 'sap', L = null, cur = 0, reloj = null, detenidoEn = new Set();
+
+  // ---------- lectura de archivos
+  async function gunzipB64(b64) {
+    const bin = atob(b64.replace(/\s+/g, '')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const s = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')); return await new Response(s).text();
+  }
+  async function leerHtml(texto, nombre) {
+    const m = /<script[^>]*id="rmd-datos"[^>]*>([\s\S]*?)<\/script>/.exec(texto);
+    if (!m) throw new Error('no trae los datos del RMD (no es una plantilla ni un borrador de RMD)');
+    const paq = JSON.parse(await gunzipB64(m[1].trim()));
+    if (!paq || !paq.arbol || !paq.rmd) throw new Error('los datos del RMD están incompletos');
+    let trabajo = null; const mb = /<script[^>]*id="rmd-(?:borrador|propuesta)"[^>]*>([\s\S]*?)<\/script>/.exec(texto);
+    if (mb) { try { const j = JSON.parse(mb[1]); trabajo = j && j.trabajo && Array.isArray(j.trabajo.estructuras) ? j.trabajo : null; } catch (e) { trabajo = null; } }
+    return { nombre, paq, trabajo, L: {} };
+  }
+  const simular = (r, md) => r.L[md] || (r.L[md] = PPN.loteVirtual(r.paq, md === 'borrador' ? r.trabajo : null));
+  // un RMD vacío en SAP (producto nuevo) se fabrica con lo que trae el borrador
+  const modoInicial = (r) => (r.trabajo && simular(r, 'sap').pasos.filter((x) => x.estrTipo === PPN.TIPO.PROCESOS).length < 3 ? 'borrador' : 'sap');
+  const res = (r) => simular(r, modoInicial(r));
+  const pausa = () => new Promise((ok) => setTimeout(ok, 0));
+  async function cargarArchivos(files) {
+    const lista = [...files].filter((f) => /\.html?$/i.test(f.name)); if (!lista.length) return;
+    const msg = $('cargando'); msg.hidden = false; const nuevos = [], malos = [];
+    for (let i = 0; i < lista.length; i++) {
+      msg.textContent = `Fabricando ${i + 1} de ${lista.length}: ${lista[i].name}`; await pausa();
+      try { const r = await leerHtml(await lista[i].text(), lista[i].name); res(r); nuevos.push(r); } catch (e) { malos.push(`${lista[i].name}: ${e.message}`); }
+    }
+    msg.textContent = malos.length ? `No se pudo leer: ${malos.join(' · ')}` : ''; msg.hidden = !malos.length;
+    RMDS.push(...nuevos);
+    if (!nuevos.length) return;
+    if (RMDS.length === 1) abrirRmd(RMDS[0]); else mostrarVarios();
+  }
+  $('abrir').onclick = () => $('archivo').click(); $('abrir2').onclick = () => $('archivo').click();
+  $('archivo').onchange = (e) => { cargarArchivos(e.target.files); e.target.value = ''; };
+  document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('arrastrando'); });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('arrastrando'); });
+  document.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('arrastrando'); cargarArchivos(e.dataTransfer.files); });
+
+  // ---------- varios RMD
+  function resultado(Lx) {
+    if (Lx.primera != null) { const f = Lx.frenos.find((y) => y.paso === Lx.primera && y.nivel === 'falla'); return `<span class="rojo">Se detiene en ${esc(Lx.pasos[Lx.primera].num || 'el paso ' + (Lx.primera + 1))}</span> <span class="apagado">${esc(corto(f.texto, 110))}</span>`; }
+    if (Lx.fallas) return '<span class="rojo">Falla fuera de los pasos</span>';
+    return '<span class="verde">Llega al final</span>';
+  }
+  const corto = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  function mostrarVarios() {
+    parar(); A = null; $('portada').hidden = true; $('vista').hidden = true; $('varios').hidden = false; $('fabricar').hidden = true; $('modo').hidden = true; $('volverLista').hidden = true;
+    $('titulo').textContent = `${RMDS.length} RMD fabricados`; const det = RMDS.filter((r) => res(r).primera != null || res(r).fallas).length;
+    $('sub').textContent = `${det} se detienen · ${RMDS.length - det} llegan al final · elige uno para verlo paso a paso`;
+    const orden = [...RMDS].sort((a, b) => res(b).fallas - res(a).fallas || res(b).revisar - res(a).revisar);
+    $('filasVarios').innerHTML = orden.map((r) => { const x = res(r), d = r.paq.rmd; return `<tr class="fila" data-i="${RMDS.indexOf(r)}"><td>${esc(d.codigo)} v${esc(d.version)}${modoInicial(r) === 'borrador' ? '<div class="apagado">borrador</div>' : ''}</td><td>${esc(d.etapa)}</td><td>${esc(d.descripcion)}</td><td>${resultado(x)}</td><td class="num ${x.fallas ? 'rojo' : ''}">${x.fallas}</td><td class="num ${x.revisar ? 'ambar' : ''}">${x.revisar}</td><td class="num">${esc(horas(x.tiempo))}</td></tr>`; }).join('');
+    $('filasVarios').querySelectorAll('tr.fila').forEach((tr) => { tr.onclick = () => abrirRmd(RMDS[+tr.dataset.i]); });
+  }
+  $('volverLista').onclick = mostrarVarios;
+
+  // ---------- un RMD
+  function abrirRmd(r) {
+    parar(); A = r; modo = modoInicial(r); $('portada').hidden = true; $('varios').hidden = true; $('vista').hidden = false; $('fabricar').hidden = false; $('volverLista').hidden = RMDS.length < 2;
+    $('modo').hidden = !r.trabajo; $('modo').value = modo;
+    cargarModo();
+  }
+  $('modo').onchange = () => { modo = $('modo').value; parar(); cargarModo(); };
+  function cargarModo() {
+    L = simular(A, modo); detenidoEn = new Set(); const d = A.paq.rmd;
+    $('titulo').textContent = `${d.codigo} v${d.version} · ${d.descripcion}`;
+    $('sub').textContent = [d.etapa, d.planta, d.estado, modo === 'borrador' ? 'con los cambios del borrador' : ''].filter(Boolean).join(' · ');
+    const pf = L.primera != null ? L.frenos.find((y) => y.paso === L.primera && y.nivel === 'falla') : null;
+    $('frase').innerHTML = pf ? `<span class="rojo">El lote se detiene en el paso ${esc(L.pasos[L.primera].num || L.primera + 1)}</span>: ${esc(pf.texto)}`
+      : L.fallas ? '<span class="rojo">El lote tiene fallas fuera de los pasos.</span>' : '<span class="verde">El lote llega al final sin fallas.</span>';
+    $('cifras').textContent = `${L.fallas} ${L.fallas === 1 ? 'falla' : 'fallas'} · ${L.revisar} por revisar · ${L.pasos.length} pasos · tiempo mínimo ${horas(L.tiempo)}`;
+    $('barra').max = Math.max(0, L.pasos.length - 1); $('irFalla').disabled = L.primera == null;
+    pintarPasos(); pintarFrenos(); ir(0);
+  }
+  function pintarPasos() {
+    let html = '', g = null;
+    L.pasos.forEach((x, i) => {
+      const grupo = x.etq ? `${x.num.split('.').slice(0, 2).join('.')} ${x.etq}` : x.estr;
+      if (grupo !== g) { g = grupo; html += `<div class="grupo">${esc(grupo)}</div>`; }
+      const fa = x.frenos.some((f) => f.nivel === 'falla'), rv = x.frenos.some((f) => f.nivel === 'revisar' && !f.regla), tx = x.frenos.some((f) => f.regla && f.nivel === 'revisar');
+      const marca = fa ? '<span class="m rojo">falla</span>' : rv ? '<span class="m ambar">revisar</span>' : tx ? '<span class="m apagado">texto</span>' : '<span></span>';
+      html += `<div class="paso futuro" data-i="${i}" id="p${i}"><span class="n">${esc(x.num)}</span><span class="t" title="${esc(x.texto)}">${esc(x.texto)}</span>${marca}</div>`;
+    });
+    $('pasos').innerHTML = html;
+    $('pasos').querySelectorAll('.paso').forEach((el) => { el.onclick = () => { parar(); ir(+el.dataset.i); }; });
+  }
+  function pintarFrenos() {
+    const pr = L.frenos.filter((f) => !f.regla || f.nivel === 'falla'), tx = L.frenos.filter((f) => f.regla && f.nivel !== 'falla');
+    const suel = L.sueltos;
+    const fila = (f) => `<div class="freno" data-i="${f.paso != null ? f.paso : ''}"><span class="q ${f.nivel === 'falla' ? 'rojo' : 'ambar'}">${esc(f.paso != null ? L.pasos[f.paso].num || 'Paso ' + (f.paso + 1) : 'RMD')}</span>${esc(f.texto)}</div>`;
+    const fallas = [...pr, ...suel].filter((f) => f.nivel === 'falla'), rev = [...pr, ...suel].filter((f) => f.nivel !== 'falla');
+    let html = '';
+    html += fallas.length ? fallas.map(fila).join('') : '<div class="vacio-msg">Nada detiene el lote.</div>';
+    if (rev.length) html += `<h2>Por revisar en el proceso</h2>${rev.map(fila).join('')}`;
+    if (L.sinUso.length) html += `<h2>En la lista y sin uso en los pasos</h2>${L.sinUso.map((id) => { const q = L.equipos.find((y) => y.id === id); return `<div class="vacio-msg">${esc(q.desc)}${q.codigo ? ' · ' + esc(q.codigo) : ''}</div>`; }).join('')}`;
+    if (tx.length) html += `<details class="texto-reglas"><summary>${tx.length} avisos de revisión del texto (no detienen el lote)</summary>${tx.map(fila).join('')}</details>`;
+    $('frenos').innerHTML = html;
+    $('frenos').querySelectorAll('.freno').forEach((el) => { el.onclick = () => { if (el.dataset.i !== '') { parar(); ir(+el.dataset.i); } }; });
+  }
+  function ir(i) {
+    cur = Math.max(0, Math.min(L.pasos.length - 1, i)); $('barra').value = cur;
+    $('pos').textContent = `Paso ${cur + 1} de ${L.pasos.length}`;
+    $('pasos').querySelectorAll('.paso').forEach((el) => { const k = +el.dataset.i; el.classList.toggle('actual', k === cur); el.classList.toggle('futuro', k > cur); });
+    const el = $('p' + cur); if (el) { const c = $('pasos'), top = el.offsetTop - c.clientHeight / 2; c.scrollTo({ top: Math.max(0, top), behavior: reloj ? 'auto' : 'smooth' }); }
+    pintarPaso(); pintarRecipientes(); pintarEquipos(); pintarReceta();
+    if (reloj) document.querySelector('.centro').scrollTop = 0;
+    $('ant').disabled = cur === 0; $('inicio').disabled = cur === 0; $('sig').disabled = cur >= L.pasos.length - 1;
+  }
+  const nomRecip = (cl) => { const r = L.recipientes.find((y) => y.clave === cl); return r ? r.nombre : cl; };
+  function pintarPaso() {
+    const x = L.pasos[cur];
+    const lugar = [x.estr === 'PROCEDIMIENTO' ? '' : x.estr, x.etq].filter(Boolean).join(' · ');
+    const insPm = new Map(x.efectos.filter((e) => e.k === 'insumo').map((e) => [e.pm, e]));
+    let html = `<div class="lugar">${esc(x.num ? x.num + ' · ' : '')}${esc(lugar)}${x.minutos ? ' · al menos ' + esc(horas(x.minutos)) : ''}</div><div class="texto">${esc(x.texto)}</div>`;
+    if (x.dep != null && x.dep < cur - 1) html += `<div class="dep">Se habilita después del paso ${esc(L.pasos[x.dep].num || x.dep + 1)}, no del anterior.</div>`;
+    if (x.recipiente) html += `<div class="dep">Recipiente: ${esc(nomRecip(x.recipiente))}</div>`;
+    x.pm.forEach((m) => {
+      const e = insPm.get(m.id);
+      if (m.insumo) html += `<div class="pm ins"><span>${esc(e ? e.desc : m.texto)} ${esc(fmt(Number(String(m.cant).replace(',', '.'))))} ${esc(m.um || '')}</span><span class="dest">${e && e.separado ? 'se aparta' : x.recipiente ? 'a ' + esc(nomRecip(x.recipiente)) : ''}</span></div>`;
+      else html += `<div class="pm"><span>${esc(m.texto)}</span><span></span></div>`;
+    });
+    const mov = x.efectos.filter((e) => e.k !== 'insumo');
+    if (mov.length) html += `<div class="alto">${mov.map((e) => `<div class="efecto">${e.k === 'mover' ? `Pasa ${fmt(e.vol)} L de ${esc(nomRecip(e.de))} a ${esc(nomRecip(e.a))}` : e.k === 'enjuague' ? `Enjuague de ${fmt(e.vol)} L a ${esc(nomRecip(e.a))}` : e.k === 'aplicar' ? `Se aplica lo de ${esc(nomRecip(e.de))} (${fmt(e.vol)} L)` : e.k === 'retirar' ? `${esc(nomRecip(e.de))} se usa limpio otra vez` : ''}</div>`).join('')}</div>`;
+    const fr = x.frenos.filter((f) => !f.regla || f.nivel === 'falla'), tx = x.frenos.filter((f) => f.regla && f.nivel !== 'falla');
+    if (fr.length || tx.length) {
+      const detiene = fr.some((f) => f.nivel === 'falla');
+      html += `<div class="alto">${detiene ? `<div class="detener"><span class="que">El lote se detiene aquí.</span>${reloj || detenidoEn.has(cur) ? '<button id="seguir">Seguir de todos modos</button>' : ''}</div>` : ''}`;
+      html += fr.map((f) => `<div class="f ${f.nivel === 'falla' ? 'rojo' : 'ambar'}">${esc(f.texto)}</div>`).join('');
+      html += tx.map((f) => `<div class="f apagado">${esc(f.texto)}</div>`).join('') + '</div>';
+    }
+    $('pasoAct').innerHTML = html;
+    const s = $('seguir'); if (s) s.onclick = () => { detenidoEn.add(cur); fabricar(true); };
+  }
+  function pintarRecipientes() {
+    const e = L.estados[cur], vol = new Map(e.r.map((r) => [r.clave, r.vol])), x = L.pasos[cur];
+    const activos = new Set([x.recipiente, ...x.efectos.flatMap((y) => [y.de, y.a])].filter(Boolean));
+    if (!L.primerLleno) { L.primerLleno = new Map(); L.estados.forEach((s, i) => s.r.forEach((y) => { if (y.vol > 0 && !L.primerLleno.has(y.clave)) L.primerLleno.set(y.clave, i); })); }
+    const pl = (r) => (L.primerLleno.has(r.clave) ? L.primerLleno.get(r.clave) : 1e9);
+    const usados = L.recipientes.filter((r) => r.max > 0 || activos.has(r.clave)).sort((a, b) => pl(a) - pl(b));
+    if (!usados.length) { $('recipientes').innerHTML = '<div class="vacio-msg" style="padding:0">Este RMD no nombra recipientes en los pasos que reciben insumos.</div>'; return; }
+    const viejo = new Map([...$('recipientes').querySelectorAll('.recip')].map((el) => [el.dataset.c, el]));
+    const cont = $('recipientes'); cont.innerHTML = '';
+    usados.forEach((r) => {
+      const v = vol.get(r.clave) || 0, cap = r.cap, ref = cap || Math.max(r.max, 1), ll = v / ref, des = !!cap && ll > 1.02;
+      const el = viejo.get(r.clave) || document.createElement('div');
+      el.className = 'recip' + (des ? ' desborda' : '') + (activos.has(r.clave) ? ' activo' : '') + (v ? '' : ' vacio'); el.dataset.c = r.clave;
+      if (!el.firstChild) el.innerHTML = '<div class="cuerpo"><div class="nivel"></div><div class="derrame"></div></div><div class="nom"></div><div class="cif"></div>';
+      el.querySelector('.cuerpo').classList.toggle('sincap', !cap);
+      el.querySelector('.nivel').style.height = `${Math.min(ll, 1) * 100}%`;
+      el.querySelector('.derrame').style.height = des ? `${Math.min(32, 8 + Math.log10(ll) * 12)}px` : '0px';
+      el.querySelector('.nom').textContent = r.nombre;
+      el.querySelector('.cif').textContent = cap ? `${fmt(v)} de ${fmt(cap)} ${r.capMag === 'm' ? 'kg' : 'L'}${des ? ' · ' + fmt(Math.round(ll * 100)) + ' %' : ''}` : `${fmt(v)} L · sin capacidad`;
+      el.title = r.texto || r.nombre;
+      cont.appendChild(el);
+    });
+  }
+  function pintarEquipos() {
+    const x = L.pasos[cur], ahora = new Set(x.equipos);
+    if (!L.equipos.length) { $('equipos').innerHTML = '<div class="vacio-msg" style="padding:0">El RMD no tiene lista de equipos.</div>'; return; }
+    $('equipos').innerHTML = L.equipos.map((q) => {
+      const usado = q.usos.some((u) => u <= cur), cls = ahora.has(q.id) ? 'ahora' : usado ? 'usado' : q.usos.length || q.grupo ? '' : 'nunca';
+      return `<span class="eq ${cls}" title="${esc(q.usos.length ? 'Lo nombran ' + q.usos.length + ' pasos' : q.grupo ? 'Agrupador de utensilios' : 'Ningún paso lo nombra')}">${esc(q.desc)}${q.codigo ? ' <span class="cod">' + esc(q.codigo) + '</span>' : ''}</span>`;
+    }).join('');
+  }
+  function pintarReceta() {
+    const usado = new Map(L.estados[cur].rec), fin = cur === L.pasos.length - 1;
+    if (!L.receta.length) { $('receta').innerHTML = '<div class="vacio-msg">El RMD no tiene receta asociada.</div>'; return; }
+    const prev = new Map([...$('receta').querySelectorAll('.ins-fila')].map((el) => [el.dataset.c, el]));
+    const cont = $('receta'); cont.innerHTML = '';
+    L.receta.forEach((r) => {
+      const u = usado.get(r.comp) || 0, tope = Math.max(r.cant || 0, 0), p = tope ? u / tope : 0, exc = tope && p > 1.02, comp = tope && Math.abs(p - 1) <= 0.02;
+      const el = prev.get(r.comp) || document.createElement('div'); el.className = 'ins-fila'; el.dataset.c = r.comp;
+      if (!el.firstChild) el.innerHTML = '<div class="cab"><span class="d"></span><span class="c"></span></div><div class="barra"><i></i></div>';
+      el.querySelector('.d').textContent = r.desc; el.querySelector('.d').title = `${r.desc} (${r.comp})`;
+      const c = el.querySelector('.c'); c.className = 'c ' + (exc ? 'rojo' : comp ? 'verde' : fin && u && p < 0.98 ? 'ambar' : '');
+      c.textContent = `${fmt(u)} / ${fmt(r.cant)} ${r.um}${exc ? ' · ' + (p >= 10 ? fmt(Math.round(p)) + ' veces' : fmt(Math.round(p * 100)) + ' %') : ''}`;
+      const b = el.querySelector('.barra'); b.className = 'barra' + (exc ? ' exceso' : comp ? ' completo' : '');
+      b.firstChild.style.width = `${Math.min(p, 1) * 100}%`;
+      cont.appendChild(el);
+    });
+    if (L.receta.some((r) => !r.pasos.length && r.cant)) { const n = document.createElement('div'); n.className = 'vacio-msg'; n.textContent = 'Lo que no usa ningún paso (núcleos, granulado) entra con el material de la etapa anterior.'; cont.appendChild(n); }
+  }
+
+  // ---------- fabricar
+  function parar() { if (reloj) { clearTimeout(reloj); reloj = null; } $('fabricar').textContent = 'Fabricar lote'; }
+  function fabricar(seguir) {
+    if (reloj) { parar(); pintarPaso(); return; }
+    if (!seguir && cur >= L.pasos.length - 1) ir(0);
+    $('fabricar').textContent = 'Pausar';
+    const paso = () => {
+      if (cur >= L.pasos.length - 1) { parar(); ir(cur); return; }
+      ir(cur + 1);
+      if (L.pasos[cur].frenos.some((f) => f.nivel === 'falla') && !detenidoEn.has(cur)) { detenidoEn.add(cur); parar(); pintarPaso(); return; }
+      reloj = setTimeout(paso, +$('vel').value);
+    };
+    reloj = setTimeout(paso, seguir ? 60 : 200);
+  }
+  $('fabricar').onclick = () => fabricar(false);
+  $('inicio').onclick = () => { parar(); ir(0); };
+  $('ant').onclick = () => { parar(); ir(cur - 1); };
+  $('sig').onclick = () => { parar(); ir(cur + 1); };
+  $('irFalla').onclick = () => { parar(); if (L.primera != null) ir(L.primera); };
+  $('barra').oninput = (e) => { parar(); ir(+e.target.value); };
+  document.addEventListener('keydown', (e) => {
+    if (!A || e.target.closest('input,select,textarea')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); parar(); ir(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); parar(); ir(cur - 1); }
+    else if (e.key === ' ') { e.preventDefault(); fabricar(false); }
+  });
+
+  // ---------- demostración incluida (solo en la copia de demostración)
+  (async () => {
+    let demo = []; try { demo = JSON.parse($('demo').textContent || '[]'); } catch (e) { demo = []; }
+    if (!Array.isArray(demo) || !demo.length) return;
+    $('cargando').hidden = false; $('cargando').textContent = 'Fabricando el RMD de demostración…'; await pausa();
+    for (const d of demo) { try { const r = { nombre: d.nombre, paq: JSON.parse(await gunzipB64(d.datos)), trabajo: d.trabajo || null, L: {} }; res(r); RMDS.push(r); } catch (e) { /* se omite */ } }
+    $('cargando').hidden = true;
+    if (RMDS.length === 1) abrirRmd(RMDS[0]); else if (RMDS.length) mostrarVarios();
+  })();
+})();
+</script>
+</body>
+</html>

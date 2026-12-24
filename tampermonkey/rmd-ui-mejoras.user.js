@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.241.0
+// @version      1.245.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.241.0';                                                       // mantener igual a @version
+  const VERSION = '1.245.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -87,11 +87,11 @@
     ['obsalto', 'Observaciones más alto', 'En «Asociar fórmulas» el cuadro de Observaciones crece con el texto.'],
     ['recetas', 'Recetas frente a SAP', 'Avisa si la lista de materiales de una receta asociada cambió en SAP.'],
     ['recetasvarias', 'Eliminar o sacar y meter varias recetas', 'Marca varias recetas y elimínalas de una vez, o sácalas y vuelve a meterlas para traer lo vigente en SAP.'],
-    ['puestoreceta', 'Mismo puesto de trabajo', 'No deja asociar recetas de otro puesto de trabajo.'],
+    ['puestoreceta', 'Mismo puesto de trabajo', 'Avisa al asociar recetas de otro puesto de trabajo (se puede asociar igual).'],
     ['editarautorizado', 'Editar y agregar pasos en Autorizados sin OP cerrada', 'En un RMD Autorizado que no tiene ninguna OP cerrada se puede corregir el texto de cualquier paso o proceso menor («Editar Paso»: usa o crea un paso solo para este RMD, sin tocar otros RMD) y agregar pasos y procesos menores. «Actualizar RMD en Línea» lleva los textos nuevos y los pasos agregados a las OP no cerradas, sin tocar lo que Producción ya registró.'],
     ['editautorizado', 'Casilla Edit en Autorizados', 'En un RMD Autorizado, en las tablas de Pasos y de Procesos Menores de «Configurar el RMD», la casilla Edit se puede marcar o desmarcar: se graba solo esa casilla (no cambia ninguna palabra del paso) y luego se ofrece «Actualizar RMD en Línea» para que la orden en proceso deje de mostrar (o muestre) la caja del dato.'],
     ['pasocaja', 'Mayúsculas distintas en «Editar Paso»', 'Al grabar un paso en «Editar Paso», un texto en minúsculas no se toma como el mismo paso que uno en MAYÚSCULAS: solo cuenta como repetido el de texto exacto.'],
-    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar no dejan la Notificación incompleta (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
+    ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar avisan si la Notificación queda incompleta y dejan guardar igual (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
     ['rutareceta', 'Hoja de ruta al asociar recetas', 'En «Asociar Recetas al RM» cada receta muestra su hoja de ruta y su contador.'],
@@ -576,7 +576,7 @@
   .rmd-rec-tabla td { padding: 4px 6px; border-bottom: 1px solid rgba(128,128,128,.18); vertical-align: top; } .rmd-rec-tabla td:nth-child(n+4) { white-space: nowrap; }
   .rmd-rec-marca { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; font-weight: 600; }
   tr.rmd-rec-reemplazo .rmd-rec-marca { background: rgba(27,141,236,.2); color: var(--rmd-acento-texto); } .rmd-rec-antes { color: var(--rmd-apagado); font-weight: 400; text-decoration: line-through; } tr.rmd-rec-reemplazo td:nth-child(5) { font-weight: 600; }
-  tr.rmd-rec-nuevo .rmd-rec-marca { background: rgba(143,209,158,.2); color: var(--rmd-verde); } tr.rmd-rec-quitado .rmd-rec-marca { background: rgba(255,138,138,.18); color: var(--rmd-rojo); } tr.rmd-rec-cambia .rmd-rec-marca { background: rgba(240,180,90,.2); color: var(--rmd-ambar); }
+  tr.rmd-rec-nuevo .rmd-rec-marca { background: rgba(143,209,158,.2); color: var(--rmd-verde); } tr.rmd-rec-quitado .rmd-rec-marca { background: rgba(255,138,138,.18); color: var(--rmd-rojo); } tr.rmd-rec-cambia .rmd-rec-marca, tr.rmd-rec-desc .rmd-rec-marca { background: rgba(240,180,90,.2); color: var(--rmd-ambar); } tr.rmd-rec-desc td:nth-child(3) { font-weight: 600; }
   tr.rmd-rec-quitado td:nth-child(n+2) { color: var(--rmd-apagado); text-decoration: line-through; } tr.rmd-rec-cambia td:nth-child(n+3) { color: var(--rmd-texto); } tr.rmd-rec-cambia td:last-child, tr.rmd-rec-nuevo td:last-child { font-weight: 600; }
   .rmd-rec-delta { color: var(--rmd-ambar); font-weight: 600; } .rmd-rec-linea { margin: 6px 0 0; } .rmd-rec-rojo { color: var(--rmd-rojo); } .rmd-rec-nuevo { color: var(--rmd-verde); font-weight: 600; } span.rmd-rec-quitado { color: var(--rmd-rojo); font-weight: 600; }
   .rmd-rec-pie { margin-top: 10px; color: var(--rmd-apagado); font-size: 12px; }
@@ -11882,7 +11882,7 @@
       const md = porMd.get(id), rs = recs.filter((r) => r.mdId_mdId === id).map((r) => {
         const s = listas.get(rsClave3(r.recetaId)) || {};
         let sap = s.error ? 'error' : s.nuevo && !s.anterior ? 'nuevo' : s.nuevo ? 'ambos' : s.anterior ? 'anterior' : 'ninguno', otros = [];
-        if (sap === 'nuevo') { otros = diferenciasBom(s.bom, copias.get(r.mdRecetaId) || []).filter((d) => !soloReemplazo(d)).map((d) => d.texto); if (otros.length) sap = 'otros'; }
+        if (sap === 'nuevo') { otros = diferenciasBom(s.bom, copias.get(r.mdRecetaId) || []).filter((d) => !soloReemplazo(d) && d.tipo !== 'desc').map((d) => d.texto); if (otros.length) sap = 'otros'; }
         return { mdRecetaId: r.mdRecetaId, matnr: norm(r.recetaId.Matnr), verid: norm(r.recetaId.Verid), texto: norm(r.recetaId.Text1 || ''), sap, otros, cambio: s.cambio || '', desde: s.desde || '' };
       });
       return reglaCambioMaterial({ md, mdId: id, codigo: md.codigo, version: md.version, estado: md.estado, descripcion: md.descripcion, etapa: md.etapa, planta: md.planta, linaje: md.linaje,
@@ -12341,14 +12341,18 @@
   const fechaCorta = (d) => (d ? `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}` : '');
   // El portal a veces copia el separador de miles como decimal (÷1000 o ÷1 000 000): se considera igual.
   const cantidadIgual = (qSap, qRmd) => Math.abs(qSap - qRmd) <= 1e-6 || (qSap >= 1000 && [1e3, 1e6].some((f) => Math.abs(qSap - qRmd * f) <= 1e-6 * Math.max(1, qSap)));
+  // Descripción de un material: sin mayúsculas, tildes ni espacios («PEBD 5mL» = «PEBD5mL»): solo cuenta un cambio de texto real
+  const descClave = (t) => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, '');
   function diferenciasBom(sap, rmd) {
-    const agrupar = (filas) => { const m = new Map(); filas.forEach((x) => { const k = norm(x.Component); if (!k) return; const g = m.get(k) || { comp: k, desc: norm(x.Maktx || x.ItemText1 || ''), q: 0, u: norm(x.CompUnit), n: 0, fecha: null, cambio: '' }; g.q += cantidadNum(x.CompQty) || 0; g.n++; if (!g.desc) g.desc = norm(x.Maktx || x.ItemText1 || '');
+    const agrupar = (filas) => { const m = new Map(); filas.forEach((x) => { const k = norm(x.Component); if (!k) return; const g = m.get(k) || { comp: k, desc: norm(x.Maktx || x.ItemText1 || ''), mk: '', q: 0, u: norm(x.CompUnit), n: 0, fecha: null, cambio: '' }; g.q += cantidadNum(x.CompQty) || 0; g.n++; if (!g.desc) g.desc = norm(x.Maktx || x.ItemText1 || ''); if (!g.mk) g.mk = norm(x.Maktx);
       const f = fechaBom(x.ValidFrom); if (f && (!g.fecha || f > g.fecha)) { g.fecha = f; g.cambio = norm(x.ChangeNo); } m.set(k, g); }); return m; };
     const a = agrupar(sap), b = agrupar(rmd), dif = [];
     a.forEach((x, k) => {
       const y = b.get(k);
-      if (!y) dif.push({ tipo: 'nuevo', comp: k, desc: x.desc, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `+ ${k} ${numTxt(x.q)} ${x.u}`.trim() });
-      else if (!cantidadIgual(x.q, y.q) || x.u.toUpperCase() !== y.u.toUpperCase()) dif.push({ tipo: 'cambia', comp: k, desc: x.desc || y.desc, antes: { q: y.q, u: y.u }, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `${k}: ${numTxt(y.q)} ${y.u} → ${numTxt(x.q)} ${x.u}` });
+      if (!y) { dif.push({ tipo: 'nuevo', comp: k, desc: x.desc, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `+ ${k} ${numTxt(x.q)} ${x.u}`.trim() }); return; }
+      const otraDesc = !!(x.mk && y.mk && descClave(x.mk) !== descClave(y.mk));      // el código sigue, su descripción cambió en SAP
+      if (!cantidadIgual(x.q, y.q) || x.u.toUpperCase() !== y.u.toUpperCase()) dif.push({ tipo: 'cambia', comp: k, desc: x.desc || y.desc, ...(otraDesc ? { descAntes: y.mk } : {}), antes: { q: y.q, u: y.u }, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `${k}: ${numTxt(y.q)} ${y.u} → ${numTxt(x.q)} ${x.u}${otraDesc ? ` (descripción: ${y.mk} → ${x.mk})` : ''}` });
+      else if (otraDesc) dif.push({ tipo: 'desc', comp: k, desc: x.mk, descAntes: y.mk, antes: { q: y.q, u: y.u }, ahora: { q: x.q, u: x.u }, fecha: x.fecha, cambio: x.cambio, texto: `${k}: descripción «${y.mk}» → «${x.mk}»` });
     });
     b.forEach((y, k) => { if (!a.has(k)) dif.push({ tipo: 'quitado', comp: k, desc: y.desc, antes: { q: y.q, u: y.u }, texto: `− ${k} (ya no está en la lista de SAP)` }); });
     // quitado + nuevo con la misma descripción salvo versión del material = reemplazo
@@ -12360,7 +12364,7 @@
       n.__usado = true; q.__usado = true;
       dif.push({ tipo: 'reemplazo', comp: n.comp, compAntes: q.comp, desc: n.desc, descAntes: q.desc, antes: q.antes, ahora: n.ahora, fecha: n.fecha, cambio: n.cambio, texto: `${q.comp} → ${n.comp} (${n.desc})` });
     });
-    const orden = { cambia: 0, reemplazo: 1, nuevo: 2, quitado: 3 };
+    const orden = { nombre: -1, cambia: 0, desc: 1, reemplazo: 2, nuevo: 3, quitado: 4 };
     return dif.filter((d) => !d.__usado).sort((p, q) => orden[p.tipo] - orden[q.tipo] || p.comp.localeCompare(q.comp));
   }
   // Texto de cabecera de la lista (RECETA.TextoCab = ProduccionVSet.TextoCab): el PDF lo imprime bajo los insumos en Fabricación y Recubrimiento.
@@ -12368,6 +12372,10 @@
   const textoCabDe = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const textoCabClave = (t) => t.replace(/(?<!\d)[.,;:]|[.,;:](?!\d)/g, ' ').replace(/\s+/g, ' ').trim();   // sin espacios ni signos sueltos (8.0 y 1,5 se conservan)
   const difTextoCab = (rc, hoy) => { if (!rc || !hoy || rc.TextoCab === undefined || hoy.TextoCab === undefined) return null; const a = textoCabDe(rc.TextoCab), b = textoCabDe(hoy.TextoCab); return textoCabClave(a) === textoCabClave(b) ? null : { antes: a, ahora: b }; };
+  // Descripción de la receta (RECETA.Text1 = ProduccionVSet.Text1 al asociar): si cambió en SAP va primera en las diferencias
+  const difNombreReceta = (rc, hoy) => { if (!rc || !hoy || hoy.Text1 === undefined) return null; const a = norm(rc.Text1), b = norm(hoy.Text1); if (!a || !b || descClave(a) === descClave(b)) return null;
+    return { tipo: 'nombre', comp: norm(rc.Matnr), desc: b, descAntes: a, texto: `${norm(rc.Matnr)}: descripción de la receta «${a}» → «${b}»` }; };
+  const conNombreReceta = (dif, rc, hoy) => { const n = difNombreReceta(rc, hoy); return n ? [n, ...dif] : dif; };
   const textoCabEtapa = (etapa) => !/acondicion|envas/i.test(String(etapa || ''));   // Acondicionado y Envase no se consideran
   const resumenLista = (x) => [x.dif.length && resumenDif(x.dif), x.textoCab && 'cambió el texto de la lista'].filter(Boolean).join(', ');
   const TEXTO_MKSP = { '': 'No bloqueado', 1: 'Bloqueado para cada utilización', 2: 'Bloqueado para selección automática' };
@@ -12432,7 +12440,8 @@
         conRuta ? contextoRmd(ctrl, mdId).then((ctx) => revisarRuta(ctrl, rc, werks, ctx, versionesP)).catch((e) => ({ error: e.message })) : Promise.resolve(null),
         versionesP.catch(() => null),
       ]);
-      const dif = diferenciasBom(bom, copia.filter((x) => x.activo !== false)), textoCab = textoCabEtapa(etapa) ? difTextoCab(rc, versiones && versiones.find((v) => norm(v.Verid) === norm(rc.Verid))) : null;
+      const vHoy = versiones && versiones.find((v) => norm(v.Verid) === norm(rc.Verid));
+      const dif = conNombreReceta(diferenciasBom(bom, copia.filter((x) => x.activo !== false)), rc, vHoy), textoCab = textoCabEtapa(etapa) ? difTextoCab(rc, vHoy) : null;
       const rutaAvisa = !!(ruta && !ruta.error && (!ruta.existe || ruta.cambios.some((c) => c.avisa && !c.soloAnterior) || ruta.faltan.length || ruta.entran.length || ruta.salen.length));
       let ultima = null; bom.forEach((x) => { const f = fechaBom(x.ValidFrom); if (f && norm(x.ChangeNo) && (!ultima || f > ultima.fecha)) ultima = { fecha: f, cambio: norm(x.ChangeNo) }; });
       return { receta: `${rc.Matnr} / ${rc.Verid}`, codigo: norm(rc.Matnr), verid: norm(rc.Verid), texto: norm(rc.Text1 || ''), mdRecetaId: r.mdRecetaId, sap: bom.length, rmd: copia.length, dif, textoCab, ruta, rutaAvisa, ultima };
@@ -12454,8 +12463,8 @@
     return { codigo: asoc.codigo, recetas: out, desactualizadas: out.filter((x) => x.dif.length || x.textoCab), conRuta: out.filter((x) => x.rutaAvisa) };
   }
   const recetasDelRmd = (ctrl, asoc, forzar, filas, avance) => revisarRecetasDe(ctrl, asoc, forzar, filas, avance);
-  const resumenDif = (dif) => { const c = (t) => dif.filter((d) => d.tipo === t).length, n = c('nuevo'), m = c('cambia'), q = c('quitado'), r = c('reemplazo');
-    return [m && `${m} con otra cantidad o unidad`, r && `${r} reemplazado${r > 1 ? 's' : ''} por otra versión del material`, n && `${n} nuevo${n > 1 ? 's' : ''}`, q && `${q} quitado${q > 1 ? 's' : ''}`].filter(Boolean).join(', '); };
+  const resumenDif = (dif) => { const c = (t) => dif.filter((d) => d.tipo === t).length, n = c('nuevo'), m = c('cambia'), q = c('quitado'), r = c('reemplazo'), ds = c('desc') + dif.filter((d) => d.tipo === 'cambia' && d.descAntes).length, nb = c('nombre');
+    return [nb && 'cambió la descripción de la receta', m && `${m} con otra cantidad o unidad`, ds && `${ds} componente${ds > 1 ? 's' : ''} con otra descripción`, r && `${r} reemplazado${r > 1 ? 's' : ''} por otra versión del material`, n && `${n} nuevo${n > 1 ? 's' : ''}`, q && `${q} quitado${q > 1 ? 's' : ''}`].filter(Boolean).join(', '); };
   function pintarAvisoRecetas(contenedor, antesDe, r) {
     let a = contenedor.querySelector(':scope > .rmd-receta-aviso') || contenedor.querySelector('.rmd-receta-aviso');
     const hay = r && (r.desactualizadas.length || r.conRuta.length);
@@ -12474,15 +12483,19 @@
   // Detalle flotante con una tabla por receta
   function detalleRecetaHtml(x) {
     let h = `<div class="rmd-rec-cab"><b>${esc(x.receta)}</b> <span>${esc(x.texto)}</span></div>`;
-    if (x.dif.length) {
+    const nom = x.dif.find((d) => d.tipo === 'nombre'), difs = x.dif.filter((d) => d.tipo !== 'nombre');
+    if (nom) h += `<div class="rmd-rec-sub">Descripción de la receta · cambió en SAP</div>
+        <table class="rmd-rec-tabla rmd-rec-txt"><thead><tr><th>En el RMD</th><th>En SAP hoy</th></tr></thead><tbody><tr class="rmd-rec-cambia"><td>${esc(nom.descAntes)}</td><td><b>${esc(nom.desc)}</b></td></tr></tbody></table>
+        <p class="rmd-rec-linea rmd-nota">El código ${esc(nom.comp)} es el mismo; en SAP cambió su descripción. Se trae al volver a asociar la receta.</p>`;
+    if (difs.length) {
       const ult = x.ultima ? `<div class="rmd-rec-fechas">Último cambio de la lista en SAP: <b>${esc(fechaCorta(x.ultima.fecha))}</b> (n.º de cambio ${esc(x.ultima.cambio)})</div>` : '';
-      h += `<div class="rmd-rec-sub">Lista de materiales · ${esc(resumenDif(x.dif))} <span class="rmd-nota">(${x.rmd} componentes en el RMD, ${x.sap} en SAP hoy)</span></div>${ult}
-        <table class="rmd-rec-tabla"><thead><tr><th></th><th>Componente</th><th>Descripción</th><th>En el RMD</th><th>En SAP hoy</th><th title="Fecha «válido desde» del componente en SAP y su número de cambio">Cambio en SAP</th></tr></thead><tbody>${x.dif.map((d) => {
+      h += `<div class="rmd-rec-sub">Lista de materiales · ${esc(resumenDif(difs))} <span class="rmd-nota">(${x.rmd} componentes en el RMD, ${x.sap} en SAP hoy)</span></div>${ult}
+        <table class="rmd-rec-tabla"><thead><tr><th></th><th>Componente</th><th>Descripción</th><th>En el RMD</th><th>En SAP hoy</th><th title="Fecha «válido desde» del componente en SAP y su número de cambio">Cambio en SAP</th></tr></thead><tbody>${difs.map((d) => {
           const q = (v) => (v ? `${numTxt(v.q)} ${esc(v.u)}` : '—'), delta = d.tipo === 'cambia' && d.antes.u.toUpperCase() === d.ahora.u.toUpperCase() ? d.ahora.q - d.antes.q : null;
           const comp = d.tipo === 'reemplazo' ? `<span class="rmd-rec-antes">${esc(d.compAntes)}</span> → ${esc(d.comp)}` : esc(d.comp);
-          const desc = d.tipo === 'reemplazo' ? `${esc(d.desc)}<br><span class="rmd-rec-antes">antes: ${esc(d.descAntes)}</span>` : esc(d.desc);
-          const qa = d.tipo === 'reemplazo' && d.antes && d.ahora && Math.abs(d.antes.q - d.ahora.q) < 1e-6 && d.antes.u === d.ahora.u ? `${q(d.ahora)} <span class="rmd-nota">(igual)</span>` : q(d.ahora);
-          return `<tr class="rmd-rec-${d.tipo}"><td><span class="rmd-rec-marca" title="${{ nuevo: 'Nuevo en SAP', cambia: 'Otra cantidad o unidad', quitado: 'Ya no está en SAP', reemplazo: 'Reemplazado por otra versión del material' }[d.tipo]}">${{ nuevo: '+', cambia: '≠', quitado: '−', reemplazo: '⇄' }[d.tipo]}</span></td><td>${comp}</td><td>${desc}</td><td>${q(d.antes)}</td><td>${qa}${delta ? ` <span class="rmd-rec-delta">(${delta > 0 ? '+' : ''}${numTxt(delta)})</span>` : ''}</td><td class="rmd-rec-cuando">${d.fecha ? `${esc(fechaCorta(d.fecha))}${d.cambio ? `<br><span class="rmd-nota">n.º ${esc(d.cambio)}</span>` : ''}` : `<span class="rmd-nota" title="${d.tipo === 'quitado' ? 'Ya no está en la lista de SAP: SAP no devuelve la fecha en que se quitó (mira el último cambio de la lista, arriba)' : 'Sin fecha en SAP'}">—</span>`}</td></tr>`; }).join('')}</tbody></table>`;
+          const desc = d.descAntes ? `${esc(d.desc)}<br><span class="rmd-rec-antes">antes: ${esc(d.descAntes)}</span>` : esc(d.desc);
+          const qa = (d.tipo === 'reemplazo' || d.tipo === 'desc') && d.antes && d.ahora && Math.abs(d.antes.q - d.ahora.q) < 1e-6 && d.antes.u === d.ahora.u ? `${q(d.ahora)} <span class="rmd-nota">(igual)</span>` : q(d.ahora);
+          return `<tr class="rmd-rec-${d.tipo}"><td><span class="rmd-rec-marca" title="${{ nuevo: 'Nuevo en SAP', cambia: d.descAntes ? 'Otra cantidad o unidad, y otra descripción' : 'Otra cantidad o unidad', quitado: 'Ya no está en SAP', reemplazo: 'Reemplazado por otra versión del material', desc: 'Mismo código y cantidad; cambió su descripción en SAP' }[d.tipo]}">${{ nuevo: '+', cambia: '≠', quitado: '−', reemplazo: '⇄', desc: '✎' }[d.tipo]}</span></td><td>${comp}</td><td>${desc}</td><td>${q(d.antes)}</td><td>${qa}${delta ? ` <span class="rmd-rec-delta">(${delta > 0 ? '+' : ''}${numTxt(delta)})</span>` : ''}</td><td class="rmd-rec-cuando">${d.fecha ? `${esc(fechaCorta(d.fecha))}${d.cambio ? `<br><span class="rmd-nota">n.º ${esc(d.cambio)}</span>` : ''}` : `<span class="rmd-nota" title="${d.tipo === 'quitado' ? 'Ya no está en la lista de SAP: SAP no devuelve la fecha en que se quitó (mira el último cambio de la lista, arriba)' : 'Sin fecha en SAP'}">—</span>`}</td></tr>`; }).join('')}</tbody></table>`;
     }
     if (x.textoCab) {
       const tx = (t) => (t ? esc(t) : '<span class="rmd-nota">(sin texto)</span>');
@@ -13790,30 +13803,39 @@
         nuevas = rutas.map((q) => datos[+String(q).split('/')[1]]).filter(Boolean);
         ya = (((ctrl.getView().getModel('listMdReceta') || { getData: () => [] }).getData()) || []).filter((r) => r.activo !== false && r.recetaId).map((r) => r.recetaId);
       } catch (e) { return orig.apply(yo, args); }
+      // puesto y contador distintos avisan uno tras otro; nada bloquea
+      const contador = () => {
+        try {
+          const a = ctrl.getView().getModel('asociarDatos'), rmd = a && a.getData();
+          if (on('contadorreceta') && nuevas.length && !rmdSinAvisoContador(rmd)) {
+            const { esperado, base, distintas } = contadoresDistintos(ya, nuevas);
+            if (distintas.length || base.length > 1) {
+              const lista = distintas.map((x) => `${norm(x.Matnr)} / ${norm(x.Verid)} (contador ${contadorDe(x)}, hoja de ruta ${hojaRutaDe(x) || '—'})`).join(', ');
+              const msg = base.length > 1 ? `Las recetas ya asociadas tienen contadores distintos (${base.join(', ')}).${lista ? ` Además, con otro contador que el ${esperado}: ${lista}.` : ''}`
+                : `${distintas.length === 1 ? 'Esta receta tiene' : 'Estas recetas tienen'} un contador distinto al ${esperado}${ya.length ? ' de las recetas ya asociadas' : ' de las demás que agregas'}: ${lista}.`;
+              confirmar('Contador distinto', msg, 'Revisa que sea la hoja de ruta correcta antes de asociarla.', { si: 'Asociar igual', no: 'Cancelar' })
+                .then((ok) => { if (ok) orig.apply(yo, args); });
+              return undefined;
+            }
+          }
+        } catch (e) { }
+        return orig.apply(yo, args);
+      };
       try {
         if (on('puestoreceta')) {
           const puesto = (x) => norm(x.Mdv01 || ''), base = [...new Set(ya.map(puesto).filter(Boolean))], todas = [...new Set(nuevas.map(puesto).filter(Boolean))];
           const esperado = base[0] || todas[0], distintas = nuevas.filter((x) => puesto(x) && puesto(x) !== esperado);
           if (esperado && (distintas.length || base.length > 1)) {
-            sap.ui.require('sap/m/MessageBox').error(`No se puede asociar: todas las recetas del RMD deben tener el mismo puesto de trabajo (${esperado}${base.length ? ', el de las recetas ya asociadas' : ''}). ` +
-              `Con otro puesto: ${distintas.map((x) => `${x.Matnr} / ${x.Verid} (${puesto(x)})`).join(', ')}.`, { title: 'Puesto de trabajo distinto' });
-            return undefined;
-          }
-        }
-        const a = ctrl.getView().getModel('asociarDatos'), rmd = a && a.getData();
-        if (on('contadorreceta') && nuevas.length && !rmdSinAvisoContador(rmd)) {
-          const { esperado, base, distintas } = contadoresDistintos(ya, nuevas);
-          if (distintas.length || base.length > 1) {
-            const lista = distintas.map((x) => `${norm(x.Matnr)} / ${norm(x.Verid)} (contador ${contadorDe(x)}, hoja de ruta ${hojaRutaDe(x) || '—'})`).join(', ');
-            const msg = base.length > 1 ? `Las recetas ya asociadas tienen contadores distintos (${base.join(', ')}).${lista ? ` Además, con otro contador que el ${esperado}: ${lista}.` : ''}`
-              : `${distintas.length === 1 ? 'Esta receta tiene' : 'Estas recetas tienen'} un contador distinto al ${esperado}${ya.length ? ' de las recetas ya asociadas' : ' de las demás que agregas'}: ${lista}.`;
-            confirmar('Contador distinto', msg, 'Revisa que sea la hoja de ruta correcta antes de asociarla.', { si: 'Asociar igual', no: 'Cancelar' })
-              .then((ok) => { if (ok) orig.apply(yo, args); });
+            const lista = distintas.map((x) => `${x.Matnr} / ${x.Verid} (${puesto(x)})`).join(', ');
+            confirmar('Puesto de trabajo distinto', base.length > 1 ? `Las recetas ya asociadas tienen puestos distintos (${base.join(', ')}).${lista ? ` Además, con otro puesto que el ${esperado}: ${lista}.` : ''}`
+              : `${distintas.length === 1 ? 'Esta receta tiene' : 'Estas recetas tienen'} otro puesto de trabajo que el ${esperado}${base.length ? ' de las recetas ya asociadas' : ''}: ${lista}.`,
+              'Lo normal es que todas las recetas del RMD tengan el mismo puesto. Revisa que sea la receta correcta antes de asociarla.', { si: 'Asociar igual', no: 'Cancelar' })
+              .then((ok) => { if (ok) contador(); });
             return undefined;
           }
         }
       } catch (e) { }
-      return orig.apply(yo, args);
+      return contador();
     };
     w.__rmdPuesto = orig; reg.fFunction = w;
   }
@@ -14274,13 +14296,15 @@
     }
     // también si ya venía así de SAP (como la Edición rápida); solo pasa un cambio que la mejora (menos errores), para poder corregir lista por lista
     if (err(D) < err(A)) { toast(`La Notificación de este PROCEDIMIENTO sigue incompleta (${err(D)} problema${err(D) === 1 ? '' : 's'}), pero este cambio la mejora: se guarda. Termina de corregirla para que Registro deje habilitar el lote.`, true); return true; }
+    // no se frena: se muestra qué falta y se elige guardar igual o corregir antes (el control completo es de Registro y de «Asociar fórmulas»)
     D.problemas = D.problemas.filter((x) => x.nivel === 'error');
     window.__rmdStats.notif.bloqueos.push({ modo, problemas: D.problemas.map((x) => x.texto), sugerencias: D.sugerencias.map((x) => ({ orden: x.orden, lista: x.lista, clave: x.clave, cond: x.cond })) });
-    notifVentana(modo, D, K, mt);
-    return false;
+    return notifVentana(modo, D, K, mt);
   }
+  // -> Promise<boolean>: true = seguir con el portal («Guardar igual» / «Eliminar igual»)
   function notifVentana(modo, D, K, mt) {
-    const w = ventana(modo === 'eliminar' ? 'No se eliminó: la Notificación quedaría incompleta' : 'No se guardó: la Notificación quedaría incompleta', { cancelar: () => w.cerrar() });
+    let fin = null; const res = new Promise((ok) => { fin = ok; });
+    const w = ventana('La Notificación quedaría incompleta', { cancelar: () => { w.cerrar(); fin(false); } });
     const p = document.createElement('p');
     p.textContent = 'Registro no deja habilitar el lote (ni «Asociar fórmulas» deja autorizar) si un puesto con pasos de Notificación no tiene SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN.';
     const ul = document.createElement('ul'); D.problemas.forEach((x) => { const li = document.createElement('li'); li.textContent = x.texto; ul.append(li); });
@@ -14311,9 +14335,11 @@
           enabledValorInicial: false, enabledValorFinal: false, enabledMargen: false, enabledDecimales: false, formulaButton: false }); n++;
       });
       if (mt) mt.refresh(true);
-      w.cerrar(); if (n) toast(`Listo: ${n} paso${n === 1 ? '' : 's'} pasado${n === 1 ? '' : 's'} a Notificación en la tabla. Revisa y pulsa Guardar (nada se grabó todavía).`);
+      w.cerrar(); fin(false); if (n) toast(`Listo: ${n} paso${n === 1 ? '' : 's'} pasado${n === 1 ? '' : 's'} a Notificación en la tabla. Revisa y pulsa Guardar (nada se grabó todavía).`);
     }));
-    w.pie.append(botonModal('Volver', sug.length ? '' : 'primario', () => w.cerrar()));
+    w.pie.append(botonModal(modo === 'eliminar' ? 'Eliminar igual' : 'Guardar igual', sug.length ? '' : 'primario', () => { w.cerrar(); fin(true); }));
+    w.pie.append(botonModal('Volver', '', () => { w.cerrar(); fin(false); }));
+    return res;
   }
   // ---- v1.201.0 (pedido de Carlos): casilla «Edit» en un RMD Autorizado ----
   // Con «Edit» marcado, Producción ve la caja del dato al llenar el paso (p. ej. un proceso menor «Sin tipo de dato» con Edit). En un Autorizado se
@@ -19164,10 +19190,10 @@
         sap.forEach((x) => { const f = fechaBom(x.ValidFrom); if (f && norm(x.ChangeNo) && (!ultima || f > ultima.fecha)) ultima = { fecha: f, cambio: norm(x.ChangeNo) }; });
       }
       let ruta = null, rutaAvisa = false, textoCab = null;
-      if (verOk.has(norm(rc.Matnr) + '|' + norm(rc.Werks))) { const hoyV = versiones.get([norm(rc.Matnr), norm(rc.Werks), norm(rc.Verid)].join('|')) || null; if (REVISAR_HOJA_RUTA) { ruta = rsRuta(rc, hoyV); rutaAvisa = !ruta.existe || ruta.cambios.length > 0; } textoCab = textoCabEtapa(md.etapa) ? difTextoCab(rc, hoyV) : null; }
+      if (verOk.has(norm(rc.Matnr) + '|' + norm(rc.Werks))) { const hoyV = versiones.get([norm(rc.Matnr), norm(rc.Werks), norm(rc.Verid)].join('|')) || null; if (REVISAR_HOJA_RUTA) { ruta = rsRuta(rc, hoyV); rutaAvisa = !ruta.existe || ruta.cambios.length > 0; } textoCab = textoCabEtapa(md.etapa) ? difTextoCab(rc, hoyV) : null; dif = conNombreReceta(dif, rc, hoyV); }
       if (!dif.length && !textoCab && !rutaAvisa) return;
       const fechas = dif.map((d) => d.fecha).filter(Boolean), fechaSap = fechas.length ? new Date(Math.max(...fechas.map((f) => +f))) : dif.length && ultima ? ultima.fecha : null;
-      const huella = rsHash(dif.map((d) => [d.tipo, d.comp, d.compAntes || '', d.antes ? d.antes.q + d.antes.u : '', d.ahora ? d.ahora.q + d.ahora.u : ''].join(':')).join(';') + '#' + (ruta ? (ruta.existe ? '' : 'X') + ruta.cambios.map((c) => c.clave + c.sap).join(',') : '') + (textoCab ? '#t' + rsHash(textoCab.ahora) : ''));
+      const huella = rsHash(dif.map((d) => [d.tipo, d.comp, d.compAntes || '', d.antes ? d.antes.q + d.antes.u : '', d.ahora ? d.ahora.q + d.ahora.u : '', d.descAntes && d.tipo !== 'reemplazo' ? descClave(d.desc) : ''].join(':')).join(';') + '#' + (ruta ? (ruta.existe ? '' : 'X') + ruta.cambios.map((c) => c.clave + c.sap).join(',') : '') + (textoCab ? '#t' + rsHash(textoCab.ahora) : ''));
       out.push({ mdRecetaId: r.mdRecetaId, mdId: md.mdId, codigo: md.codigo, version: md.version, estado: md.estado, linaje: md.linaje, descripcion: md.descripcion, etapa: md.etapa, area: md.area, planta: md.planta,
         receta: `${norm(rc.Matnr)} / ${norm(rc.Verid)}`, matnr: norm(rc.Matnr), verid: norm(rc.Verid), texto: norm(rc.Text1 || ''), sap: nSap, rmd: copia ? copia.length : 0, dif, textoCab, ruta, rutaAvisa, ultima,
         tipos: [(dif.length || textoCab) && 'lista', rutaAvisa && 'ruta'].filter(Boolean), fechaSap, huella });
@@ -19287,7 +19313,7 @@
   const rsResumenReceta = (h) => [(h.dif.length || h.textoCab) && `Lista de materiales: ${resumenLista(h)}`, h.rutaAvisa && `Hoja de ruta: ${rsResumenRuta(h.ruta)}`].filter(Boolean).join(' · ');
   const rsFechaSap = (d) => (d instanceof Date && !isNaN(d) ? fechaCorta(d) : '');
   const rsCuando = (ms) => (ms ? fechaHoraCorta(ms) : '');
-  const rsMarca = { nuevo: 'Nuevo en SAP', cambia: 'Otra cantidad o unidad', quitado: 'Quitado en SAP', reemplazo: 'Reemplazado por otra versión del material' };
+  const rsMarca = { nuevo: 'Nuevo en SAP', cambia: 'Otra cantidad o unidad', quitado: 'Quitado en SAP', reemplazo: 'Reemplazado por otra versión del material', desc: 'Descripción del componente cambiada en SAP', nombre: 'Descripción de la receta cambiada en SAP' };
   function rsUsuarioIniciales() {
     const p = personaPortal(); if (!p) return '';
     let i = Reglas.inicialesDe(p.nombre, p.apellido);
@@ -19445,8 +19471,8 @@
       { 3: 'normal', 10: 'envuelto', 11: 'fecha', 12: 'fechaHora', 14: 'fechaHora' }, { activa: true, congelar: 'B2' });
     const dif = [];
     hs.forEach((h) => {
-      h.dif.forEach((x) => dif.push([h.codigo, h.version, h.estado, h.receta, 'Lista de materiales', rsMarca[x.tipo], x.tipo === 'reemplazo' ? `${x.compAntes} → ${x.comp}` : x.comp, x.desc + (x.tipo === 'reemplazo' && x.descAntes ? ` (antes: ${x.descAntes})` : ''),
-        x.antes ? `${numTxt(x.antes.q)} ${x.antes.u}`.trim() : '', x.ahora ? `${numTxt(x.ahora.q)} ${x.ahora.u}`.trim() : '', x.fecha instanceof Date ? new Date(Date.UTC(x.fecha.getUTCFullYear(), x.fecha.getUTCMonth(), x.fecha.getUTCDate())) : '', x.cambio || '']));
+      h.dif.forEach((x) => dif.push([h.codigo, h.version, h.estado, h.receta, 'Lista de materiales', rsMarca[x.tipo], x.tipo === 'reemplazo' ? `${x.compAntes} → ${x.comp}` : x.comp, x.desc + (x.descAntes && x.tipo !== 'nombre' ? ` (antes: ${x.descAntes})` : ''),
+        x.tipo === 'nombre' ? x.descAntes : x.antes ? `${numTxt(x.antes.q)} ${x.antes.u}`.trim() : '', x.tipo === 'nombre' ? x.desc : x.ahora ? `${numTxt(x.ahora.q)} ${x.ahora.u}`.trim() : '', x.fecha instanceof Date ? new Date(Date.UTC(x.fecha.getUTCFullYear(), x.fecha.getUTCMonth(), x.fecha.getUTCDate())) : '', x.cambio || '']));
       if (h.textoCab) dif.push([h.codigo, h.version, h.estado, h.receta, 'Lista de materiales', 'Texto de la lista cambiado en SAP', 'Texto de la lista', 'Nota que el PDF imprime bajo los insumos (Fabricación y Recubrimiento)', h.textoCab.antes || '(sin texto)', h.textoCab.ahora || '(sin texto)', '', '']);
       if (h.rutaAvisa) {
         if (!h.ruta.existe) dif.push([h.codigo, h.version, h.estado, h.receta, 'Hoja de ruta', 'La versión de fabricación ya no existe en SAP', '', '', '', '', '', '']);
@@ -22137,7 +22163,8 @@
         const L = ctx.lm.comps, sin0 = (c) => String(c == null ? '' : c).trim().replace(/^0+(?=\d)/, ''), deLm = (i) => !ctx.lm.matnr || !i.matnr || sin0(i.matnr) === sin0(ctx.lm.matnr);
         trabajo.estructuras.forEach((e) => (e.insumos || []).filter(deLm).forEach((i) => { const l = L[sin0(i.comp)]; if (!i.comp) return;
           if (!l) add(insClave(i), 'aviso', `Ya no está en la lista de materiales vigente en SAP${ctx.lm.matnr ? ` (${ctx.lm.matnr})` : ''}: saca y vuelve a meter la receta (matraz de la lista) o revisa la Lista de Materiales.`, 'cant');
-          else if (!mismaUnidad(i.um, l.um)) add(insClave(i), 'aviso', `Unidad distinta a la lista de materiales de SAP: la receta del RMD tiene ${fmtCant(i.cant)} ${i.um} y la lista de materiales ${f6(l.q)} ${l.um}. Saca y vuelve a meter la receta (matraz de la lista) para que tome la unidad de SAP.`, 'cant'); }));
+          else if (!mismaUnidad(i.um, l.um)) add(insClave(i), 'aviso', `Unidad distinta a la lista de materiales de SAP: la receta del RMD tiene ${fmtCant(i.cant)} ${i.um} y la lista de materiales ${f6(l.q)} ${l.um}. Saca y vuelve a meter la receta (matraz de la lista) para que tome la unidad de SAP.`, 'cant');
+          else if (l.d && i.desc && normalizar(l.d).replace(/ /g, '') !== normalizar(i.desc).replace(/ /g, '')) add(insClave(i), 'aviso', `Descripción cambiada en SAP: el RMD dice «${i.desc}» y la lista de materiales de SAP hoy dice «${l.d}» (mismo código ${i.comp}). Saca y vuelve a meter la receta (matraz de la lista) para que tome la descripción de SAP.`, 'cant'); }));
         insumosPm.forEach((m) => { const l = L[sin0(m.comp)], r = receta.get(m.comp); if (!l || !m.um || (r && !mismaUnidad(m.um, r.um))) return;      // distinta a la receta: ya lleva su aviso
           if (!mismaUnidad(m.um, l.um)) add(m.id, 'aviso', `Unidad distinta a la lista de materiales de SAP: en el paso dice ${fmtCant(m.cant)} ${m.um} y la lista de materiales tiene ${f6(l.q)} ${l.um}.`, 'cant'); });
       }
@@ -22421,7 +22448,7 @@
         ...(x.sugerencia ? { sugerido: { id: x.sugerencia.id, texto: x.sugerencia.texto, lado: x.sugerencia.cond } } : {}),
       }));
     }
-    // avisos k «notif» de notifIncompletas: bloquean el ingreso (también si el RMD ya venía así de SAP) y el paso sugerido trae «Pasar a Notificación»
+    // avisos k «notif» de notifIncompletas: avisan (no frenan el ingreso; el control lo hacen Registro y «Asociar fórmulas») y el paso sugerido trae «Pasar a Notificación»
     // ---- Fórmulas (tipo 445): términos en dt.fx = [{ k: 'p', id, v } | { k: 'op', v } | { k: 'c', v } | { k: 'ct' }] ----
     const FX_OPS = { '+': '+', '-': '−', '*': '×', '/': '÷', '(': '(', ')': ')' }, FX_TIPOS_NUM = new Set([434, 438, 443, 445, 448, 450]), FX_RX_NUM = /\b\d{1,2}\.\d{1,2}\.\d{1,3}\b/g;
     // filas vivas en el orden del RMD: id -> { x, pm, padre, pos, num }
@@ -22511,9 +22538,9 @@
         else if (!pr.falta.length) txt = `Notificación incompleta: ${pst} tiene ${pr.n} pasos en ${nom} (${pr.clave}): deben ir de a dos, INICIO y FIN. ${reg}`;
         else txt = `Notificación incompleta: ${pst} tiene ${pr.falta[0] === 'FIN' ? 'el INICIO pero no el FIN' : 'el FIN pero no el INICIO'} en ${nom} (${pr.clave}). ${reg}` +
           (pr.sugerido ? ` Pasa a «Notificación» el paso ${numS ? numS + ' ' : ''}«${String(pr.sugerido.texto || '').slice(0, 60)}».` : ` Agrega el paso «FECHA / HORA ${pr.falta[0] === 'FIN' ? 'FINAL' : 'INICIO'}» como «Notificación» (${pr.clave}).`);
-        pr.ids.forEach((id) => add(id, pr.nivel, txt, 'notif'));
+        pr.ids.forEach((id) => add(id, 'aviso', txt, 'notif'));
         if (pr.sugerido && pr.modelo) { const d = pr.modelo.dt || {};
-          add(pr.sugerido.id, 'error', `Este paso es el ${pr.sugerido.lado} de ${nom} (${pr.clave}) de ${pst}: debe ser de tipo «Notificación», con Clave Modelo ${pr.clave}${d.puesto ? ` y Puesto de trabajo ${d.puesto}` : ''}. ${reg}`, 'notif', null,
+          add(pr.sugerido.id, 'aviso', `Este paso es el ${pr.sugerido.lado} de ${nom} (${pr.clave}) de ${pst}: debe ser de tipo «Notificación», con Clave Modelo ${pr.clave}${d.puesto ? ` y Puesto de trabajo ${d.puesto}` : ''}. ${reg}`, 'notif', null,
             { notif: { clv: d.clv || pr.clave, puesto: d.puesto || null, edit: !!d.edit, dec: d.dec == null ? null : d.dec } }); }
       });
     }
@@ -22772,7 +22799,441 @@
       const partes = [`${prefijo} RMD ${rmd.codigo} v${rmd.version}`, String(rmd.etapa || '').trim(), cortar(String(rmd.descripcion || '').trim(), 90)].filter(Boolean);
       return `${partes.join(' - ')} ${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}${ext ? '.' + ext : ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ');
     }
-    return { fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, esPasoTotal, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
+    // ==LOTE-VIRTUAL== v1.244.0: fabrica el RMD en pantalla, en el orden del lote, y dice dónde se detendría en planta.
+    // Sin DOM ni red (va dentro del editor serializado). paq = { rmd, arbol, catalogo, docs }; trabajo = el árbol a simular (por defecto el de SAP).
+    // opc.av: avisos ya calculados por el editor (si no, se calculan aquí); opc.lm: lista de materiales vigente.
+    // Recipientes: cada uno con volumen (L) y masa (kg); sólidos ocupan masa / 1.4 L, líquidos pesan 1 kg/L. Frenos: «falla» detiene el lote, «revisar» no.
+    function loteVirtual(paq, trabajo, opc = {}) {
+      const W = trabajo || paq.arbol, base = paq.arbol.estructuras, vivos = (l) => (l || []).filter((x) => !x.quitado);
+      const up = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+      const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+      const fmt = (v) => { if (v == null || !Number.isFinite(v)) return '—'; const a = Math.abs(v); return v.toLocaleString('es-PE', { maximumFractionDigits: a >= 100 ? 0 : a >= 10 ? 1 : 3 }); };
+      let AV = opc.av || null;
+      if (!AV) {
+        try {
+          const cat = paq.catalogo || {}, bus = cat.pasos ? crearBuscador(desempacarPasos(cat)) : null, miembros = new Map();
+          String(cat.utensilios || '').split('\n').filter(Boolean).forEach((l) => { const [, c, d, g] = l.split('\t'); if (g) { if (!miembros.has(g)) miembros.set(g, []); miembros.get(g).push([c, d]); } });
+          AV = avisos(JSON.parse(JSON.stringify(W)), { buscador: bus, etiquetas: new Map((cat.etq || []).map(([id, n]) => [id, n])), base, dt: true, planta: paq.rmd.planta, etapa: paq.rmd.etapa,
+            docs: mapaDocs(paq.docs), equipos: { catalogo: cat, miembros }, lm: opc.lm || null });
+        } catch (e) { AV = new Map(); }
+      }
+      const numeros = numerar(W.estructuras, base), est = [...W.estructuras].sort(porOrden);
+
+      // ---- receta (en su unidad)
+      const receta = new Map();
+      est.forEach((e) => vivos(e.insumos).forEach((i) => { if (i.comp && !receta.has(i.comp)) receta.set(i.comp, { comp: i.comp, desc: i.desc || i.mat || i.comp, cant: num(i.cantNueva != null && i.cantNueva !== '' ? i.cantNueva : i.cant), um: i.um || '', usado: 0, separado: 0, pasos: [], cargado: false }); }));
+      const RX_SEMI = /\b(NUC|NUCLEO|NUCLEOS|GRANULADO|GRANEL|SEMIELABORADO|BULK|MEZCLA FINAL)\b/;
+
+      // ---- máquinas: la lista «Equipos / utensilios» del RMD y los recipientes que nombran los pasos
+      const KIND = { TANQUE: 'tanque', MARMITA: 'tanque', REACTOR: 'tanque', OLLA: 'tanque', BALDE: 'tanque', EMULSIONADOR: 'tanque', AUTOCLAVE: 'tanque', RECIPIENTE: 'tanque', TOLVA: 'tolva',
+        JARRA: 'jarra', PROBETA: 'jarra', BEAKER: 'jarra', TAZON: 'jarra', AGITADOR: 'agitador', HOMOGENIZADOR: 'agitador', LICUADORA: 'licuadora', BOMBO: 'bombo', LUSTRADORA: 'bombo',
+        MEZCLADOR: 'mezclador', GRANULADOR: 'mezclador', SECADORA: 'secadora', ESTUFA: 'secadora', HORNO: 'secadora', LIOFILIZADOR: 'secadora', MOLINO: 'molino', TAMIZ: 'molino', TAMIZADOR: 'molino', MICRONIZADOR: 'molino',
+        DESEMPOLVADOR: 'molino', PISTOLA: 'pistola', BALANZA: 'balanza', BOMBA: 'bomba', CHILLER: 'bomba', COMPRESORA: 'bomba', TABLETEADORA: 'tableteadora', ENCAPSULADORA: 'tableteadora',
+        ENVASADORA: 'linea', LLENADORA: 'linea', SELLADORA: 'linea', TERMOSELLADORA: 'linea', TAPONADORA: 'linea', SACHETEADORA: 'linea', ENSOBRADORA: 'linea', BLISTERA: 'linea', ESTUCHADORA: 'linea',
+        ENCARTONADORA: 'linea', ENVOLVEDORA: 'linea', ENCINTADORA: 'linea', SOPLADORA: 'linea', LAVADORA: 'linea', REVISADORA: 'linea', ETIQUETADORA: 'codificadora', CODIFICADORA: 'codificadora',
+        LOTIZADORA: 'codificadora', IMPRESORA: 'codificadora', DETECTOR: 'instrumento', TERMOMETRO: 'instrumento', PHMETRO: 'instrumento', DUROMETRO: 'instrumento', FRIABILIZADOR: 'instrumento',
+        VERNIER: 'instrumento', REFRACTOMETRO: 'instrumento', TERMOHIGROMETRO: 'instrumento', VISCOSIMETRO: 'instrumento' };
+      const AGITA = new Set(['TANQUE', 'MARMITA', 'REACTOR', 'EMULSIONADOR']);
+      // v1.245.0: los 109 tipos de equipo y 71 de utensilio de ATE y LIMA (lectura del 23/12/2026), por la primera palabra que los nombra
+      Object.assign(KIND, { AUTOCLAVE: 'autoclave', PASTEURIZADOR: 'autoclave', ESTERILIZADOR: 'autoclave', LIOFILIZADOR: 'autoclave', HORNO: 'horno', ESTUFA: 'horno', TUNEL: 'horno',
+        FAJA: 'faja', FAJAS: 'faja', TRANSPORTADOR: 'faja', TRANSPORTADORA: 'faja', PULMON: 'faja', ALIMENTADOR: 'faja', MESA: 'mesa', PANTALLA: 'pantalla', REVISADORA: 'pantalla',
+        MODULO: 'laminar', CABINA: 'laminar', FLUJO: 'laminar', BLISTERA: 'blistera', FOLIADORA: 'blistera', ETIQUETADORA: 'etiquetadora', TERMOIMPRESORA: 'codificadora',
+        ENCINTADORA: 'cajas', EMBALADORA: 'cajas', ENGRAPADORA: 'cajas', ENCARTONADORA: 'cajas', ESTUCHADORA: 'estuchadora', ENVOLVEDORA: 'envolvedora',
+        PALETIZADOR: 'carga', TECLE: 'carga', APILADOR: 'carga', TRASPALETA: 'carga', TRANSPALETA: 'carga', MANIPULADOR: 'carga', ELEVADOR: 'carga', MONTACARGA: 'carga', MONTACARGAS: 'carga',
+        LAVADORA: 'lavadora', ENVASADORA: 'llenadora', LLENADORA: 'llenadora', DOSIFICADORA: 'llenadora', DOSIFICADOR: 'llenadora', TAPONADORA: 'llenadora', TAPADORA: 'llenadora',
+        COLOCADORA: 'llenadora', ENSAMBLADORA: 'llenadora', ABASTECEDORA: 'llenadora', SELLADORA: 'selladora', TERMOSELLADORA: 'selladora', SACHETEADORA: 'selladora', ENSOBRADORA: 'selladora',
+        SOPLADORA: 'sopladora', EXTRUSORA: 'sopladora', INYECTO: 'sopladora', INYECTORA: 'sopladora', REPROCESADOR: 'sopladora', FILTRO: 'filtro', PORTAFILTRO: 'filtro', PREFILTRO: 'filtro',
+        CARCASA: 'filtro', CAPSULA: 'filtro', CARTUCHO: 'filtro', CHILLER: 'termico', GENERADOR: 'termico', CALENTADOR: 'termico', RESISTENCIA: 'termico', CHAQUETA: 'termico', CINTURON: 'termico',
+        COMPRESORA: 'termico', COMPRESOR: 'termico', COCINILLA: 'termico', DETECTOR: 'detector', REBOBINADORA: 'rollo', TAMIZ: 'tamiz', TAMIZADOR: 'tamiz', MALLA: 'tamiz', DESEMPOLVADOR: 'tamiz',
+        BALON: 'balon', MATRAZ: 'balon', REGLA: 'regla', VARILLA: 'regla', ESPATULA: 'mano', CUCHARON: 'mano', CUCHARA: 'mano', CUCHARITA: 'mano', PALETA: 'mano', REMO: 'mano', PINZA: 'mano',
+        BAGUETA: 'mano', MANGA: 'otro', PUNZON: 'otro', PUNZONES: 'otro', BOLSA: 'bolsa', EMBUDO: 'embudo', BINES: 'tolva', BIN: 'tolva', PRESURIZADOR: 'tanque', MEZCLADORA: 'mezclador', GRANULADORA: 'mezclador', AMASADOR: 'mezclador',
+        BATIDORA: 'agitador', HOMOGENEIZADOR: 'agitador', ELECTROBOMBA: 'bomba', ENCAPSULADORA: 'encapsuladora', MICROSCOPIO: 'instrumento', SARTOCHECK: 'instrumento', INTEGRITEST: 'instrumento',
+        PIE: 'instrumento', LEAK: 'instrumento', CARGADOR: 'vacio' });
+      const KIND_FRASE = [[/TUNEL(ES)? DE PASO|ESCLUSA/, 'laminar'], [/POR VACIO|AUTOCARGA|CARGADOR DE POLVO|TRANSPORTE\s*\/\s*CARGA|DOSIFICADOR VOLUMETRICO/, 'vacio'], [/LECHO FLUIDO/, 'secadora'], [/DESPIROGENIZ/, 'horno'],
+        [/FLUJO (DE )?AIRE|FLUJO LAMINAR/, 'laminar'], [/DETECTOR DE METAL/, 'detector'], [/PLATAFORMA GIRATORIA/, 'envolvedora'], [/MESA ROTATIVA|MESA CRIBADA|TRANSPORTE DE (FRASCOS|CAJAS)/, 'faja'],
+        [/TRIBLENDER/, 'tanque'], [/SISTEMA DE ENFRIAMIENTO/, 'termico'], [/SISTEMA DE ETIQUETADO/, 'etiquetadora'], [/MAQUINA DE INSPECCION|REVISADORA DE/, 'pantalla'], [/SOPLADO DE FRASCOS/, 'sopladora'],
+        [/MESA SOPLADORA/, 'faja'], [/FLOW PACK/, 'selladora'], [/TERMO ?TRANSFERENCIA|LASER/, 'codificadora']];
+      // listas que preparan, documentan o cierran el lote: sus pasos nombran máquinas pero no las ponen a trabajar
+      const LISTA_SIN_PROC = /^\W*(PREPARACION|DOCUMENTACION|PRECAUCION|NOTAS|RENDIMIENTO|CONDICIONES)/;
+      const KIND_SALTA = new Set(['MAQUINA', 'EQUIPO', 'SISTEMA', 'DE', 'DEL', 'LA', 'EL', 'Y', 'CON', 'PARA']);
+      const kindEq = (desc, tipo) => {
+        const u = up(desc), w0 = (u.match(/[A-Z]+/) || [''])[0]; if (KIND[w0] === 'otro') return 'otro';   // accesorio de otra máquina (MANGA, PUNZON)
+        for (const [rx, k] of KIND_FRASE) if (rx.test(u)) return k;
+        let n = 0; for (const w of u.match(/[A-Z]+/g) || []) { if (KIND_SALTA.has(w)) continue; const k = KIND[w] || (w.length > 4 && /S$/.test(w) ? KIND[w.slice(0, -1)] : null); if (k) return k; if (++n >= 3) break; }
+        return (tipo && KIND[tipo]) || null;
+      };
+      const lista = [];
+      est.forEach((e) => ['equipos', 'utensilios'].forEach((k) => vivos(e[k]).forEach((x) => {
+        const d = eqDesc(x.desc || ''), grupo = !!(x.agrupadorId && !x.utensilioId), ux = up(x.desc);
+        lista.push({ id: x.id, desc: x.desc || '', codigo: x.ref || x.codigo || '', clase: k === 'equipos' ? 'equipo' : 'utensilio', grupo, tipo: d.tipo, toks: d.toks, cap: d.cap,
+          kind: kindEq(x.desc || '', d.tipo) || (grupo ? 'grupo' : 'otro'), agita: AGITA.has(d.tipo) || /\bAGITADOR|HOMOGENI|TRIBLENDER/.test(ux) && kindEq(x.desc || '', d.tipo) === 'tanque', camisa: d.tipo === 'MARMITA' || /\bCHAQUETA|ENCHAQUETAD/.test(ux) && kindEq(x.desc || '', d.tipo) === 'tanque', usos: [], recip: null });
+      })));
+      const comunes = (a, b) => a.filter((w) => b.includes(w)).length;
+      const equipoDe = (m) => {
+        const c = lista.filter((x) => x.tipo === m.tipo && (!m.cap || !x.cap || (m.cap.mag === x.cap.mag && Math.abs(m.cap.n - x.cap.n) < 1e-6)));
+        if (!c.length) return [];
+        const pt = c.map((x) => comunes(x.toks, m.toks || []) + (m.cap && x.cap ? 2 : 0)), mx = Math.max(...pt);
+        return c.filter((x, i) => pt[i] === mx);
+      };
+
+      // ---- recipientes
+      const recip = new Map();
+      const NOMBRE = { OLLA: 'Olla', TANQUE: 'Tanque', MARMITA: 'Marmita', REACTOR: 'Reactor', LICUADORA: 'Licuadora', BALDE: 'Balde', JARRA: 'Jarra', PROBETA: 'Probeta', BEAKER: 'Beaker', TAZON: 'Tazón', BOMBO: 'Bombo',
+        MEZCLADOR: 'Mezclador', TOLVA: 'Tolva', HOMOGENIZADOR: 'Homogenizador', EMULSIONADOR: 'Emulsionador', RECIPIENTE: 'Recipiente sin especificar' };
+      const ultimoDeTipo = new Map();
+      const capTxt = (c) => (c ? (c.mag === 'v' ? `${+c.n.toFixed(3)} L` : `${+c.n.toFixed(3)} kg`) : '');
+      const esDeTipo = (x, tipo) => x.tipo === tipo || (tipo !== 'RECIPIENTE' && !x.grupo && new RegExp(`\\b${tipo}\\b`).test(up(x.desc)));
+      const recipiente = (tipo, cap, texto) => {
+        let c = cap;
+        if (!c) { const r = ultimoDeTipo.get(tipo); if (r) return r; const eq = lista.find((x) => esDeTipo(x, tipo) && x.cap); if (eq) c = eq.cap; }
+        const clave = tipo + (c ? ' ' + c.mag + c.n : '');
+        let r = recip.get(clave);
+        if (!r) {
+          const cand = lista.filter((x) => esDeTipo(x, tipo) && (c ? x.cap && x.cap.mag === c.mag && Math.abs(x.cap.n - c.n) < 1e-6 : true) && !x.recip);
+          const eq = cand.length === 1 || (c && cand.length) ? cand[0] : null;
+          r = { clave, tipo, nombre: `${NOMBRE[tipo] || tipo}${c ? ' ' + capTxt(c) : ''}`, texto: texto || '', cap: c ? c.n : null, capMag: c ? c.mag : null, vol: 0, masa: 0, items: new Map(), max: 0, maxMasa: 0, pasos: [], eq: eq ? eq.id : null };
+          if (eq) eq.recip = clave;
+          recip.set(clave, r);
+        }
+        ultimoDeTipo.set(tipo, r); return r;
+      };
+      const DENS_SOLIDO = 1.4;
+      const umSimple = (um) => { const u = up(um).replace(/[^A-Z]/g, ''); if (/^KG/.test(u)) return 'KG'; if (/^MG/.test(u)) return 'MG'; if (/^G/.test(u)) return 'G'; if (/^ML/.test(u)) return 'ML'; if (/^L/.test(u)) return 'L'; return u; };
+      // { l: litros que ocupa, kg: lo que pesa }
+      const cuanto = (c, um) => {
+        if (c == null) return null; const u = umSimple(um), kg = u === 'KG' ? c : u === 'G' ? c / 1000 : u === 'MG' ? c / 1e6 : null, l = u === 'L' ? c : u === 'ML' ? c / 1000 : null;
+        return kg != null ? { l: kg / DENS_SOLIDO, kg } : l != null ? { l, kg: l } : null;
+      };
+      const enRecetaUm = (c, um, rum) => { const a = umSimple(um), b = umSimple(rum); if (a === b) return c; const f = { KG: ['m', 1000], G: ['m', 1], MG: ['m', 0.001], L: ['v', 1], ML: ['v', 0.001] }; const p = f[a], q = f[b]; return p && q && p[0] === q[0] ? (c * p[1]) / q[1] : null; };
+      const poner = (r, desc, q) => { if (!r || !q) return; r.vol += q.l; r.masa += q.kg; const o = r.items.get(desc) || { l: 0, kg: 0 }; r.items.set(desc, { l: o.l + q.l, kg: o.kg + q.kg }); r.max = Math.max(r.max, r.vol); r.maxMasa = Math.max(r.maxMasa, r.masa); };
+      const ubic = new Map();                                   // paso -> recipiente donde está hoy su mezcla
+      const vaciarEn = (r) => { r.items = new Map(); r.vol = 0; r.masa = 0; };
+      const mover = (de, a) => { if (!de || !a || de === a || !de.vol) return 0; const v = de.vol; de.items.forEach((x, d) => poner(a, d, x)); vaciarEn(de); ubic.forEach((r, k) => { if (r === de) ubic.set(k, a); }); return v; };
+      const aplicado = { vol: 0 };
+      const vaciar = (r) => { if (!r || !r.vol) return 0; const v = r.vol; aplicado.vol += v; vaciarEn(r); return v; };
+      const retirar = (r) => { const v = r.vol; vaciarEn(r); ubic.forEach((q, k) => { if (q === r) ubic.delete(k); }); return v; };
+      const RX_CONT = /^(OLLA|TANQUE|MARMITA|REACTOR|LICUADORA|BALDE|JARRA|PROBETA|BEAKER|TAZON|BOMBO|MEZCLADOR|TOLVA|RECIPIENTE|CONTENEDOR|BIDON|HOMOGENIZADOR|EMULSIONADOR)/;
+      const UNI_CAP = { L: ['v', 1], LT: ['v', 1], LTS: ['v', 1], LITRO: ['v', 1], LITROS: ['v', 1], ML: ['v', 0.001], KG: ['m', 1], KGS: ['m', 1] };
+      const CORTE_CAP = new Set(['SEGUN', 'POR', 'PARA', 'HASTA', 'Y', 'E', 'O', 'COLOCAR', 'INCORPORAR', 'AGREGAR', 'ADICIONAR', 'DISOLVER', 'MEZCLAR', 'LUEGO', 'AGITAR', 'PESAR', 'TRASVASAR', 'USANDO', 'CON']);
+      // recipientes que nombra un texto con su artículo y preposición: «EN UNA OLLA … DE 50 L» (limpia), «DEL TANQUE…» (de), «A LA OLLA…» (a);
+      // «CON AYUDA DE UNA JARRA…» es una herramienta: no recibe nada
+      function contenedores(texto) {
+        const u = up(texto).replace(/\bC\s*\/\s*/g, 'CON '), out = [], rx = /\d+(?:[.,]\d+)?|[A-Z]+|[,;:.()]/g, w = []; let mm;
+        while ((mm = rx.exec(u))) w.push({ t: mm[0], pos: mm.index });
+        for (let i = 0; i < w.length; i++) {
+          const m = RX_CONT.exec(w[i].t); if (!m || (w[i].t.length > m[1].length + 2 && !/^(MEZCLADORA|RECIPIENTES|CONTENEDORES|TANQUES|OLLAS|BALDES|JARRAS)$/.test(w[i].t))) continue;
+          const tipo = m[1], pr = (k) => (w[i - k] ? w[i - k].t : '');
+          let herramienta = false; for (let k = 1; k <= 5 && w[i - k]; k++) { const t = w[i - k].t; if (/^[,;:.]$/.test(t)) break; if (t === 'AYUDA' || t === 'USANDO' || t === 'MEDIANTE') herramienta = true; }
+          const art = /^(UN|UNA|UNAS|UNOS)$/.test(pr(1)) ? 'nuevo' : /^(EL|LA|LOS|LAS|DEL|AL)$/.test(pr(1)) ? 'mismo' : '';
+          const p1 = pr(1), p2 = pr(2), p3 = pr(3);
+          const prep = p1 === 'DEL' || (p1 === 'LA' && (p2 === 'DE' || p2 === 'DESDE')) || p2 === 'DESDE' ? 'de'
+            : p1 === 'AL' || (p1 === 'LA' && (p2 === 'A' || p2 === 'HACIA')) || p2 === 'HACIA' ? 'a'
+              : p1 === 'EN' || p2 === 'EN' || (p3 === 'EN' && !/^(DE|LA|EL)$/.test(p1)) ? 'en' : '';
+          let cap = null, fin = i;
+          for (let j = i + 1; j < w.length && j <= i + 14; j++) {
+            const t = w[j].t; if (/^[,;:]$/.test(t) || (CORTE_CAP.has(t) && !(t === 'CON' && w[j + 1] && w[j + 1].t === 'AGITADOR'))) break; fin = j;
+            if (/^\d+(?:[.,]\d+)?$/.test(t) && w[j + 1] && UNI_CAP[w[j + 1].t]) { const [mag, f] = UNI_CAP[w[j + 1].t]; cap = { n: parseFloat(t.replace(',', '.')) * f, mag }; fin = j + 1; break; }
+          }
+          out.push({ tipo: tipo === 'CONTENEDOR' || tipo === 'BIDON' ? 'RECIPIENTE' : tipo, cap, herramienta, art, prep, pos: w[i].pos, texto: u.slice(w[i].pos, w[fin] ? w[fin].pos + w[fin].t.length : undefined).trim() });
+        }
+        return out;
+      }
+      // parámetros de proceso que pide un texto: «(5 rpm - 7 rpm)», «70 °C A 75 °C», «NO MAYOR DE 40 °C», «1,5 BAR», «30 HZ»
+      const P_UNI = [['rpm', /^(RPM|R\.P\.M)$/], ['temp', /^GC$/], ['pres', /^(BAR|BARES|MBAR|PSI|KPA|KGCM2)$/], ['hz', /^HZ$/], ['caudal', /^MLMIN$/], ['pct', /^%$/]];
+      const P_TXT = { rpm: 'rpm', temp: '°C', pres: '', hz: 'Hz', caudal: 'mL/min', pct: '%' };
+      function parametros(texto) {
+        const u = up(String(texto == null ? '' : texto).replace(/[°º]\s*C\b/gi, ' GC ')).replace(/\bGRADOS\s+(CENTIGRADOS|CELSIUS|C)\b/g, ' GC ').replace(/\bKG\s*\/\s*CM\s*2\b/g, 'KGCM2').replace(/\bR\.\s*P\.\s*M\.?/g, 'RPM').replace(/\bML\s*\/\s*MIN(UTO)?\b/g, 'MLMIN');
+        const t = [], rx = /(?:(?<=[\s(:])-(?=\d))?\d+(?:[.,]\d+)?|[A-Z0-9]+|±|\+\/-|[-–%]/g; let m;
+        while ((m = rx.exec(u))) t.push(m[0]);
+        const mag = (w) => { for (const [k, r] of P_UNI) if (r.test(w || '')) return k; return null; };
+        const out = [], usado = new Set(), esN = (w) => /^-?\d+(?:[.,]\d+)?$/.test(w || '');
+        for (let i = 0; i < t.length; i++) {
+          if (!esN(t[i]) || usado.has(i)) continue;
+          const a = num(t[i]); let j = i + 1, ua = mag(t[j]); if (ua) j++;
+          const sep = t[j];
+          if ((sep === '-' || sep === '–' || sep === 'A' || sep === 'Y' || sep === 'HASTA' || sep === 'AL') && esN(t[j + 1])) {
+            const b = num(t[j + 1]), ub = mag(t[j + 2]), k = ub || ua; if (k && (!ua || !ub || ua === ub) && (b >= a || (a < 0 && b < 0))) { out.push({ mag: k, min: Math.min(a, b), max: Math.max(a, b), unidad: t[j + 2] && ub ? t[j + 2] : t[i + 1] }); for (let q = i; q <= j + 2; q++) usado.add(q); continue; }
+          }
+          if ((sep === '±' || sep === '+/-') && esN(t[j + 1])) { const d = num(t[j + 1]), k = mag(t[j + 2]) || ua; if (k) { out.push({ mag: k, min: a - d, max: a + d, unidad: t[j + 2] }); for (let q = i; q <= j + 2; q++) usado.add(q); continue; } }
+          if (ua) {
+            const antes = t.slice(Math.max(0, i - 3), i).join(' ');
+            if (/(OFFSET|SOBRETEMPERATURA|DIFERENCIA|VARIACION|DELTA)$/.test(antes) || ua === 'pct') { usado.add(i); continue; }
+            const tope = /(NO MAYOR (DE|A)|MAXIMO|MAX|HASTA|MENOR (DE|A)|NO MAS DE|NO SUPERIOR A|INFERIOR A)$/.test(antes), piso = /(NO MENOR (DE|A)|MINIMO|MIN|MAYOR (DE|A)|AL MENOS|SUPERIOR A)$/.test(antes) && !tope;
+            out.push({ mag: ua, min: tope ? null : a, max: piso ? null : a, unidad: t[i + 1], aprox: !tope && !piso }); usado.add(i); usado.add(i + 1);
+          }
+        }
+        return out.map((p) => ({ ...p, unidad: p.mag === 'pres' ? (p.unidad === 'KGCM2' ? 'kg/cm²' : String(p.unidad || '').toLowerCase()) : P_TXT[p.mag] }));
+      }
+      const txtParam = (p) => (p.min != null && p.max != null && p.min !== p.max ? `${fmt(p.min)} a ${fmt(p.max)} ${p.unidad}` : p.min == null ? `hasta ${fmt(p.max)} ${p.unidad}` : p.max == null ? `desde ${fmt(p.min)} ${p.unidad}` : `${fmt(p.min)} ${p.unidad}`).trim();
+      const P_KIND = { rpm: ['agitador', 'tanque', 'bombo', 'mezclador', 'licuadora', 'molino', 'tableteadora', 'encapsuladora', 'tamiz'],
+        temp: ['secadora', 'horno', 'autoclave', 'bombo', 'tanque', 'termico', 'selladora', 'blistera', 'llenadora', 'sopladora', 'linea', 'instrumento'],
+        pres: ['pistola', 'bomba', 'autoclave', 'filtro', 'llenadora', 'vacio', 'bombo', 'tanque', 'selladora', 'linea'],
+        hz: ['agitador', 'tanque', 'mezclador', 'bombo', 'molino', 'bomba', 'tableteadora', 'faja', 'llenadora', 'blistera', 'etiquetadora', 'codificadora', 'cajas', 'linea'],
+        caudal: ['bomba', 'pistola', 'llenadora', 'filtro', 'bombo'], pct: [] };
+      // la palabra del texto orienta a qué parte de la máquina va («PRESION DE ATOMIZACION» a la pistola, «… DE LA CAMARA» al bombo)
+      const P_PISTA = [[/ATOMIZ|PISTOLA/, ['pistola']], [/\bBOMBO\b|CAMARA|\bCAMA\b|AIRE|TABLETAS/, ['bombo', 'secadora']], [/AGITACION|AGITADOR/, ['agitador', 'tanque']], [/BOMBA|CAUDAL|FLUJO/, ['bomba', 'pistola']]];
+      // lo que dice que mide frente a la unidad: «VELOCIDAD DE AGITACION (40 psi - 50 psi)»
+      const P_DICE = [[/\bVELOCIDAD\b/, ['rpm', 'hz', 'pct'], 'velocidad'], [/\bTEMPERATURA\b/, ['temp'], 'temperatura'], [/\bPRESION\b/, ['pres'], 'presión'], [/\bCAUDAL\b|\bFLUJO\b/, ['caudal'], 'caudal']];
+      const P_NOMBRE = { rpm: 'velocidad', temp: 'temperatura', pres: 'presión', hz: 'frecuencia', caudal: 'caudal', pct: 'porcentaje' };
+
+      const RX_OBJ = /\b(?:SOBRE|AL|A|HACIA)\s+(?:(?:LA|EL|LOS|LAS)\s+)?(?:(?:MEZCLA|SOLUCION|SUSPENSION|PREPARACION|CONTENIDO|DISPERSION)\s+(?:DEL|DE LA|DE)\s+)?(?:EL\s+)?PASO\s*(?:N\W{0,2}\s*)?(\d+(?:\.\d+){1,4})/;
+      const RX_ANT = /\b(?:SOBRE|AL|A)\s+(?:(?:LA|EL)\s+)?(?:(?:MEZCLA|SOLUCION|SUSPENSION|PREPARACION|DISPERSION)\s+(?:DEL\s+)?)?(?:PASO\s+)?ANTERIOR\b/;
+      const refs = (t) => [...up(t).matchAll(/\bPASO\s*(?:N\W{0,2}\s*)?(\d+(?:\.\d+){1,4})/g)].map((m) => m[1]);
+      function objetivo(texto, i) {
+        const u = up(texto), m = RX_OBJ.exec(u);
+        if (m) return { num: m[1], fuentes: refs(u.slice(0, m.index)) };
+        if (i != null && RX_ANT.test(u)) { for (let j = i - 1; j >= 0; j--) if (ubic.has(pasos[j].p.id)) return { num: pasos[j].num, fuentes: [], anterior: true }; }
+        return null;
+      }
+
+      // ---- procesos de planta: el verbo que abre el paso (o el primero que aparece) y las máquinas que lo hacen.
+      // [clave, nombre, qué hace la máquina, expresión, tipos de máquina, efecto en el dibujo]
+      const PROC = [
+        ['despirogenizar', 'Despirogenización', 'despirogenizando', /DESPIROGENIZ/, ['horno'], 'calor'],
+        ['esterilizar', 'Esterilización', 'esterilizando', /\bESTERILIZ|\bAUTOCLAV|\bPASTEURIZ/, ['autoclave'], 'vapor'],
+        ['pesar', 'Pesada', 'pesando', /\b(PESAR|PESADA|PESAJE|TARAR|TARA)\b/, ['balanza'], ''],
+        ['tamizar', 'Tamizado', 'tamizando', /\b(TAMIZAR|TAMIZADO|DESEMPOLVAR|DESEMPOLVADO|CERNIR|ZARANDEAR)\b|\bPOR (EL |LA )?(TAMIZ|TAMIZADOR|MALLA|DESEMPOLVADOR)\b/, ['tamiz', 'molino'], ''],
+        ['moler', 'Molienda', 'moliendo', /\b(MOLER|MOLIENDA|MICRONIZAR|TRITURAR)\b|\bPOR (EL )?(MOLINO|MICRONIZADOR)\b/, ['molino'], ''],
+        ['amasar', 'Amasado y granulación', 'granulando', /\b(AMASAR|AMASADO|GRANULAR|GRANULACION|HUMECTAR)\b|\bPOR (EL )?GRANULADOR\b/, ['mezclador'], ''],
+        ['secar', 'Secado', 'secando', /\b(SECAR|SECADO|PRESECADO|DESHUMEDECER)\b/, ['secadora', 'horno'], 'calor'],
+        ['comprimir', 'Compresión', 'comprimiendo', /\b(COMPRIMIR|COMPRESION|TABLETEAR|TABLETEADO)\b/, ['tableteadora'], ''],
+        ['encapsular', 'Encapsulado', 'encapsulando', /\b(ENCAPSULAR|ENCAPSULADO)\b/, ['encapsuladora'], ''],
+        ['recubrir', 'Recubrimiento', 'recubriendo', /\b(RECUBRIR|RECUBRIMIENTO|ATOMIZAR|ATOMIZACION|PULVERIZAR)\b/, ['bombo', 'pistola'], 'spray'],
+        ['lustrar', 'Lustrado', 'lustrando', /\bLUSTR(AR|ADO)\b/, ['bombo'], ''],
+        ['calentar', 'Calentamiento', 'calentando', /\b(CALENTAR|CALENTAMIENTO|FUNDIR|FUNDIDO)\b/, ['tanque', 'termico'], 'calor'],
+        ['enfriar', 'Enfriamiento', 'enfriando', /\b(ENFRIAR|ENFRIAMIENTO|REFRIGERAR)\b/, ['tanque', 'termico'], 'frio'],
+        ['disolver', 'Disolución', 'disolviendo', /\b(DISOLVER|DISOLUCION|DISPERSAR|DISPERSION|SOLUBILIZAR|LICUAR)\b/, ['tanque', 'agitador', 'licuadora'], ''],
+        ['mezclar', 'Mezcla', 'mezclando', /\b(MEZCLAR|MEZCLANDO|MEZCLADO|HOMOGENEIZAR|HOMOGENIZAR|HOMOGENIZACION|HOMOGENEIZACION)\b/, ['mezclador', 'tanque', 'agitador'], ''],
+        ['agitar', 'Agitación', 'agitando', /\b(AGITAR|RECIRCULAR|BURBUJEAR)\b/, ['agitador', 'tanque'], ''],
+        ['filtrar', 'Filtración', 'filtrando', /\b(FILTRAR|FILTRACION|FILTRADO|INTEGRIDAD)\b/, ['filtro', 'bomba'], 'gotas'],
+        ['trasvasar', 'Trasvase', 'trasvasando', /\b(TRASVASAR|TRASVASE|TRANSFERIR|DESCARGAR)\b/, ['bomba', 'vacio'], ''],
+        ['enrasar', 'Enrase', 'enrasando', /\b(ENRASAR|ENRASE|LLEVAR A VOLUMEN)\b/, ['tanque', 'regla'], ''],
+        ['ph', 'Medición de pH', 'midiendo', /\b(REGULAR|AJUSTAR|AJUSTE|MEDIR|LLEVAR)\b.{0,30}\bPH\b/, ['instrumento'], ''],
+        ['lavar', 'Lavado', 'lavando', /\b(LAVAR|LAVADO)\b/, ['lavadora'], 'gotas'],
+        ['soplar', 'Soplado', 'soplando', /\b(SOPLAR|SOPLADO|PREFORMAS?)\b/, ['sopladora'], 'calor'],
+        ['blistear', 'Blisteado', 'formando blíster', /\bBLISTE(AR|ADO|RA)\b|\bTERMOFORMA/, ['blistera'], 'calor'],
+        ['envasar', 'Envasado', 'llenando', /\b(ENVASAR|ENVASADO|LLENAR|LLENADO|DOSIFICAR|DOSIFICACION)\b/, ['llenadora', 'blistera', 'selladora'], ''],
+        ['sellar', 'Sellado y cierre', 'sellando', /\b(SELLAR|SELLADO|TAPAR|TAPONAR|TAPADO|ROSCAR)\b/, ['selladora', 'llenadora'], 'calor'],
+        ['inspeccionar', 'Inspección', 'revisando', /\b(INSPECCIONAR|INSPECCION|REVISAR LAS? (AMPOLLAS|VIALES|FRASCOS)|PARTICULAS EXTRANAS)\b/, ['pantalla', 'detector'], ''],
+        ['codificar', 'Codificado e impresión', 'imprimiendo', /\b(CODIFICAR|CODIFICADO|LOTIZAR|LOTIZADO|IMPRIMIR|IMPRESION)\b/, ['codificadora'], ''],
+        ['etiquetar', 'Etiquetado', 'etiquetando', /\b(ETIQUETAR|ETIQUETADO)\b/, ['etiquetadora'], ''],
+        ['estuchar', 'Estuchado', 'estuchando', /\b(ESTUCHAR|ESTUCHADO|ENSOBRAR|ARMAR LA PROMOCION)\b/, ['estuchadora'], ''],
+        ['encajar', 'Encajado y embalaje', 'encajando', /\b(ENCAJAR|ENCAJADO|EMBALAR|EMBALADO|ENCINTAR|CERRAR LA CAJA|ARMAR LA CAJA)\b/, ['cajas', 'faja'], ''],
+        ['paletizar', 'Paletizado', 'paletizando', /\b(PALETIZAR|PALETIZADO|ENVOLVER LA PARIHUELA|STRETCH)\b/, ['envolvedora', 'carga'], ''],
+        ['muestrear', 'Muestreo y control', 'muestreando', /\b(MUESTREO|MUESTREAR|CONTRAMUESTRA|TOMAR (LA |UNA )?MUESTRA)\b/, ['instrumento'], ''],
+        ['esperar', 'Espera y reposo', 'en reposo', /\b(REPOSAR|REPOSO|ESPERAR)\b/, [], ''],
+        ['limpiar', 'Limpieza y despeje', 'en limpieza', /\b(LIMPIEZA|SANITIZAR|SANITIZACION|DESPEJE|LIMPIAR)\b/, [], ''],
+        ['registrar', 'Registro y rendimiento', '', /^(REGISTRAR|ENTREGAR LA DOCUMENTACION)|\b(RENDIMIENTO|MERMA)\b/, [], ''],
+      ];
+      const PROC_POR = new Map(PROC.map(([k, nombre, accion, rx, kinds, fx]) => [k, { k, nombre, accion, kinds, fx }]));
+      function procesoDe(texto, pms) {
+        const ver = (t) => { const u = normalizar(t); let mejor = null;
+          PROC.forEach(([k, , , rx]) => { const m = rx.exec(u); if (m && (!mejor || m.index < mejor.i)) mejor = { k, i: m.index }; }); return mejor; };
+        const a = ver(texto) || (pms || []).map(ver).find(Boolean);
+        return a ? PROC_POR.get(a.k) : null;
+      }
+
+      // ---- pasos en el orden del lote
+      const pasos = [];
+      est.forEach((e) => {
+        const listas = e.tipo === TIPO.PROCESOS ? [...vivos(e.etiquetas)].sort(porOrden).map((t) => ({ t, l: vivos(t.pasos) })) : [{ t: null, l: vivos(e.pasos) }];
+        listas.forEach(({ t, l }) => [...l].sort(porOrden).forEach((p) => pasos.push({ p, estr: e, etq: t, num: numeros.get(p.id) || '' })));
+      });
+      const pos = new Map(pasos.map((x, i) => [x.p.id, i])), porNum = new Map(pasos.filter((x) => x.num).map((x) => [x.num, x]));
+      const pmDe = new Map(); pasos.forEach((x) => vivos(x.p.pm).forEach((m) => pmDe.set(m.id, x.p.id)));
+      const RX_MIN = /\b(?:NO MENOS DE|MINIMO|POR|DURANTE|APROX(?:IMADAMENTE)?\.?)\s+(\d+(?:[.,]\d+)?)\s*(?:A\s+\d+\s*)?(MINUTOS?|MIN|HORAS?|HRS?|H)\b/g;
+      const minutos = (t) => { let s = 0; const u = up(t); for (const m of u.matchAll(RX_MIN)) { if (/CADA\s*$/.test(u.slice(0, m.index))) continue; const n = num(m[1]); if (n != null) s += /^H/.test(m[2]) ? n * 60 : n; } return s; };
+
+      const frenos = [], estados = [];
+      const freno = (i, nivel, clase, texto, extra) => { const f = { paso: i, nivel, clase, texto, ...(extra || {}) }; frenos.push(f); pasos[i].frenos.push(f); return f; };
+      let tiempo = 0;
+      const maqDeRecip = (r) => (r ? (r.eq || 'r:' + r.clave) : null);
+
+      pasos.forEach((x, i) => {
+        const p = x.p; x.frenos = []; x.efectos = []; x.minutos = 0; x.equipos = new Set(); x.params = [];
+        const tx = up(p.texto), n = normalizar(p.texto);
+        // predecesor
+        const dep = p.dt && p.dt.dep;
+        if (dep) {
+          const j = pos.has(dep) ? pos.get(dep) : pmDe.has(dep) ? pos.get(pmDe.get(dep)) : null;
+          const yaRegla = (AV.get(p.id) || []).some((a) => a.k === 'pred' && a.nivel === 'error');
+          if (j == null) { if (!yaRegla) freno(i, 'revisar', 'pred', 'Su predecesor ya no está en el RMD: revisa de qué paso debe depender.'); }
+          else if (j >= i) { if (!yaRegla) freno(i, 'falla', 'pred', `Depende del paso ${pasos[j].num || 'posterior'}, que en el lote ocurre después: este paso quedaría bloqueado.`, { ir: j }); }
+          else x.dep = j;
+        }
+        // equipos que nombra el paso (se encienden) y dónde se nombran (para sus parámetros)
+        const porTexto = new Map();                             // id de texto (paso o proceso menor) -> equipos que nombra
+        [[p.id, p.texto], ...vivos(p.pm).filter((m) => !m.insumo).map((m) => [m.id, m.texto])].forEach(([id, t]) => {
+          const ids = new Set(); eqMenciones(t).forEach((m) => equipoDe(m).forEach((q) => { ids.add(q.id); x.equipos.add(q.id); if (!q.usos.includes(i)) q.usos.push(i); })); porTexto.set(id, ids);
+        });
+        const conts = contenedores(p.texto), separar = esPasoSeparar(p.texto), total = esPasoTotal(p.texto);
+        const iTras = tx.search(/\b(TRASVASAR|TRANSFERIR|TRASLADAR|VACIAR|DESCARGAR)\b/);
+        const enUso = conts.filter((c) => !c.herramienta);
+        const cDest = enUso.find((c) => c.prep !== 'de' && (iTras < 0 || c.pos < iTras)) || null;
+        let destino = cDest ? recipiente(cDest.tipo, cDest.cap, cDest.texto) : null;
+        if (cDest && cDest.art === 'nuevo' && destino.vol) { const v = retirar(destino); x.efectos.push({ k: 'retirar', de: destino.clave, vol: v }); }
+        let trasFinal = null;
+        if (iTras >= 0) {
+          const cA = enUso.find((c) => c.pos > iTras && (c.prep === 'a' || c.prep === 'en')) || enUso.find((c) => c.pos > iTras && c.prep !== 'de');
+          const cDe = enUso.find((c) => c.prep === 'de' && c !== cA);
+          if (cA) {
+            const a = recipiente(cA.tipo, cA.cap, cA.texto);
+            if (cDest && cDest.pos < iTras) trasFinal = a;
+            else {
+              const de = cDe ? recipiente(cDe.tipo, cDe.cap, cDe.texto) : null;
+              if (/\bTERMINAD[OA] DE APLICAR\b|\bUNA VEZ APLICAD[OA]\b/.test(n) && a.vol) { const v = vaciar(a); x.efectos.push({ k: 'aplicar', de: a.clave, vol: v }); }
+              if (de && de !== a) { const v = mover(de, a); if (v) x.efectos.push({ k: 'mover', de: de.clave, a: a.clave, vol: v }); }
+              destino = a;
+            }
+          }
+        }
+        { const ob = objetivo(p.texto, i);
+          if (ob) {
+            const obj = porNum.get(ob.num), r = obj && ubic.get(obj.p.id);
+            if (!obj) freno(i, 'revisar', 'ref', `Cita el paso ${ob.num}, que no existe en el RMD.`);
+            else if (r) { ob.fuentes.forEach((f) => { const q = porNum.get(f), de = q && ubic.get(q.p.id); const v = mover(de, r); if (v) x.efectos.push({ k: 'mover', de: de.clave, a: r.clave, vol: v }); }); if (!cDest) destino = r; else trasFinal = trasFinal || r; }
+          } }
+        if (/\bRECUBRIR\b|\bAPLICAR LA (SUSPENSION|SOLUCION)\b|\bATOMIZAR\b/.test(n)) {
+          const r = [...recip.values()].filter((y) => y.tipo !== 'BOMBO' && y.vol > 0).sort((a, b) => b.vol - a.vol)[0];
+          const v = vaciar(r); if (v) x.efectos.push({ k: 'aplicar', de: r.clave, vol: v });
+        }
+        // procesos menores: insumos, enjuagues e incorporaciones
+        let mano = [], enjuague = false;
+        const llevar = (r, lote) => lote.forEach((it) => poner(r, it.desc, it.q));
+        const conInsumo = vivos(p.pm).some((m) => m.insumo);
+        vivos(p.pm).forEach((m) => {
+          if (m.insumo) {
+            const c = num(m.cant), ri = receta.get(m.comp), desc = (ri && ri.desc) || m.texto || m.mat || m.comp, q = cuanto(c, m.um);
+            const ef = { k: 'insumo', pm: m.id, comp: m.comp, desc, cant: c, um: m.um || '', vol: q ? q.l : null, kg: q ? q.kg : null, separado: separar };
+            x.efectos.push(ef);
+            if (ri && c != null) {
+              const enR = enRecetaUm(c, m.um, ri.um);
+              if (enR == null) freno(i, 'revisar', 'unidad', `${desc}: el paso usa ${m.um} y la receta ${ri.um}; no se pueden sumar.`, { pm: m.id });
+              else if (separar) ri.separado += enR;
+              else if (!total) {
+                const antes = ri.usado; ri.usado += enR; ri.pasos.push(i); ef.enReceta = enR;
+                const tope = Math.max(ri.cant || 0, ri.separado);
+                if (tope && ri.usado > tope * 1.02 && antes <= tope * 1.02) {
+                  const veces = ri.usado / tope;
+                  freno(i, veces >= 2 ? 'falla' : 'revisar', 'receta', `${desc}: con este paso ya se usan ${fmt(ri.usado)} ${ri.um} y la receta tiene ${fmt(ri.cant)} ${ri.um}${veces >= 2 ? ` (${veces >= 10 ? fmt(Math.round(veces)) : fmt(veces)} veces la receta)` : ''}.`, { pm: m.id, comp: m.comp });
+                }
+              }
+            } else if (!ri && m.comp) freno(i, 'revisar', 'receta', `${desc} no está en la receta del RMD.`, { pm: m.id });
+            if (separar || !q) return;
+            if (enjuague) mano.push({ desc, q }); else if (destino) poner(destino, desc, q); else mano.push({ desc, q });
+            return;
+          }
+          const nm = normalizar(m.texto);
+          x.minutos += minutos(m.texto);
+          if (/^ENJUAG/.test(nm)) { enjuague = true; return; }
+          const ob = /\b(INCORPORAR|ANADIR|AGREGAR|ADICIONAR|VERTER|TRASVASAR)\b/.test(nm) ? objetivo(m.texto, i) : null;
+          let a = null;
+          if (ob) { const obj = porNum.get(ob.num); a = obj ? ubic.get(obj.p.id) : null; if (!obj) freno(i, 'revisar', 'ref', `Un proceso menor cita el paso ${ob.num}, que no existe en el RMD.`, { pm: m.id }); }
+          else if (/\b(INCORPORAR|ANADIR|AGREGAR|ADICIONAR|VERTER)\b/.test(nm) && /\bSOBRE\b/.test(nm)) { const cm = contenedores(m.texto).find((c) => !c.herramienta && c.pos > up(m.texto).indexOf('SOBRE')); if (cm) a = recipiente(cm.tipo, cm.cap, cm.texto); }
+          if (a) {
+            if (destino && destino !== a && destino.vol) { const v = mover(destino, a); x.efectos.push({ k: 'mover', de: destino.clave, a: a.clave, vol: v }); }
+            if (mano.length) { llevar(a, mano); x.efectos.push({ k: 'enjuague', a: a.clave, vol: mano.reduce((s, y) => s + y.q.l, 0) }); mano = []; }
+            enjuague = false;
+          }
+        });
+        // «CARGAR EL BOMBO CON LOS NUCLEOS»: el semielaborado de la receta entra a la máquina (una vez)
+        if (!conInsumo && destino && /\b(CARGAR|COLOCAR|DEPOSITAR|VACIAR|VERTER|AGREGAR|INCORPORAR|ALIMENTAR)\b/.test(n) && /\b(NUCLEOS?|GRANULADO|TABLETAS|COMPRIMIDOS|GRAGEAS|MEZCLA FINAL|SEMIELABORADO|GRANEL)\b/.test(n)) {
+          receta.forEach((ri) => { if (ri.cargado || !RX_SEMI.test(up(ri.desc)) || ri.cant == null) return; const q = cuanto(ri.cant, ri.um); if (!q) return;
+            ri.cargado = true; ri.pasos.push(i); poner(destino, ri.desc, q); x.efectos.push({ k: 'cargar', desc: ri.desc, cant: ri.cant, um: ri.um, a: destino.clave, vol: q.l, kg: q.kg }); });
+        }
+        if (mano.length) { const r = destino || recipiente('RECIPIENTE', null, 'recipiente'); llevar(r, mano); if (!destino) destino = r; }
+        if (trasFinal && destino && trasFinal !== destino) { const v = mover(destino, trasFinal); if (v) x.efectos.push({ k: 'mover', de: destino.clave, a: trasFinal.clave, vol: v }); destino = trasFinal; }
+        x.minutos += minutos(p.texto);
+        if (destino) { ubic.set(p.id, destino); if (!destino.pasos.includes(i)) destino.pasos.push(i); x.recipiente = destino.clave; }
+        // máquinas activas en el paso: las que nombra y los recipientes que se mueven
+        const activas = new Set(x.equipos);
+        [x.recipiente, ...x.efectos.flatMap((e) => [e.de, e.a])].filter(Boolean).forEach((cl) => { const r = recip.get(cl); const id = maqDeRecip(r); if (id) activas.add(id); });
+        // proceso del paso (el verbo que aparece primero) y, si no nombra máquinas, las de la lista que hacen ese proceso
+        // solo en el procedimiento; «FECHA / HORA …» no es un proceso y un título («GRANULACION (PRIMERA FRACCION)») no enciende máquinas
+        x.proc = x.estr.tipo === TIPO.PROCESOS && !/^(FECHA|HORA)\b/.test(n) && !LISTA_SIN_PROC.test(up(x.etq ? x.etq.nombre : '')) ? procesoDe(p.texto, vivos(p.pm).filter((m) => !m.insumo).map((m) => m.texto)) : null;
+        x.inferidas = [];
+        const titulo = n.split(' ').length <= 6 && !vivos(p.pm).length && /[:.)]\s*$|^[^a-z]*$/.test(String(p.texto).trim());
+        if (!activas.size && x.proc && x.proc.kinds.length && !titulo) {
+          for (const k of x.proc.kinds) { const q = lista.find((y) => !y.grupo && y.kind === k); if (q) { activas.add(q.id); x.inferidas.push(q.id); if (!q.usos.includes(i)) q.usos.push(i); break; } }
+        }
+        x.maquinas = activas;
+        // parámetros de proceso (velocidad, temperatura, presión): a la máquina que nombra el mismo texto o a la activa que los admite
+        const kindDe = (id) => { if (/^r:/.test(id)) { const r = recip.get(id.slice(2)); return r ? KIND[r.tipo] || 'tanque' : 'otro'; } const q = lista.find((y) => y.id === id); return q ? q.kind : 'otro'; };
+        [[p.id, p.texto, p], ...vivos(p.pm).filter((m) => !m.insumo).map((m) => [m.id, m.texto, m])].forEach(([id, t, obj]) => {
+          const ps = parametros(t); if (!ps.length) return;
+          ps.forEach((pr) => {
+            const propias = [...(porTexto.get(id) || [])], cand = propias.length ? propias : [...activas];
+            const pista = (P_PISTA.find(([rx]) => rx.test(up(t))) || [null, []])[1], okK = [...pista.filter((k) => (P_KIND[pr.mag] || []).includes(k)), ...(P_KIND[pr.mag] || [])];
+            const porK = okK.map((k) => cand.find((mid) => kindDe(mid) === k)).find(Boolean);
+            const elegida = pr.mag === 'pct' ? null : porK || (propias.length ? propias[0] : null);
+            // varias pistolas o balanzas iguales en el paso: el parámetro vale para todas
+            const maqs = elegida && kindDe(elegida) === 'pistola' ? cand.filter((mid) => kindDe(mid) === 'pistola') : elegida ? [elegida] : [];
+            x.params.push({ ...pr, txt: txtParam(pr), de: id, maq: elegida, maqs });
+          });
+          // dice que mide una cosa y la unidad es de otra
+          { const ut = up(t), ini = ut.search(/\d/), rot = ini > 0 ? ut.slice(0, ini) : ut, d = P_DICE.find(([rx]) => rx.test(rot)), mags = [...new Set(ps.map((pr) => pr.mag))];
+            if (d && mags.length === 1 && !d[1].includes(mags[0]) && mags[0] !== 'pct') freno(i, 'revisar', 'unidadparam', `Dice ${d[2]} y la unidad (${ps[0].unidad}) es de ${P_NOMBRE[mags[0]]}.`, { pm: obj === p ? null : obj.id }); }
+          // la casilla de rango del proceso menor frente a lo que dice su texto
+          if (obj.tipo === RANGO && !obj.insumo) {
+            const vi = num(obj.vi), vf = num(obj.vf), rg = ps.filter((pr) => pr.min != null && pr.max != null && pr.min !== pr.max);
+            if (vi != null && vf != null && rg.length === 1 && (Math.abs(rg[0].min - vi) > 1e-9 || Math.abs(rg[0].max - vf) > 1e-9))
+              freno(i, 'revisar', 'rango', `El texto pide ${txtParam(rg[0])} y la casilla acepta de ${fmt(vi)} a ${fmt(vf)}.`, { pm: obj === p ? null : obj.id });
+          }
+        });
+        // desbordes y sobrecargas (por volumen en L o por masa en kg, según la capacidad de la máquina)
+        recip.forEach((r) => {
+          if (!r.cap || (r.capMag !== 'v' && r.capMag !== 'm')) return;
+          const enKg = r.capMag === 'm', carga = enKg ? r.masa : r.vol, u = enKg ? 'kg' : 'L', ll = carga / r.cap;
+          if (ll > 1.5 && !r.desbordo) { r.desbordo = true; freno(i, 'falla', 'desborde', `${r.nombre}: llegaría a ${fmt(carga)} ${u} de ${fmt(r.cap)} ${u} (${fmt(Math.round(ll * 100))} %). ${enKg ? 'La máquina queda sobrecargada.' : 'El recipiente se desborda.'}`, { recipiente: r.clave }); }
+          else if (ll > 1.02 && !r.lleno && !r.desbordo) { r.lleno = true; freno(i, 'revisar', 'lleno', `${r.nombre}: llegaría a ${fmt(carga)} ${u} de ${fmt(r.cap)} ${u}. Revisa la capacidad o las cantidades.`, { recipiente: r.clave }); }
+        });
+        // reglas del editor del paso y de sus procesos menores
+        [[p.id, null], ...vivos(p.pm).map((m) => [m.id, m])].forEach(([id, m]) => (AV.get(id) || []).forEach((a) => {
+          if (a.nivel === 'info') return;
+          freno(i, a.nivel === 'error' ? 'falla' : 'revisar', 'regla:' + (a.k || ''), a.texto, { pm: m ? m.id : null, regla: true });
+        }));
+        tiempo += x.minutos; x.tiempo = tiempo;
+        estados.push({ r: [...recip.values()].map((r) => ({ clave: r.clave, vol: r.vol, masa: r.masa, items: [...r.items].map(([d, q]) => [d, q.l]) })), rec: [...receta.values()].map((r) => [r.comp, r.usado + (r.cargado && r.pasos[0] <= i ? r.cant : 0)]), aplicado: aplicado.vol });
+      });
+
+      const sueltos = [];
+      AV.forEach((l, id) => { if (pos.has(id) || pmDe.has(id)) return; l.forEach((a) => { if (a.nivel !== 'info') sueltos.push({ nivel: a.nivel === 'error' ? 'falla' : 'revisar', clase: 'regla:' + (a.k || ''), texto: a.texto, id }); }); });
+      receta.forEach((r) => {
+        const usado = Math.max(r.usado, r.separado);
+        if (r.cargado) return;
+        if (r.cant && usado < r.cant * 0.98 && usado > 0) sueltos.push({ nivel: 'revisar', clase: 'receta', texto: `${r.desc}: en los pasos se usan ${fmt(usado)} ${r.um} y la receta tiene ${fmt(r.cant)} ${r.um}.`, comp: r.comp });
+        else if (r.cant && !usado && !RX_SEMI.test(up(r.desc)) && pasos.some((x) => x.efectos.some((e) => e.k === 'insumo')))
+          sueltos.push({ nivel: 'revisar', clase: 'receta', texto: `${r.desc} está en la receta y ningún paso lo usa.`, comp: r.comp });
+      });
+      // máquinas del lote: la lista del RMD (sin agrupadores) y los recipientes que no están en ella
+      const maquinas = lista.filter((q) => !q.grupo).map((q) => { const r = q.recip ? recip.get(q.recip) : null;
+        return { id: q.id, nombre: q.desc, codigo: q.codigo, tipo: q.tipo, kind: q.kind, agita: q.agita || (r && AGITA.has(r.tipo)), camisa: q.camisa, cap: q.cap ? q.cap.n : r ? r.cap : null, capMag: q.cap ? q.cap.mag : r ? r.capMag : null,
+          recip: q.recip, enLista: true, usos: [...new Set([...q.usos, ...(r ? r.pasos : [])])].sort((a, b) => a - b) }; });
+      recip.forEach((r) => { if (r.eq) return; maquinas.push({ id: 'r:' + r.clave, nombre: r.nombre, codigo: '', tipo: r.tipo, kind: KIND[r.tipo] || 'tanque', agita: AGITA.has(r.tipo), camisa: r.tipo === 'MARMITA', cap: r.cap, capMag: r.capMag, recip: r.clave, enLista: false, texto: r.texto, usos: r.pasos.slice() }); });
+      pasos.forEach((x, i) => x.maquinas.forEach((id) => { const q = maquinas.find((y) => y.id === id); if (q && !q.usos.includes(i)) { q.usos.push(i); q.usos.sort((a, b) => a - b); } }));
+      const sinUso = lista.filter((q) => !q.usos.length && !q.grupo && !q.recip);
+      const primera = frenos.find((f) => f.nivel === 'falla');
+      // flujo del proceso: los procesos en el orden del lote, juntando los pasos seguidos del mismo proceso (los de registro y limpieza no cortan el tramo)
+      const flujo = [];
+      pasos.forEach((x, i) => {
+        const k = x.proc && !/^(registrar|limpiar)$/.test(x.proc.k) ? x.proc.k : null; if (!k) return;
+        const u = flujo[flujo.length - 1];
+        if (u && u.k === k && u.estr === x.estr.nombre) { u.hasta = i; u.pasos.push(i); } else flujo.push({ k, nombre: x.proc.nombre, estr: x.estr.nombre, desde: i, hasta: i, pasos: [i] });
+      });
+      flujo.forEach((t) => { t.fallas = t.pasos.filter((i) => pasos[i].frenos.some((f) => f.nivel === 'falla')).length; t.revisar = t.pasos.filter((i) => pasos[i].frenos.some((f) => f.nivel === 'revisar' && !f.regla)).length; });
+      return {
+        rmd: paq.rmd, pasos: pasos.map((x) => ({ id: x.p.id, num: x.num, texto: x.p.texto, tipo: x.p.tipo, codigo: x.p.codigo, estr: x.estr.nombre, estrTipo: x.estr.tipo, etq: x.etq ? x.etq.nombre : '',
+          pm: vivos(x.p.pm).map((m) => ({ id: m.id, texto: m.texto, insumo: !!m.insumo, comp: m.comp, cant: m.cant, um: m.um, tipo: m.tipo })),
+          dep: x.dep, equipos: [...x.equipos], maquinas: [...x.maquinas], inferidas: x.inferidas, proc: x.proc ? { k: x.proc.k, nombre: x.proc.nombre, accion: x.proc.accion, fx: x.proc.fx, kinds: x.proc.kinds } : null, params: x.params, recipiente: x.recipiente || null, efectos: x.efectos, frenos: x.frenos, minutos: x.minutos, tiempo: x.tiempo })),
+        recipientes: [...recip.values()].map((r) => ({ clave: r.clave, nombre: r.nombre, texto: r.texto, tipo: r.tipo, cap: r.cap, capMag: r.capMag, max: r.max, maxMasa: r.maxMasa, pasos: r.pasos, eq: r.eq })),
+        maquinas, equipos: lista.map((q) => ({ id: q.id, desc: q.desc, codigo: q.codigo, clase: q.clase, grupo: q.grupo, usos: q.usos })),
+        receta: [...receta.values()].map((r) => ({ comp: r.comp, desc: r.desc, cant: r.cant, um: r.um, usado: r.usado, separado: r.separado, pasos: r.pasos, cargado: r.cargado })),
+        estados, frenos, sueltos, flujo, sinUso: sinUso.map((q) => q.id), primera: primera ? primera.paso : null, tiempo, aplicado: aplicado.vol,
+        fallas: frenos.filter((f) => f.nivel === 'falla').length + sueltos.filter((f) => f.nivel === 'falla').length,
+        revisar: frenos.filter((f) => f.nivel === 'revisar').length + sueltos.filter((f) => f.nivel === 'revisar').length,
+      };
+    }
+    return { loteVirtual, fxIndice, evaluarFx, fxDeDescripcion, fxClave, FX_OPS, FX_TIPOS_NUM, TIPO, RANGO, homologacionPaso, homologarTexto, pasosCeo, esPasoCeo, esOftalmico, pasoCondicionesDe, ceoSinCondiciones, pasoNotasFinal, prepPrimeros, prepSinNotas, esListaPrep, predAutorizados, REGISTROS, REGISTRO_TXT, registroDe, registroDeTipo, codigosDoc, mapaDocs, docVencido, listaSinPredecesor, normalizar, mismaUnidad, enUnidad, eqMenciones, eqDesc, avisosEquipos, esPasoSeparar, esPasoTotal, usoInsumos, palabrasRepetidas, tildes, detectarTildes, conTildes, igualTexto, tildesEn, quitarTildes, palabrasConTilde, similitud, crearBuscador, resaltar, buscarEn, pesoPalabra, rebase, imponer, corregirTrabajo, sinSaltos, vigentePorTexto, numerar, cambios, avisos, huella, desempacarPasos, porOrden, num, nombreArchivo, textoInsumo, AVISO_CANT_LM, insClave, cantRecetaCambiada, claveNueva, nuevosIguales, DT_CAMPOS, dtCampos, dtValor, dtCambios, DT_TIPOS_CON_EDIT, DT_RANGO, DT_NOTIF, DT_SIN_TIPO, notifIncompletas, claveNotif, ladoNotif, revisarNotificaciones, notifCambioToca, enOrden, eqSecuencia, ESPEC_CAMPOS, ESPEC_MAX, txtEsp, textoEsp, grupoEsp, especReordenable };
   }
   // Editor del borrador (.html, sin SAP). Se serializa con toString(). La hoja replica el PDF del portal (controller/table.js).
   function ppEditorApp(PPN) {
@@ -23967,6 +24428,7 @@
         <select id="pp-ver" class="pp-ver" aria-label="Qué filas se ven" title="Deja a la vista solo las filas con avisos o con cambios">${[['', 'Ver todo el RMD'], ['avisos', 'Ver solo avisos'], ['cambios', 'Ver solo cambios']].map(([v, t]) => `<option value="${v}"${v === VER ? ' selected' : ''}>${t}</option>`).join('')}</select>
         <button type="button" data-a="buscar-reemplazar" title="Busca un texto en todos los pasos y lo reemplaza con vista previa (Ctrl+H)">Buscar y reemplazar</button>
         ${EMB && EMB.ficha ? '<button type="button" data-a="ficha" title="Lo que indica la ficha logística del producto junto a los pasos de este RMD, con los cambios que llevas">Ficha logística</button>' : ''}
+        ${EMB ? '<button type="button" data-a="lote" title="Fabrica el lote en pantalla con lo que llevas editado: los pasos en orden, las máquinas en uso, los insumos en sus recipientes y dónde se detendría. No escribe en SAP">Lote virtual</button>' : ''}
         <label class="pp-detectar" title="Muestra y deja editar la configuración de cada paso: tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto de trabajo y color"><input type="checkbox" id="pp-vista-dt"${DT ? ' checked' : ''}> Vista completa (DOC)</label>
         <details class="pp-menu"><summary>Más</summary><div>
         <label class="pp-detectar" title="Marca en rojo las palabras con tilde de los pasos (en los pasos ninguna palabra lleva tilde). Apagada por defecto"><input type="checkbox" id="pp-detectar"${PPN.detectarTildes() ? ' checked' : ''}> Detectar tildes</label>
@@ -24490,9 +24952,8 @@
     // v1.129.0: errores de lo que se cambió en esta edición (los que ya venían de SAP no frenan la Edición rápida)
     // un error cuenta como «heredado» si el RMD ya lo tenía al abrirse (mismo paso y mismo texto); los que nacen de un cambio (p. ej. quitar el predecesor de otro) sí frenan
     let ERR0 = null;
-    // v1.184.0: un aviso «notif» (Notificación incompleta) no cuenta como heredado: frena aunque el RMD ya viniera así de SAP
     function erroresIniciales() { const k = `${DT ? 1 : 0}${W.tildes ? 1 : 0}`; if (!ERR0 || ERR0.k !== k) { const s = new Set();
-      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error' && a.k !== 'notif') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
+      try { PPN.avisos(clon(BASE), { buscador: BUS, etiquetas: ETQ, base: BASE.estructuras, dt: DT, planta: PQ.rmd.planta, etapa: PQ.rmd.etapa, docs: DOCS, nuevo: PQ.nuevo, modo: PROD ? 'produccion' : '' }).forEach((l, id) => l.forEach((a) => { if (a.nivel === 'error') s.add(id + '|' + a.texto); })); } catch (e) { /* sin base */ }
       ERR0 = { k, s }; } return ERR0.s; }
     function erroresPropios() { const ini = erroresIniciales(); return [...AV.entries()].filter(([id, l]) => l.some((a) => a.nivel === 'error' && !ini.has(id + '|' + a.texto))).map(([id, l]) => [id, l.filter((a) => a.nivel !== 'error' || !ini.has(id + '|' + a.texto))]); }
     function pendientes(n, seguir, soloPropios) {
@@ -24815,6 +25276,322 @@
       const [tipo, id] = ref.split(/:(.+)/); const f = encontrar(id);
       return tipo === 'est' ? { lista: f.item.pasos || (f.item.pasos = []), e: f.item, t: null } : { lista: f.item.pasos || (f.item.pasos = []), e: f.e, t: f.item };
     }
+    // ==LOTE-VIRTUAL-VISTA== v1.244.0: el lote del RMD fabricado en pantalla con lo que llevas editado (núcleo PPN.loteVirtual).
+    // Cada máquina se dibuja según su tipo; se llena, gira o avanza mientras corre el lote. No escribe nada en SAP.
+    const LV_SVG = (() => {
+      const liq = (cl, x, y, w, h) => `<g clip-path="url(#${cl})"><rect class="lv-liq" x="${x}" y="${y}" width="${w}" height="${h}"/></g>`;
+      const giro = (cx, cy, inner, cls = 'lv-rot') => `<g class="${cls}" style="transform-origin:${cx}px ${cy}px">${inner}</g>`;
+      return {
+        tanque: (q, cl) => { const olla = /^(OLLA|BALDE|RECIPIENTE)$/.test(q.tipo || '');
+          const cuerpo = olla ? 'M22 22 V62 Q22 70 30 70 H66 Q74 70 74 62 V22' : 'M24 14 V62 Q24 70 32 70 H64 Q72 70 72 62 V14';
+          return `<defs><clipPath id="${cl}"><path d="${cuerpo} Z"/></clipPath></defs>${liq(cl, 20, olla ? 22 : 14, 56, olla ? 48 : 56)}<path d="${cuerpo}"/>`
+            + (olla ? '<path d="M18 22 H78 M14 28 H22 M74 28 H82"/>' : '<path d="M20 14 H76 M30 70 V77 M66 70 V77"/>')
+            + (q.camisa ? '<path class="lv-fino" d="M18 26 V63 Q18 74 30 74 H66 Q78 74 78 63 V26"/>' : '')
+            + (q.agita ? `<rect x="42" y="2" width="12" height="8" rx="1"/><path d="M48 10 V58"/>${giro(48, 58, '<path d="M37 58 H59 M37 55 V61 M59 55 V61"/>', 'lv-imp')}` : ''); },
+        jarra: (q, cl) => `<defs><clipPath id="${cl}"><path d="M34 24 V64 Q34 68 38 68 H58 Q62 68 62 64 V24 Z"/></clipPath></defs>${liq(cl, 34, 24, 28, 44)}<path d="M34 24 V64 Q34 68 38 68 H58 Q62 68 62 64 V24 M31 24 H65 L70 19 M34 32 Q25 40 34 50"/>`,
+        licuadora: (q, cl) => `<defs><clipPath id="${cl}"><path d="M33 12 H63 L59 50 H37 Z"/></clipPath></defs>${liq(cl, 33, 12, 30, 38)}<path d="M33 12 H63 L59 50 H37 Z M30 12 H66"/><rect x="30" y="50" width="36" height="20" rx="2"/>${giro(48, 46, '<path d="M40 46 H56"/>', 'lv-imp')}<circle cx="48" cy="60" r="3"/>`,
+        bombo: (q, cl) => `<defs><clipPath id="${cl}"><circle cx="46" cy="38" r="22"/></clipPath></defs>${liq(cl, 24, 16, 44, 44)}<circle cx="46" cy="38" r="22"/><path d="M62 23 Q73 38 62 53 M30 60 L24 74 M62 60 L68 74 M18 74 H76"/>${giro(46, 38, '<path class="lv-fino" d="M46 16 V60 M24 38 H68"/>')}`,
+        mezclador: (q, cl) => /DOBLE CONO|BICONO|BICILINDRICO|\bV\b/.test(String(q.nombre || '').toUpperCase())
+          ? `<defs><clipPath id="${cl}"><path d="M26 16 L36 10 L48 32 L60 10 L70 16 L52 50 H44 Z"/></clipPath></defs><path d="M14 32 H82 M18 32 V74 M78 32 V74 M12 74 H84"/>${giro(48, 32, `${liq(cl, 24, 10, 48, 40)}<path d="M26 16 L36 10 L48 32 L60 10 L70 16 L52 50 H44 Z"/>`, 'lv-mece')}`
+          : `<defs><clipPath id="${cl}"><path d="M22 34 Q22 70 48 70 Q74 70 74 34 Z"/></clipPath></defs>${liq(cl, 22, 34, 52, 36)}<path d="M22 34 Q22 70 48 70 Q74 70 74 34 M18 34 H78"/><rect x="40" y="4" width="16" height="10" rx="1"/><path d="M48 14 V58"/>${giro(48, 58, '<path d="M38 58 H58 M40 52 L44 64 M56 52 L52 64"/>', 'lv-imp')}`,
+        secadora: (q) => /LECHO/.test(String(q.nombre || '').toUpperCase())
+          ? `<path d="M36 6 H60 L66 28 V58 L58 72 H38 L30 58 V28 Z M30 46 H66"/><g class="lv-sube"><circle cx="42" cy="40" r="1.6"/><circle cx="50" cy="34" r="1.6"/><circle cx="56" cy="42" r="1.6"/><circle cx="46" cy="28" r="1.6"/></g>`
+          : '<rect x="20" y="8" width="56" height="64" rx="3"/><path d="M26 22 H64 M26 34 H64 M26 46 H64 M26 58 H64 M70 34 V46"/>',
+        molino: () => `<path d="M24 8 H72 L56 28 H40 Z"/><rect x="38" y="28" width="20" height="22"/><path d="M42 50 L39 64 H57 L54 50"/><rect x="58" y="32" width="16" height="14" rx="1"/>${giro(48, 39, '<circle cx="48" cy="39" r="6"/><path d="M42 39 H54 M48 33 V45"/>')}`,
+        tolva: (q, cl) => `<defs><clipPath id="${cl}"><path d="M20 12 H76 L56 46 V60 H40 V46 Z"/></clipPath></defs>${liq(cl, 20, 12, 56, 48)}<path d="M20 12 H76 L56 46 V60 H40 V46 Z"/>`,
+        balanza: () => '<rect x="26" y="20" width="44" height="18" rx="2"/><text class="lv-lec" x="48" y="33" text-anchor="middle"></text><path d="M48 38 V56 M14 56 H82 V62 H14 Z M20 62 V68 M76 62 V68"/>',
+        bomba: () => `<circle cx="44" cy="44" r="16"/><path d="M6 44 H28 M44 28 V12 H86 M26 68 H62 M34 58 L30 68 M54 58 L58 68"/>${giro(44, 44, '<path d="M36 44 H52 M44 36 V52"/>')}`,
+        tableteadora: () => '<rect x="24" y="6" width="48" height="14" rx="1"/><g class="lv-pun"><rect x="37" y="20" width="6" height="16"/><rect x="53" y="20" width="6" height="16"/></g><ellipse cx="48" cy="46" rx="28" ry="7"/><rect x="24" y="56" width="48" height="16" rx="1"/>',
+        linea: () => '<rect x="32" y="10" width="32" height="24" rx="2"/><path d="M48 34 V44 M6 60 H90"/><circle cx="10" cy="65" r="4"/><circle cx="86" cy="65" r="4"/><g class="lv-cinta"><rect x="4" y="49" width="10" height="11"/><rect x="24" y="49" width="10" height="11"/><rect x="44" y="49" width="10" height="11"/><rect x="64" y="49" width="10" height="11"/></g>',
+        codificadora: () => '<rect x="38" y="10" width="20" height="18" rx="2"/><path d="M48 28 V40 M6 60 H90"/><circle cx="10" cy="65" r="4"/><circle cx="86" cy="65" r="4"/><g class="lv-cinta"><rect x="4" y="46" width="12" height="14"/><rect x="24" y="46" width="12" height="14"/><rect x="44" y="46" width="12" height="14"/><rect x="64" y="46" width="12" height="14"/></g><path class="lv-fino" d="M22 20 H34 M22 24 H34"/>',
+        pistola: () => '<rect x="22" y="30" width="34" height="10" rx="2"/><path d="M56 31 L70 25 V45 L56 39 M32 40 L28 60 H38 L42 40 M22 35 H10"/><g class="lv-sube"><circle cx="78" cy="30" r="1.4"/><circle cx="82" cy="36" r="1.4"/><circle cx="78" cy="42" r="1.4"/></g>',
+        instrumento: (q) => { const u = String(q.nombre || q.tipo || '').toUpperCase();
+          if (/INFRARROJO/.test(u)) return '<path d="M20 28 H62 L70 36 V44 H40 L34 70 H22 L28 44 H20 Z"/><path class="lv-fino" d="M72 40 H90"/><text class="lv-lec" x="44" y="40" text-anchor="middle"></text>';
+          if (/TERMOMETRO|TERMOHIGRO/.test(u)) return '<path d="M44 8 Q44 4 48 4 Q52 4 52 8 V54 A9 9 0 1 1 44 54 Z"/><path d="M48 16 V58"/><circle cx="48" cy="62" r="4"/><path class="lv-fino" d="M54 16 H58 M54 26 H60 M54 36 H58 M54 46 H60"/><text class="lv-lec" x="72" y="30" text-anchor="middle"></text>';
+          if (/PHMETRO|PH METRO|CONDUCTIV/.test(u)) return '<rect x="10" y="12" width="34" height="40" rx="3"/><rect x="15" y="17" width="24" height="12"/><path d="M44 30 Q56 30 60 18 V8 M60 8 V48"/><path d="M50 46 V70 H74 V46"/><path class="lv-fino" d="M50 58 H74"/><text class="lv-lec" x="27" y="26" text-anchor="middle"></text>';
+          if (/VERNIER|PIE DE REY|CALIBRADOR/.test(u)) return '<path d="M10 30 H86 V40 H10 Z M16 30 V12 H24 V30 M56 40 V60 H64 V40 M56 30 V22 H64 V30"/><path class="lv-fino" d="M30 35 H80"/>';
+          if (/DUROMETRO|FRIABIL|DESINTEGR/.test(u)) return `<rect x="14" y="14" width="68" height="46" rx="3"/>${giro(40, 37, '<circle cx="40" cy="37" r="15"/><path d="M40 22 V37 L50 45"/>')}<rect x="62" y="22" width="14" height="8"/><path d="M20 60 V70 M76 60 V70"/>`;
+          if (/MICROSCOPIO/.test(u)) return '<path d="M44 6 H56 L54 34 H46 Z M50 34 V42 M30 66 H74 M38 66 Q38 50 50 42 Q64 46 66 30 M40 52 H62"/>';
+          return '<rect x="30" y="10" width="36" height="42" rx="4"/><rect x="36" y="16" width="24" height="12"/><path d="M48 52 V74 M40 36 H56"/><text class="lv-lec" x="48" y="25" text-anchor="middle"></text>'; },
+        autoclave: () => `<rect x="12" y="12" width="72" height="52" rx="10"/><circle cx="48" cy="38" r="18"/>${giro(48, 38, '<path d="M48 24 V52 M34 38 H62"/><circle cx="48" cy="38" r="4"/>')}<circle cx="76" cy="20" r="4"/><path d="M76 20 L78 18 M20 64 V74 M76 64 V74 M14 74 H82"/>`,
+        horno: (q) => /TUNEL/.test(String(q.nombre || '').toUpperCase())
+          ? '<rect x="22" y="16" width="52" height="34" rx="2"/><path d="M4 58 H92 M4 62 H92 M22 50 V58 M74 50 V58"/><path class="lv-fino" d="M32 22 H64 M32 28 H64"/><g class="lv-cinta"><rect x="6" y="46" width="7" height="12" rx="2"/><rect x="26" y="46" width="7" height="12" rx="2"/><rect x="46" y="46" width="7" height="12" rx="2"/><rect x="66" y="46" width="7" height="12" rx="2"/></g>'
+          : '<rect x="18" y="8" width="60" height="58" rx="3"/><rect x="26" y="16" width="44" height="42" rx="1"/><path class="lv-fino" d="M30 30 H66 M30 44 H66 M72 34 V40"/><path d="M24 66 V74 M72 66 V74"/>',
+        faja: () => '<path d="M8 48 H88 M8 56 H88 M18 56 V72 M78 56 V72"/><circle cx="10" cy="52" r="4"/><circle cx="86" cy="52" r="4"/><g class="lv-cinta"><rect x="4" y="34" width="14" height="14" rx="1"/><rect x="24" y="34" width="14" height="14" rx="1"/><rect x="44" y="34" width="14" height="14" rx="1"/><rect x="64" y="34" width="14" height="14" rx="1"/></g>',
+        mesa: () => '<path d="M8 34 H88 M8 38 H88 M14 38 V70 M82 38 V70 M14 58 H82"/><rect x="24" y="24" width="14" height="10" rx="1"/><rect x="44" y="20" width="10" height="14" rx="1"/>',
+        pantalla: () => '<rect x="22" y="6" width="52" height="44" rx="2"/><path class="lv-fino" d="M28 12 H68 M28 44 H68"/><g class="lv-mece" style="transform-origin:48px 30px"><rect x="44" y="18" width="8" height="22" rx="3"/><path d="M44 24 H52"/></g><path d="M48 50 V62 M28 62 H68 M32 62 V72 M64 62 V72"/>',
+        laminar: () => '<rect x="16" y="6" width="64" height="12" rx="1"/><path d="M16 18 L20 58 H76 L80 18 M12 58 H84 M22 58 V74 M74 58 V74"/><g class="lv-baja"><path class="lv-fino" d="M32 24 V34 M48 24 V34 M64 24 V34 M29 31 L32 34 L35 31 M45 31 L48 34 L51 31 M61 31 L64 34 L67 31"/></g>',
+        blistera: () => `<circle cx="14" cy="20" r="9"/><circle cx="14" cy="20" r="3"/><path d="M14 29 V46 H92 M4 46 H14"/><rect x="38" y="10" width="22" height="16" rx="1"/><g class="lv-pun"><path d="M44 26 V34 M54 26 V34"/></g><g class="lv-cinta"><path d="M6 46 v6 h8 v-6 M26 46 v6 h8 v-6 M46 46 v6 h8 v-6 M66 46 v6 h8 v-6"/></g><path d="M20 62 H88 M30 62 V72 M78 62 V72"/>`,
+        etiquetadora: () => `${giro(24, 22, '<circle cx="24" cy="22" r="13"/><circle cx="24" cy="22" r="4"/><path class="lv-fino" d="M24 9 V13"/>')}<path d="M37 24 H54 L60 34"/><path d="M4 66 H92"/><g class="lv-cinta"><rect x="8" y="40" width="10" height="26" rx="3"/><rect x="28" y="40" width="10" height="26" rx="3"/><rect x="48" y="40" width="10" height="26" rx="3"/><rect x="68" y="40" width="10" height="26" rx="3"/><path class="lv-fino" d="M8 50 H18 M28 50 H38 M48 50 H58 M68 50 H78"/></g>`,
+        cajas: () => '<path d="M20 34 L48 24 L76 34 V66 L48 76 L20 66 Z M20 34 L48 44 L76 34 M48 44 V76"/><path class="lv-fino" d="M34 29 L62 39"/><rect x="40" y="4" width="16" height="10" rx="1"/><g class="lv-pun"><path d="M48 14 V22"/></g>',
+        estuchadora: () => '<rect x="10" y="8" width="20" height="24" rx="1"/><path class="lv-fino" d="M14 14 H26 M14 20 H26"/><path d="M4 60 H92 M30 22 H46"/><g class="lv-cinta"><path d="M4 46 h14 v14 h-14 z M4 46 l3 -5 h14 l-3 5 M24 46 h14 v14 h-14 z M24 46 l3 -5 h14 l-3 5 M44 46 h14 v14 h-14 z M44 46 l3 -5 h14 l-3 5 M64 46 h14 v14 h-14 z M64 46 l3 -5 h14 l-3 5"/></g><g class="lv-pun"><path d="M50 16 V30 M46 30 H54"/></g>',
+        envolvedora: () => '<ellipse cx="48" cy="68" rx="36" ry="6"/><path d="M28 62 H68 V30 H28 Z M28 46 H68"/><g class="lv-sube"><path class="lv-fino" d="M24 58 L72 52 M24 48 L72 42 M24 38 L72 32"/></g><path d="M84 68 V8 M78 20 H90"/>',
+        carga: () => '<path d="M14 10 V68 M22 10 V68 M14 68 H62 M22 18 H14"/><g class="lv-sube"><path d="M22 54 H64 M22 58 H64"/><rect x="30" y="34" width="14" height="20" rx="1"/><rect x="46" y="38" width="14" height="16" rx="1"/></g><circle cx="20" cy="72" r="4"/><circle cx="58" cy="72" r="4"/>',
+        lavadora: () => '<rect x="16" y="10" width="64" height="54" rx="3"/><path d="M24 20 H72 M30 20 V26 M48 20 V26 M66 20 V26 M24 54 H72"/><g class="lv-baja"><path class="lv-fino" d="M28 32 V36 M34 34 V38 M46 32 V36 M52 34 V38 M64 32 V36 M70 34 V38"/></g><rect x="30" y="42" width="7" height="12" rx="2"/><rect x="45" y="42" width="7" height="12" rx="2"/><rect x="60" y="42" width="7" height="12" rx="2"/><path d="M22 64 V74 M74 64 V74"/>',
+        llenadora: () => '<rect x="22" y="4" width="52" height="14" rx="1"/><g class="lv-pun"><path d="M34 18 V30 M48 18 V30 M62 18 V30"/></g><path d="M4 66 H92"/><g class="lv-cinta"><path d="M4 66 V44 Q4 40 8 40 V36 H12 V40 Q16 40 16 44 V66 M24 66 V44 Q24 40 28 40 V36 H32 V40 Q36 40 36 44 V66 M44 66 V44 Q44 40 48 40 V36 H52 V40 Q56 40 56 44 V66 M64 66 V44 Q64 40 68 40 V36 H72 V40 Q76 40 76 44 V66"/></g>',
+        selladora: () => '<rect x="30" y="4" width="36" height="10" rx="1"/><g class="lv-pun"><rect x="34" y="14" width="28" height="10" rx="1"/></g><rect x="34" y="44" width="28" height="10" rx="1"/><path d="M42 26 Q38 34 42 42 H54 Q58 34 54 26 Z M18 54 H78 M24 54 V72 M72 54 V72"/>',
+        sopladora: () => '<rect x="14" y="10" width="20" height="50" rx="1"/><rect x="62" y="10" width="20" height="50" rx="1"/><g class="lv-pun"><path d="M44 4 V20"/></g><path d="M40 20 H56 V54 Q56 62 48 62 Q40 62 40 54 Z M10 70 H86"/>',
+        filtro: () => '<rect x="34" y="8" width="28" height="58" rx="7"/><path d="M14 22 H34 M62 54 H82 M42 16 V58 M48 16 V58 M54 16 V58 M40 66 V74 M56 66 V74"/><g class="lv-baja"><circle cx="84" cy="62" r="1.6"/><circle cx="84" cy="70" r="1.6"/></g>',
+        termico: () => `<rect x="16" y="12" width="64" height="52" rx="3"/><circle cx="36" cy="38" r="12"/>${giro(36, 38, '<path d="M36 28 V48 M26 38 H46"/>')}<path class="lv-fino" d="M56 24 H72 M56 32 H72 M56 40 H72 M56 48 H72"/><path d="M24 64 V74 M72 64 V74"/>`,
+        detector: () => '<path d="M28 60 V14 H68 V60"/><rect x="34" y="20" width="28" height="8" rx="1"/><path d="M4 60 H92 M4 64 H92"/><g class="lv-cinta"><rect x="6" y="48" width="12" height="12" rx="1"/><rect x="26" y="48" width="12" height="12" rx="1"/><rect x="46" y="48" width="12" height="12" rx="1"/><rect x="66" y="48" width="12" height="12" rx="1"/></g>',
+        rollo: () => `${giro(22, 30, '<circle cx="22" cy="30" r="14"/><circle cx="22" cy="30" r="4"/>')}${giro(74, 30, '<circle cx="74" cy="30" r="9"/><circle cx="74" cy="30" r="3"/>')}<path d="M22 44 Q48 54 74 39 M14 70 H82 M22 44 V70 M74 39 V70"/>`,
+        tamiz: () => '<g class="lv-vib"><rect x="14" y="22" width="68" height="16" rx="2"/><path class="lv-fino" d="M20 30 H76 M26 22 V38 M38 22 V38 M50 22 V38 M62 22 V38 M74 22 V38"/></g><path d="M20 10 H76 L66 22 H30 Z M30 38 L38 56 H58 L66 38 M40 56 L36 72 M56 56 L60 72"/>',
+        balon: (q, cl) => `<defs><clipPath id="${cl}"><circle cx="48" cy="50" r="22"/></clipPath></defs>${liq(cl, 26, 28, 44, 44)}<path d="M42 8 V30 A22 22 0 1 0 54 30 V8 M38 8 H58"/>`,
+        regla: () => '<rect x="42" y="4" width="12" height="70" rx="1"/><path class="lv-fino" d="M42 12 H48 M42 20 H50 M42 28 H48 M42 36 H50 M42 44 H48 M42 52 H50 M42 60 H48 M42 68 H50"/>',
+        mano: () => '<path d="M18 68 L58 28"/><path d="M58 28 Q66 12 80 10 Q78 24 62 32 Z"/><path class="lv-fino" d="M14 72 L22 64"/>',
+        bolsa: (q, cl) => `<defs><clipPath id="${cl}"><path d="M28 18 H68 L72 70 H24 Z"/></clipPath></defs>${liq(cl, 24, 18, 48, 52)}<path d="M28 18 H68 L72 70 H24 Z M34 18 Q48 6 62 18"/>`,
+        embudo: () => '<path d="M16 12 H80 L54 44 V72 H42 V44 Z"/><path class="lv-fino" d="M22 18 H74"/>',
+        vacio: () => `<rect x="54" y="8" width="28" height="30" rx="3"/><path d="M58 38 L64 52 H72 L78 38 M68 52 V60 M10 68 H40 V56 Q40 44 54 22"/><g class="lv-sube"><circle cx="18" cy="68" r="1.6"/><circle cx="30" cy="64" r="1.6"/><circle cx="40" cy="52" r="1.6"/><circle cx="46" cy="36" r="1.6"/></g>`,
+        encapsuladora: () => '<path d="M28 4 H68 L58 22 H38 Z"/><rect x="24" y="22" width="48" height="30" rx="2"/><g class="lv-rot" style="transform-origin:48px 37px"><circle cx="48" cy="37" r="10"/><path d="M38 37 H58"/></g><g class="lv-baja"><rect x="44" y="56" width="8" height="5" rx="2.5"/><rect x="44" y="64" width="8" height="5" rx="2.5"/></g><path d="M20 72 H76"/>',
+
+        agitador: () => `<rect x="36" y="4" width="24" height="14" rx="1"/><path d="M48 18 V64 M28 26 H68"/>${giro(48, 64, '<path d="M34 64 H62 M34 60 V68 M62 60 V68"/>', 'lv-imp')}`,
+        otro: () => '<rect x="22" y="18" width="52" height="42" rx="4"/><path d="M30 30 H66 M30 40 H54"/>',
+      };
+    })();
+    // efecto del proceso sobre la máquina en uso: calor, frío, vapor, atomizado, gotas (arriba a la derecha del dibujo)
+    const LV_FX = '<g class="lv-fx lv-fx-calor"><path d="M76 20 q3 -4 0 -8 q-3 -4 0 -8 M83 20 q3 -4 0 -8 q-3 -4 0 -8 M90 20 q3 -4 0 -8 q-3 -4 0 -8"/></g>'
+      + '<g class="lv-fx lv-fx-frio"><path d="M84 2 V22 M75 7 L93 17 M75 17 L93 7"/></g>'
+      + '<g class="lv-fx lv-fx-vapor"><circle cx="78" cy="16" r="3"/><circle cx="86" cy="10" r="4"/><circle cx="80" cy="5" r="2.5"/></g>'
+      + '<g class="lv-fx lv-fx-spray"><circle cx="78" cy="8" r="1.3"/><circle cx="84" cy="12" r="1.3"/><circle cx="90" cy="8" r="1.3"/><circle cx="84" cy="4" r="1.3"/><circle cx="90" cy="16" r="1.3"/></g>'
+      + '<g class="lv-fx lv-fx-gotas"><path d="M80 4 q-4 6 0 8 q4 -2 0 -8 M89 10 q-4 6 0 8 q4 -2 0 -8"/></g>';
+    // familias de máquinas para ordenar la planta como se recorre: pesada, proceso, envase, acondicionado, utensilios
+    const LV_FAMILIA = { balanza: 0, instrumento: 0, regla: 0, tanque: 1, agitador: 1, licuadora: 1, mezclador: 1, molino: 1, tamiz: 1, secadora: 1, horno: 1, autoclave: 1, bombo: 1, pistola: 1,
+      tableteadora: 1, encapsuladora: 1, termico: 1, filtro: 1, bomba: 1, vacio: 1, tolva: 1, detector: 1, llenadora: 2, selladora: 2, blistera: 2, sopladora: 2, lavadora: 2, laminar: 2, pantalla: 2, rollo: 2,
+      faja: 3, codificadora: 3, etiquetadora: 3, estuchadora: 3, cajas: 3, envolvedora: 3, carga: 3, mesa: 3, linea: 3, jarra: 4, balon: 4, mano: 4, bolsa: 4, embudo: 4, otro: 4, grupo: 4 };
+    const LV_FAMILIAS = ['Pesada y medición', 'Proceso', 'Envase', 'Acondicionado y traslado', 'Utensilios y otros'];
+    let LOTE = null;
+    function abrirLote() {
+      if (LOTE) return;
+      const raiz = document.createElement('div'); raiz.className = 'pp-lv'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-label', 'Lote virtual');
+      const fmt = (v, d) => { if (v == null || !Number.isFinite(v)) return '—'; const a = Math.abs(v); return v.toLocaleString('es-PE', { maximumFractionDigits: d != null ? d : a >= 100 ? 0 : a >= 10 ? 1 : 2 }); };
+      const horas = (m) => { if (!m) return 'sin tiempos en los pasos'; const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} h${r ? ' ' + r + ' min' : ''}` : `${r} min`; };
+      const corto = (t, n) => (String(t).length > n ? String(t).slice(0, n - 1) + '…' : String(t));
+      const conCambios = contar().total > 0;
+      let modo = conCambios ? 'w' : 'sap', L = null, cur = 0, reloj = null, detenido = new Set();
+      raiz.innerHTML = `<header class="pp-lv-cab"><div class="pp-lv-tit"><small>Lote virtual</small><b>RMD ${esc(PQ.rmd.codigo)} v${esc(PQ.rmd.version)} · ${esc(PQ.rmd.descripcion)}</b></div>
+        <div class="pp-lv-acc">${conCambios ? '<select data-lv="modo" title="Qué se fabrica"><option value="w">Con tus cambios</option><option value="sap">Como está en SAP</option></select>' : '<span class="pp-lv-nota">Como está en SAP</span>'}
+        <button type="button" data-lv="inicio">Al inicio</button><button type="button" data-lv="ant">Anterior</button><button type="button" data-lv="sig">Siguiente</button><button type="button" data-lv="falla">Ir a la falla</button>
+        <select data-lv="vel" title="Velocidad"><option value="1100">Lenta</option><option value="520" selected>Normal</option><option value="180">Rápida</option></select>
+        <button type="button" data-lv="fabricar" class="primario">Fabricar lote</button><button type="button" data-lv="cerrar" title="Volver a la Edición rápida (Esc)">Cerrar</button></div></header>
+        <div class="pp-lv-ver"><span data-lv="frase"></span><span class="pp-lv-cif" data-lv="cifras"></span></div>
+        <div class="pp-lv-ctl"><input type="range" data-lv="barra" min="0" max="0" value="0" aria-label="Paso del lote"><span data-lv="pos"></span></div>
+        <nav class="pp-lv-flujo" data-lv="flujo" aria-label="Flujo del proceso"></nav>
+        <div class="pp-lv-main"><section class="pp-lv-pasos" data-lv="pasosSec"><div class="pp-lv-filtro"><input type="search" data-lv="buscar" placeholder="Buscar paso o máquina" aria-label="Buscar en los pasos">
+          <select data-lv="ver" aria-label="Qué pasos mostrar"><option value="">Todos</option><option value="av">Con fallas o por revisar</option><option value="proc">Procesos de planta</option><option value="maq">Con máquinas</option></select></div><div data-lv="pasos"></div></section>
+        <section class="pp-lv-centro"><h4>Paso</h4><div class="pp-lv-paso" data-lv="paso"></div><h4 class="pp-lv-h">Planta<label><input type="checkbox" data-lv="solo"> Solo las de este paso</label></h4><div class="pp-lv-planta" data-lv="planta"></div><h4>Uso de los equipos a lo largo del lote</h4><div class="pp-lv-gantt" data-lv="gantt"></div></section>
+        <section class="pp-lv-lado"><h4>Receta</h4><div data-lv="receta"></div><h4>Dónde se detiene</h4><div data-lv="frenos"></div></section></div>`;
+      document.body.appendChild(raiz);
+      const q = (k) => raiz.querySelector(`[data-lv="${k}"]`);
+      const simular = () => PPN.loteVirtual(PQ, modo === 'w' ? W : null, { av: modo === 'w' ? AV : null, lm: (EMB && EMB.lm) || null });
+      const nomRecip = (cl) => { const r = L.recipientes.find((y) => y.clave === cl); return r ? r.nombre : cl; };
+      const verEnRmd = (id) => { if (!id) return; cerrar(); setTimeout(() => { irA(id); seleccionar(id); }, 30); };
+      function cargar() {
+        parar(); L = simular(); detenido = new Set();
+        const pf = L.primera != null ? L.frenos.find((y) => y.paso === L.primera && y.nivel === 'falla') : null;
+        q('frase').innerHTML = pf ? `<span class="rojo">El lote se detiene en el paso ${esc(L.pasos[L.primera].num || L.primera + 1)}</span>: ${esc(pf.texto)}`
+          : L.fallas ? '<span class="rojo">El lote tiene fallas fuera de los pasos.</span>' : '<span class="verde">El lote llega al final sin fallas.</span>';
+        q('cifras').textContent = `${L.fallas} ${L.fallas === 1 ? 'falla' : 'fallas'} · ${L.revisar} por revisar · ${L.pasos.length} pasos · ${L.maquinas.filter((m) => m.usos.length).length} máquinas en uso · tiempo mínimo ${horas(L.tiempo)}`;
+        q('barra').max = Math.max(0, L.pasos.length - 1); q('falla').disabled = L.primera == null;
+        pintarPasos(); pintarFlujo(); pintarPlanta(); pintarGantt(); pintarFrenos(); filtrar(); ir(0);
+      }
+      // flujo del proceso: los procesos de planta en el orden del lote; clic = ir al primer paso del tramo
+      // un ciclo que se repite seguido (una fracción tras otra) se muestra una vez con «× n»; cada botón reúne los pasos de todas las vueltas
+      function flujoCorto(fl) {
+        const K = fl.map((t) => t.k), out = []; let i = 0;
+        const igual = (a, b, n) => { for (let k = 0; k < n; k++) if (K[a + k] !== K[b + k]) return false; return true; };
+        while (i < fl.length) {
+          let mejor = null;
+          for (let n = 1; n <= 8 && i + 2 * n <= fl.length; n++) {
+            let r = 1; while (i + (r + 1) * n <= fl.length && igual(i, i + r * n, n)) r++;
+            if (r >= 2 && (!mejor || n * r > mejor.n * mejor.r)) mejor = { n, r };
+          }
+          if (!mejor) { out.push({ ks: [i], veces: 1 }); i++; continue; }
+          const grupo = [];
+          for (let k = 0; k < mejor.n; k++) grupo.push({ ks: Array.from({ length: mejor.r }, (_, v) => i + v * mejor.n + k) });
+          out.push({ ciclo: grupo, veces: mejor.r }); i += mejor.n * mejor.r;
+        }
+        return out;
+      }
+      function pintarFlujo() {
+        const fl = L.flujo || [];
+        q('flujo').hidden = !fl.length;
+        const boton = (ks) => {
+          const ts = ks.map((k) => fl[k]), t = ts[0], pasos = ts.flatMap((x) => x.pasos), fa = ts.reduce((a, x) => a + x.fallas, 0), rv = ts.reduce((a, x) => a + x.revisar, 0);
+          return `<button type="button" class="pp-lv-fl${fa ? ' f' : rv ? ' r' : ''}" data-i="${t.desde}" data-k="${ks.join(',')}" title="${esc(`${t.nombre}: paso${pasos.length === 1 ? '' : 's'} ${pasos.map((i) => L.pasos[i].num || i + 1).join(', ')}${fa ? ` · ${fa} con falla` : rv ? ` · ${rv} por revisar` : ''}`)}">${esc(t.nombre)}${pasos.length > 1 ? `<small>${pasos.length}</small>` : ''}</button>`;
+        };
+        q('flujo').innerHTML = flujoCorto(fl).map((g) => g.ciclo
+          ? `<span class="pp-lv-ciclo" title="Se repite ${g.veces} veces seguidas (una por fracción o carga)">${g.ciclo.map((c) => boton(c.ks)).join('')}<em>× ${g.veces}</em></span>`
+          : boton(g.ks)).join('');
+      }
+      const buscable = (x) => PPN.normalizar([x.num, x.texto, x.proc ? x.proc.nombre : '', ...x.pm.map((m) => m.texto), ...x.maquinas.map((id) => { const m = L.maquinas.find((y) => y.id === id); return m ? m.nombre : ''; })].join(' '));
+      function filtrar() {
+        const t = PPN.normalizar(q('buscar').value || ''), v = q('ver').value, cont = q('pasos'); let vistos = 0;
+        cont.querySelectorAll('.pp-lv-p').forEach((el) => {
+          const x = L.pasos[+el.dataset.i], av = x.frenos.length > 0;
+          const ok = (!t || t.split(' ').every((w) => el.dataset.s.includes(w))) && (!v || (v === 'av' && av) || (v === 'proc' && x.proc && !/^(registrar|limpiar|esperar)$/.test(x.proc.k)) || (v === 'maq' && x.maquinas.length));
+          el.hidden = !ok; if (ok) vistos++;
+        });
+        cont.querySelectorAll('.pp-lv-grupo').forEach((g) => { let n = g.nextElementSibling, alguno = false; while (n && !n.classList.contains('pp-lv-grupo')) { if (!n.hidden) alguno = true; n = n.nextElementSibling; } g.hidden = !alguno; });
+        let vac = cont.querySelector('.pp-lv-vacio'); if (!vistos) { if (!vac) { vac = document.createElement('p'); vac.className = 'pp-lv-vacio'; cont.appendChild(vac); } vac.textContent = 'Ningún paso coincide.'; } else if (vac) vac.remove();
+      }
+      function pintarPasos() {
+        let html = '', g = null;
+        L.pasos.forEach((x, i) => {
+          const grupo = x.etq ? `${x.num.split('.').slice(0, 2).join('.')} ${x.etq}` : x.estr;
+          if (grupo !== g) { g = grupo; html += `<div class="pp-lv-grupo">${esc(grupo)}</div>`; }
+          const fa = x.frenos.some((f) => f.nivel === 'falla'), rv = x.frenos.some((f) => f.nivel === 'revisar' && !f.regla), tx = x.frenos.some((f) => f.regla && f.nivel === 'revisar');
+          html += `<button type="button" class="pp-lv-p fut" data-i="${i}" data-s="${esc(buscable(x))}"><span class="n">${esc(x.num)}</span><span class="t" title="${esc(x.texto + (x.proc ? '\nProceso: ' + x.proc.nombre : ''))}">${esc(x.texto)}</span>${fa ? '<span class="m rojo">falla</span>' : rv ? '<span class="m ambar">revisar</span>' : tx ? '<span class="m">texto</span>' : x.proc && !/^(registrar|limpiar)$/.test(x.proc.k) ? `<span class="m">${esc(x.proc.nombre)}</span>` : '<span></span>'}</button>`;
+        });
+        q('pasos').innerHTML = html;
+      }
+      // planta: una tarjeta por máquina, en el orden en que entra al lote; las que ningún paso nombra, al final y atenuadas
+      const usadas = () => L.maquinas.filter((m) => m.usos.length).sort((a, b) => a.usos[0] - b.usos[0]);
+      function pintarPlanta() {
+        const us = usadas(), nunca = L.maquinas.filter((m) => !m.usos.length);
+        if (!L.maquinas.length) { q('planta').innerHTML = '<p class="pp-lv-vacio">El RMD no tiene lista de equipos ni nombra recipientes en los pasos.</p>'; return; }
+        const kind = (m) => (LV_SVG[m.kind] ? m.kind : 'otro');
+        const tarjeta = (m, k) => `<div class="pp-lv-maq${m.usos.length ? '' : ' nunca'}" data-m="${esc(m.id)}" title="${esc(m.nombre + (m.codigo ? ' · ' + m.codigo : '') + (m.enLista ? '' : '\nNo está en la lista de equipos: lo nombran los pasos') + (m.usos.length ? `\nLo usan ${m.usos.length} paso${m.usos.length === 1 ? '' : 's'}` : '\nNingún paso lo nombra'))}">
+          <svg viewBox="0 0 96 80" aria-hidden="true">${LV_SVG[kind(m)](m, `lvc${k}`)}${LV_FX}</svg><b>${esc(corto(m.nombre, 46))}</b><small>${esc([m.codigo, m.cap ? `${fmt(m.cap)} ${m.capMag === 'm' ? 'kg' : 'L'}` : '', m.enLista ? '' : 'fuera de la lista'].filter(Boolean).join(' · '))}</small><div class="lv-lect"></div></div>`;
+        const fam = (m) => (LV_FAMILIA[m.kind] != null ? LV_FAMILIA[m.kind] : 4);
+        let k = 0, html = '';
+        LV_FAMILIAS.forEach((nombre, f) => { const g = us.filter((m) => fam(m) === f); if (g.length) html += `<div class="pp-lv-fam"><span>${esc(nombre)}</span>${g.map((m) => tarjeta(m, k++)).join('')}</div>`; });
+        q('planta').innerHTML = html + (nunca.length ? `<div class="pp-lv-fam pp-lv-nunca"><span>Sin uso en los pasos</span>${nunca.map((m) => tarjeta(m, k++)).join('')}</div>` : '');
+      }
+      function actualizarPlanta() {
+        const x = L.pasos[cur], e = L.estados[cur], vol = new Map(e.r.map((r) => [r.clave, r]));
+        const act = new Set(x.maquinas), params = new Map();
+        x.params.forEach((p) => (p.maqs || []).forEach((id) => { if (!params.has(id)) params.set(id, []); const l = params.get(id); if (!l.some((y) => y.txt === p.txt)) l.push(p); }));
+        const pesa = x.efectos.filter((y) => y.k === 'insumo' && y.cant != null), bal = L.maquinas.find((m) => m.kind === 'balanza' && act.has(m.id));
+        raiz.querySelectorAll('.pp-lv-maq').forEach((el) => {
+          const m = L.maquinas.find((y) => y.id === el.dataset.m); if (!m) return;
+          const r = m.recip ? vol.get(m.recip) : null, rinfo = m.recip ? L.recipientes.find((y) => y.clave === m.recip) : null;
+          const enKg = rinfo && rinfo.capMag === 'm', carga = r ? (enKg ? r.masa : r.vol) : 0, cap = rinfo && rinfo.cap, ref = cap || (rinfo ? Math.max(enKg ? rinfo.maxMasa : rinfo.max, 1e-9) : 1), ll = r ? carga / ref : 0;
+          const des = !!cap && ll > 1.02, usado = m.usos.some((u) => u <= cur), ahora = act.has(m.id);
+          el.classList.toggle('act', ahora); el.classList.toggle('usado', usado && !ahora); el.classList.toggle('fut', !usado && !ahora && m.usos.length > 0); el.classList.toggle('des', des);
+          el.dataset.fx = ahora && x.proc && x.proc.fx ? x.proc.fx : '';
+          const lq = el.querySelector('.lv-liq'); if (lq) { lq.style.transform = `scaleY(${Math.min(ll, 1)})`; lq.classList.toggle('des', des); }
+          const lec = el.querySelector('.lv-lec'), pm0 = (params.get(m.id) || [])[0];
+          if (lec) lec.textContent = ahora && bal === m && pesa.length ? `${fmt(pesa[pesa.length - 1].cant)} ${pesa[pesa.length - 1].um}` : ahora && m.kind === 'balanza' ? '0.00' : ahora && pm0 ? corto(pm0.txt, 12) : '';
+          const lineas = [];
+          if (ahora && x.proc && x.proc.accion && (x.proc.kinds || []).length !== 0) lineas.push(`<span class="acento">${esc(x.proc.accion)}${(x.inferidas || []).includes(m.id) ? ' (por el proceso)' : ''}</span>`);
+          if (rinfo && (r && carga > 0 || ahora)) lineas.push(`<span class="${des ? 'rojo' : ''}">${cap ? `${fmt(carga)} de ${fmt(cap)} ${enKg ? 'kg' : 'L'}${des ? ` · ${fmt(Math.round(ll * 100))} %` : ''}` : `${fmt(carga)} ${enKg ? 'kg' : 'L'}`}</span>`);
+          if (ahora) (params.get(m.id) || []).slice(0, 4).forEach((p) => lineas.push(`<span class="acento">${esc(p.txt)}</span>`));
+          if (ahora && bal === m && pesa.length) lineas.push(`<span>pesa ${esc(corto(pesa[pesa.length - 1].desc, 26))}</span>`);
+          el.querySelector('.lv-lect').innerHTML = lineas.join('');
+        });
+      }
+      function pintarGantt() {
+        const us = usadas(), n = L.pasos.length; if (!us.length || n < 2) { q('gantt').innerHTML = ''; return; }
+        const seg = (l) => { const out = []; l.forEach((i) => { const u = out[out.length - 1]; if (u && u[1] === i - 1) u[1] = i; else out.push([i, i]); }); return out; };
+        const pct = (i) => (i / n) * 100, fallas = [...new Set(L.frenos.filter((f) => f.nivel === 'falla').map((f) => f.paso))];
+        const tramos = (L.flujo || []).map((t) => `<i class="p" style="left:${pct(t.desde)}%;width:max(3px,${((t.hasta - t.desde + 1) / n) * 100}%)" title="${esc(t.nombre)}"></i>`).join('');
+        q('gantt').innerHTML = (tramos ? `<div class="pp-lv-gf"><span>Procesos de planta</span><div class="pp-lv-pista">${tramos}<b class="pp-lv-cursor"></b></div></div>` : '') + `<div class="pp-lv-gf"><span>Fallas</span><div class="pp-lv-pista">${fallas.map((i) => `<i class="f" style="left:${pct(i)}%;width:max(3px,${100 / n}%)"></i>`).join('')}<b class="pp-lv-cursor"></b></div></div>`
+          + us.map((m) => `<div class="pp-lv-gf" data-m="${esc(m.id)}"><span title="${esc(m.nombre)}">${esc(corto(m.nombre, 30))}</span><div class="pp-lv-pista">${seg(m.usos).map(([a, b]) => `<i style="left:${pct(a)}%;width:max(3px,${((b - a + 1) / n) * 100}%)"></i>`).join('')}<b class="pp-lv-cursor"></b></div></div>`).join('');
+      }
+      function pintarFrenos() {
+        const pr = L.frenos.filter((f) => !f.regla || f.nivel === 'falla'), tx = L.frenos.filter((f) => f.regla && f.nivel !== 'falla');
+        const destino = (f) => f.pm || (f.paso != null ? L.pasos[f.paso].id : f.id) || '';
+        const fila = (f) => `<div class="pp-lv-fr"><button type="button" class="pp-lv-fr-t" data-i="${f.paso != null ? f.paso : ''}"><span class="${f.nivel === 'falla' ? 'rojo' : 'ambar'}">${esc(f.paso != null ? L.pasos[f.paso].num || 'Paso ' + (f.paso + 1) : 'RMD')}</span> ${esc(f.texto)}</button>${destino(f) ? `<button type="button" class="pp-lv-ver-rmd" data-ver="${esc(destino(f))}">Ver en el RMD</button>` : ''}</div>`;
+        const todos = [...pr, ...L.sueltos], fallas = todos.filter((f) => f.nivel === 'falla'), rev = todos.filter((f) => f.nivel !== 'falla');
+        let html = fallas.length ? fallas.map(fila).join('') : '<p class="pp-lv-vacio">Nada detiene el lote.</p>';
+        if (rev.length) html += `<h4>Por revisar en el proceso</h4>${rev.map(fila).join('')}`;
+        if (tx.length) html += `<details class="pp-lv-det"><summary>${tx.length} avisos de revisión del texto (no detienen el lote)</summary>${tx.map(fila).join('')}</details>`;
+        q('frenos').innerHTML = html;
+      }
+      function ir(i) {
+        if (!L.pasos.length) { q('pos').textContent = 'El RMD no tiene pasos'; q('paso').innerHTML = ''; return; }
+        cur = Math.max(0, Math.min(L.pasos.length - 1, i)); q('barra').value = cur;
+        const x = L.pasos[cur];
+        q('pos').textContent = `Paso ${cur + 1} de ${L.pasos.length}${x.tiempo ? ' · llevamos al menos ' + horas(x.tiempo) : ''}`;
+        raiz.querySelectorAll('.pp-lv-p').forEach((el) => { const k = +el.dataset.i; el.classList.toggle('act', k === cur); el.classList.toggle('fut', k > cur); });
+        raiz.querySelectorAll('.pp-lv-fl').forEach((b) => { const en = b.dataset.k.split(',').some((k) => { const t = L.flujo[+k]; return t && t.pasos.includes(cur); }); b.classList.toggle('act', !!en); if (en && !reloj) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); else if (en) { const nav = q('flujo'); nav.scrollLeft = Math.max(0, b.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - nav.clientWidth / 2); } });
+        const el = raiz.querySelector(`.pp-lv-p[data-i="${cur}"]`), c = q('pasosSec'); if (el && !el.hidden) c.scrollTo({ top: Math.max(0, el.offsetTop - c.clientHeight / 2), behavior: reloj ? 'auto' : 'smooth' });
+        pintarPaso(); actualizarPlanta(); pintarReceta();
+        // la primera máquina en uso, a la vista dentro de la planta (sin mover si ya se ve)
+        const a1 = raiz.querySelector('.pp-lv-maq.act'), cen = raiz.querySelector('.pp-lv-centro');
+        if (a1 && cen) { const r = a1.getBoundingClientRect(), rc = cen.getBoundingClientRect(); if (r.bottom > rc.bottom || r.top < rc.top) cen.scrollTo({ top: cen.scrollTop + (r.top - rc.top) - rc.height / 3, behavior: reloj ? 'auto' : 'smooth' }); }
+        raiz.querySelectorAll('.pp-lv-cursor').forEach((b) => { b.style.left = `${((cur + 0.5) / L.pasos.length) * 100}%`; });
+        raiz.querySelectorAll('.pp-lv-gf[data-m]').forEach((g) => g.classList.toggle('act', x.maquinas.includes(g.dataset.m)));
+        q('ant').disabled = cur === 0; q('inicio').disabled = cur === 0; q('sig').disabled = cur >= L.pasos.length - 1;
+      }
+      function pintarPaso() {
+        const x = L.pasos[cur], insPm = new Map(x.efectos.filter((e) => e.k === 'insumo').map((e) => [e.pm, e]));
+        const lugar = [x.estr === 'PROCEDIMIENTO' ? '' : x.estr, x.etq].filter(Boolean).join(' · ');
+        let html = `<div class="pp-lv-lugar">${esc(x.num ? x.num + ' · ' : '')}${esc(lugar)}${x.minutos ? ' · al menos ' + esc(horas(x.minutos)) : ''}${x.proc ? `<span class="pp-lv-proc">${esc(x.proc.nombre)}</span>` : ''}<button type="button" class="pp-lv-ver-rmd" data-ver="${esc(x.id)}">Ver en el RMD</button></div><div class="pp-lv-texto">${esc(x.texto)}</div>`;
+        if (x.dep != null && x.dep < cur - 1) html += `<div class="pp-lv-sub">Se habilita después del paso ${esc(L.pasos[x.dep].num || x.dep + 1)}, no del anterior.</div>`;
+        if (x.recipiente) html += `<div class="pp-lv-sub">Recipiente: ${esc(nomRecip(x.recipiente))}</div>`;
+        x.pm.forEach((m) => {
+          const e = insPm.get(m.id);
+          html += m.insumo ? `<div class="pp-lv-pm ins"><span>${esc(e ? e.desc : m.texto)} ${esc(fmt(Number(String(m.cant).replace(',', '.')), 3))} ${esc(m.um || '')}</span><span class="pp-lv-dest">${e && e.separado ? 'se aparta' : x.recipiente ? 'a ' + esc(nomRecip(x.recipiente)) : ''}</span></div>`
+            : `<div class="pp-lv-pm"><span>${esc(m.texto)}</span><span></span></div>`;
+        });
+        const mov = x.efectos.filter((e) => e.k !== 'insumo');
+        if (mov.length) html += `<div class="pp-lv-alto">${mov.map((e) => `<div class="pp-lv-ef">${e.k === 'mover' ? `Pasa ${fmt(e.vol)} L de ${esc(nomRecip(e.de))} a ${esc(nomRecip(e.a))}` : e.k === 'enjuague' ? `Enjuague de ${fmt(e.vol)} L a ${esc(nomRecip(e.a))}` : e.k === 'aplicar' ? `Se aplica lo de ${esc(nomRecip(e.de))} (${fmt(e.vol)} L)` : e.k === 'retirar' ? `${esc(nomRecip(e.de))} se usa limpio otra vez` : e.k === 'cargar' ? `Entra ${esc(e.desc)}: ${fmt(e.cant)} ${esc(e.um)} a ${esc(nomRecip(e.a))}` : ''}</div>`).join('')}</div>`;
+        const fr = x.frenos.filter((f) => !f.regla || f.nivel === 'falla'), tx = x.frenos.filter((f) => f.regla && f.nivel !== 'falla');
+        if (fr.length || tx.length) {
+          const detiene = fr.some((f) => f.nivel === 'falla');
+          html += `<div class="pp-lv-alto">${detiene ? `<div class="pp-lv-detener"><b class="rojo">El lote se detiene aquí.</b>${reloj || detenido.has(cur) ? '<button type="button" data-lv="seguir">Seguir de todos modos</button>' : ''}</div>` : ''}`
+            + fr.map((f) => `<div class="${f.nivel === 'falla' ? 'rojo' : 'ambar'}">${esc(f.texto)}</div>`).join('') + tx.map((f) => `<div class="pp-lv-ap">${esc(f.texto)}</div>`).join('') + '</div>';
+        }
+        q('paso').innerHTML = html;
+      }
+      function pintarReceta() {
+        const usado = new Map(L.estados[cur].rec), fin = cur === L.pasos.length - 1, cont = q('receta');
+        if (!L.receta.length) { cont.innerHTML = '<p class="pp-lv-vacio">El RMD no tiene receta asociada.</p>'; return; }
+        if (!cont.firstChild || cont.dataset.n !== String(L.receta.length) + modo) { cont.dataset.n = String(L.receta.length) + modo; cont.innerHTML = L.receta.map((r) => `<div class="pp-lv-ins" data-c="${esc(r.comp)}"><div><span class="d" title="${esc(r.desc + ' (' + r.comp + ')')}">${esc(r.desc)}</span><span class="c"></span></div><div class="pp-lv-barra"><i></i></div></div>`).join(''); }
+        L.receta.forEach((r) => {
+          const el = cont.querySelector(`[data-c="${CSS.escape(r.comp)}"]`); if (!el) return;
+          const u = usado.get(r.comp) || 0, tope = Math.max(r.cant || 0, 0), p = tope ? u / tope : 0, exc = tope && p > 1.02, comp = tope && Math.abs(p - 1) <= 0.02;
+          const c = el.querySelector('.c'); c.className = 'c ' + (exc ? 'rojo' : comp ? 'verde' : fin && u && p < 0.98 ? 'ambar' : '');
+          c.textContent = `${fmt(u)} / ${fmt(r.cant)} ${r.um}${exc ? ' · ' + (p >= 10 ? fmt(Math.round(p)) + ' veces' : fmt(Math.round(p * 100)) + ' %') : ''}`;
+          const b = el.querySelector('.pp-lv-barra'); b.className = 'pp-lv-barra' + (exc ? ' exceso' : comp ? ' completo' : ''); b.firstChild.style.width = `${Math.min(p, 1) * 100}%`;
+        });
+      }
+      function parar() { if (reloj) { clearTimeout(reloj); reloj = null; } raiz.classList.remove('rep'); const b = q('fabricar'); if (b) b.textContent = 'Fabricar lote'; }
+      function fabricar(seguir) {
+        if (reloj) { parar(); pintarPaso(); return; }
+        if (!L.pasos.length) return;
+        if (!seguir && cur >= L.pasos.length - 1) ir(0);
+        q('fabricar').textContent = 'Pausar'; raiz.classList.add('rep');
+        const paso = () => {
+          if (cur >= L.pasos.length - 1) { parar(); ir(cur); return; }
+          ir(cur + 1);
+          if (L.pasos[cur].frenos.some((f) => f.nivel === 'falla') && !detenido.has(cur)) { detenido.add(cur); parar(); pintarPaso(); return; }
+          reloj = setTimeout(paso, +q('vel').value);
+        };
+        reloj = setTimeout(paso, seguir ? 80 : 250);
+      }
+      function cerrar() { parar(); window.removeEventListener('keydown', tecla, true); raiz.remove(); LOTE = null; }
+      function tecla(e) {
+        if (document.querySelector('.pp-modal-fondo')) return;
+        const enCampo = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || '') && e.target.type !== 'range';
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
+        if (enCampo) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { parar(); ir(cur + 1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { parar(); ir(cur - 1); }
+        else if (e.key === ' ') fabricar(false);
+        else if (e.key === 'Home') { parar(); ir(0); }
+        else if (e.key === 'End') { parar(); ir(L.pasos.length - 1); }
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      }
+      window.addEventListener('keydown', tecla, true);
+      raiz.addEventListener('input', (e) => { if (e.target === q('barra')) { parar(); ir(+e.target.value); } else if (e.target === q('buscar')) filtrar(); });
+      raiz.addEventListener('change', (e) => { if (e.target === q('modo')) { modo = e.target.value; cargar(); } else if (e.target === q('ver')) filtrar(); else if (e.target === q('solo')) q('planta').classList.toggle('solo', e.target.checked); });
+      raiz.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-ver]'); if (v) { verEnRmd(v.dataset.ver); return; }
+        const p = e.target.closest('.pp-lv-p, .pp-lv-fr-t, .pp-lv-fl'); if (p && p.dataset.i !== '') { parar(); ir(+p.dataset.i); return; }
+        const pista = e.target.closest('.pp-lv-pista'); if (pista && L.pasos.length) { const r = pista.getBoundingClientRect(); parar(); ir(Math.floor(((e.clientX - r.left) / r.width) * L.pasos.length)); return; }
+        const mq = e.target.closest('.pp-lv-maq'); if (mq) { const m = L.maquinas.find((y) => y.id === mq.dataset.m); if (m && m.usos.length) { const sig = m.usos.find((u) => u > cur); parar(); ir(sig != null ? sig : m.usos[0]); } return; }
+        const b = e.target.closest('[data-lv]'); if (!b) return;
+        const a = b.dataset.lv;
+        if (a === 'cerrar') cerrar(); else if (a === 'fabricar') fabricar(false); else if (a === 'seguir') { detenido.add(cur); fabricar(true); }
+        else if (a === 'inicio') { parar(); ir(0); } else if (a === 'ant') { parar(); ir(cur - 1); } else if (a === 'sig') { parar(); ir(cur + 1); } else if (a === 'falla') { parar(); if (L.primera != null) ir(L.primera); }
+      });
+      LOTE = { cerrar };
+      q('planta').innerHTML = '<p class="pp-lv-vacio">Fabricando…</p>';
+      setTimeout(() => { try { cargar(); } catch (err) { q('frase').textContent = 'No se pudo fabricar el lote: ' + err.message; } q('fabricar').focus(); }, 20);
+    }
     app.addEventListener('click', (ev) => {
       const fb = ev.target.closest('[data-filtro]'); if (fb) { filtro = fb.dataset.filtro; $('#pp-panel').innerHTML = htmlPanel(); return; }
       const ir = ev.target.closest('[data-ir]'); if (ir) { if (panelAbierto && !REF && window.matchMedia('(max-width: 1340px)').matches) { panelAbierto = false; pintarTodo(); } irA(ir.dataset.ir); seleccionar(ir.dataset.ir); return; }
@@ -24841,6 +25618,7 @@
       else if (a === 'dep-rapido') depRapido(id, b);
       else if (a === 'config-etq') editarConfigEtiqueta(b.dataset.id);
       else if (a === 'sap') guardarEnSap();
+      else if (a === 'lote') { if (EMB) abrirLote(); }
       else if (a === 'ficha') { if (EMB && EMB.ficha) EMB.ficha({ lineas: lineasTrabajo, cambios: () => contar().total, irA: (x) => { irA(x); seleccionar(x); } }); }
       else if (a === 'resumen') copiarResumen();
       else if (a === 'obs-plegar') obsPlegar();
@@ -25323,6 +26101,146 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   .pp-tags { display: flex; margin: 1px 0 0; } .pp-antes { text-decoration: none; } tr.qui .pp-tx, tr.qui td.c, tr.qui .pp-c-num s { text-decoration: line-through #e3a3a3 .5pt; }
   tr.agr > td, tr.cam > td, tr.qui > td, .pp-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* v1.244.0: Lote virtual (Edición rápida) */
+.pp-barra-vista .pp-herr button[data-a="lote"] { color: var(--ap); }
+.pp-lv { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--fondo); color: var(--tx); font: 13px/1.45 var(--fuente); }
+.pp-lv button, .pp-lv select { font: inherit; color: inherit; }
+.pp-lv button { border: 1px solid var(--bd); background: var(--hoja); border-radius: 4px; padding: 0 10px; min-height: 28px; cursor: pointer; }
+.pp-lv button:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
+.pp-lv button:disabled { opacity: .45; cursor: default; }
+.pp-lv button.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+.pp-lv button.primario:hover { color: #fff; }
+.pp-lv select { border: 1px solid var(--bd); background: var(--hoja); border-radius: 4px; height: 28px; padding: 0 6px; }
+.pp-lv h4 { margin: 14px 14px 6px; font-size: 12px; font-weight: 600; color: var(--ap); }
+.pp-lv .rojo { color: var(--qui); } .pp-lv .ambar { color: var(--cam); } .pp-lv .verde { color: var(--agr); } .pp-lv .acento { color: var(--acento); }
+.pp-lv-cab { display: flex; align-items: center; gap: 16px; padding: 8px 14px; background: var(--hoja); border-bottom: 1px solid var(--bd); }
+.pp-lv-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pp-lv-tit small { font-size: 11px; color: var(--ap); }
+.pp-lv-tit b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-acc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pp-lv-nota { font-size: 12px; color: var(--ap); margin-right: 4px; }
+.pp-lv-ver { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 7px 14px; background: var(--hoja); border-bottom: 1px solid var(--bd); }
+.pp-lv-ver [data-lv="frase"] { font-size: 14px; font-weight: 600; }
+.pp-lv-cif { color: var(--ap); font-size: 12.5px; }
+.pp-lv-ctl { display: flex; align-items: center; gap: 12px; padding: 4px 14px; border-bottom: 1px solid var(--bd); }
+.pp-lv-ctl input[type=range] { flex: 1; accent-color: var(--acento); }
+.pp-lv-ctl span { color: var(--ap); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 230px; text-align: right; }
+.pp-lv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 26%) 1fr minmax(260px, 24%); }
+.pp-lv-main > section { min-height: 0; overflow: auto; border-right: 1px solid var(--bd); }
+.pp-lv-main > section:last-child { border-right: 0; }
+.pp-lv-pasos { background: var(--hoja); }
+.pp-lv-grupo { position: sticky; top: 0; z-index: 1; padding: 4px 14px; background: var(--bd2); color: var(--ap); font-size: 11.5px; font-weight: 600; }
+.pp-lv .pp-lv-p { display: grid; grid-template-columns: 50px 1fr auto; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--bd2); border-radius: 0; background: none; padding: 4px 14px; min-height: 0; }
+.pp-lv .pp-lv-p:hover:not(:disabled) { background: #eaf2fb; color: inherit; }
+.pp-lv-p .n { color: var(--ap); font-variant-numeric: tabular-nums; }
+.pp-lv-p .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-p .m { font-size: 11.5px; color: var(--ap); }
+.pp-lv-p.fut .t { color: var(--ap); }
+.pp-lv .pp-lv-p.act { background: #e1edfa; }
+.pp-lv-p.act .n, .pp-lv-p.act .t { color: var(--tx); font-weight: 600; }
+.pp-lv-centro { padding-bottom: 20px; }
+.pp-lv-planta { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; padding: 0 14px; }
+.pp-lv-maq { background: var(--hoja); border: 1px solid var(--bd2); border-radius: 4px; padding: 6px 8px 8px; color: var(--ap); cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.pp-lv-maq svg { width: 100%; height: 68px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.pp-lv-maq svg .lv-fino { stroke-width: .9; stroke-dasharray: 3 3; }
+.pp-lv-maq svg .lv-liq { stroke: none; fill: var(--acento); opacity: .22; transform-box: fill-box; transform-origin: center bottom; transform: scaleY(0); transition: transform .45s ease-out; }
+.pp-lv-maq svg .lv-liq.des { fill: var(--qui); opacity: .3; }
+.pp-lv-maq svg .lv-lec { stroke: none; fill: currentColor; font: 600 9px var(--fuente); }
+.pp-lv-maq b { font-size: 12px; font-weight: 600; color: var(--tx); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pp-lv-maq small { font-size: 11px; color: var(--ap); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-maq .lv-lect { display: flex; flex-direction: column; font-size: 11.5px; font-variant-numeric: tabular-nums; margin-top: 2px; min-height: 16px; }
+.pp-lv-maq.fut { opacity: .55; }
+.pp-lv-maq.nunca { opacity: .45; }
+.pp-lv-maq.act { border-color: var(--acento); color: var(--acento); }
+.pp-lv-maq.des { border-color: var(--qui); color: var(--qui); }
+.pp-lv-maq:hover { border-color: var(--acento); }
+.pp-lv-nunca { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-top: 6px; }
+.pp-lv-nunca > span { grid-column: 1 / -1; font-size: 12px; color: var(--ap); }
+.pp-lv-paso { background: var(--hoja); border: 1px solid var(--bd); border-radius: 4px; margin: 0 14px; padding: 10px 12px; max-height: 28vh; overflow: auto; }
+.pp-lv-lugar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ap); }
+.pp-lv .pp-lv-ver-rmd { margin-left: auto; border-color: transparent; background: none; color: var(--acento); min-height: 22px; padding: 0 4px; font-size: 12px; white-space: nowrap; }
+.pp-lv .pp-lv-ver-rmd:hover:not(:disabled) { border-color: transparent; text-decoration: underline; }
+.pp-lv-texto { font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+.pp-lv-sub { font-size: 12px; color: var(--ap); margin-bottom: 4px; }
+.pp-lv-pm { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 3px 0; border-top: 1px solid var(--bd2); }
+.pp-lv-pm.ins { font-weight: 600; }
+.pp-lv-dest { color: var(--ap); font-weight: 400; white-space: nowrap; }
+.pp-lv-alto { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--bd); }
+.pp-lv-alto > div { margin: 2px 0; }
+.pp-lv-ef, .pp-lv-ap { color: var(--ap); font-size: 12px; }
+.pp-lv-detener { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.pp-lv-gantt { padding: 0 14px; }
+.pp-lv-gf { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 8px; height: 18px; font-size: 11.5px; color: var(--ap); }
+.pp-lv-gf > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-gf.act > span { color: var(--acento); font-weight: 600; }
+.pp-lv-pista { position: relative; height: 10px; background: var(--bd2); border-radius: 2px; cursor: pointer; }
+.pp-lv-pista i { position: absolute; top: 0; bottom: 0; background: var(--ap); opacity: .55; border-radius: 1px; }
+.pp-lv-gf.act .pp-lv-pista i { background: var(--acento); opacity: .8; }
+.pp-lv-pista i.f { background: var(--qui); opacity: .9; }
+.pp-lv-cursor { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--tx); }
+.pp-lv-lado { background: var(--hoja); padding-bottom: 20px; }
+.pp-lv-ins { padding: 5px 14px; border-bottom: 1px solid var(--bd2); }
+.pp-lv-ins > div:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.pp-lv-ins .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-lv-ins .c { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pp-lv-barra { height: 4px; border-radius: 2px; background: var(--bd2); margin-top: 3px; overflow: hidden; }
+.pp-lv-barra > i { display: block; height: 100%; width: 0; background: var(--acento); transition: width .45s ease-out; }
+.pp-lv-barra.exceso > i { background: var(--qui); } .pp-lv-barra.completo > i { background: var(--agr); }
+.pp-lv-fr { display: flex; align-items: flex-start; gap: 6px; padding: 4px 14px; border-bottom: 1px solid var(--bd2); }
+.pp-lv .pp-lv-fr-t { flex: 1; text-align: left; border: 0; background: none; padding: 0; min-height: 0; border-radius: 0; }
+.pp-lv .pp-lv-fr-t:hover:not(:disabled) { color: inherit; text-decoration: underline; }
+.pp-lv-fr-t span { font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.pp-lv-det summary { cursor: pointer; padding: 6px 14px; color: var(--ap); }
+.pp-lv-vacio { margin: 4px 14px; color: var(--ap); }
+/* movimiento solo mientras corre el lote y en la máquina en uso */
+.pp-lv.rep .pp-lv-maq.act .lv-imp { animation: lvImp .5s linear infinite; transform-box: fill-box; transform-origin: center; }
+.pp-lv.rep .pp-lv-maq.act .lv-rot { animation: lvRot 1.8s linear infinite; }
+.pp-lv.rep .pp-lv-maq.act .lv-mece { animation: lvMece 1.4s ease-in-out infinite alternate; }
+.pp-lv.rep .pp-lv-maq.act .lv-cinta { animation: lvCinta 1s linear infinite; }
+.pp-lv.rep .pp-lv-maq.act .lv-pun { animation: lvPun .6s ease-in-out infinite alternate; }
+.pp-lv.rep .pp-lv-maq.act .lv-sube { animation: lvSube .9s ease-in-out infinite alternate; }
+@keyframes lvImp { 0% { transform: scaleX(1); } 50% { transform: scaleX(.15); } 100% { transform: scaleX(1); } }
+@keyframes lvRot { to { transform: rotate(360deg); } }
+@keyframes lvMece { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes lvCinta { to { transform: translateX(20px); } }
+@keyframes lvPun { to { transform: translateY(6px); } }
+@keyframes lvSube { from { transform: translateY(4px); opacity: .4; } to { transform: translateY(-6px); opacity: 1; } }
+/* v1.245.0: flujo del proceso, filtros, familias de máquinas y efecto del proceso */
+.pp-lv-flujo { display: flex; align-items: center; overflow-x: auto; padding: 4px 14px; border-bottom: 1px solid var(--bd); background: var(--hoja); scrollbar-width: thin; }
+.pp-lv-flujo[hidden] { display: none; }
+.pp-lv .pp-lv-fl { flex: 0 0 auto; border: 0; border-radius: 0; background: none; min-height: 24px; padding: 0 2px; color: var(--ap); font-size: 12px; white-space: nowrap; }
+.pp-lv-flujo > * + *::before, .pp-lv-ciclo > .pp-lv-fl + .pp-lv-fl::before { content: "›"; margin: 0 8px 0 4px; color: var(--bd); font-weight: 400; }
+.pp-lv-ciclo { flex: 0 0 auto; display: inline-flex; align-items: center; }
+.pp-lv-ciclo > .pp-lv-fl:first-of-type { padding-left: 6px; border-left: 1px solid var(--bd); }
+.pp-lv-ciclo em { font-style: normal; font-size: 11px; color: var(--ap); padding: 0 6px 0 4px; border-right: 1px solid var(--bd); white-space: nowrap; }
+.pp-lv-fl small { margin-left: 3px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.pp-lv .pp-lv-fl.f { color: var(--qui); } .pp-lv .pp-lv-fl.r { color: var(--cam); }
+.pp-lv .pp-lv-fl.act { color: var(--acento); font-weight: 600; }
+.pp-lv .pp-lv-fl:hover:not(:disabled) { border-color: transparent; text-decoration: underline; }
+.pp-lv-pasos { position: relative; }
+.pp-lv-filtro { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; padding: 6px 10px; background: var(--hoja); border-bottom: 1px solid var(--bd); }
+.pp-lv-filtro input { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--bd); border-radius: 4px; padding: 0 8px; font: inherit; color: inherit; background: var(--hoja); }
+.pp-lv-filtro select { max-width: 46%; }
+.pp-lv-pasos .pp-lv-grupo { top: 41px; }
+.pp-lv-p[hidden], .pp-lv-grupo[hidden] { display: none; }
+.pp-lv-h { display: flex; align-items: center; gap: 14px; }
+.pp-lv-h label { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; cursor: pointer; }
+.pp-lv-fam { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.pp-lv-fam > span { grid-column: 1 / -1; font-size: 11.5px; color: var(--ap); margin-top: 2px; }
+.pp-lv-planta.solo .pp-lv-maq:not(.act), .pp-lv-planta.solo .pp-lv-fam:not(:has(.pp-lv-maq.act)) { display: none; }
+.pp-lv-proc { padding: 0 6px; border: 1px solid var(--bd); border-radius: 4px; color: var(--tx); font-size: 11.5px; white-space: nowrap; }
+.pp-lv-pista i.p { background: var(--acento); opacity: .35; box-shadow: inset -1px 0 0 var(--hoja); }
+.pp-lv-maq .lv-fx { display: none; }
+.pp-lv-maq.act[data-fx="calor"] .lv-fx-calor, .pp-lv-maq.act[data-fx="frio"] .lv-fx-frio, .pp-lv-maq.act[data-fx="vapor"] .lv-fx-vapor, .pp-lv-maq.act[data-fx="spray"] .lv-fx-spray, .pp-lv-maq.act[data-fx="gotas"] .lv-fx-gotas { display: inline; }
+.pp-lv-maq .lv-fx-calor { stroke: var(--cam); } .pp-lv-maq .lv-fx-frio, .pp-lv-maq .lv-fx-gotas { stroke: var(--mov); } .pp-lv-maq .lv-fx-vapor { stroke: var(--ap); }
+.pp-lv-maq .lv-fx-spray circle { fill: var(--acento); stroke: none; }
+.pp-lv.rep .pp-lv-maq.act .lv-fx { animation: lvSube .9s ease-in-out infinite alternate; }
+.pp-lv.rep .pp-lv-maq.act .lv-baja { animation: lvBaja .8s linear infinite; }
+.pp-lv.rep .pp-lv-maq.act .lv-vib { animation: lvVib .12s linear infinite alternate; }
+@keyframes lvBaja { from { transform: translateY(-4px); opacity: .2; } to { transform: translateY(6px); opacity: 1; } }
+@keyframes lvVib { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+@media (prefers-reduced-motion: reduce) { .pp-lv * { animation: none !important; transition: none !important; } }
+@media (max-width: 1100px) { .pp-lv-main { grid-template-columns: minmax(200px, 30%) 1fr; } .pp-lv-lado { grid-column: 1 / -1; border-top: 1px solid var(--bd); } }
 `;
   // ---- Plantilla para Producción: exportar e importar ----
   // 1) Exporta un .html autónomo con el RMD (8 listas del PDF, trazabilidad, logo) y el catálogo de SAP.
@@ -27594,7 +28512,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     }
     return out.join('\n');
   }
-  // v1.239.0: lista de materiales vigente en SAP (MaterialSet, como «Cambios de recetas en SAP») de la receta del RMD que usa la vista: { matnr, comps: { componente: { um, q } } }
+  // v1.239.0: lista de materiales vigente en SAP (MaterialSet, como «Cambios de recetas en SAP») de la receta del RMD que usa la vista: { matnr, comps: { componente: { um, q, d } } } (d = descripción, v1.243.0)
   async function ppListaMateriales(ctrl, paq) {
     const modelo = ctrl && ctrl.getView && ctrl.getView().getModel('mainModelv2'), erp = ctrl && ctrl.oModelErpNec, F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter;
     if (!modelo || !erp || !paq.rmd || !paq.rmd.mdId) return null;
@@ -27605,7 +28523,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const werks = norm(rc.Werks) || norm(paq.rmd.centro || ''); if (!werks) return null;
     const bom = await leerErp(erp, 'MaterialSet', [new F('Matnr', 'EQ', rc.Matnr), new F('Werks', 'EQ', werks), new F('Stlal', 'EQ', String(parseInt(rc.Stlal, 10)))]);
     if (!bom.length) return null;
-    const comps = {}; bom.forEach((x) => { const k = norm(x.Component).replace(/^0+(?=\d)/, ''); if (!k) return; const g = comps[k] || (comps[k] = { um: norm(x.CompUnit), q: 0 }); g.q += cantidadNum(x.CompQty) || 0; });
+    const comps = {}; bom.forEach((x) => { const k = norm(x.Component).replace(/^0+(?=\d)/, ''); if (!k) return; const g = comps[k] || (comps[k] = { um: norm(x.CompUnit), q: 0, d: norm(x.Maktx) }); g.q += cantidadNum(x.CompQty) || 0; if (!g.d) g.d = norm(x.Maktx); });
     return { matnr, comps };
   }
   async function montarVista(datos, prop, extra = {}) {
@@ -27741,7 +28659,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   }
   window.__rmdStats.sesion = { viva: sesionPortalViva, vencida: esSesionVencida, pedir: pedirSesionPortal, url: (u) => { SESION_URL_PRUEBA = u; } };   // pruebas
   function ppErroresDeCambios(an) { const ids = new Set(); an.cambios.forEach((c) => { ids.add(c.id); (c.pm || []).forEach((m) => ids.add(m.id)); });
-    return [...an.avisos.entries()].flatMap(([id, l]) => l.filter((a) => a.nivel === 'error' && (ids.has(id) || a.k === 'notif'))); }   // v1.184.0: Notificación incompleta siempre frena
+    return [...an.avisos.entries()].flatMap(([id, l]) => l.filter((a) => a.nivel === 'error' && ids.has(id))); }
   async function vistaGuardar(datos, prop, intento = 0) {
     const v = ventana('Guardar en SAP'); v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-pp-imp'); v.cuerpo.innerHTML = '<p class="rmd-progreso rmd-espera">Revisando los cambios con el RMD de SAP…</p>';
     const otraVez = () => { v.cerrar(); vistaGuardar(datos, prop, intento + 1).catch((e) => toast('No se pudo revisar: ' + e.message, true)); };
