@@ -137,7 +137,7 @@
   opc.recetaruta = REVISAR_HOJA_RUTA;
   const on = (k) => opc.activo && opc[k];
   // Desactivadas por defecto: alteran la disposición de las ventanas.
-  const APAGADAS_POR_DEFECTO = ['vivo', 'detectartildes'];   // detectartildes (v1.119.0): se usa poco y daba avisos incoherentes
+  const APAGADAS_POR_DEFECTO = ['vivo', 'detectartildes', 'agruparversiones'];   // detectartildes (v1.119.0): se usa poco y daba avisos incoherentes
   APAGADAS_POR_DEFECTO.forEach((k) => { if (opc[k] === true && leer()[k] === undefined) opc[k] = false; });
   // v1.59: «RMD en vivo» se apaga una vez aunque estuviera encendida (algunas ventanas no se veían completas); se puede volver a encender en el panel.
   if (!opc.vivoApagadoV159) { opc.vivo = false; opc.vivoApagadoV159 = true; guardar({ ...leer(), vivo: false, vivoApagadoV159: true }); }

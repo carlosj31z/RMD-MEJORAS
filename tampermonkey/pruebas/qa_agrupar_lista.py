@@ -68,7 +68,7 @@ FILAS = "[...sap.ui.getCore().byId('cont--idTblConfigurationRmd').getItems()].ma
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=CHROME); pg = b.new_page(viewport={'width': 1500, 'height': 900})
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.route('**/*', ruta); pg.add_init_script('window.__MDS = ' + json.dumps(MDS) + "; localStorage.setItem('rmdUiMejoras', JSON.stringify({ buscarequipo: false, columnas: false, saludo: false }));")
+    pg.route('**/*', ruta); pg.add_init_script('window.__MDS = ' + json.dumps(MDS) + "; localStorage.setItem('rmdUiMejoras', JSON.stringify({ buscarequipo: false, columnas: false, saludo: false, agruparversiones: true }));")
     pg.goto('https://x.hana.ondemand.com/cp.portal/ui5appruntime.html')
     pg.wait_for_function('window.__listo', timeout=60000); pg.wait_for_timeout(500)
     pg.add_script_tag(content=SCRIPT); pg.wait_for_timeout(2500)
