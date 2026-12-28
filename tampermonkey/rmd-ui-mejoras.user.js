@@ -855,12 +855,14 @@
   .rmd-estado { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 0; font: 600 12px/16px var(--rmd-fuente); white-space: nowrap; }
   .rmd-estado-sub { padding-left: 7px; border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-weight: 400; font-size: 13px; opacity: .85; }
   /* Lista principal agrupada por versiones */
-  .rmd-ver-celda { display: inline-flex; align-items: center; justify-content: center; min-height: 1.25rem; }
-  .rmd-ver-ant { font: inherit; font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--rmd-apagado); background: none; border: 1px solid transparent; padding: 1px 7px 1px 6px; border-radius: 10px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: color .12s, border-color .12s; }
-  .rmd-ver-ant::before { content: ''; width: 4px; height: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+  td.rmd-ver-td { white-space: nowrap; }
+  td.rmd-ver-td > * { display: inline-block; vertical-align: middle; }
+  .rmd-ver-celda { display: inline-flex; align-items: center; vertical-align: middle; }
+  .rmd-ver-ant { font: inherit; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--rmd-apagado); background: none; border: 1px solid transparent; margin-left: 6px; padding: 2px 5px 2px 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; opacity: .85; transition: color .12s, border-color .12s, opacity .12s; }
+  .rmd-ver-ant::before { content: ''; width: 3.5px; height: 3.5px; border-right: 1.25px solid currentColor; border-bottom: 1.25px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
   .rmd-ver-ant.abierto::before { transform: rotate(45deg) translate(-1px, -1px); }
-  .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible, .rmd-ver-ant.abierto { color: var(--rmd-acento-texto); border-color: var(--rmd-borde); outline: none; }
-  .rmd-ver-de { display: inline-block; width: 12px; height: 9px; margin: -6px 0 0 6px; border-left: 1px solid var(--rmd-borde-campo); border-bottom: 1px solid var(--rmd-borde-campo); border-bottom-left-radius: 3px; }
+  .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible, .rmd-ver-ant.abierto { color: var(--rmd-acento-texto); border-color: var(--rmd-borde); opacity: 1; outline: none; }
+  .rmd-ver-de { display: inline-block; width: 9px; height: 8px; margin: -7px 5px 0 0; border-left: 1px solid var(--rmd-borde-campo); border-bottom: 1px solid var(--rmd-borde-campo); border-bottom-left-radius: 3px; }
   @media (prefers-reduced-motion: reduce) { .rmd-ver-ant, .rmd-ver-ant::before { transition: none; } }
   tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 28%, var(--rmd-superficie)) !important; }
   tr.rmd-fila-anterior > td:first-child { box-shadow: inset 3px 0 0 var(--rmd-borde-campo); }
@@ -15429,8 +15431,8 @@
       const otraDesc = (m) => SIN_ACENTOS(norm(m.descripcion || '')) !== dCab;
       const abierto = AGRUPA.abiertos.has(mdId), lista = ant.map((m) => `v${m.version} ${estadoUV(m) || ''}${otraDesc(m) ? ` (${m.descripcion || 'sin descripción'})` : ''}`.trim()).join(' · ');
       const fuera = cab && g.originales && !g.originales.has(mdId) ? ' La búsqueda encontró una versión anterior; esta es la última del master.' : '';
-      const txt = `${ant.length} ${ant.length === 1 ? 'anterior' : 'anteriores'}`;
-      return `<span class="rmd-ver-celda"><button type="button" class="rmd-ver-ant${abierto ? ' abierto' : ''}" data-md="${esc(String(mdId))}" aria-expanded="${abierto}" title="${esc(`${abierto ? 'Ocultar' : 'Ver'} las versiones anteriores de este master: ${lista}.${fuera}`)}">${txt}</button></span>`;
+      const txt = `+${ant.length}`;
+      return `<span class="rmd-ver-celda"><button type="button" class="rmd-ver-ant${abierto ? ' abierto' : ''}" data-md="${esc(String(mdId))}" aria-expanded="${abierto}" aria-label="${esc(`${ant.length} ${ant.length === 1 ? 'versión anterior' : 'versiones anteriores'}`)}" title="${esc(`${abierto ? 'Ocultar' : 'Ver'} ${ant.length === 1 ? 'la versión anterior' : `las ${ant.length} versiones anteriores`} de este master: ${lista}.${fuera}`)}">${txt}</button></span>`;
     }
     const c = g.cabezaDe.get(mdId);
     if (c == null || c === mdId) return vacia;
@@ -15444,12 +15446,22 @@
     const h = new H({ preferDOM: false, sanitizeContent: false, content: { path: 'listMD>mdId', formatter: htmlCeldaVer } });
     h.data('rmdVer', '1'); return h;
   }
+  // filas anteriores marcadas y, en la celda Versión, la marca «+N» (cabeza) o la línea fina (anterior); se repone si UI5 vuelve a pintar la fila
   function marcarFilasVersiones(t) {
     const g = AGRUPA.activo && on('agruparversiones') && AGRUPA.grupos;
+    const iv = t.getColumns().findIndex((c) => { const h = c.getHeader && c.getHeader(); return h && h.getText && norm(h.getText()) === 'Versión'; });
     (t.getItems() || []).forEach((it) => {
       const c = it.getBindingContext && it.getBindingContext('listMD'), o = c && c.getObject();
       const ant = !!(g && o && g.cabezaDe.has(o.mdId) && g.cabezaDe.get(o.mdId) !== o.mdId);
       if (it.hasStyleClass('rmd-fila-anterior') !== ant) it.toggleStyleClass('rmd-fila-anterior', ant);
+      const celda = iv >= 0 && it.getCells && it.getCells()[iv], dom = celda && celda.getDomRef && celda.getDomRef(), td = dom && dom.closest('td');
+      if (!td) return;
+      const html = g && o ? htmlCeldaVer(o.mdId) : '', previa = td.querySelector(':scope > .rmd-ver-celda');
+      if (!html || html === '<span class="rmd-ver-celda"></span>') { if (previa) previa.remove(); td.classList.remove('rmd-ver-td'); return; }
+      if (previa && previa.__rmdHtml === html) return;
+      if (previa) previa.remove();
+      const tmp = document.createElement('div'); tmp.innerHTML = html; const el = tmp.firstElementChild; el.__rmdHtml = html;
+      td.classList.add('rmd-ver-td'); if (el.querySelector('.rmd-ver-de')) td.prepend(el); else td.appendChild(el);
     });
   }
   let verEscuchas = false;
@@ -15565,11 +15577,11 @@
   // Fase desde la 1.ª línea de Observaciones. Se agrega al final (celdas del portal sin mover) y se ordena con Column.setOrder.
   // «Columnas ordenadas»: orden propio y anchos según pantalla; la Descripción toma el resto.
   // v1.169.0 (pedido de CINTIA): «A/F» se oculta y en su lugar va «Obs.» (Observaciones, carpeta amarilla), después de Planta.
-  const ORDEN_LISTA = ['Código', 'Versión', 'Versiones', 'Descripción', 'Producción Estado', 'Producción Enviar', 'Producción Estatus', 'Etapa', 'Estado', 'Fase', 'Fecha Autorización', 'Usuario Autorización', 'A/F', 'Planta', 'Obs.', 'Accion'];
+  const ORDEN_LISTA = ['Código', 'Versión', 'Descripción', 'Producción Estado', 'Producción Enviar', 'Producción Estatus', 'Etapa', 'Estado', 'Fase', 'Fecha Autorización', 'Usuario Autorización', 'A/F', 'Planta', 'Obs.', 'Accion'];
   // ancho preferido (px); el mínimo se mide
-  const ANCHOS_LISTA = { 'Código': 110, 'Versión': 70, 'Versiones': 104, 'Etapa': 130, 'Estado': 100, 'Fase': 80, 'Producción Estado': 120, 'Producción Enviar': 96,
+  const ANCHOS_LISTA = { 'Código': 110, 'Versión': 84, 'Etapa': 130, 'Estado': 100, 'Fase': 80, 'Producción Estado': 120, 'Producción Enviar': 96,
     'Producción Estatus': 200, 'Fecha Autorización': 150, 'Usuario Autorización': 124, 'A/F': 50, 'Planta': 110, 'Obs.': 52 };
-  const CENTRADAS_LISTA = ['Versión', 'Versiones', 'Fase', 'Producción Enviar', 'A/F', 'Obs.'], MIN_DESCRIPCION = 240, ANCHO_COMPACTO = 1750;
+  const CENTRADAS_LISTA = ['Versión', 'Fase', 'Producción Enviar', 'A/F', 'Obs.'], MIN_DESCRIPCION = 240, ANCHO_COMPACTO = 1750;
   const esCeldaFase = (c) => !!(c && c.data && c.data('rmdFase'));
   function celdaFase() {
     const T = sap.ui.require('sap/m/Text') || sap.m.Text;
@@ -15882,8 +15894,13 @@
       t.removeColumn(colFase); colFase.destroy(); colFase = null; reordenar = true;
       quitar((t.getBindingInfo('items') || {}).template); t.getItems().forEach(quitar);
     }
-    // 1a. columna «Anteriores» (lista agrupada por versiones): visible solo con la última búsqueda agrupada
+    // 1a. lista agrupada por versiones: la marca «+N» va dentro de la celda Versión (sin columna propia; la de 1.247–1.248 se retira)
     let colVer = t.getColumns().find((c) => c.data && c.data('rmdVer'));
+    if (colVer) {
+      const quitar = (x) => { if (x && x.getCells) x.getCells().filter(esCeldaVer).forEach((c) => { x.removeCell(c); c.destroy(); }); };
+      t.removeColumn(colVer); colVer.destroy(); colVer = null; reordenar = true;
+      quitar((t.getBindingInfo('items') || {}).template); t.getItems().forEach(quitar);
+    }
     // al encender o apagar la opción se vuelve a buscar con los mismos filtros (la lista no se queda a medias)
     const agrOn = on('agruparversiones');
     if (AGRUPA.opcion !== undefined && AGRUPA.opcion !== agrOn) {
@@ -15892,25 +15909,8 @@
       const fb = barraFiltrosPrincipal(); if (fb && fb.fireSearch && t.getItems().length) setTimeout(() => { try { fb.fireSearch(); } catch (e) { /* la barra se rehízo */ } }, 0);
     }
     AGRUPA.opcion = agrOn;
-    if (agrOn) {
-      escucharVersiones();
-      if (!colVer) {
-        const Col = sap.ui.require('sap/m/Column') || sap.m.Column, T = sap.ui.require('sap/m/Text') || sap.m.Text;
-        colVer = new Col({ header: new T({ text: 'Versiones', wrapping: false, tooltip: 'La lista muestra la última versión de cada master; «N anteriores» despliega las demás versiones que trajo la búsqueda' }), width: '96px', hAlign: 'Center', minScreenWidth: 'Tablet', demandPopin: true });
-        colVer.data('rmdVer', '1'); t.addColumn(colVer); reordenar = true;
-      }
-      const tpl = (t.getBindingInfo('items') || {}).template;
-      if (tpl && tpl.getCells && !tpl.getCells().some(esCeldaVer)) tpl.addCell(celdaVer());
-      t.getItems().forEach((it) => { if (it.getCells && !it.getCells().some(esCeldaVer)) it.addCell(celdaVer()); });
-      const verVisible = !!(AGRUPA.activo && AGRUPA.grupos && AGRUPA.grupos.cabezas.some((c) => (AGRUPA.grupos.anteriores.get(c.mdId) || []).length));
-      if (colVer.getVisible() !== verVisible) { colVer.setVisible(verVisible); reordenar = true; }
-      marcarFilasVersiones(t);
-    } else if (colVer) {
-      const quitar = (x) => { if (x && x.getCells) x.getCells().filter(esCeldaVer).forEach((c) => { x.removeCell(c); c.destroy(); }); };
-      t.removeColumn(colVer); colVer.destroy(); colVer = null; reordenar = true;
-      quitar((t.getBindingInfo('items') || {}).template); t.getItems().forEach(quitar);
-      t.getItems().forEach((it) => { if (it.hasStyleClass && it.hasStyleClass('rmd-fila-anterior')) it.removeStyleClass('rmd-fila-anterior'); });
-    }
+    if (agrOn) escucharVersiones();
+    marcarFilasVersiones(t);
     // 1b. columna Observaciones (carpeta amarilla) en lugar de A/F
     let colObs = t.getColumns().find((c) => c.data && c.data('rmdObs'));
     const colAF = t.getColumns().find((c) => texto(c) === 'A/F');
