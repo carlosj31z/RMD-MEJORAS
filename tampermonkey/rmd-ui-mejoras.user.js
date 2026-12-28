@@ -860,7 +860,7 @@
   .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible { background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); outline: none; text-decoration: underline; }
   .rmd-ver-ant.abierto { color: var(--rmd-apagado); }
   .rmd-ver-de { font-size: .75rem; color: var(--rmd-apagado); }
-  tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 22%, var(--sapList_Background, #fff)) !important; }
+  tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 45%, var(--rmd-superficie)) !important; }
   tr.rmd-fila-anterior > td:first-child { box-shadow: inset 3px 0 0 var(--rmd-borde-campo); }
   /* Carpeta amarilla (Observaciones) en la lista principal */
   .rmd-obs-carpeta { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 26px; border-radius: 4px; cursor: pointer; vertical-align: middle; }
