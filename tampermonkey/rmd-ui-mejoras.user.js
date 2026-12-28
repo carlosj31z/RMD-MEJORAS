@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.245.0
+// @version      1.246.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.245.0';                                                       // mantener igual a @version
+  const VERSION = '1.246.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -47,7 +47,7 @@
     ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, el ícono «Flujo de Aprobación» lleva un clip verde: al hacer clic en el clip se puede subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
-    ['pdfautorizado', 'Descargar como estaba autorizado', 'En «Trazabilidad RMD», cada autorización de la trazabilidad de SAP tiene su botón para descargar el PDF del RMD (con su receta) con la fecha y el usuario de esa autorización en el encabezado y una línea de copia histórica. Avisa si algo cambió después de autorizar.'],
+    ['pdfautorizado', 'Descargar como estaba autorizado', 'En «Trazabilidad RMD», cada autorización de la trazabilidad de SAP tiene su botón para descargar el PDF del RMD (con su receta) con la fecha y el usuario de esa autorización en el encabezado. Si algo cambió después de autorizar, lo avisa y el PDF lo dice en una nota pequeña.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
     ['predauto', 'Predecesores de los últimos autorizados', 'Reglas automáticas (1.189.0): en un RMD Ingresado se ponen solos al abrir «Configurar el RMD» y al terminar un ingreso: títulos sin predecesor; el paso que dependía de un título pasa al paso anterior al título; un paso sin predecesor en medio de una lista depende del anterior; el primer paso de NOTAS IMPORTANTES depende del último de PRECAUCIONES; en ACONDICIONADO de LIMA el despeje de línea depende de «REVISAR TODOS LOS MATERIALES…» de NOTAS.'],
     ['notasprep', 'Predecesor desde NOTAS IMPORTANTES', 'Desde la 1.187.0, en un RMD Ingresado, el primer paso de DOCUMENTACION, de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL pasa solo a depender del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (al abrir «Configurar el RMD» y al terminar un ingreso).'],
@@ -20326,11 +20326,10 @@
     });
     return n;
   }
-  // Nota del PDF: solo si hoy no está Autorizado o si el contenido cambió (o no se pudo revisar); vacía = sin nota
-  function autHistLinea({ estadoHoy, descargado, revision }) {
+  // Nota del PDF: solo si el contenido cambió después de la autorización (o no se pudo revisar); vacía = sin nota. Sin el estado de hoy.
+  function autHistLinea({ descargado, revision }) {
     const fd = (ts) => { const d = new Date(ts), p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
     const partes = [];
-    if (!/^\s*autorizad/i.test(estadoHoy || '')) partes.push(`Hoy: ${String(estadoHoy || 'sin estado').trim()}`);
     if (!revision || revision.error) partes.push('No se pudo comprobar si el contenido cambió después de la autorización');
     else if (revision.cambios) partes.push('Contenido modificado después de la autorización');
     return partes.length ? `${partes.join(' · ')} (descargado el ${fd(descargado)})` : '';
@@ -20408,7 +20407,7 @@
         : activas.length ? `Con la receta <b>${esc(nomRec(activas[0]))}</b>` : 'Sin receta asociada: solo el master';
       v.cuerpo.innerHTML = `<div class="rmd-tz-ficha"><div><span>RMD</span><b>${esc(m.codigo)} v${esc(m.version)}</b></div><div><span>Descripción</span><b>${esc(m.descripcion)}</b></div>
           <div><span>Autorizado (trazabilidad de SAP)</span><b>${esc(tzCuando(new Date(ev.ts)))} · ${esc(ev.usuario || 'sin usuario')}</b></div><div><span>Estado hoy</span><b>${esc(m.estado || '—')}</b></div></div>
-        <p>${selRec}</p><p class="rmd-nota">El encabezado dirá «${esc(autHistEstadoFechaPor(ev))}».${/^\s*autorizad/i.test(m.estado || '') ? '' : ` Arriba del contenido irá una nota pequeña: «Hoy: ${esc(m.estado || 'sin estado')}».`}</p>
+        <p>${selRec}</p><p class="rmd-nota">El encabezado dirá «${esc(autHistEstadoFechaPor(ev))}».</p>
         <div class="rmd-aut-rev"><p class="rmd-progreso rmd-espera" data-orbe="searching">Revisando si el RMD cambió después de esa autorización…</p></div>`;
       const caja = v.cuerpo.querySelector('.rmd-aut-rev');
       const bDesc = botonModal('Descargar PDF', 'primario', () => descargar()), bCerrar = botonModal('Cerrar', '', () => { if (!ocupado) { cerrado = true; v.cerrar(); } });
@@ -20436,7 +20435,7 @@
           const sel = v.cuerpo.querySelector('.rmd-aut-rec'), rec = sel ? sel.value || false : activas.length ? String(activas[0].mdRecetaId) : false;
           const { doc, crear } = await contDoc(modelo, m.mdId, rec);
           if (!autHistPonerEstado(doc, autHistEstadoFechaPor(ev))) throw new Error('el PDF del portal no trae la celda «Estado / Fecha / Por»; no se descargó para no entregar un encabezado sin la fecha de autorización');
-          autHistAgregarLinea(doc, autHistLinea({ estadoHoy: m.estado, descargado: Date.now(), revision }));
+          autHistAgregarLinea(doc, autHistLinea({ descargado: Date.now(), revision }));
           const blob = await blobDe({ createPdf: crear }, doc), nombre = `RMD ${m.codigo} v${m.version} autorizado ${autHistDia(ev.ts)} - copia historica.pdf`;
           descargarArchivo(nombre, new Uint8Array(await blob.arrayBuffer()), 'application/pdf');
           window.__rmdStats.pdfAutorizado = { mdId: m.mdId, ev: ev.id, nombre, bytes: blob.size, cambios: revision && revision.cambios, error: revision && revision.error };

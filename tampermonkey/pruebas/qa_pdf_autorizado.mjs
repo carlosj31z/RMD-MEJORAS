@@ -48,11 +48,11 @@ ok('B7 estado con espacio (Solicitud Aprobada)', A.autHistPonerEstado({ content:
 const base = { descargado: Date.parse('2026-12-22T15:40:00Z') };
 ok('C1 Autorizado y sin cambios: sin nota', A.autHistLinea({ ...base, estadoHoy: 'Autorizado', revision: { cambios: 0 } }) === '');
 let l = A.autHistLinea({ ...base, estadoHoy: 'Suspendido', revision: { cambios: 0 } });
-ok('C2 Suspendido: «Hoy: Suspendido»', l === 'Hoy: Suspendido (descargado el 22/12/2026)', l);
+ok('C2 Suspendido sin cambios: sin nota (no se dice el estado de hoy)', l === '', l);
 l = A.autHistLinea({ ...base, estadoHoy: 'Autorizado', revision: { cambios: 3 } });
 ok('C3 con cambios: no se presenta como el autorizado', l === 'Contenido modificado después de la autorización (descargado el 22/12/2026)', l);
 l = A.autHistLinea({ ...base, estadoHoy: 'Suspendido', revision: { cambios: 1 } });
-ok('C4 las dos cosas', l === 'Hoy: Suspendido · Contenido modificado después de la autorización (descargado el 22/12/2026)', l);
+ok('C4 Suspendido con cambios: solo el aviso de contenido', l === 'Contenido modificado después de la autorización (descargado el 22/12/2026)', l);
 ok('C5 sin poder revisar lo dice', /No se pudo comprobar/.test(A.autHistLinea({ ...base, estadoHoy: 'Autorizado', revision: { error: 'x' } })) && /No se pudo comprobar/.test(A.autHistLinea({ ...base, estadoHoy: 'Autorizado', revision: null })));
 ok('C5b sin «[object Object]» ni usuario', !/object|por /.test(A.autHistLinea({ ...base, estadoHoy: 'Suspendido', revision: { cambios: 2 } })));
 d = A.autHistAgregarLinea({ content: [{ text: "A" }], info: { title: "RMD" } }, "LINEA");
