@@ -47,7 +47,7 @@
     ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, el ícono «Flujo de Aprobación» lleva un clip verde: al hacer clic en el clip se puede subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
     ['revisor', 'Destinatarios de la revisión', 'Nombre del jefe y del gerente en «Producción Estatus», también cuando se redirigió con «Cambiar destinatario».'],
     ['historialcambios', 'Historial en Trazabilidad', 'Qué cambió entre versiones y en cada guardado, con su usuario.'],
-    ['pdfautorizado', 'Descargar como estaba autorizado', 'En «Trazabilidad RMD», cada autorización de la trazabilidad de SAP tiene su botón para descargar el PDF del RMD (con su receta) con la fecha y el usuario de esa autorización en el encabezado. Si algo cambió después de autorizar, lo avisa y el PDF lo dice en una nota pequeña.'],
+    ['pdfautorizado', 'Descargar como estaba autorizado', 'En «Trazabilidad RMD», cada autorización de la trazabilidad de SAP tiene su botón para descargar el PDF del RMD (con su receta) con la fecha y el usuario de esa autorización en el encabezado. Si algo cambió después de autorizar, lo avisa y el PDF lo dice en una nota pequeña al pie de la última página.'],
     ['listapausa', 'Refresco de la lista solo a la vista', 'El refresco automático de cada 30 s espera mientras hay una ventana abierta o la pestaña está en segundo plano, y se hace al volver.'],
     ['predauto', 'Predecesores de los últimos autorizados', 'Reglas automáticas (1.189.0): en un RMD Ingresado se ponen solos al abrir «Configurar el RMD» y al terminar un ingreso: títulos sin predecesor; el paso que dependía de un título pasa al paso anterior al título; un paso sin predecesor en medio de una lista depende del anterior; el primer paso de NOTAS IMPORTANTES depende del último de PRECAUCIONES; en ACONDICIONADO de LIMA el despeje de línea depende de «REVISAR TODOS LOS MATERIALES…» de NOTAS.'],
     ['notasprep', 'Predecesor desde NOTAS IMPORTANTES', 'Desde la 1.187.0, en un RMD Ingresado, el primer paso de DOCUMENTACION, de PREPARACION DE LAS MAQUINAS O EQUIPOS y de PREPARACION DEL MATERIAL pasa solo a depender del último paso de NOTAS IMPORTANTES DURANTE EL PROCESO (al abrir «Configurar el RMD» y al terminar un ingreso).'],
@@ -20334,13 +20334,19 @@
     else if (revision.cambios) partes.push('Contenido modificado después de la autorización');
     return partes.length ? `${partes.join(' · ')} (descargado el ${fd(descargado)})` : '';
   }
+  // nota en el pie de la última página, pequeña; las demás páginas quedan como las del portal
   function autHistAgregarLinea(doc, texto) {
     if (!texto) return doc;
-    const l = { text: texto, fontSize: 6.5, color: '#555555', margin: [0, 0, 0, 4] };
-    doc.content = Array.isArray(doc.content) ? [l, ...doc.content] : [l, doc.content];
+    const orig = doc.footer, nota = { text: texto, fontSize: 5.5, color: '#888888', alignment: 'right', margin: [40, 0, 40, 0] };
+    doc.footer = function (pag, total, tam) {
+      const base = typeof orig === 'function' ? orig.apply(this, arguments) : (orig || null);
+      if (pag !== total) return base;
+      return base ? { stack: [base, nota] } : nota;
+    };
     if (doc.info && typeof doc.info === 'object') doc.info.subject = texto; else doc.info = { subject: texto };
     return doc;
   }
+
   // cantidadRm no sale en el PDF y SAP la reescribe en la versión anterior al copiarla: no cuenta como cambio del contenido
   function autHistSinCantRm(items) {
     (items || []).forEach((x) => {
@@ -20424,9 +20430,9 @@
         revision = { cambios: reales.length, lista: reales };
       } catch (e) { revision = { error: e.message }; }
       if (cerrado) return;
-      caja.innerHTML = revision.error ? `<p class="rmd-progreso error">No se pudo comprobar si el contenido cambió después de la autorización (${esc(revision.error)}). Una nota pequeña arriba del contenido lo dirá.</p>`
+      caja.innerHTML = revision.error ? `<p class="rmd-progreso error">No se pudo comprobar si el contenido cambió después de la autorización (${esc(revision.error)}). Lo dirá una nota pequeña al pie de la última página.</p>`
         : !revision.cambios ? '<p class="rmd-nota">✓ Pasos, procesos menores, equipos, especificaciones, insumos y recetas sin cambios desde esa autorización: el contenido es el que se autorizó.</p>'
-        : `<p class="rmd-progreso error">Después de esa autorización ${revision.cambios === 1 ? 'cambió 1 elemento' : `cambiaron ${revision.cambios} elementos`}. SAP no guarda una copia del RMD autorizado, así que el PDF sale con el contenido de hoy y una nota pequeña arriba del contenido lo dirá:</p>
+        : `<p class="rmd-progreso error">Después de esa autorización ${revision.cambios === 1 ? 'cambió 1 elemento' : `cambiaron ${revision.cambios} elementos`}. SAP no guarda una copia del RMD autorizado, así que el PDF sale con el contenido de hoy y lo dirá una nota pequeña al pie de la última página:</p>
           <ul class="rmd-aut-lista">${revision.lista.slice(0, 15).map((x) => `<li><span class="rmd-pa-tag ${esc(x.marca)}">${esc(TZ_POST_TXT[x.marca] || x.marca)}</span> ${esc(x.texto)}${x.quien || x.cuando ? ` <span class="rmd-nota">(${esc(usuarioVisible(x.quien) || '—')}${x.cuando ? ', ' + esc(tzCuando(new Date(x.cuando))) : ''})</span>` : ''}</li>`).join('')}</ul>${revision.lista.length > 15 ? `<p class="rmd-nota">… y ${revision.lista.length - 15} más.</p>` : ''}`;
       bDesc.disabled = false;
       async function descargar() {
