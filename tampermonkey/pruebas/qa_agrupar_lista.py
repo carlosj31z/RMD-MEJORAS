@@ -1,4 +1,4 @@
-"""Lista principal agrupada por versiones (1.247.0) sobre OpenUI5 real con una maqueta de la lista del portal (sin portal ni sesión).
+"""Lista principal agrupada por versiones (1.247.0, 1.249.0) sobre OpenUI5 real con una maqueta de la lista del portal (sin portal ni sesión).
 
 Preparación (OpenUI5 1.120 de npm, sin compilar el tema):
     mkdir -p ui5/res && cd ui5 && npm pack @openui5/sap.ui.core@1.120.0 @openui5/sap.m@1.120.0 @openui5/sap.ui.layout@1.120.0 @openui5/sap.ui.unified@1.120.0
@@ -26,6 +26,8 @@ MDS = [
     md(6, '2202500003', '1', 'Autorizado', H, 'ACONDICIONADO'),
     md(7, '2202400010', '1', 'Suspendido', 'MANZANILLA x 20', 'FABRICACION'), md(8, '2202600010', '2', 'Ingresado', 'MANZANILLA FILTRANTE x 20', 'FABRICACION', 'md7'),
 ]
+# 1.249.0: versión nueva del ACO con otra descripción y el mismo código; la búsqueda no la trae (solo llega al completar por código)
+FUERA = md(9, '2202500003', '2', 'Ingresado', 'HB LUISA FILT x25 SOBRES', 'ACONDICIONADO'); FUERA['fuera'] = True; MDS.append(FUERA)
 PAGE = r"""<!doctype html><html><head><meta charset="utf-8"><title>lista</title>
 <script id="sap-ui-bootstrap" src="/resources/sap-ui-core.js" data-sap-ui-theme="sap_fiori_3" data-sap-ui-libs="sap.m" data-sap-ui-async="true" data-sap-ui-compatVersion="edge"></script>
 <script>
@@ -34,9 +36,12 @@ sap.ui.getCore().attachInit(function () {
     var DATOS = window.__MDS, lecturas = window.__lecturas = [];
     var mainModelv2 = { read: function (ruta, o) { lecturas.push({ ruta: ruta, n: (o.filters || []).length, p: o.urlParameters || {} });
       setTimeout(function () {
-        if (/\$count$/.test(ruta)) return o.success(String(window.__total || DATOS.length));
+        if (/\$count$/.test(ruta)) return o.success(String(window.__total || DATOS.filter(function (x) { return !x.fuera; }).length));
         var skip = +((o.urlParameters || {}).$skip || 0), top = +((o.urlParameters || {}).$top || 1000);
-        o.success({ results: DATOS.slice(skip, skip + top).map(function (x) { return JSON.parse(JSON.stringify(x)); }) });
+        var o_ = (o.filters || []).find(function (f) { return f && f.aFilters && f.aFilters.length && /^(codigo|mdId)$/.test(f.aFilters[0].sPath); });
+        var base = o_ ? DATOS.filter(function (x) { return o_.aFilters.some(function (f) { return String(x[f.sPath]) === String(f.oValue1); }); }) : DATOS.filter(function (x) { return !x.fuera; });
+        if (o_) window.__completar = (window.__completar || 0) + 1;
+        o.success({ results: base.slice(skip, skip + top).map(function (x) { return JSON.parse(JSON.stringify(x)); }) });
       }, (o.urlParameters || {}).$top === '1000' && window.__lento ? window.__lento : 5); } };
     var modelos = { listMD: new JSONModel([]), oDataFilter: new JSONModel({ code: '', description: 'HIERBA' }), mainModelv2: mainModelv2 };
     var tabla = new Table('cont--idTblConfigurationRmd', { growing: true, growingThreshold: 50, columns: ['Código', 'Versión', 'Descripción', 'Etapa', 'Estado'].map(function (t) { return new Column({ header: new Text({ text: t }) }); }),
@@ -79,13 +84,14 @@ with sync_playwright() as pw:
     ok('leyó $count y todo', any(l['ruta'].endswith('$count') for l in pg.evaluate('window.__lecturas')))
     ok('columna Anteriores visible', pg.evaluate("sap.ui.getCore().byId('cont--idTblConfigurationRmd').getColumns().some((c) => c.data('rmdVer') && c.getVisible())"))
     botones = pg.evaluate("[...document.querySelectorAll('.rmd-ver-ant')].map((x) => x.textContent)")
-    ok('botones «N anteriores»', botones == ['2 anteriores', '1 anterior', '1 anterior'], botones)
+    ok('botones «N anteriores»', botones == ['2 anteriores', '1 anterior', '1 anterior', '1 anterior'], botones)
+    ok('completa por código: el ACO renombrado es la cabeza', pg.evaluate("window.__rmdStats.agrupa.completadas") == 1 and pg.evaluate("window.__rmdStats.agruparVersiones.estado.grupos.cabezas.some((c) => c.mdId === 'md9')"))
     pg.screenshot(path=str(OUT / '1-plegada.png'))
     pg.locator('.rmd-ver-ant', has_text='2 anteriores').click(); pg.wait_for_timeout(600)
     filas = pg.evaluate(FILAS)
     ok('desplegada: v2 y v1 debajo de la FAB v3', filas == ['2202609001', '2202500100*', '2202500001*', '2202609002', '2202500003', '2202600010'], filas)
-    ok('botón dice Ocultar', 'Ocultar' in pg.evaluate("[...document.querySelectorAll('.rmd-ver-ant')].map((x) => x.textContent).join()"))
-    ok('fila anterior dice «anterior»', pg.evaluate("document.querySelectorAll('.rmd-ver-de').length") == 2)
+    ok('botón desplegado marcado', pg.evaluate("document.querySelectorAll('.rmd-ver-ant.abierto').length") == 1)
+    ok('filas anteriores con su marca', pg.evaluate("document.querySelectorAll('.rmd-ver-de').length") == 2)
     pg.screenshot(path=str(OUT / '2-desplegada.png'))
     # refresco (latido): se conserva lo desplegado
     completas = "window.__lecturas.filter((l) => l.p.$top === '1000').length"
@@ -93,7 +99,7 @@ with sync_playwright() as pw:
     pg.evaluate("sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(1200)
     ok('tras volver a buscar sigue desplegada', pg.evaluate(FILAS) == filas, pg.evaluate(FILAS))
     ok('refresco sin cambios: reusa la lectura (solo $count y la última actualización)', pg.evaluate(completas) == antes, (antes, pg.evaluate(completas)))
-    pg.locator('.rmd-ver-ant', has_text='Ocultar').click(); pg.wait_for_timeout(500)
+    pg.locator('.rmd-ver-ant.abierto').click(); pg.wait_for_timeout(500)
     ok('Ocultar vuelve a plegar', pg.evaluate(FILAS) == ['2202609001', '2202609002', '2202500003', '2202600010'])
     # búsqueda por código: sin agrupar (lo del portal)
     pg.evaluate("window.__ctrl.getView().getModel('oDataFilter').setProperty('/code', '2202500001')"); pg.evaluate("sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(1000)
