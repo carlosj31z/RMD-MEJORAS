@@ -2644,7 +2644,7 @@
 
   // ---- 6b. «Asociar Fórmula»: Código Agrupador / Código vacíos o distintos de la versión anterior (solo lectura) ----
   // codAgrupadorReceta, codDefectoReceta; codigoversionprincipal agrupa versiones.
-  const AGRUPA = { activo: false, grupos: null, abiertos: new Set(), avisado: false, seq: 0, ultima: null, cache: null };   // lista principal agrupada por versiones (leerListaAgrupada)
+  const AGRUPA = { activo: false, grupos: null, abiertos: new Set(), avisado: false, seq: 0, ultima: null, cache: null, exportar: null };   // lista principal agrupada por versiones (leerListaAgrupada)
   const CACHE_RMD = new Map();                                       // código -> datos de las filas que la tabla principal ha mostrado en esta sesión
   // v1.156.0: solo cuentan como versión anterior las Autorizadas, Ingresadas o Suspendidas (no Cancelado 466 ni las solicitudes 464/469/470)
   const ESTADOS_VERSION = new Set([465, 467, 468]), versionValida = (o) => o.estadoIdRmd_iMaestraId == null || ESTADOS_VERSION.has(+o.estadoIdRmd_iMaestraId);
@@ -9676,7 +9676,7 @@
   }
   const fechaSuspUV = (x) => (x.fSusp || x.md.fechaActualiza || x.md.fechaRegistro || null);
   const SELECT_MD_UV = 'mdId,mdIdVersionAnt,sucursalId_iMaestraId,codigo,codigoversionprincipal,codigoSolicitud,version,descripcion,codDefectoReceta,codAgrupadorReceta,nivelTxt,areaRmdTxt,af,fechaRegistro,usuarioRegistro,fechaActualiza,usuarioActualiza,fechaAutorizacion,usuarioAutorizacion,fechaSolicitud,observacion,estadoIdProceso_iMaestraId,estadoIdRmd/contenido,sucursalId/contenido,motivoId/descripcion';
-  const FORMAS_UV = /\s(INY|INYECTABLE|TAB|TABLETAS?|CAP|CAPS|CAPSULAS?|SOL|SUS|SUSP|SOF|OVU|OVULOS?|PVO|POLVO|JBE|JARABE|UNG|CREMA|GEL|SAC|SOB|POT|AMP\d*|VIAL|PEBD|PEAD|FCO\S*|CJA\S*|BOL|GTS|EMULSION|LOCION|SPRAY|AEROSOL)(?=\s|$|[^A-Za-zÁÉÍÓÚÑáéíóúñ])/i;
+  const FORMAS_UV = /\s(INY|INYECTABLE|TAB|TABLETAS?|CAP|CAPS|CAPSULAS?|SOL|SUS|SUSP|SOF|OVU|OVULOS?|PVO|POLVO|JBE|JARABE|UNG|CREMA|GEL|SAC|SOB|POT|AMP\d*|VIAL|PEBD|PEAD|FCO\S*|CJA\S*|BOL|GTS|EMULSION|LOCION|SPRAY|AEROSOL|CB|CRM|SUP|SUPOSITORIOS?)(?=\s|$|[^A-Za-zÁÉÍÓÚÑáéíóúñ])/i;
   function productoDeDescripcion(d) {
     const t = norm(String(d || '')).replace(/(\d)\s+(mg|g|mL|ml|L|UI|ug|mcg|%)(?![A-Za-z])/g, '$1$2');
     const cortes = [t.search(FORMAS_UV), t.search(/\s-\s/), t.indexOf('(')].filter((i) => i > 0), i = cortes.length ? Math.min(...cortes) : -1;
@@ -9696,12 +9696,13 @@
     return rep;
   }
   // Lista principal agrupada por versiones: un grupo = un master con sus versiones. Se une por versión anterior (mdIdVersionAnt), por código de RMD
-  // (las versiones de un master comparten el código aunque cambie la descripción) y por descripción + planta + área + etapa. Un código que SAP
-  // repite en masters distintos (codigosCompartidos) no une. codigoversionprincipal no une (lo comparten masters de productos distintos).
+  // (salvo los que SAP repite en masters distintos, codigosCompartidos), por descripción normalizada + planta + etapa (sin área: cambia entre versiones)
+  // y por codigoversionprincipal con la misma planta y etapa y descripción parecida (ese código lo comparten también productos distintos).
+  // Las filas sin código (solicitudes) no entran: el portal no las muestra.
   // Cabeza = versión más alta que no está Cancelada ni Rechazada. opc.originales (Set de mdId): filas que trajo la búsqueda; un grupo sin ninguna
   // no se muestra (versiones traídas por código o versión anterior) y con opc.cabezaEntreOriginales la cabeza sale de esas filas.
   // → { cabezas, anteriores: Map(mdId cabeza → [MD]), cabezaDe: Map(mdId → mdId cabeza) }
-  const ESTADOS_NO_CABEZA = new Set(['Cancelado', 'Solicitud Rechazada']), ORDEN_ETAPAS_GRUPO = ['FAB', 'ENV', 'ACO', 'INS', 'REA'];
+  const ESTADOS_NO_CABEZA = new Set(['Cancelado', 'Solicitud Rechazada']), ORDEN_ETAPAS_GRUPO = ['FAB', 'REC', 'ENV', 'ACO', 'INS', 'REA'];
   // códigos de RMD en MD de masters distintos: la misma versión dos veces con otra descripción, u otra etapa u otra planta
   function codigosCompartidos(mds) {
     const visto = new Map(), rep = new Set();
@@ -9715,8 +9716,16 @@
     });
     return rep;
   }
+  // descripción para comparar versiones: sin tildes ni espacios y con «0,5» = «0.5»
+  const descVersion = (d) => SIN_ACENTOS(norm(d || '')).replace(/(\d),(\d)/g, '$1.$2').replace(/\s+/g, '');
+  const palabrasVersion = (d) => new Set(SIN_ACENTOS(norm(d || '')).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)([A-Z%])/g, '$1 $2').split(/[^A-Z0-9.%]+/).filter(Boolean));
+  function parecidas(a, b) {
+    const x = palabrasVersion(a), y = palabrasVersion(b); if (!x.size || !y.size) return false;
+    let n = 0; x.forEach((w) => { if (y.has(w)) n++; });
+    return (2 * n) / (x.size + y.size) >= 0.6;
+  }
   function agruparVersiones(mds, opc) {
-    const lista = (mds || []).filter((m) => m && m.mdId != null), porId = new Map(lista.map((m) => [m.mdId, m])), padre = new Map(), porClave = new Map(), porCodigo = new Map();
+    const lista = (mds || []).filter((m) => m && m.mdId != null && String(m.codigo || '').trim()), porId = new Map(lista.map((m) => [m.mdId, m])), padre = new Map(), porClave = new Map(), porCodigo = new Map();
     const raiz = (k) => { let r = k; while (padre.get(r) !== r) r = padre.get(r); let c = k; while (c !== r) { const n = padre.get(c); padre.set(c, r); c = n; } return r; };
     const unir = (a, b) => { const ra = raiz(a), rb = raiz(b); if (ra !== rb) padre.set(rb, ra); };
     const compartidos = codigosCompartidos(lista);
@@ -9725,9 +9734,20 @@
       if (m.mdIdVersionAnt != null && porId.has(m.mdIdVersionAnt)) unir(m.mdIdVersionAnt, m.mdId);
       const c = String(m.codigo || '').trim();
       if (c && !compartidos.has(c)) { if (porCodigo.has(c)) unir(porCodigo.get(c), m.mdId); else porCodigo.set(c, m.mdId); }
-      const d = SIN_ACENTOS(norm(m.descripcion || '')); if (!d) return;
-      const k = [d, m.sucursalId_iMaestraId, SIN_ACENTOS(norm(m.areaRmdTxt || '')), SIN_ACENTOS(norm(m.nivelTxt || ''))].join('|');
+      const d = descVersion(m.descripcion); if (!d) return;
+      const k = [d, m.sucursalId_iMaestraId, SIN_ACENTOS(norm(m.nivelTxt || ''))].join('|');
       if (porClave.has(k)) unir(porClave.get(k), m.mdId); else porClave.set(k, m.mdId);
+    });
+    const lugar = (m) => `${m.sucursalId_iMaestraId}|${SIN_ACENTOS(norm(m.nivelTxt || ''))}`, porPrincipal = new Map();
+    const alPrincipal = (k, m) => { if (!porPrincipal.has(k)) porPrincipal.set(k, []); porPrincipal.get(k).push(m); };
+    lista.forEach((m) => {
+      const p = String(m.codigoversionprincipal || '').trim(), c = String(m.codigo || '').trim();
+      if (p) alPrincipal(p + '|' + lugar(m), m);
+      if (c) alPrincipal(c + '|' + lugar(m), m);
+    });
+    porPrincipal.forEach((vs) => {
+      if (vs.length < 2 || vs.length > 60) return;
+      for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) if (raiz(vs[i].mdId) !== raiz(vs[j].mdId) && parecidas(vs[i].descripcion, vs[j].descripcion)) unir(vs[i].mdId, vs[j].mdId);
     });
     const grupos = new Map(); lista.forEach((m) => { const r = raiz(m.mdId); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(m); });
     const fecha = (m) => +new Date(m.fechaRegistro || 0) || 0, cabezas = [], anteriores = new Map(), cabezaDe = new Map(), refDe = new Map(), orig = opc && opc.originales;
@@ -9741,7 +9761,7 @@
     // orden: un producto junto (sus etapas FAB, ENV, ACO… seguidas) y los productos del más reciente al más antiguo (código más alto); el producto
     // sale de la versión que trajo la búsqueda (si la última cambió de nombre, sigue junto a sus otras etapas)
     const cod = (m) => +m.codigo || 0, maxProd = new Map();
-    const prod = (c) => { const r = refDe.get(c.mdId) || c; return SIN_ACENTOS(productoDeDescripcion(r.descripcion)) + '|' + r.sucursalId_iMaestraId; };
+    const prod = (c) => { const r = refDe.get(c.mdId) || c; return descVersion(productoDeDescripcion(r.descripcion)) + '|' + r.sucursalId_iMaestraId; };
     cabezas.forEach((c) => { const k = prod(c); maxProd.set(k, Math.max(maxProd.get(k) || 0, cod(c))); });
     const etapa = (m) => { const e = SIN_ACENTOS(norm(m.nivelTxt || '')), i = ORDEN_ETAPAS_GRUPO.findIndex((x) => e.startsWith(x)); return i < 0 ? ORDEN_ETAPAS_GRUPO.length : i; };
     cabezas.sort((a, b) => maxProd.get(prod(b)) - maxProd.get(prod(a)) || prod(a).localeCompare(prod(b)) || etapa(a) - etapa(b) || cod(b) - cod(a) || (+b.version || 0) - (+a.version || 0));
@@ -11655,12 +11675,16 @@
     return n;
   }
   // Lista agrupada por versiones: el Excel lleva también las versiones anteriores plegadas, debajo de su última versión
+  // El Excel lleva lo que muestra la lista: con la lista agrupada, todas las versiones de sus masters; con un filtro que lee el script (Fase,
+  // Observaciones, Equipo) las filas de esa búsqueda, aunque el portal arme el Excel con su propia lectura (que no conoce esos filtros).
   function versionesEnFilasExport(st) {
-    const g = on('agruparversiones') && AGRUPA.activo && AGRUPA.grupos, ds = st && st.dataSource, arr = Array.isArray(ds) ? ds : ds && Array.isArray(ds.data) ? ds.data : null;
-    if (!g || !arr || !arr.some((f) => f && g.anteriores.has(f.mdId))) return 0;
-    const todas = filasAgrupadas(g, new Set(g.cabezas.map((c) => c.mdId)));
-    if (Array.isArray(ds)) st.dataSource = todas; else ds.data = todas;
-    return todas.length - arr.length;
+    if (!st) return 0;
+    const g = on('agruparversiones') && AGRUPA.activo && AGRUPA.grupos, ds = st.dataSource, arr = Array.isArray(ds) ? ds : ds && Array.isArray(ds.data) ? ds.data : null;
+    const filas = g ? filasAgrupadas(g, new Set(g.cabezas.map((c) => c.mdId))) : AGRUPA.exportar;
+    if (!filas) return 0;
+    if (ds && !Array.isArray(ds) && Array.isArray(ds.data)) ds.data = filas; else st.dataSource = filas;
+    window.__rmdStats.exportadoFilas = { filas: filas.length, antes: arr ? arr.length : null, agrupada: !!g };   // pruebas
+    return filas.length - (arr ? arr.length : 0);
   }
   // v1.155.0: cada fila (copia) lleva además la fase de su 1.ª línea de Observaciones para la columna «Fase» (vacía si no se reconoce)
   const RMD_FASE_EXPORT = 'rmdFaseExportado';
@@ -15322,12 +15346,13 @@
     const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, todos = new Map(res.map((m) => [m.mdId, m])), vistosCod = new Set(), vistosId = new Set();
     for (let vuelta = 0; vuelta < 4; vuelta++) {
       const filas = [...todos.values()];
-      const cods = [...new Set(filas.map((m) => String(m.codigo || '').trim()).filter((c) => c && !vistosCod.has(c)))];
+      const cods = [...new Set(filas.flatMap((m) => [String(m.codigo || '').trim(), String(m.codigoversionprincipal || '').trim()]).filter((c) => c && !vistosCod.has(c)))];
       const ids = [...new Set(filas.map((m) => m.mdIdVersionAnt).filter((id) => id != null && id !== '' && !todos.has(id) && !vistosId.has(id)))];
       if (!cods.length && !ids.length) break;
       cods.forEach((c) => vistosCod.add(c)); ids.forEach((x) => vistosId.add(x));
       const lotes = [];
       for (let i = 0; i < cods.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cods.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigo', 'EQ', c)), and: false }));
+      for (let i = 0; i < cods.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cods.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigoversionprincipal', 'EQ', c)), and: false }));
       for (let i = 0; i < ids.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: ids.slice(i, i + LOTE_VERSIONES).map((x) => new F('mdId', 'EQ', x)), and: false }));
       const leidos = await enParalelo(lotes, PARALELO_VERSIONES, (f) => leerTodoDe(modelo, 'MD', [f], { $expand: EXPAND_LISTA_MD }));
       let nuevos = 0; leidos.flat().forEach((m) => { if (m && m.mdId != null && !todos.has(m.mdId)) { todos.set(m.mdId, m); nuevos++; } });
@@ -15503,7 +15528,10 @@
         AGRUPA.ultima = p;
         return p;
         function lectura() {
-          const grupos = (q) => Promise.resolve(q).then((r) => (!filtros || !filtros.length || seq === AGRUPA.seq ? agruparRespuesta(ctrl, filtros, r) : r));
+          // lo que leyó el script con un filtro propio: el «Exportado original» lleva esas filas (versionesEnFilasExport)
+          const propias = (r) => { if (filtros && filtros.length && seq === AGRUPA.seq) AGRUPA.exportar = r && Array.isArray(r.results) ? r.results.slice() : null; return r; };
+          const grupos = (q) => Promise.resolve(q).then(propias).then((r) => (!filtros || !filtros.length || seq === AGRUPA.seq ? agruparRespuesta(ctrl, filtros, r) : r));
+          if (filtros && filtros.length) AGRUPA.exportar = null;
           if (vf) return grupos(leerListaConFase(ctrl, filtros, ocupado_, vf));
           if (vo) return grupos(leerListaConObs(ctrl, filtros, ocupado_, vo));
           if (filtroEquipo.ids) return grupos(leerListaConEquipo(ctrl, filtros, ocupado_));
