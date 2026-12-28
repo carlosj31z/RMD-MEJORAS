@@ -1,4 +1,4 @@
-// Lista principal agrupada por versiones (1.247.0): agruparVersiones / filasAgrupadas.
+// Lista principal agrupada por versiones (1.247.0, 1.249.0): agruparVersiones / filasAgrupadas.
 // Uso: node tampermonkey/pruebas/qa_agrupar_versiones.mjs
 import fs from 'fs';
 const src = fs.readFileSync(new URL('../rmd-ui-mejoras.user.js', import.meta.url), 'utf8');
@@ -48,4 +48,20 @@ prueba('empate de versión: la más reciente', f.agruparVersiones([s1, s2]).cabe
 // todas canceladas: la más alta
 const c1 = md('4001', 1, 'Cancelado', 'Y', 'ENVASE'), c2 = md('4002', 2, 'Cancelado', 'Y', 'ENVASE');
 prueba('todas canceladas: la más alta', f.agruparVersiones([c1, c2]).cabezas[0] === c2);
+// 1.249.0: mismo código de RMD = mismo master aunque cambie la descripción (pasa mucho en P1)
+const n1 = md('2202501111', 1, 'Suspendido', 'AMOXICILINA 500 MG CAP', 'ENVASE'), n2 = md('2202501111', 2, 'Suspendido', 'AMOXIL 500mg CAP x 100', 'ENVASE'), n3 = md('2202501111', 3, 'Ingresado', 'AMOXIL 500 mg CAPSULAS x100', 'ENVASE');
+const gn = f.agruparVersiones([n1, n2, n3]);
+prueba('renombrado con el mismo código: un master', gn.cabezas.length === 1 && gn.cabezas[0] === n3 && gn.anteriores.get(n3.mdId).length === 2);
+// código que SAP repite en masters distintos (otra etapa): no une (caso MUCOVIT / BUCOXIDINA)
+const x1 = md('2202609647', 2, 'Ingresado', 'MUCOVIT CRM TUB10g', 'ACONDICIONADO'), x2 = md('2202609647', 4, 'Cancelado', 'BUCOXIDINA 0.05% FCO300mL', 'ENVASE');
+prueba('código repetido en otra etapa: dos masters', f.agruparVersiones([x1, x2]).cabezas.length === 2);
+// misma versión dos veces con otra descripción: tampoco une
+const y1 = md('2202609999', 1, 'Ingresado', 'PRODUCTO A', 'ENVASE'), y2 = md('2202609999', 1, 'Ingresado', 'PRODUCTO B', 'ENVASE');
+prueba('misma versión con otra descripción: dos masters', f.agruparVersiones([y1, y2]).cabezas.length === 2);
+// versiones completadas: la cabeza es la última aunque la búsqueda solo trajo la v1; grupos sin filas de la búsqueda no salen
+const go = f.agruparVersiones([n1, n2, n3, x2], { originales: new Set([n1.mdId]) });
+prueba('completadas: cabeza = última versión del master', go.cabezas.length === 1 && go.cabezas[0] === n3);
+prueba('completadas: sin filas de la búsqueda no se muestra', !go.cabezaDe.has(x2.mdId));
+const ge = f.agruparVersiones([n1, n2, n3], { originales: new Set([n2.mdId]), cabezaEntreOriginales: true });
+prueba('filtro de estado: cabeza entre lo que trajo la búsqueda', ge.cabezas[0] === n2 && ge.anteriores.get(n2.mdId).length === 2);
 console.log(`${ok} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

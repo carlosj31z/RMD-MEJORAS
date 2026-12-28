@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.248.0
+// @version      1.249.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.248.0';                                                       // mantener igual a @version
+  const VERSION = '1.249.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -855,12 +855,16 @@
   .rmd-estado { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 0; font: 600 12px/16px var(--rmd-fuente); white-space: nowrap; }
   .rmd-estado-sub { padding-left: 7px; border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-weight: 400; font-size: 13px; opacity: .85; }
   /* Lista principal agrupada por versiones */
-  .rmd-ver-celda { display: inline-flex; align-items: center; }
-  .rmd-ver-ant { font: inherit; font-size: .8125rem; color: var(--rmd-acento-texto); background: none; border: 0; padding: 2px 6px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
-  .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible { background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); outline: none; text-decoration: underline; }
-  .rmd-ver-ant.abierto { color: var(--rmd-apagado); }
-  .rmd-ver-de { font-size: .75rem; color: var(--rmd-apagado); }
-  tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 45%, var(--rmd-superficie)) !important; }
+  td.rmd-ver-td { white-space: nowrap; }
+  td.rmd-ver-td > * { display: inline-block; vertical-align: middle; }
+  .rmd-ver-celda { display: inline-flex; align-items: center; vertical-align: middle; }
+  .rmd-ver-ant { font: inherit; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--rmd-apagado); background: none; border: 1px solid color-mix(in srgb, var(--rmd-borde) 80%, transparent); margin-left: 7px; padding: 2px 5px 2px 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; transition: color .12s, border-color .12s; }
+  .rmd-ver-ant::before { content: ''; width: 3.5px; height: 3.5px; border-right: 1.25px solid currentColor; border-bottom: 1.25px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+  .rmd-ver-ant.abierto::before { transform: rotate(45deg) translate(-1px, -1px); }
+  .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible, .rmd-ver-ant.abierto { color: var(--rmd-acento-texto); border-color: var(--rmd-borde-campo); outline: none; }
+  .rmd-ver-de { display: inline-block; width: 9px; height: 8px; margin: -7px 5px 0 0; border-left: 1px solid var(--rmd-borde-campo); border-bottom: 1px solid var(--rmd-borde-campo); border-bottom-left-radius: 3px; }
+  @media (prefers-reduced-motion: reduce) { .rmd-ver-ant, .rmd-ver-ant::before { transition: none; } }
+  tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 28%, var(--rmd-superficie)) !important; }
   tr.rmd-fila-anterior > td:first-child { box-shadow: inset 3px 0 0 var(--rmd-borde-campo); }
   /* Carpeta amarilla (Observaciones) en la lista principal */
   .rmd-obs-carpeta { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 26px; border-radius: 4px; cursor: pointer; vertical-align: middle; }
@@ -2642,7 +2646,7 @@
 
   // ---- 6b. «Asociar Fórmula»: Código Agrupador / Código vacíos o distintos de la versión anterior (solo lectura) ----
   // codAgrupadorReceta, codDefectoReceta; codigoversionprincipal agrupa versiones.
-  const AGRUPA = { activo: false, grupos: null, abiertos: new Set(), avisado: false, seq: 0, ultima: null, cache: null };   // lista principal agrupada por versiones (leerListaAgrupada)
+  const AGRUPA = { activo: false, grupos: null, abiertos: new Set(), avisado: false, seq: 0, ultima: null, cache: null, exportar: null };   // lista principal agrupada por versiones (leerListaAgrupada)
   const CACHE_RMD = new Map();                                       // código -> datos de las filas que la tabla principal ha mostrado en esta sesión
   // v1.156.0: solo cuentan como versión anterior las Autorizadas, Ingresadas o Suspendidas (no Cancelado 466 ni las solicitudes 464/469/470)
   const ESTADOS_VERSION = new Set([465, 467, 468]), versionValida = (o) => o.estadoIdRmd_iMaestraId == null || ESTADOS_VERSION.has(+o.estadoIdRmd_iMaestraId);
@@ -9674,7 +9678,7 @@
   }
   const fechaSuspUV = (x) => (x.fSusp || x.md.fechaActualiza || x.md.fechaRegistro || null);
   const SELECT_MD_UV = 'mdId,mdIdVersionAnt,sucursalId_iMaestraId,codigo,codigoversionprincipal,codigoSolicitud,version,descripcion,codDefectoReceta,codAgrupadorReceta,nivelTxt,areaRmdTxt,af,fechaRegistro,usuarioRegistro,fechaActualiza,usuarioActualiza,fechaAutorizacion,usuarioAutorizacion,fechaSolicitud,observacion,estadoIdProceso_iMaestraId,estadoIdRmd/contenido,sucursalId/contenido,motivoId/descripcion';
-  const FORMAS_UV = /\s(INY|INYECTABLE|TAB|TABLETAS?|CAP|CAPS|CAPSULAS?|SOL|SUS|SUSP|SOF|OVU|OVULOS?|PVO|POLVO|JBE|JARABE|UNG|CREMA|GEL|SAC|SOB|POT|AMP\d*|VIAL|PEBD|PEAD|FCO\S*|CJA\S*|BOL|GTS|EMULSION|LOCION|SPRAY|AEROSOL)(?=\s|$|[^A-Za-zÁÉÍÓÚÑáéíóúñ])/i;
+  const FORMAS_UV = /\s(INY|INYECTABLE|TAB|TABLETAS?|CAP|CAPS|CAPSULAS?|SOL|SUS|SUSP|SOF|OVU|OVULOS?|PVO|POLVO|JBE|JARABE|UNG|CREMA|GEL|SAC|SOB|POT|AMP\d*|VIAL|PEBD|PEAD|FCO\S*|CJA\S*|BOL|GTS|EMULSION|LOCION|SPRAY|AEROSOL|CB|CRM|SUP|SUPOSITORIOS?)(?=\s|$|[^A-Za-zÁÉÍÓÚÑáéíóúñ])/i;
   function productoDeDescripcion(d) {
     const t = norm(String(d || '')).replace(/(\d)\s+(mg|g|mL|ml|L|UI|ug|mcg|%)(?![A-Za-z])/g, '$1$2');
     const cortes = [t.search(FORMAS_UV), t.search(/\s-\s/), t.indexOf('(')].filter((i) => i > 0), i = cortes.length ? Math.min(...cortes) : -1;
@@ -9693,30 +9697,73 @@
     });
     return rep;
   }
-  // Lista principal agrupada por versiones: un grupo = un master con sus versiones dentro de lo que trajo la búsqueda. Se une por versión anterior
-  // (mdIdVersionAnt) y por descripción + planta + área + etapa; no por codigoversionprincipal (lo comparten masters de productos distintos).
-  // Cabeza = versión más alta que no está Cancelada ni Rechazada. → { cabezas, anteriores: Map(mdId cabeza → [MD]), cabezaDe: Map(mdId → mdId cabeza) }
-  const ESTADOS_NO_CABEZA = new Set(['Cancelado', 'Solicitud Rechazada']), ORDEN_ETAPAS_GRUPO = ['FAB', 'ENV', 'ACO', 'INS', 'REA'];
-  function agruparVersiones(mds) {
-    const lista = (mds || []).filter((m) => m && m.mdId != null), porId = new Map(lista.map((m) => [m.mdId, m])), padre = new Map(), porClave = new Map();
+  // Lista principal agrupada por versiones: un grupo = un master con sus versiones. Se une por versión anterior (mdIdVersionAnt), por código de RMD
+  // (salvo los que SAP repite en masters distintos, codigosCompartidos), por descripción normalizada + planta + etapa (sin área: cambia entre versiones)
+  // y por codigoversionprincipal con la misma planta y etapa y descripción parecida (ese código lo comparten también productos distintos).
+  // Las filas sin código (solicitudes) no entran: el portal no las muestra.
+  // Cabeza = versión más alta que no está Cancelada ni Rechazada. opc.originales (Set de mdId): filas que trajo la búsqueda; un grupo sin ninguna
+  // no se muestra (versiones traídas por código o versión anterior) y con opc.cabezaEntreOriginales la cabeza sale de esas filas.
+  // → { cabezas, anteriores: Map(mdId cabeza → [MD]), cabezaDe: Map(mdId → mdId cabeza) }
+  const ESTADOS_NO_CABEZA = new Set(['Cancelado', 'Solicitud Rechazada']), ORDEN_ETAPAS_GRUPO = ['FAB', 'REC', 'ENV', 'ACO', 'INS', 'REA'];
+  // códigos de RMD en MD de masters distintos: la misma versión dos veces con otra descripción, u otra etapa u otra planta
+  function codigosCompartidos(mds) {
+    const visto = new Map(), rep = new Set();
+    (mds || []).forEach((m) => {
+      const c = String((m && m.codigo) || '').trim(); if (!c) return;
+      const lugar = `${SIN_ACENTOS(norm(m.nivelTxt || ''))}|${m.sucursalId_iMaestraId == null ? '' : m.sucursalId_iMaestraId}`, ver = `${+m.version || 0}`, d = SIN_ACENTOS(norm(m.descripcion || ''));
+      const v = visto.get(c); if (!v) { visto.set(c, { lugar, vers: new Map([[ver, d]]) }); return; }
+      if (v.lugar !== lugar) rep.add(c);
+      else if (v.vers.has(ver) && v.vers.get(ver) !== d) rep.add(c);
+      else v.vers.set(ver, d);
+    });
+    return rep;
+  }
+  // descripción para comparar versiones: sin tildes ni espacios y con «0,5» = «0.5»
+  const descVersion = (d) => SIN_ACENTOS(norm(d || '')).replace(/(\d),(\d)/g, '$1.$2').replace(/\s+/g, '');
+  const palabrasVersion = (d) => new Set(SIN_ACENTOS(norm(d || '')).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)([A-Z%])/g, '$1 $2').split(/[^A-Z0-9.%]+/).filter(Boolean));
+  function parecidas(a, b) {
+    const x = palabrasVersion(a), y = palabrasVersion(b); if (!x.size || !y.size) return false;
+    let n = 0; x.forEach((w) => { if (y.has(w)) n++; });
+    return (2 * n) / (x.size + y.size) >= 0.6;
+  }
+  function agruparVersiones(mds, opc) {
+    const lista = (mds || []).filter((m) => m && m.mdId != null && String(m.codigo || '').trim()), porId = new Map(lista.map((m) => [m.mdId, m])), padre = new Map(), porClave = new Map(), porCodigo = new Map();
     const raiz = (k) => { let r = k; while (padre.get(r) !== r) r = padre.get(r); let c = k; while (c !== r) { const n = padre.get(c); padre.set(c, r); c = n; } return r; };
     const unir = (a, b) => { const ra = raiz(a), rb = raiz(b); if (ra !== rb) padre.set(rb, ra); };
+    const compartidos = codigosCompartidos(lista);
     lista.forEach((m) => padre.set(m.mdId, m.mdId));
     lista.forEach((m) => {
       if (m.mdIdVersionAnt != null && porId.has(m.mdIdVersionAnt)) unir(m.mdIdVersionAnt, m.mdId);
-      const d = SIN_ACENTOS(norm(m.descripcion || '')); if (!d) return;
-      const k = [d, m.sucursalId_iMaestraId, SIN_ACENTOS(norm(m.areaRmdTxt || '')), SIN_ACENTOS(norm(m.nivelTxt || ''))].join('|');
+      const c = String(m.codigo || '').trim();
+      if (c && !compartidos.has(c)) { if (porCodigo.has(c)) unir(porCodigo.get(c), m.mdId); else porCodigo.set(c, m.mdId); }
+      const d = descVersion(m.descripcion); if (!d) return;
+      const k = [d, m.sucursalId_iMaestraId, SIN_ACENTOS(norm(m.nivelTxt || ''))].join('|');
       if (porClave.has(k)) unir(porClave.get(k), m.mdId); else porClave.set(k, m.mdId);
     });
-    const grupos = new Map(); lista.forEach((m) => { const r = raiz(m.mdId); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(m); });
-    const fecha = (m) => +new Date(m.fechaRegistro || 0) || 0, cabezas = [], anteriores = new Map(), cabezaDe = new Map();
-    grupos.forEach((vs) => {
-      vs.sort((a, b) => (+b.version || 0) - (+a.version || 0) || fecha(b) - fecha(a));
-      const c = vs.find((m) => !ESTADOS_NO_CABEZA.has(estadoUV(m))) || vs[0];
-      cabezas.push(c); anteriores.set(c.mdId, vs.filter((m) => m !== c)); vs.forEach((m) => cabezaDe.set(m.mdId, c.mdId));
+    const lugar = (m) => `${m.sucursalId_iMaestraId}|${SIN_ACENTOS(norm(m.nivelTxt || ''))}`, porPrincipal = new Map();
+    const alPrincipal = (k, m) => { if (!porPrincipal.has(k)) porPrincipal.set(k, []); porPrincipal.get(k).push(m); };
+    lista.forEach((m) => {
+      const p = String(m.codigoversionprincipal || '').trim(), c = String(m.codigo || '').trim();
+      if (p) alPrincipal(p + '|' + lugar(m), m);
+      if (c) alPrincipal(c + '|' + lugar(m), m);
     });
-    // orden: un producto junto (sus etapas FAB, ENV, ACO… seguidas) y los productos del más reciente al más antiguo (código más alto)
-    const cod = (m) => +m.codigo || 0, prod = (m) => SIN_ACENTOS(productoDeDescripcion(m.descripcion)) + '|' + m.sucursalId_iMaestraId, maxProd = new Map();
+    porPrincipal.forEach((vs) => {
+      if (vs.length < 2 || vs.length > 60) return;
+      for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) if (raiz(vs[i].mdId) !== raiz(vs[j].mdId) && parecidas(vs[i].descripcion, vs[j].descripcion)) unir(vs[i].mdId, vs[j].mdId);
+    });
+    const grupos = new Map(); lista.forEach((m) => { const r = raiz(m.mdId); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(m); });
+    const fecha = (m) => +new Date(m.fechaRegistro || 0) || 0, cabezas = [], anteriores = new Map(), cabezaDe = new Map(), refDe = new Map(), orig = opc && opc.originales;
+    const sirve = (m) => !ESTADOS_NO_CABEZA.has(estadoUV(m)), deBusqueda = (m) => !orig || orig.has(m.mdId);
+    grupos.forEach((vs) => {
+      if (!vs.some(deBusqueda)) return;
+      vs.sort((a, b) => (+b.version || 0) - (+a.version || 0) || fecha(b) - fecha(a));
+      const c = (opc && opc.cabezaEntreOriginales && (vs.find((m) => deBusqueda(m) && sirve(m)) || vs.find(deBusqueda))) || vs.find(sirve) || vs[0];
+      cabezas.push(c); anteriores.set(c.mdId, vs.filter((m) => m !== c)); vs.forEach((m) => cabezaDe.set(m.mdId, c.mdId)); refDe.set(c.mdId, vs.find(deBusqueda) || c);
+    });
+    // orden: un producto junto (sus etapas FAB, ENV, ACO… seguidas) y los productos del más reciente al más antiguo (código más alto); el producto
+    // sale de la versión que trajo la búsqueda (si la última cambió de nombre, sigue junto a sus otras etapas)
+    const cod = (m) => +m.codigo || 0, maxProd = new Map();
+    const prod = (c) => { const r = refDe.get(c.mdId) || c; return descVersion(productoDeDescripcion(r.descripcion)) + '|' + r.sucursalId_iMaestraId; };
     cabezas.forEach((c) => { const k = prod(c); maxProd.set(k, Math.max(maxProd.get(k) || 0, cod(c))); });
     const etapa = (m) => { const e = SIN_ACENTOS(norm(m.nivelTxt || '')), i = ORDEN_ETAPAS_GRUPO.findIndex((x) => e.startsWith(x)); return i < 0 ? ORDEN_ETAPAS_GRUPO.length : i; };
     cabezas.sort((a, b) => maxProd.get(prod(b)) - maxProd.get(prod(a)) || prod(a).localeCompare(prod(b)) || etapa(a) - etapa(b) || cod(b) - cod(a) || (+b.version || 0) - (+a.version || 0));
@@ -11630,12 +11677,17 @@
     return n;
   }
   // Lista agrupada por versiones: el Excel lleva también las versiones anteriores plegadas, debajo de su última versión
+  // El Excel lleva lo que muestra la lista: con la lista agrupada, todas las versiones de sus masters; con un filtro que lee el script (Fase,
+  // Observaciones, Equipo) o con «Código Material», las filas de esa búsqueda (el Excel del portal vuelve a leer MD solo con los filtros de
+  // oDataFilter y saldría el general); y nunca filas sin código, que la lista no muestra.
   function versionesEnFilasExport(st) {
-    const g = on('agruparversiones') && AGRUPA.activo && AGRUPA.grupos, ds = st && st.dataSource, arr = Array.isArray(ds) ? ds : ds && Array.isArray(ds.data) ? ds.data : null;
-    if (!g || !arr || !arr.some((f) => f && g.anteriores.has(f.mdId))) return 0;
-    const todas = filasAgrupadas(g, new Set(g.cabezas.map((c) => c.mdId)));
-    if (Array.isArray(ds)) st.dataSource = todas; else ds.data = todas;
-    return todas.length - arr.length;
+    if (!st) return 0;
+    const g = on('agruparversiones') && AGRUPA.activo && AGRUPA.grupos, ds = st.dataSource, arr = Array.isArray(ds) ? ds : ds && Array.isArray(ds.data) ? ds.data : null;
+    const filas = g ? filasAgrupadas(g, new Set(g.cabezas.map((c) => c.mdId))) : AGRUPA.exportar || (arr && arr.filter((f) => !f || String(f.codigo || '').trim()));
+    if (!filas || (!g && !AGRUPA.exportar && filas.length === arr.length)) return 0;   // la lista del portal no muestra filas sin código
+    if (ds && !Array.isArray(ds) && Array.isArray(ds.data)) ds.data = filas; else st.dataSource = filas;
+    window.__rmdStats.exportadoFilas = { filas: filas.length, antes: arr ? arr.length : null, agrupada: !!g };   // pruebas
+    return filas.length - (arr ? arr.length : 0);
   }
   // v1.155.0: cada fila (copia) lleva además la fase de su 1.ª línea de Observaciones para la columna «Fase» (vacía si no se reconoce)
   const RMD_FASE_EXPORT = 'rmdFaseExportado';
@@ -15291,18 +15343,45 @@
   const LIMITE_AGRUPAR = 3000;
   const textoFiltrado = (ctrl) => { const f = ctrl.getView().getModel('oDataFilter'), d = (f && f.getData()) || {}; return Object.keys(d).some((k) => k !== 'code' && typeof d[k] === 'string' && norm(d[k])); };
   const agruparAplica = (ctrl) => { if (!on('agruparversiones')) return false; const f = ctrl.getView().getModel('oDataFilter'), d = (f && f.getData()) || {}; return !norm(String(d.code == null ? '' : d.code)); };
-  function aplicarGrupos(res) {
-    const g = agruparVersiones(res); AGRUPA.grupos = g; AGRUPA.activo = true;
+  // Versiones del mismo master que la búsqueda no trajo (otra descripción, otro estado): por código de RMD y por versión anterior, hasta 4 vueltas.
+  const LOTE_VERSIONES = 40, PARALELO_VERSIONES = 8;
+  async function completarVersiones(modelo, res) {
+    const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, todos = new Map(res.map((m) => [m.mdId, m])), vistosCod = new Set(), vistosId = new Set();
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      const filas = [...todos.values()];
+      const principales = new Set(filas.map((m) => String(m.codigoversionprincipal || '').trim()).filter(Boolean));
+      const cods = [...new Set(filas.map((m) => String(m.codigo || '').trim()).concat([...principales]).filter((c) => c && !vistosCod.has(c)))];
+      const cvps = cods.filter((c) => principales.has(c));   // por codigoversionprincipal solo los que son principal de alguna fila
+      const ids = [...new Set(filas.map((m) => m.mdIdVersionAnt).filter((id) => id != null && id !== '' && !todos.has(id) && !vistosId.has(id)))];
+      if (!cods.length && !ids.length) break;
+      cods.forEach((c) => vistosCod.add(c)); ids.forEach((x) => vistosId.add(x));
+      const lotes = [];
+      for (let i = 0; i < cods.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cods.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigo', 'EQ', c)), and: false }));
+      for (let i = 0; i < cvps.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cvps.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigoversionprincipal', 'EQ', c)), and: false }));
+      for (let i = 0; i < ids.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: ids.slice(i, i + LOTE_VERSIONES).map((x) => new F('mdId', 'EQ', x)), and: false }));
+      const leidos = await enParalelo(lotes, PARALELO_VERSIONES, (f) => leerTodoDe(modelo, 'MD', [f], { $expand: EXPAND_LISTA_MD }));
+      let nuevos = 0; leidos.flat().forEach((m) => { if (m && m.mdId != null && !todos.has(m.mdId)) { todos.set(m.mdId, m); nuevos++; } });
+      if (!nuevos) break;
+    }
+    return [...todos.values()];
+  }
+  // filtros del portal sobre el estado del RMD: la cabeza sale de lo que trajo la búsqueda (con «Ingresado» no se muestra una Autorizada más nueva)
+  const filtraEstado = (fs) => (fs || []).some(function f(x) { return !!x && (x.aFilters ? x.aFilters.some(f) : /estado/i.test(String(x.sPath || ''))); });
+  // res = lo que trajo la búsqueda; todos = res + versiones completadas
+  function aplicarGrupos(res, todos, filtros) {
+    const originales = new Set(res.map((m) => m.mdId));
+    const g = agruparVersiones(todos || res, { originales, cabezaEntreOriginales: filtraEstado(filtros) }); g.originales = originales; AGRUPA.grupos = g; AGRUPA.activo = true;
     const vivos = new Set(g.cabezas.map((c) => c.mdId)); [...AGRUPA.abiertos].forEach((id) => { if (!vivos.has(id)) AGRUPA.abiertos.delete(id); });
     const filas = filasAgrupadas(g, AGRUPA.abiertos);
-    window.__rmdStats.agrupa = { filas: res.length, masters: g.cabezas.length, t: Date.now() };   // pruebas
+    window.__rmdStats.agrupa = { filas: res.length, completadas: (todos || res).length - res.length, masters: g.cabezas.length, t: Date.now() };   // pruebas
     return filas;
   }
   // r = respuesta de un lector ({ results }): agrupada si corresponde
   function agruparRespuesta(ctrl, filtros, r) {
     if (!filtros || !filtros.length) return r;                              // growing: ya se trajo todo
     if (!agruparAplica(ctrl) || !r || !Array.isArray(r.results)) { AGRUPA.activo = false; AGRUPA.grupos = null; return r; }
-    return { ...r, results: aplicarGrupos(r.results) };
+    const modelo = ctrl.getView().getModel('mainModelv2');
+    return completarVersiones(modelo, r.results).catch(() => r.results).then((todos) => ({ ...r, results: aplicarGrupos(r.results, todos, filtros) }));
   }
   const contarMd = (modelo, filtros) => conLectura(modelo, (m) => new Promise((ok, mal) => m.read('/MD/$count', { filters: filtros, success: (n) => ok(Number(n)), error: mal })));
   // firma de los filtros (para reusar la lectura en el refresco de 30 s del portal)
@@ -15317,7 +15396,7 @@
     try { [n, marca] = await Promise.all([contarMd(modelo, filtros), ultimaActualizacion(modelo, filtros).catch(() => null)]); } catch (e) { n = null; }
     if (!vigente()) return { results: [] };                              // otra búsqueda empezó después: su respuesta manda
     const c = AGRUPA.cache;
-    if (c && c.clave === clave && c.n === n && marca != null && c.marca === marca && Date.now() - c.t < REUSO_AGRUPA_MS) return { results: aplicarGrupos(c.res) };
+    if (c && c.clave === clave && c.n === n && marca != null && c.marca === marca && Date.now() - c.t < REUSO_AGRUPA_MS) return { results: aplicarGrupos(c.res, c.todos, filtros) };
     if (!(n >= 0) || n > LIMITE_AGRUPAR) {
       AGRUPA.activo = false; AGRUPA.grupos = null;
       if (n > LIMITE_AGRUPAR && textoFiltrado(ctrl) && !AGRUPA.avisado) { AGRUPA.avisado = true; toast(`La búsqueda trae ${n.toLocaleString('es-PE')} RMD: se agrupan por versiones hasta ${LIMITE_AGRUPAR.toLocaleString('es-PE')}. Afina los filtros para verlos agrupados.`); }
@@ -15327,8 +15406,11 @@
     try {
       const res = await leerTodoDe(modelo, 'MD', filtros, { $expand: EXPAND_LISTA_MD, $orderby: 'fechaRegistro desc' });
       if (!vigente()) return { results: [] };
-      AGRUPA.cache = { clave, n, marca, res, t: Date.now() };
-      return { results: aplicarGrupos(res) };
+      let todos = res;
+      try { todos = await completarVersiones(modelo, res); } catch (e) { window.__rmdStats.errores = (window.__rmdStats.errores || []).slice(-9).concat('versiones: ' + e.message); }
+      if (!vigente()) return { results: [] };
+      AGRUPA.cache = { clave, n, marca, res, todos, t: Date.now() };
+      return { results: aplicarGrupos(res, todos, filtros) };
     } finally { if (ocupado_) sap.ui.core.BusyIndicator.hide(); }
   }
   // «N anteriores» / «Ocultar»: se agregan o quitan las versiones anteriores debajo de su cabeza, en el mismo arreglo del modelo (la lista no vuelve arriba)
@@ -15348,24 +15430,41 @@
     const ant = g.anteriores.get(mdId);
     if (ant) {
       if (!ant.length) return vacia;
-      const abierto = AGRUPA.abiertos.has(mdId), lista = ant.map((m) => `v${m.version} ${estadoUV(m) || ''}`.trim()).join(' · ');
-      const txt = abierto ? 'Ocultar' : `${ant.length} ${ant.length === 1 ? 'anterior' : 'anteriores'}`;
-      return `<span class="rmd-ver-celda"><button type="button" class="rmd-ver-ant${abierto ? ' abierto' : ''}" data-md="${esc(String(mdId))}" aria-expanded="${abierto}" title="${esc(`${abierto ? 'Ocultar' : 'Ver'} las versiones anteriores de este master: ${lista}`)}">${txt}</button></span>`;
+      const cab = ant.length && g.cabezas.find((m) => m.mdId === mdId), dCab = cab ? SIN_ACENTOS(norm(cab.descripcion || '')) : '';
+      const otraDesc = (m) => SIN_ACENTOS(norm(m.descripcion || '')) !== dCab;
+      const abierto = AGRUPA.abiertos.has(mdId), lista = ant.map((m) => `v${m.version} ${estadoUV(m) || ''}${otraDesc(m) ? ` (${m.descripcion || 'sin descripción'})` : ''}`.trim()).join(' · ');
+      const fuera = cab && g.originales && !g.originales.has(mdId) ? ' La búsqueda encontró una versión anterior; esta es la última del master.' : '';
+      const txt = `${ant.length}`;
+      return `<span class="rmd-ver-celda"><button type="button" class="rmd-ver-ant${abierto ? ' abierto' : ''}" data-md="${esc(String(mdId))}" aria-expanded="${abierto}" aria-label="${esc(`${ant.length} ${ant.length === 1 ? 'versión anterior' : 'versiones anteriores'}`)}" title="${esc(`${abierto ? 'Ocultar' : 'Ver'} ${ant.length === 1 ? 'la versión anterior' : `las ${ant.length} versiones anteriores`} de este master: ${lista}.${fuera}`)}">${txt}</button></span>`;
     }
     const c = g.cabezaDe.get(mdId);
-    return c != null && c !== mdId ? '<span class="rmd-ver-celda"><span class="rmd-ver-de" title="Versión anterior del master de arriba">anterior</span></span>' : vacia;
+    if (c == null || c === mdId) return vacia;
+    const cab = g.cabezas.find((m) => m.mdId === c), yo = (g.anteriores.get(c) || []).find((m) => m.mdId === mdId);
+    const otra = cab && yo && SIN_ACENTOS(norm(yo.descripcion || '')) !== SIN_ACENTOS(norm(cab.descripcion || ''));
+    const tit = `Versión anterior del master de arriba${otra ? ', con otra descripción' : ''}${g.originales && !g.originales.has(mdId) ? '; no entra en la búsqueda, se muestra por ser del mismo master' : ''}`;
+    return `<span class="rmd-ver-celda" title="${esc(tit)}"><span class="rmd-ver-de" role="img" aria-label="${esc(tit)}"></span></span>`;
   }
   function celdaVer() {
     const H = sap.ui.require('sap/ui/core/HTML') || sap.ui.core.HTML;
     const h = new H({ preferDOM: false, sanitizeContent: false, content: { path: 'listMD>mdId', formatter: htmlCeldaVer } });
     h.data('rmdVer', '1'); return h;
   }
+  // filas anteriores marcadas y, en la celda Versión, la marca «+N» (cabeza) o la línea fina (anterior); se repone si UI5 vuelve a pintar la fila
   function marcarFilasVersiones(t) {
     const g = AGRUPA.activo && on('agruparversiones') && AGRUPA.grupos;
+    const iv = t.getColumns().findIndex((c) => { const h = c.getHeader && c.getHeader(); return h && h.getText && norm(h.getText()) === 'Versión'; });
     (t.getItems() || []).forEach((it) => {
       const c = it.getBindingContext && it.getBindingContext('listMD'), o = c && c.getObject();
       const ant = !!(g && o && g.cabezaDe.has(o.mdId) && g.cabezaDe.get(o.mdId) !== o.mdId);
       if (it.hasStyleClass('rmd-fila-anterior') !== ant) it.toggleStyleClass('rmd-fila-anterior', ant);
+      const celda = iv >= 0 && it.getCells && it.getCells()[iv], dom = celda && celda.getDomRef && celda.getDomRef(), td = dom && dom.closest('td');
+      if (!td) return;
+      const html = g && o ? htmlCeldaVer(o.mdId) : '', previa = td.querySelector(':scope > .rmd-ver-celda');
+      if (!html || html === '<span class="rmd-ver-celda"></span>') { if (previa) previa.remove(); td.classList.remove('rmd-ver-td'); return; }
+      if (previa && previa.__rmdHtml === html) return;
+      if (previa) previa.remove();
+      const tmp = document.createElement('div'); tmp.innerHTML = html; const el = tmp.firstElementChild; el.__rmdHtml = html;
+      td.classList.add('rmd-ver-td'); if (el.querySelector('.rmd-ver-de')) td.prepend(el); else td.appendChild(el);
     });
   }
   let verEscuchas = false;
@@ -15444,13 +15543,18 @@
         AGRUPA.ultima = p;
         return p;
         function lectura() {
-          const grupos = (q) => Promise.resolve(q).then((r) => (!filtros || !filtros.length || seq === AGRUPA.seq ? agruparRespuesta(ctrl, filtros, r) : r));
+          // lo que leyó el script con un filtro propio: el «Exportado original» lleva esas filas (versionesEnFilasExport)
+          const propias = (r) => { if (filtros && filtros.length && seq === AGRUPA.seq) AGRUPA.exportar = r && Array.isArray(r.results) ? r.results.slice() : null; return r; };
+          const grupos = (q) => Promise.resolve(q).then(propias).then((r) => (!filtros || !filtros.length || seq === AGRUPA.seq ? agruparRespuesta(ctrl, filtros, r) : r));
+          if (filtros && filtros.length) AGRUPA.exportar = null;
           if (vf) return grupos(leerListaConFase(ctrl, filtros, ocupado_, vf));
           if (vo) return grupos(leerListaConObs(ctrl, filtros, ocupado_, vo));
           if (filtroEquipo.ids) return grupos(leerListaConEquipo(ctrl, filtros, ocupado_));
           // «formula»/«valor» los usa el portal para otra lectura: ahí no se agrupa
           if (agruparAplica(ctrl) && !formula && !valor) return leerListaAgrupada(ctrl, filtros, ocupado_, original, () => !filtros || !filtros.length || seq === AGRUPA.seq);
           if (filtros && filtros.length) { AGRUPA.activo = false; AGRUPA.grupos = null; }
+          // con «Código Material» el portal lee la lista por otro lado y su Excel no lleva ese filtro: el Excel toma estas filas
+          if (filtros && filtros.length && (formula || valor)) return Promise.resolve(original()).then(propias);
           return original();
         }
       };
@@ -15478,11 +15582,11 @@
   // Fase desde la 1.ª línea de Observaciones. Se agrega al final (celdas del portal sin mover) y se ordena con Column.setOrder.
   // «Columnas ordenadas»: orden propio y anchos según pantalla; la Descripción toma el resto.
   // v1.169.0 (pedido de CINTIA): «A/F» se oculta y en su lugar va «Obs.» (Observaciones, carpeta amarilla), después de Planta.
-  const ORDEN_LISTA = ['Código', 'Versión', 'Anteriores', 'Descripción', 'Producción Estado', 'Producción Enviar', 'Producción Estatus', 'Etapa', 'Estado', 'Fase', 'Fecha Autorización', 'Usuario Autorización', 'A/F', 'Planta', 'Obs.', 'Accion'];
+  const ORDEN_LISTA = ['Código', 'Versión', 'Descripción', 'Producción Estado', 'Producción Enviar', 'Producción Estatus', 'Etapa', 'Estado', 'Fase', 'Fecha Autorización', 'Usuario Autorización', 'A/F', 'Planta', 'Obs.', 'Accion'];
   // ancho preferido (px); el mínimo se mide
-  const ANCHOS_LISTA = { 'Código': 110, 'Versión': 70, 'Anteriores': 96, 'Etapa': 130, 'Estado': 100, 'Fase': 80, 'Producción Estado': 120, 'Producción Enviar': 96,
+  const ANCHOS_LISTA = { 'Código': 110, 'Versión': 84, 'Etapa': 130, 'Estado': 100, 'Fase': 80, 'Producción Estado': 120, 'Producción Enviar': 96,
     'Producción Estatus': 200, 'Fecha Autorización': 150, 'Usuario Autorización': 124, 'A/F': 50, 'Planta': 110, 'Obs.': 52 };
-  const CENTRADAS_LISTA = ['Versión', 'Anteriores', 'Fase', 'Producción Enviar', 'A/F', 'Obs.'], MIN_DESCRIPCION = 240, ANCHO_COMPACTO = 1750;
+  const CENTRADAS_LISTA = ['Versión', 'Fase', 'Producción Enviar', 'A/F', 'Obs.'], MIN_DESCRIPCION = 240, ANCHO_COMPACTO = 1750;
   const esCeldaFase = (c) => !!(c && c.data && c.data('rmdFase'));
   function celdaFase() {
     const T = sap.ui.require('sap/m/Text') || sap.m.Text;
@@ -15795,27 +15899,23 @@
       t.removeColumn(colFase); colFase.destroy(); colFase = null; reordenar = true;
       quitar((t.getBindingInfo('items') || {}).template); t.getItems().forEach(quitar);
     }
-    // 1a. columna «Anteriores» (lista agrupada por versiones): visible solo con la última búsqueda agrupada
+    // 1a. lista agrupada por versiones: la marca «+N» va dentro de la celda Versión (sin columna propia; la de 1.247–1.248 se retira)
     let colVer = t.getColumns().find((c) => c.data && c.data('rmdVer'));
-    if (on('agruparversiones')) {
-      escucharVersiones();
-      if (!colVer) {
-        const Col = sap.ui.require('sap/m/Column') || sap.m.Column, T = sap.ui.require('sap/m/Text') || sap.m.Text;
-        colVer = new Col({ header: new T({ text: 'Anteriores', wrapping: false, tooltip: 'La lista muestra la última versión de cada master; «N anteriores» despliega las demás versiones que trajo la búsqueda' }), width: '96px', hAlign: 'Center', minScreenWidth: 'Tablet', demandPopin: true });
-        colVer.data('rmdVer', '1'); t.addColumn(colVer); reordenar = true;
-      }
-      const tpl = (t.getBindingInfo('items') || {}).template;
-      if (tpl && tpl.getCells && !tpl.getCells().some(esCeldaVer)) tpl.addCell(celdaVer());
-      t.getItems().forEach((it) => { if (it.getCells && !it.getCells().some(esCeldaVer)) it.addCell(celdaVer()); });
-      const verVisible = !!(AGRUPA.activo && AGRUPA.grupos && AGRUPA.grupos.cabezas.some((c) => (AGRUPA.grupos.anteriores.get(c.mdId) || []).length));
-      if (colVer.getVisible() !== verVisible) { colVer.setVisible(verVisible); reordenar = true; }
-      marcarFilasVersiones(t);
-    } else if (colVer) {
+    if (colVer) {
       const quitar = (x) => { if (x && x.getCells) x.getCells().filter(esCeldaVer).forEach((c) => { x.removeCell(c); c.destroy(); }); };
       t.removeColumn(colVer); colVer.destroy(); colVer = null; reordenar = true;
       quitar((t.getBindingInfo('items') || {}).template); t.getItems().forEach(quitar);
-      t.getItems().forEach((it) => { if (it.hasStyleClass && it.hasStyleClass('rmd-fila-anterior')) it.removeStyleClass('rmd-fila-anterior'); });
     }
+    // al encender o apagar la opción se vuelve a buscar con los mismos filtros (la lista no se queda a medias)
+    const agrOn = on('agruparversiones');
+    if (AGRUPA.opcion !== undefined && AGRUPA.opcion !== agrOn) {
+      if (!agrOn) { AGRUPA.activo = false; AGRUPA.grupos = null; AGRUPA.abiertos.clear(); }
+      AGRUPA.cache = null;
+      const fb = barraFiltrosPrincipal(); if (fb && fb.fireSearch && t.getItems().length) setTimeout(() => { try { fb.fireSearch(); } catch (e) { /* la barra se rehízo */ } }, 0);
+    }
+    AGRUPA.opcion = agrOn;
+    if (agrOn) escucharVersiones();
+    marcarFilasVersiones(t);
     // 1b. columna Observaciones (carpeta amarilla) en lugar de A/F
     let colObs = t.getColumns().find((c) => c.data && c.data('rmdObs'));
     const colAF = t.getColumns().find((c) => texto(c) === 'A/F');
