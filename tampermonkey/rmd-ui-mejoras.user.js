@@ -860,7 +860,7 @@
   .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible { background: color-mix(in srgb, var(--rmd-acento) 12%, transparent); outline: none; text-decoration: underline; }
   .rmd-ver-ant.abierto { color: var(--rmd-apagado); }
   .rmd-ver-de { font-size: .75rem; color: var(--rmd-apagado); }
-  tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 22%, transparent) !important; }
+  tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 22%, var(--sapList_Background, #fff)) !important; }
   tr.rmd-fila-anterior > td:first-child { box-shadow: inset 3px 0 0 var(--rmd-borde-campo); }
   /* Carpeta amarilla (Observaciones) en la lista principal */
   .rmd-obs-carpeta { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 26px; border-radius: 4px; cursor: pointer; vertical-align: middle; }
@@ -2642,7 +2642,7 @@
 
   // ---- 6b. «Asociar Fórmula»: Código Agrupador / Código vacíos o distintos de la versión anterior (solo lectura) ----
   // codAgrupadorReceta, codDefectoReceta; codigoversionprincipal agrupa versiones.
-  const AGRUPA = { activo: false, grupos: null, abiertos: new Set(), avisado: false };   // lista principal agrupada por versiones (leerListaAgrupada)
+  const AGRUPA = { activo: false, grupos: null, abiertos: new Set(), avisado: false, seq: 0, ultima: null, cache: null };   // lista principal agrupada por versiones (leerListaAgrupada)
   const CACHE_RMD = new Map();                                       // código -> datos de las filas que la tabla principal ha mostrado en esta sesión
   // v1.156.0: solo cuentan como versión anterior las Autorizadas, Ingresadas o Suspendidas (no Cancelado 466 ni las solicitudes 464/469/470)
   const ESTADOS_VERSION = new Set([465, 467, 468]), versionValida = (o) => o.estadoIdRmd_iMaestraId == null || ESTADOS_VERSION.has(+o.estadoIdRmd_iMaestraId);
@@ -15231,7 +15231,7 @@
       // v1.223.0: ícono pequeño al final de la casilla para cambiar Fase <-> Observaciones (pedido de Carlos: sin ocupar ancho; excepción a «botones solo con texto»)
       const cambio = new Button({ type: 'Transparent', press: () => modo(filtroObs.modo === 'obs' ? 'fase' : 'obs', true) });
       cambio.addStyleClass('sapUiSizeCompact'); cambio.addStyleClass('rmd-fase-obs');
-      const inp = new Input({ width: '100%', placeholder: 'CC, NC o palabra', showClearIcon: true, tooltip: 'Palabra o código que debe estar en Observaciones (sin importar mayúsculas ni tildes; varias palabras = todas). «Ir» o Enter busca, con los demás filtros.',
+      const inp = new Input({ width: '100%', placeholder: 'CC, NC o palabra', tooltip: 'Palabra o código que debe estar en Observaciones (sin importar mayúsculas ni tildes; varias palabras = todas). «Ir» o Enter busca, con los demás filtros.',
         layoutData: FID ? new FID({ growFactor: 1 }) : undefined });
       const caja = new HBox({ width: '100%', alignItems: 'Center', renderType: 'Bare', items: [inp], layoutData: FID ? new FID({ growFactor: 1 }) : undefined });
       const box = new HBox({ width: '100%', alignItems: 'Center', renderType: 'Bare', items: [sel, caja, cambio] });
@@ -15305,11 +15305,19 @@
     return { ...r, results: aplicarGrupos(r.results) };
   }
   const contarMd = (modelo, filtros) => conLectura(modelo, (m) => new Promise((ok, mal) => m.read('/MD/$count', { filters: filtros, success: (n) => ok(Number(n)), error: mal })));
-  async function leerListaAgrupada(ctrl, filtros, ocupado_, original) {
+  // firma de los filtros (para reusar la lectura en el refresco de 30 s del portal)
+  const claveFiltros = (fs) => JSON.stringify((fs || []).map(function f(x) { return x && (x.aFilters ? { y: !!x.bAnd, f: x.aFilters.map(f) } : [x.sPath, x.sOperator, String(x.oValue1), x.oValue2 == null ? '' : String(x.oValue2)]); }));
+  const ultimaActualizacion = (modelo, filtros) => conLectura(modelo, (m) => new Promise((ok, mal) => m.read('/MD', { filters: filtros,
+    urlParameters: { $top: '1', $orderby: 'fechaActualiza desc', $select: 'mdId,fechaActualiza' }, success: (d) => { const x = d && d.results && d.results[0]; ok(x ? String(x.mdId) + '|' + (x.fechaActualiza ? +new Date(x.fechaActualiza) : '') : ''); }, error: mal })));
+  const REUSO_AGRUPA_MS = 2 * 60 * 1000;
+  async function leerListaAgrupada(ctrl, filtros, ocupado_, original, vigente) {
     if (!filtros || !filtros.length) return AGRUPA.activo ? { results: [] } : original();   // growing: con grupos ya se trajo todo
-    const modelo = ctrl.getView().getModel('mainModelv2');
-    let n = null;
-    try { n = await contarMd(modelo, filtros); } catch (e) { n = null; }
+    const modelo = ctrl.getView().getModel('mainModelv2'), clave = claveFiltros(filtros);
+    let n = null, marca = null;
+    try { [n, marca] = await Promise.all([contarMd(modelo, filtros), ultimaActualizacion(modelo, filtros).catch(() => null)]); } catch (e) { n = null; }
+    if (!vigente()) return { results: [] };                              // otra búsqueda empezó después: su respuesta manda
+    const c = AGRUPA.cache;
+    if (c && c.clave === clave && c.n === n && marca != null && c.marca === marca && Date.now() - c.t < REUSO_AGRUPA_MS) return { results: aplicarGrupos(c.res) };
     if (!(n >= 0) || n > LIMITE_AGRUPAR) {
       AGRUPA.activo = false; AGRUPA.grupos = null;
       if (n > LIMITE_AGRUPAR && textoFiltrado(ctrl) && !AGRUPA.avisado) { AGRUPA.avisado = true; toast(`La búsqueda trae ${n.toLocaleString('es-PE')} RMD: se agrupan por versiones hasta ${LIMITE_AGRUPAR.toLocaleString('es-PE')}. Afina los filtros para verlos agrupados.`); }
@@ -15318,6 +15326,8 @@
     if (ocupado_) sap.ui.core.BusyIndicator.show(0);
     try {
       const res = await leerTodoDe(modelo, 'MD', filtros, { $expand: EXPAND_LISTA_MD, $orderby: 'fechaRegistro desc' });
+      if (!vigente()) return { results: [] };
+      AGRUPA.cache = { clave, n, marca, res, t: Date.now() };
       return { results: aplicarGrupos(res) };
     } finally { if (ocupado_) sap.ui.core.BusyIndicator.hide(); }
   }
@@ -15426,14 +15436,23 @@
       const orig = ctrl.onGetMd; ctrl.__rmdOnGetMd = orig;
       ctrl.onGetMd = function (filtros, formula, valor, ocupado_) {
         window.__rmdStats.onGetMdArgs = { filtros: filtros ? filtros.length : null, formula, valor, ocupado: ocupado_ };   // pruebas
-        const vf = valorFase(), vo = valorObs(), yo = this, args = arguments, original = () => orig.apply(yo, args), grupos = (p) => Promise.resolve(p).then((r) => agruparRespuesta(ctrl, filtros, r));
-        if (vf) return grupos(leerListaConFase(ctrl, filtros, ocupado_, vf));
-        if (vo) return grupos(leerListaConObs(ctrl, filtros, ocupado_, vo));
-        if (filtroEquipo.ids) return grupos(leerListaConEquipo(ctrl, filtros, ocupado_));
-        // «formula»/«valor» los usa el portal para otra lectura: ahí no se agrupa
-        if (agruparAplica(ctrl) && !formula && !valor) return leerListaAgrupada(ctrl, filtros, ocupado_, original);
-        if (filtros && filtros.length) { AGRUPA.activo = false; AGRUPA.grupos = null; }
-        return original();
+        const vf = valorFase(), vo = valorObs(), yo = this, args = arguments, original = () => orig.apply(yo, args);
+        // Búsquedas que se cruzan (el refresco de 30 s de una lectura grande termina después de un «Ir» nuevo): la respuesta atrasada entrega la de la última.
+        if (!filtros || !filtros.length) return lectura();
+        const seq = ++AGRUPA.seq, vigente = () => seq === AGRUPA.seq;
+        const p = Promise.resolve(lectura()).then((r) => (vigente() ? r : AGRUPA.ultima));
+        AGRUPA.ultima = p;
+        return p;
+        function lectura() {
+          const grupos = (q) => Promise.resolve(q).then((r) => (!filtros || !filtros.length || seq === AGRUPA.seq ? agruparRespuesta(ctrl, filtros, r) : r));
+          if (vf) return grupos(leerListaConFase(ctrl, filtros, ocupado_, vf));
+          if (vo) return grupos(leerListaConObs(ctrl, filtros, ocupado_, vo));
+          if (filtroEquipo.ids) return grupos(leerListaConEquipo(ctrl, filtros, ocupado_));
+          // «formula»/«valor» los usa el portal para otra lectura: ahí no se agrupa
+          if (agruparAplica(ctrl) && !formula && !valor) return leerListaAgrupada(ctrl, filtros, ocupado_, original, () => !filtros || !filtros.length || seq === AGRUPA.seq);
+          if (filtros && filtros.length) { AGRUPA.activo = false; AGRUPA.grupos = null; }
+          return original();
+        }
       };
     }
   }
@@ -15843,7 +15862,7 @@
         const compacta = W < ANCHO_COMPACTO;                                  // pantallas estrechas: menos relleno
         if (t.hasStyleClass('rmd-lista-compacta') !== compacta) t.toggleStyleClass('rmd-lista-compacta', compacta);
         const its = t.getItems(), o0 = its[0] && its[0].getBindingContext('listMD'), o1 = its.length && its[its.length - 1].getBindingContext('listMD');
-        const firma = [W, compacta, its.length, o0 && o0.getObject().codigo, o1 && o1.getObject().codigo, dom.querySelectorAll('.rmd-revisor').length, dom.querySelectorAll('[data-rmd-est]').length, on('fase')].join('|');
+        const firma = [W, compacta, its.length, o0 && o0.getObject().codigo, o1 && o1.getObject().codigo, dom.querySelectorAll('.rmd-revisor').length, dom.querySelectorAll('[data-rmd-est]').length, on('fase'), [...porNombre].filter(([, c]) => c.getVisible()).map(([k]) => k).join(',')].join('|');
         if (t.__rmdAnchosFirma !== firma) {
           t.__rmdAnchosFirma = firma;
           const tabla = dom.querySelector('table'), ths = tabla ? [...tabla.querySelectorAll('thead th')] : [], filas = tabla ? [...tabla.querySelectorAll('tbody tr')].filter((tr) => !/SubRow|NoData/.test(tr.className)).slice(0, 60) : [];

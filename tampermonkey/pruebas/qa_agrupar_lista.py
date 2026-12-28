@@ -37,7 +37,7 @@ sap.ui.getCore().attachInit(function () {
         if (/\$count$/.test(ruta)) return o.success(String(window.__total || DATOS.length));
         var skip = +((o.urlParameters || {}).$skip || 0), top = +((o.urlParameters || {}).$top || 1000);
         o.success({ results: DATOS.slice(skip, skip + top).map(function (x) { return JSON.parse(JSON.stringify(x)); }) });
-      }, 5); } };
+      }, (o.urlParameters || {}).$top === '1000' && window.__lento ? window.__lento : 5); } };
     var modelos = { listMD: new JSONModel([]), oDataFilter: new JSONModel({ code: '', description: 'HIERBA' }), mainModelv2: mainModelv2 };
     var tabla = new Table('cont--idTblConfigurationRmd', { growing: true, growingThreshold: 50, columns: ['Código', 'Versión', 'Descripción', 'Etapa', 'Estado'].map(function (t) { return new Column({ header: new Text({ text: t }) }); }),
       items: { path: 'listMD>/', template: new CLI({ cells: [new Text({ text: '{listMD>codigo}' }), new Text({ text: '{listMD>version}' }), new Text({ text: '{listMD>descripcion}' }), new Text({ text: '{listMD>nivelTxt}' }), new Text({ text: '{listMD>estadoIdRmd/contenido}' })] }) } });
@@ -88,14 +88,23 @@ with sync_playwright() as pw:
     ok('fila anterior dice «anterior»', pg.evaluate("document.querySelectorAll('.rmd-ver-de').length") == 2)
     pg.screenshot(path=str(OUT / '2-desplegada.png'))
     # refresco (latido): se conserva lo desplegado
+    completas = "window.__lecturas.filter((l) => l.p.$top === '1000').length"
+    antes = pg.evaluate(completas)
     pg.evaluate("sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(1200)
     ok('tras volver a buscar sigue desplegada', pg.evaluate(FILAS) == filas, pg.evaluate(FILAS))
+    ok('refresco sin cambios: reusa la lectura (solo $count y la última actualización)', pg.evaluate(completas) == antes, (antes, pg.evaluate(completas)))
     pg.locator('.rmd-ver-ant', has_text='Ocultar').click(); pg.wait_for_timeout(500)
     ok('Ocultar vuelve a plegar', pg.evaluate(FILAS) == ['2202609001', '2202609002', '2202500003', '2202600010'])
     # búsqueda por código: sin agrupar (lo del portal)
     pg.evaluate("window.__ctrl.getView().getModel('oDataFilter').setProperty('/code', '2202500001')"); pg.evaluate("sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(1000)
     ok('con código: lo del portal, sin agrupar', pg.evaluate(FILAS) == ['2202500001', '2202500100', '2202609001'], pg.evaluate(FILAS))
     ok('columna oculta sin grupos', pg.evaluate("sap.ui.getCore().byId('cont--idTblConfigurationRmd').getColumns().some((c) => c.data('rmdVer') && !c.getVisible())"))
+    # respuesta atrasada: una lectura agrupada lenta termina después de una búsqueda por código y no la pisa
+    pg.evaluate("window.__ctrl.getView().getModel('oDataFilter').setProperty('/code', ''); window.__rmdStats.agruparVersiones.estado.cache = null; window.__lento = 1500")
+    pg.evaluate("sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(200)
+    pg.evaluate("window.__ctrl.getView().getModel('oDataFilter').setProperty('/code', '2202500001'); sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(2500)
+    ok('respuesta atrasada no pisa la búsqueda nueva', pg.evaluate(FILAS) == ['2202500001', '2202500100', '2202609001'], pg.evaluate(FILAS))
+    pg.evaluate("window.__lento = 0")
     # más del límite: lo del portal
     pg.evaluate("window.__ctrl.getView().getModel('oDataFilter').setProperty('/code', ''); window.__total = 9999"); pg.evaluate("sap.ui.getCore().byId('cont--filterbar').search()"); pg.wait_for_timeout(1000)
     ok('más de 3000: lo del portal', pg.evaluate(FILAS) == ['2202500001', '2202500100', '2202609001'], pg.evaluate(FILAS))
