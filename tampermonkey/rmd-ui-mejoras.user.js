@@ -858,10 +858,10 @@
   td.rmd-ver-td { white-space: nowrap; }
   td.rmd-ver-td > * { display: inline-block; vertical-align: middle; }
   .rmd-ver-celda { display: inline-flex; align-items: center; vertical-align: middle; }
-  .rmd-ver-ant { font: inherit; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--rmd-apagado); background: none; border: 1px solid transparent; margin-left: 6px; padding: 2px 5px 2px 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; opacity: .85; transition: color .12s, border-color .12s, opacity .12s; }
+  .rmd-ver-ant { font: inherit; font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--rmd-apagado); background: none; border: 1px solid color-mix(in srgb, var(--rmd-borde) 80%, transparent); margin-left: 7px; padding: 2px 5px 2px 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; transition: color .12s, border-color .12s; }
   .rmd-ver-ant::before { content: ''; width: 3.5px; height: 3.5px; border-right: 1.25px solid currentColor; border-bottom: 1.25px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
   .rmd-ver-ant.abierto::before { transform: rotate(45deg) translate(-1px, -1px); }
-  .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible, .rmd-ver-ant.abierto { color: var(--rmd-acento-texto); border-color: var(--rmd-borde); opacity: 1; outline: none; }
+  .rmd-ver-ant:hover, .rmd-ver-ant:focus-visible, .rmd-ver-ant.abierto { color: var(--rmd-acento-texto); border-color: var(--rmd-borde-campo); outline: none; }
   .rmd-ver-de { display: inline-block; width: 9px; height: 8px; margin: -7px 5px 0 0; border-left: 1px solid var(--rmd-borde-campo); border-bottom: 1px solid var(--rmd-borde-campo); border-bottom-left-radius: 3px; }
   @media (prefers-reduced-motion: reduce) { .rmd-ver-ant, .rmd-ver-ant::before { transition: none; } }
   tr.rmd-fila-anterior > td { background: color-mix(in srgb, var(--rmd-borde) 28%, var(--rmd-superficie)) !important; }
@@ -15434,7 +15434,7 @@
       const otraDesc = (m) => SIN_ACENTOS(norm(m.descripcion || '')) !== dCab;
       const abierto = AGRUPA.abiertos.has(mdId), lista = ant.map((m) => `v${m.version} ${estadoUV(m) || ''}${otraDesc(m) ? ` (${m.descripcion || 'sin descripción'})` : ''}`.trim()).join(' · ');
       const fuera = cab && g.originales && !g.originales.has(mdId) ? ' La búsqueda encontró una versión anterior; esta es la última del master.' : '';
-      const txt = `${ant.length} ant.`;
+      const txt = `${ant.length}`;
       return `<span class="rmd-ver-celda"><button type="button" class="rmd-ver-ant${abierto ? ' abierto' : ''}" data-md="${esc(String(mdId))}" aria-expanded="${abierto}" aria-label="${esc(`${ant.length} ${ant.length === 1 ? 'versión anterior' : 'versiones anteriores'}`)}" title="${esc(`${abierto ? 'Ocultar' : 'Ver'} ${ant.length === 1 ? 'la versión anterior' : `las ${ant.length} versiones anteriores`} de este master: ${lista}.${fuera}`)}">${txt}</button></span>`;
     }
     const c = g.cabezaDe.get(mdId);
