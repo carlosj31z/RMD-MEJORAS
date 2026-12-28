@@ -15862,7 +15862,7 @@
         const compacta = W < ANCHO_COMPACTO;                                  // pantallas estrechas: menos relleno
         if (t.hasStyleClass('rmd-lista-compacta') !== compacta) t.toggleStyleClass('rmd-lista-compacta', compacta);
         const its = t.getItems(), o0 = its[0] && its[0].getBindingContext('listMD'), o1 = its.length && its[its.length - 1].getBindingContext('listMD');
-        const firma = [W, compacta, its.length, o0 && o0.getObject().codigo, o1 && o1.getObject().codigo, dom.querySelectorAll('.rmd-revisor').length, dom.querySelectorAll('[data-rmd-est]').length, on('fase'), [...porNombre].filter(([, c]) => c.getVisible()).map(([k]) => k).join(',')].join('|');
+        const firma = [W, compacta, its.length, o0 && o0.getObject().codigo, o1 && o1.getObject().codigo, dom.querySelectorAll('.rmd-revisor').length, dom.querySelectorAll('[data-rmd-est]').length, on('fase'), [...porNombre].filter(([, c]) => c.getVisible()).map(([k]) => k).join(','), dom.querySelectorAll('thead th').length, dom.querySelectorAll('.rmd-ver-ant').length].join('|');
         if (t.__rmdAnchosFirma !== firma) {
           t.__rmdAnchosFirma = firma;
           const tabla = dom.querySelector('table'), ths = tabla ? [...tabla.querySelectorAll('thead th')] : [], filas = tabla ? [...tabla.querySelectorAll('tbody tr')].filter((tr) => !/SubRow|NoData/.test(tr.className)).slice(0, 60) : [];
