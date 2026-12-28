@@ -11678,12 +11678,13 @@
   }
   // Lista agrupada por versiones: el Excel lleva también las versiones anteriores plegadas, debajo de su última versión
   // El Excel lleva lo que muestra la lista: con la lista agrupada, todas las versiones de sus masters; con un filtro que lee el script (Fase,
-  // Observaciones, Equipo) las filas de esa búsqueda, aunque el portal arme el Excel con su propia lectura (que no conoce esos filtros).
+  // Observaciones, Equipo) o con «Código Material», las filas de esa búsqueda (el Excel del portal vuelve a leer MD solo con los filtros de
+  // oDataFilter y saldría el general); y nunca filas sin código, que la lista no muestra.
   function versionesEnFilasExport(st) {
     if (!st) return 0;
     const g = on('agruparversiones') && AGRUPA.activo && AGRUPA.grupos, ds = st.dataSource, arr = Array.isArray(ds) ? ds : ds && Array.isArray(ds.data) ? ds.data : null;
-    const filas = g ? filasAgrupadas(g, new Set(g.cabezas.map((c) => c.mdId))) : AGRUPA.exportar;
-    if (!filas) return 0;
+    const filas = g ? filasAgrupadas(g, new Set(g.cabezas.map((c) => c.mdId))) : AGRUPA.exportar || (arr && arr.filter((f) => !f || String(f.codigo || '').trim()));
+    if (!filas || (!g && !AGRUPA.exportar && filas.length === arr.length)) return 0;   // la lista del portal no muestra filas sin código
     if (ds && !Array.isArray(ds) && Array.isArray(ds.data)) ds.data = filas; else st.dataSource = filas;
     window.__rmdStats.exportadoFilas = { filas: filas.length, antes: arr ? arr.length : null, agrupada: !!g };   // pruebas
     return filas.length - (arr ? arr.length : 0);
@@ -15343,18 +15344,20 @@
   const textoFiltrado = (ctrl) => { const f = ctrl.getView().getModel('oDataFilter'), d = (f && f.getData()) || {}; return Object.keys(d).some((k) => k !== 'code' && typeof d[k] === 'string' && norm(d[k])); };
   const agruparAplica = (ctrl) => { if (!on('agruparversiones')) return false; const f = ctrl.getView().getModel('oDataFilter'), d = (f && f.getData()) || {}; return !norm(String(d.code == null ? '' : d.code)); };
   // Versiones del mismo master que la búsqueda no trajo (otra descripción, otro estado): por código de RMD y por versión anterior, hasta 4 vueltas.
-  const LOTE_VERSIONES = 40, PARALELO_VERSIONES = 6;
+  const LOTE_VERSIONES = 40, PARALELO_VERSIONES = 8;
   async function completarVersiones(modelo, res) {
     const F = sap.ui.require('sap/ui/model/Filter') || sap.ui.model.Filter, todos = new Map(res.map((m) => [m.mdId, m])), vistosCod = new Set(), vistosId = new Set();
     for (let vuelta = 0; vuelta < 4; vuelta++) {
       const filas = [...todos.values()];
-      const cods = [...new Set(filas.flatMap((m) => [String(m.codigo || '').trim(), String(m.codigoversionprincipal || '').trim()]).filter((c) => c && !vistosCod.has(c)))];
+      const principales = new Set(filas.map((m) => String(m.codigoversionprincipal || '').trim()).filter(Boolean));
+      const cods = [...new Set(filas.map((m) => String(m.codigo || '').trim()).concat([...principales]).filter((c) => c && !vistosCod.has(c)))];
+      const cvps = cods.filter((c) => principales.has(c));   // por codigoversionprincipal solo los que son principal de alguna fila
       const ids = [...new Set(filas.map((m) => m.mdIdVersionAnt).filter((id) => id != null && id !== '' && !todos.has(id) && !vistosId.has(id)))];
       if (!cods.length && !ids.length) break;
       cods.forEach((c) => vistosCod.add(c)); ids.forEach((x) => vistosId.add(x));
       const lotes = [];
       for (let i = 0; i < cods.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cods.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigo', 'EQ', c)), and: false }));
-      for (let i = 0; i < cods.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cods.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigoversionprincipal', 'EQ', c)), and: false }));
+      for (let i = 0; i < cvps.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: cvps.slice(i, i + LOTE_VERSIONES).map((c) => new F('codigoversionprincipal', 'EQ', c)), and: false }));
       for (let i = 0; i < ids.length; i += LOTE_VERSIONES) lotes.push(new F({ filters: ids.slice(i, i + LOTE_VERSIONES).map((x) => new F('mdId', 'EQ', x)), and: false }));
       const leidos = await enParalelo(lotes, PARALELO_VERSIONES, (f) => leerTodoDe(modelo, 'MD', [f], { $expand: EXPAND_LISTA_MD }));
       let nuevos = 0; leidos.flat().forEach((m) => { if (m && m.mdId != null && !todos.has(m.mdId)) { todos.set(m.mdId, m); nuevos++; } });
@@ -15431,7 +15434,7 @@
       const otraDesc = (m) => SIN_ACENTOS(norm(m.descripcion || '')) !== dCab;
       const abierto = AGRUPA.abiertos.has(mdId), lista = ant.map((m) => `v${m.version} ${estadoUV(m) || ''}${otraDesc(m) ? ` (${m.descripcion || 'sin descripción'})` : ''}`.trim()).join(' · ');
       const fuera = cab && g.originales && !g.originales.has(mdId) ? ' La búsqueda encontró una versión anterior; esta es la última del master.' : '';
-      const txt = `+${ant.length}`;
+      const txt = `${ant.length} ant.`;
       return `<span class="rmd-ver-celda"><button type="button" class="rmd-ver-ant${abierto ? ' abierto' : ''}" data-md="${esc(String(mdId))}" aria-expanded="${abierto}" aria-label="${esc(`${ant.length} ${ant.length === 1 ? 'versión anterior' : 'versiones anteriores'}`)}" title="${esc(`${abierto ? 'Ocultar' : 'Ver'} ${ant.length === 1 ? 'la versión anterior' : `las ${ant.length} versiones anteriores`} de este master: ${lista}.${fuera}`)}">${txt}</button></span>`;
     }
     const c = g.cabezaDe.get(mdId);
@@ -15550,6 +15553,8 @@
           // «formula»/«valor» los usa el portal para otra lectura: ahí no se agrupa
           if (agruparAplica(ctrl) && !formula && !valor) return leerListaAgrupada(ctrl, filtros, ocupado_, original, () => !filtros || !filtros.length || seq === AGRUPA.seq);
           if (filtros && filtros.length) { AGRUPA.activo = false; AGRUPA.grupos = null; }
+          // con «Código Material» el portal lee la lista por otro lado y su Excel no lleva ese filtro: el Excel toma estas filas
+          if (filtros && filtros.length && (formula || valor)) return Promise.resolve(original()).then(propias);
           return original();
         }
       };
