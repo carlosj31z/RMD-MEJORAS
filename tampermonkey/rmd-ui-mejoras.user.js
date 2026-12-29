@@ -13977,17 +13977,28 @@
     for (const prop of ['text', 'value', 'title']) { const bi = cel.getBindingInfo(prop); const pt = bi && (bi.parts ? bi.parts[0] : bi); if (pt && pt.path) return pt.path; }
     return null;
   }
+  // El servidor de /PASO ignora $orderby: las filas cargadas se ordenan en el navegador (getContexts de la lista).
+  function fechaOrden(v) { if (v == null || v === '') return Infinity; const n = +(v instanceof Date ? v : new Date(v)); return isNaN(n) ? Infinity : n; }
   function gestionarFechaMaestra() {
     if (typeof sap === 'undefined' || !on('fechamaestra')) return;
     const maestra = dialogos().find((d) => /^Configuraci[oó]n Maestra/i.test(cabecera(d))); if (!maestra) return;
     maestra.querySelectorAll('.sapMListTbl').forEach((el) => {
       const raiz = el.closest('.sapMList'); const t = raiz && sap.ui.getCore().byId(raiz.id); if (!t || !t.getColumns) return;
-      const b = t.getBinding('items'); if (!b || (b.aSorters || []).some((x) => x.__rmdFecha) || b.__rmdFechaNo) return;
+      const b = t.getBinding('items'); if (!b || b.__rmdFecha || !b.getContexts) return;
       const cols = t.getColumns(), i = cols.findIndex((c) => /^fecha realizado$/i.test(textoCabeceraCol(c))); if (i < 0) return;
       const tpl = (t.getBindingInfo('items') || {}).template, ruta = rutaCelda(tpl && tpl.getCells && tpl.getCells()[i]); if (!ruta) return;
-      const Sorter = sap.ui.require('sap/ui/model/Sorter') || sap.ui.model.Sorter;
-      const s = new Sorter(ruta, false); s.__rmdFecha = true; s.fnCompare = (a, c) => { const x = a == null || a === '' ? Infinity : +new Date(a), y = c == null || c === '' ? Infinity : +new Date(c); return x === y ? 0 : x < y ? -1 : 1; };
-      try { b.sort(s); } catch (e) { b.__rmdFechaNo = true; }
+      const orig = b.getContexts;
+      b.getContexts = function () {
+        const r = orig.apply(this, arguments);
+        if (!Array.isArray(r) || r.length < 2 || !on('fechamaestra')) return r;
+        const orden = r.map((c, k) => ({ c, k, f: fechaOrden(c && c.getProperty && c.getProperty(ruta)) }))
+          .sort((x, y) => (x.f === y.f ? x.k - y.k : x.f < y.f ? -1 : 1)).map((x) => x.c);
+        Object.keys(r).forEach((k) => { if (!/^\d+$/.test(k)) orden[k] = r[k]; });
+        delete orden.diff;
+        return orden;
+      };
+      b.__rmdFecha = true;
+      try { if (b._fireChange) b._fireChange({ reason: 'change' }); else t.updateItems && t.updateItems('change'); } catch (e) { /* se ordena en la próxima carga */ }
     });
   }
 
