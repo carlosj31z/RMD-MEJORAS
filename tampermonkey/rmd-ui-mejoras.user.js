@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.249.0
+// @version      1.250.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.249.0';                                                       // mantener igual a @version
+  const VERSION = '1.250.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -95,6 +95,7 @@
     ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar avisan si la Notificación queda incompleta y dejan guardar igual (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
+    ['fechamaestra', 'Fecha Realizado en orden', 'En las tablas de Configuración Maestra (Paso, Etiqueta…) las filas van de la «Fecha Realizado» más antigua a la más reciente.'],
     ['rutareceta', 'Hoja de ruta al asociar recetas', 'En «Asociar Recetas al RM» cada receta muestra su hoja de ruta y su contador.'],
     ['cambiosrecetas', 'Cambios de recetas en SAP', 'Lista los RMD Ingresados y Autorizados cuya receta cambió en SAP.'],
     ['recetasauto', 'Revisar recetas en segundo plano', 'Ingresados cada 3 h y Autorizados cada 24 h, poco a poco.'],
@@ -3721,7 +3722,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     if (!zonaPasada || zonaPasada.dlg) document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarFechaMaestra, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       if (zonaPasada && ((!zonaPasada.dlg && SOLO_DIALOGO.has(f)) || (!zonaPasada.pag && SOLO_PAGINA.has(f)))) return;
       try { medir(f.name, f); } catch (e) { anotarError(f.name, e); }
     });
@@ -13967,6 +13968,38 @@
     };
     if (!tpl.getCells().some(esCeldaRuta)) celdas().forEach((c) => tpl.addCell(c));
     t.getItems().forEach((it) => { if (it.getCells && !it.getCells().some(esCeldaRuta)) celdas().forEach((c) => it.addCell(c)); });
+  }
+
+  // Configuración Maestra: las tablas con «Fecha Realizado» se ordenan por esa fecha, de la más antigua a la más reciente (el portal las deja por tipo de dato).
+  function textoCabeceraCol(c) { const h = c.getHeader ? c.getHeader() : c.getLabel && c.getLabel(); return norm(h && (h.getText ? h.getText() : h.getLabel ? h.getLabel() : '') || ''); }
+  function rutaCelda(cel) {
+    if (!cel || !cel.getBindingInfo) return null;
+    for (const prop of ['text', 'value', 'title']) { const bi = cel.getBindingInfo(prop); const pt = bi && (bi.parts ? bi.parts[0] : bi); if (pt && pt.path) return pt.path; }
+    return null;
+  }
+  // El servidor de /PASO ignora $orderby: las filas cargadas se ordenan en el navegador (getContexts de la lista).
+  function fechaOrden(v) { if (v == null || v === '') return Infinity; const n = +(v instanceof Date ? v : new Date(v)); return isNaN(n) ? Infinity : n; }
+  function gestionarFechaMaestra() {
+    if (typeof sap === 'undefined' || !on('fechamaestra')) return;
+    const maestra = dialogos().find((d) => /^Configuraci[oó]n Maestra/i.test(cabecera(d))); if (!maestra) return;
+    maestra.querySelectorAll('.sapMListTbl').forEach((el) => {
+      const raiz = el.closest('.sapMList'); const t = raiz && sap.ui.getCore().byId(raiz.id); if (!t || !t.getColumns) return;
+      const b = t.getBinding('items'); if (!b || b.__rmdFecha || !b.getContexts) return;
+      const cols = t.getColumns(), i = cols.findIndex((c) => /^fecha realizado$/i.test(textoCabeceraCol(c))); if (i < 0) return;
+      const tpl = (t.getBindingInfo('items') || {}).template, ruta = rutaCelda(tpl && tpl.getCells && tpl.getCells()[i]); if (!ruta) return;
+      const orig = b.getContexts;
+      b.getContexts = function () {
+        const r = orig.apply(this, arguments);
+        if (!Array.isArray(r) || r.length < 2 || !on('fechamaestra')) return r;
+        const orden = r.map((c, k) => ({ c, k, f: fechaOrden(c && c.getProperty && c.getProperty(ruta)) }))
+          .sort((x, y) => (x.f === y.f ? x.k - y.k : x.f < y.f ? -1 : 1)).map((x) => x.c);
+        Object.keys(r).forEach((k) => { if (!/^\d+$/.test(k)) orden[k] = r[k]; });
+        delete orden.diff;
+        return orden;
+      };
+      b.__rmdFecha = true;
+      try { if (b._fireChange) b._fireChange({ reason: 'change' }); else t.updateItems && t.updateItems('change'); } catch (e) { /* se ordena en la próxima carga */ }
+    });
   }
 
   // ---- Editar Paso usado en otros RMD ----
@@ -24725,6 +24758,7 @@
         ${(() => { const nt = conTilde().length; return nt ? `<button type="button" data-a="quitar-tildes" class="pp-quitar-tildes">Quitar tildes (${nt})</button>` : ''; })()}
         ${(() => { const nm = enMayusculas().length; return nm ? `<button type="button" data-a="minusculas-todo" title="Pasa a minúsculas todos los pasos y procesos menores en MAYÚSCULAS de este RMD: mayúscula al iniciar cada oración, comas y signos tal cual, tildes donde corresponden, unidades (pH, mL) y códigos sin cambiar. Revisa el resultado antes de guardar">Todo en minúsculas (${nm})</button>` : ''; })()}
         <button type="button" data-a="resumen" title="Copia en texto los cambios, errores y avisos para compartirlos o revisarlos más rápido">Copiar resumen</button>
+        ${EMB && EMB.bajar ? '<button type="button" data-a="bajar-borrador" title="Descarga lo editado como borrador (.html) para guardarlo o importarlo después con «Importar borrador»">Descargar como borrador</button>' : ''}
         <button type="button" data-a="ayuda" title="Cómo se usa esta página">Ayuda</button></div></details></div>
         <div class="pp-resumen"><span class="pp-pend-btn">${n.total} cambio${n.total === 1 ? '' : 's'}</span>${(() => { const pr = erroresPropios().reduce((k, [, l]) => k + l.filter((x) => x.nivel === 'error').length, 0), her = n.errores - pr;   // v1.129.0: lo que ya venía de SAP aparte (no frena)
           return (pr ? `<button type="button" class="pp-pend-btn err" data-a="pendientes">✕ ${pr} por corregir</button>` : '') + (her > 0 ? `<button type="button" class="pp-pend-btn avi" data-a="pendientes" title="Errores que el RMD ya tenía en SAP: no frenan «Guardar en SAP»">${her} de SAP por revisar</button>` : ''); })()}${n.avisos ? `<button type="button" class="pp-pend-btn avi" data-a="ver-avisos" title="Ver los avisos por tipo (F8 va al siguiente)">${n.avisos} aviso${n.avisos === 1 ? '' : 's'}</button>` : ''}${n.nuevos ? `<span class="pp-pend-btn crea">★ ${n.nuevos} paso${n.nuevos === 1 ? '' : 's'} nuevo${n.nuevos === 1 ? '' : 's'}</span>` : ''}</div></header>`;
@@ -25911,6 +25945,7 @@
       else if (a === 'lote') { if (EMB) abrirLote(); }
       else if (a === 'ficha') { if (EMB && EMB.ficha) EMB.ficha({ lineas: lineasTrabajo, cambios: () => contar().total, irA: (x) => { irA(x); seleccionar(x); } }); }
       else if (a === 'resumen') copiarResumen();
+      else if (a === 'bajar-borrador') { if (EMB && EMB.bajar) EMB.bajar(clon(propActual())); }
       else if (a === 'obs-plegar') obsPlegar();
       else if (a.startsWith('obs-')) obsAccion(a, b);
       else if (a === 'cerrar-vista') cerrarVista();
@@ -26888,20 +26923,36 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     return { datos, prop };
   }
   // Une filas de dos versiones por estructura, etiqueta y código de paso
+  // ids de una versión -> ids de otra (o del mismo RMD con filas nuevas). Cada lista se empareja en orden, por la subsecuencia común más larga de
+  // códigos (como se compara un texto), y lo que quede, por la misma clave en cualquier lugar: un paso repetido (CONDICIONES AMBIENTALES, DESMONTAJE…)
+  // no se corre si la otra versión tiene uno más o uno menos antes. Procesos menores dentro de su paso emparejado; especificaciones por grupo y texto,
+  // luego por grupo y ensayo y, si en el grupo quedan tantas de un lado como del otro, en su orden.
   function ppMapear(base, otro) {
-    const claves = (arbol) => {
-      const m = new Map(), oc = new Map(), sig = (k) => { const n = (oc.get(k) || 0) + 1; oc.set(k, n); return `${k}#${n}`; };
-      arbol.estructuras.forEach((e) => {
-        const ke = sig('E' + e.estructuraId); m.set(ke, e.id);
-        const lista = (l, pref) => l.forEach((p) => { const kp = sig(`${pref}|${p.codigo}`); m.set(kp, p.id); (p.pm || []).forEach((x) => m.set(sig(`${kp}|${x.codigo || x.comp}`), x.id)); });
-        lista(e.pasos || [], ke); (e.etiquetas || []).forEach((t) => { const kt = sig(`${ke}|T${t.etiquetaId}`); m.set(kt, t.id); lista(t.pasos || [], kt); });
-        (e.equipos || []).forEach((q) => m.set(sig(`${ke}|Q${q.equipoId}`), q.id)); (e.utensilios || []).forEach((u) => m.set(sig(`${ke}|U${u.utensilioId || u.agrupadorId}`), u.id));
-        (e.espec || []).forEach((x) => m.set(sig(`${ke}|S${PPN.grupoEsp(x)}|${PPN.txtEsp(x.padre || x.ensayo).toUpperCase()}`), x.id));   // v1.139.0
-      });
-      return m;
+    const out = new Map(), up = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().toUpperCase();
+    const alinear = (a, b, clave, alPar) => {
+      const n = a.length, m = b.length; if (!n || !m) return [a.slice(), b.slice()];
+      const ka = a.map(clave), kb = b.map(clave), T = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = ka[i] != null && ka[i] === kb[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+      const usA = new Set(), usB = new Set(); let i = 0, j = 0;
+      while (i < n && j < m) { if (ka[i] != null && ka[i] === kb[j]) { usA.add(i); usB.add(j); alPar(a[i], b[j]); i++; j++; } else if (T[i + 1][j] >= T[i][j + 1]) i++; else j++; }
+      a.forEach((x, p) => { if (usA.has(p) || ka[p] == null) return; const q = kb.findIndex((k, r) => !usB.has(r) && k === ka[p]); if (q >= 0) { usA.add(p); usB.add(q); alPar(x, b[q]); } });
+      return [a.filter((x, p) => !usA.has(p)), b.filter((y, q) => !usB.has(q))];
     };
-    const a = claves(base), b = claves(otro), out = new Map();
-    a.forEach((id, k) => { if (b.has(k)) out.set(id, b.get(k)); });
+    const claveItem = (x) => (x.insumo || (!x.codigo && x.comp) ? 'i:' + String(x.comp || '').replace(/^0+/, '') : x.codigo != null && x.codigo !== '' ? 'c:' + x.codigo : x.texto ? 't:' + up(x.texto) : null);
+    const conPm = (x) => { const k = claveItem(x); return k == null ? null : k + '|' + (x.pm || []).map(claveItem).join(','); };   // primero el paso con sus mismos procesos menores
+    const parPaso = (x, y) => { out.set(x.id, y.id); alinear(x.pm || [], y.pm || [], claveItem, (m1, m2) => out.set(m1.id, m2.id)); };
+    const pasos = (la, lb) => { const [ra, rb] = alinear(la || [], lb || [], conPm, parPaso); alinear(ra, rb, claveItem, parPaso); };
+    alinear(base.estructuras || [], otro.estructuras || [], (e) => (e.estructuraId == null ? null : 'E' + e.estructuraId), (e, f) => {
+      out.set(e.id, f.id); pasos(e.pasos, f.pasos);
+      alinear(e.etiquetas || [], f.etiquetas || [], (t) => (t.etiquetaId == null ? null : 'T' + t.etiquetaId), (t, u) => { out.set(t.id, u.id); pasos(t.pasos, u.pasos); });
+      alinear(e.equipos || [], f.equipos || [], (q) => (q.equipoId == null ? null : 'Q' + q.equipoId), (q, r) => out.set(q.id, r.id));
+      alinear(e.utensilios || [], f.utensilios || [], (u) => { const k = u.utensilioId || u.agrupadorId; return k == null ? null : 'U' + k; }, (u, v) => out.set(u.id, v.id));
+      const par = (x, y) => out.set(x.id, y.id);
+      let [ra, rb] = alinear(e.espec || [], f.espec || [], (x) => `${PPN.grupoEsp(x)}|${up(PPN.txtEsp(x.padre || x.ensayo))}`, par);
+      [ra, rb] = alinear(ra, rb, (x) => `${PPN.grupoEsp(x)}|${up(PPN.txtEsp(x.ensayo))}`, par);
+      const grupos = new Set(ra.map(PPN.grupoEsp));
+      grupos.forEach((g) => { const a = ra.filter((x) => PPN.grupoEsp(x) === g), b = rb.filter((x) => PPN.grupoEsp(x) === g); if (a.length === b.length) a.forEach((x, k) => par(x, b[k])); });
+    });
     return out;
   }
   // Destino: RMD Ingresado (467): el de la plantilla o la versión Ingresada posterior más nueva.
@@ -28831,6 +28882,8 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
       minusculas: (t) => (textoEnMayusculas(t) ? redactarEnMinusculas(t) : String(t == null ? '' : t)),   // v1.165.0: «Todo en minúsculas»
       uso: (cods, cb) => usoDePasosPorCodigo(cods, cb).catch(() => {}),          // v1.129.0: en cuántos masters Autorizados / Ingresados está cada paso
       guardar: (p2) => { vistaGuardar(paq, p2).catch((e) => toast('No se pudo revisar: ' + e.message, true)); }, cerrar: () => { if (VISTA) VISTA.cerrar(); },
+      bajar: async (p2) => { try { const d = new Date(), html = ppHtml(await ppEmpacar(paq), { ...p2, guardado: d.toISOString() }, PPN.nombreArchivo('Borrador', paq.rmd, d).replace(/ \d{4}-\d\d-\d\d$/, ''));
+        descargarArchivo(PPN.nombreArchivo('Borrador', paq.rmd, d, 'html'), html, 'text/html;charset=utf-8'); toast('Se descargó lo editado como borrador: se abre con «Importar borrador».'); } catch (e) { toast('No se pudo armar el borrador: ' + e.message, true); } },
       ficha: on('fichalog') && paq.rmd.mdId && flEsAco(paq.rmd.etapa) ? (ed) => abrirFichaLogistica({ mdId: paq.rmd.mdId, codigo: paq.rmd.codigo, version: paq.rmd.version, descripcion: paq.rmd.descripcion }, ed) : null };
     const titulo = `Edición rápida · RMD ${paq.rmd.codigo} v${paq.rmd.version}${extra.referencia ? ` · homologar con ${extra.referencia.nombre}` : ''}`, html = ppHtml(await ppEmpacar(paq), prop, titulo, true);
     const f = document.createElement('div'); f.className = 'rmd-vista-fondo'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', titulo);
@@ -28954,9 +29007,13 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const v = ventana('Guardar en SAP'); v.fondo.querySelector('.rmd-modal').classList.add('rmd-pp', 'rmd-pp-imp'); v.cuerpo.innerHTML = '<p class="rmd-progreso rmd-espera">Revisando los cambios con el RMD de SAP…</p>';
     const otraVez = () => { v.cerrar(); vistaGuardar(datos, prop, intento + 1).catch((e) => toast('No se pudo revisar: ' + e.message, true)); };
     try { if (!(await sesionPortalViva())) throw errorSesion();                                  // v1.153.0: sesión vencida → se renueva antes de leer
-      const an = await ppAnalizar(datos, prop), errores = ppErroresDeCambios(an).length;
-      if (an.destino && an.destino.mdId === datos.rmd.mdId && !an.enSap.length && an.cambios.length && !errores) { v.cerrar(); await abrirIngreso(datos, prop, an, { obs: ppObsNueva(datos, prop) }); return; }
-      pintarImportacion(v, datos, prop, an, { desdeVista: true }); }
+      let an = await ppAnalizar(datos, prop), rehecho = null;
+      // la vista se armó con las filas de otra versión (borrador de la versión anterior, o SAP rehízo las filas): primero se lleva lo editado a las
+      // filas de hoy (el borrador manda); si no, los procesos menores que no emparejan salían «No se encontró en SAP …» y el ingreso no avanzaba
+      if (an.destino && an.mapa) { setTxt(v.cuerpo.querySelector('.rmd-progreso'), 'Llevando lo editado a las filas del RMD en SAP…'); const r = await ppRehacer(datos, prop, an); datos = r.datos; prop = r.prop; an = r.an; rehecho = r.rehecho; }
+      const errores = ppErroresDeCambios(an).length;
+      if (!rehecho && an.destino && an.destino.mdId === datos.rmd.mdId && !an.enSap.length && an.cambios.length && !errores) { v.cerrar(); await abrirIngreso(datos, prop, an, { obs: ppObsNueva(datos, prop) }); return; }
+      pintarImportacion(v, datos, prop, an, { desdeVista: true, ...(rehecho ? { rehecho } : {}) }); }
     catch (e) {
       v.pie.innerHTML = ''; v.pie.append(botonModal('Cerrar', '', () => v.cerrar()));
       if (esSesionVencida(e) && intento < 2) { v.cuerpo.innerHTML = ''; pedirSesionPortal(v.cuerpo, otraVez, { silencio: intento === 0 }); return; }
@@ -29165,7 +29222,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     v.pie.innerHTML = '';
     // v1.133.0 (pedido de Carlos, SINCOL NF 2202609408 v6): si el RMD cambió en SAP desde la plantilla, el borrador se rehace solo
     // sobre el RMD actual y se ofrece «Ingresar en SAP…» (antes había que pulsar «Rehacer sobre el RMD actual» y el ingreso quedaba bloqueado)
-    if (an.destino && (an.enSap.length || extra.nuevo) && !extra.desdeVista && !extra.rehecho && !extra.sinAuto) {
+    if (an.destino && (an.enSap.length || extra.nuevo || an.mapa) && !extra.desdeVista && !extra.rehecho && !extra.sinAuto) {   // con mapa: las filas del borrador son de otra versión
       v.cuerpo.innerHTML = `<p class="rmd-progreso rmd-espera">${extra.otroRmd ? `Llevando el borrador al RMD ${esc(an.destino.codigo)} v${esc(an.destino.version)}…` : 'El RMD cambió en SAP desde la plantilla: llevando el borrador al RMD actual (el borrador manda)…'}</p>`;
       ppRehacer(datos, prop, an).then((r) => { pintarImportacion(v, r.datos, r.prop, r.an, { ...extra, rehecho: r.rehecho }); })
         .catch((e) => { toast('No se pudo adaptar el borrador al RMD actual: ' + e.message, true); pintarImportacion(v, datos, prop, an, { ...extra, sinAuto: true }); });
@@ -29296,6 +29353,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     const rb = PPN.imponer(datos.arbol, prop.trabajo, an.actual, an.mapa), d = an.destino, otro = String(d.codigoversionprincipal || d.codigo) !== String(datos.rmd.principal || datos.rmd.codigo) && !(an.lin.versiones || []).some((m) => m.mdId === d.mdId);
     const planta = (d.sucursalId && d.sucursalId.contenido) || datos.rmd.planta, correcciones = PPN.corregirTrabajo(rb.trabajo, planta);
     const datos2 = { ...datos, nuevo: undefined, arbol: an.actual, huella: PPN.huella(an.actual), rmd: { ...datos.rmd, mdId: d.mdId, codigo: String(d.codigo), version: d.version, estado: d.estado || datos.rmd.estado, ...(otro ? { descripcion: d.descripcion || datos.rmd.descripcion, planta, etapa: d.nivelTxt || datos.rmd.etapa, area: d.areaRmdTxt || datos.rmd.area, principal: d.codigoversionprincipal || String(d.codigo), observacion: d.observacion != null ? d.observacion : datos.rmd.observacion } : {}) } };
+    ['obs', 'tildes'].forEach((k) => { if (prop.trabajo && prop.trabajo[k] !== undefined) rb.trabajo[k] = prop.trabajo[k]; });   // Observaciones y «Distinguir tildes» de lo editado
     const prop2 = { ...prop, base: { mdId: d.mdId, codigo: String(d.codigo), version: d.version, huella: datos2.huella }, trabajo: rb.trabajo };
     if (prop.ocr) prop2.ocr = { ...prop.ocr, dudas: Object.fromEntries(Object.entries(prop.ocr.dudas || {}).map(([id, l]) => [rb.traduce.get(id) || id, l])) };
     const an2 = await ppAnalizar(datos2, prop2);
@@ -30289,7 +30347,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
     ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas', 'editautorizado']],
-    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
+    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'fechamaestra', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
   ];
   const ICONOS_PANEL = {
     flecha: '<path d="M6 3.5 10.5 8 6 12.5"/>', buscar: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>', cerrar: '<path d="M4 4l8 8M12 4l-8 8"/>',
