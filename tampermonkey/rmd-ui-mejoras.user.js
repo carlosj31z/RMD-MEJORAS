@@ -95,6 +95,7 @@
     ['notifcompletas', 'Notificación completa', 'En la tabla de pasos del PROCEDIMIENTO, Guardar y Eliminar avisan si la Notificación queda incompleta y dejan guardar igual (por puesto: SETPRE, PROCESO y SETPOST, cada uno con un paso INICIO y uno FIN; si no, Registro no deja habilitar el lote) y sugieren qué pasos pasar a Notificación. Al cambiar un paso a Notificación aparecen Clave Modelo y Puesto (sin receta, con los puestos del RMD) y al cambiarlo a Fórmula, su botón.'],
     ['insumoscuarto', 'INSUMOS en el lugar 4', 'Al abrir la estructura de un RMD Ingresado, si INSUMOS no está en el lugar 4 pasa a ese lugar (el portal guarda el orden nuevo, como ya lo hace al abrirla).'],
     ['contadorreceta', 'Mismo contador', 'Al asociar una receta con un contador distinto al de las demás recetas del RMD, avisa antes de agregarla (salvo reacondicionados «REA…» de Acondicionado).'],
+    ['fechamaestra', 'Fecha Realizado en orden', 'En las tablas de Configuración Maestra (Paso, Etiqueta…) las filas van de la «Fecha Realizado» más antigua a la más reciente.'],
     ['rutareceta', 'Hoja de ruta al asociar recetas', 'En «Asociar Recetas al RM» cada receta muestra su hoja de ruta y su contador.'],
     ['cambiosrecetas', 'Cambios de recetas en SAP', 'Lista los RMD Ingresados y Autorizados cuya receta cambió en SAP.'],
     ['recetasauto', 'Revisar recetas en segundo plano', 'Ingresados cada 3 h y Autorizados cada 24 h, poco a poco.'],
@@ -3721,7 +3722,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     if (!zonaPasada || zonaPasada.dlg) document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarFechaMaestra, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       if (zonaPasada && ((!zonaPasada.dlg && SOLO_DIALOGO.has(f)) || (!zonaPasada.pag && SOLO_PAGINA.has(f)))) return;
       try { medir(f.name, f); } catch (e) { anotarError(f.name, e); }
     });
@@ -13967,6 +13968,27 @@
     };
     if (!tpl.getCells().some(esCeldaRuta)) celdas().forEach((c) => tpl.addCell(c));
     t.getItems().forEach((it) => { if (it.getCells && !it.getCells().some(esCeldaRuta)) celdas().forEach((c) => it.addCell(c)); });
+  }
+
+  // Configuración Maestra: las tablas con «Fecha Realizado» se ordenan por esa fecha, de la más antigua a la más reciente (el portal las deja por tipo de dato).
+  function textoCabeceraCol(c) { const h = c.getHeader ? c.getHeader() : c.getLabel && c.getLabel(); return norm(h && (h.getText ? h.getText() : h.getLabel ? h.getLabel() : '') || ''); }
+  function rutaCelda(cel) {
+    if (!cel || !cel.getBindingInfo) return null;
+    for (const prop of ['text', 'value', 'title']) { const bi = cel.getBindingInfo(prop); const pt = bi && (bi.parts ? bi.parts[0] : bi); if (pt && pt.path) return pt.path; }
+    return null;
+  }
+  function gestionarFechaMaestra() {
+    if (typeof sap === 'undefined' || !on('fechamaestra')) return;
+    const maestra = dialogos().find((d) => /^Configuraci[oó]n Maestra/i.test(cabecera(d))); if (!maestra) return;
+    maestra.querySelectorAll('.sapMListTbl').forEach((el) => {
+      const raiz = el.closest('.sapMList'); const t = raiz && sap.ui.getCore().byId(raiz.id); if (!t || !t.getColumns) return;
+      const b = t.getBinding('items'); if (!b || (b.aSorters || []).some((x) => x.__rmdFecha) || b.__rmdFechaNo) return;
+      const cols = t.getColumns(), i = cols.findIndex((c) => /^fecha realizado$/i.test(textoCabeceraCol(c))); if (i < 0) return;
+      const tpl = (t.getBindingInfo('items') || {}).template, ruta = rutaCelda(tpl && tpl.getCells && tpl.getCells()[i]); if (!ruta) return;
+      const Sorter = sap.ui.require('sap/ui/model/Sorter') || sap.ui.model.Sorter;
+      const s = new Sorter(ruta, false); s.__rmdFecha = true; s.fnCompare = (a, c) => { const x = a == null || a === '' ? Infinity : +new Date(a), y = c == null || c === '' ? Infinity : +new Date(c); return x === y ? 0 : x < y ? -1 : 1; };
+      try { b.sort(s); } catch (e) { b.__rmdFechaNo = true; }
+    });
   }
 
   // ---- Editar Paso usado en otros RMD ----
@@ -30314,7 +30336,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
     ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas', 'editautorizado']],
-    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
+    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'fechamaestra', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
   ];
   const ICONOS_PANEL = {
     flecha: '<path d="M6 3.5 10.5 8 6 12.5"/>', buscar: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>', cerrar: '<path d="M4 4l8 8M12 4l-8 8"/>',
