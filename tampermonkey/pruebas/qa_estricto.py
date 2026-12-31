@@ -1879,8 +1879,8 @@ with sync_playwright() as p:
                 raiz = fr.evaluate("window.__rmdStats.reglasRaiz")
                 cods = fr.evaluate("async () => { const r = await window.__rmdStats.citasRMD(); return r.citas.map(c => c.codigo); }")
                 fuera = fr.evaluate("(cs) => cs.filter(" + NOVIG_JS + ")", cods)
-                aviso = fr.evaluate("(document.querySelector('.rmd-reglas-aviso') || {}).innerText || ''")
-                fr.locator(".rmd-reglas-aviso button[data-a=ver]").click(); pg.wait_for_timeout(1200)
+                aviso = fr.evaluate("(document.querySelector('.rmd-reglas-aviso:not(.rmd-acu-aviso)') || {}).innerText || ''")
+                fr.locator(".rmd-reglas-aviso:not(.rmd-acu-aviso) button[data-a=ver]").click(); pg.wait_for_timeout(1200)
                 det = fr.evaluate("() => { const m = document.querySelector('.rmd-reglas-detalle'); return m && { filas: m.querySelectorAll('tbody tr').length, rojas: [...m.querySelectorAll('mark.rmd-regla.rmd-c-rojo')].map(x => x.textContent) }; }")
                 fr.locator(".rmd-reglas-detalle .rmd-modal-pie button", has_text="Cerrar").click(); pg.wait_for_timeout(400)
                 ok = (sorted(set(raiz["noVigentes"])) == sorted(set(fuera)) and raiz["avisos"] == len(fuera) and any("FZZZ-999" in f for f in raiz["faltan"])
@@ -1960,7 +1960,7 @@ with sync_playwright() as p:
                 fr.evaluate("async () => { const R = window.__rmdStats.reglas; await R.fijar(R.motor.predeterminadas()); }")
                 RmdAutomation(pg).editor_de_rmd(RMD_REGLAS)
                 fr.wait_for_function("(c) => !!window.__rmdStats.reglasRaiz && window.__rmdStats.reglasRaiz.rmd === c && window.__rmdStats.reglasRaiz.equipos > 0", arg=RMD_REGLAS, timeout=90000); pg.wait_for_timeout(1000)
-                raiz = fr.evaluate("window.__rmdStats.reglasRaiz"); aviso = fr.evaluate("(document.querySelector('.rmd-reglas-aviso') || {}).innerText || ''")
+                raiz = fr.evaluate("window.__rmdStats.reglasRaiz"); aviso = fr.evaluate("(document.querySelector('.rmd-reglas-aviso:not(.rmd-acu-aviso)') || {}).innerText || ''")
                 fr.evaluate("""() => { const d = """ + TOP_S + """; const tr = [...d.querySelectorAll('tbody tr')].find(r => /EQUIPOS/.test(r.textContent)); const bt = [...tr.querySelectorAll('button')].find(x => !/Eliminar|Borrar/i.test(x.title || ''));
                   sap.ui.getCore().byId(bt.id.replace(/-inner$/, '')).firePress(); }"""); pg.wait_for_timeout(6000)
                 v_ = fr.evaluate("""() => { const d = """ + TOP_S + """; const t = d.querySelector('table.sapMListTbl'), ths = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim().toUpperCase()), iR = ths.indexOf('CÓDIGO DE REFERENCIA'), iC = ths.indexOf('CÓDIGO');
