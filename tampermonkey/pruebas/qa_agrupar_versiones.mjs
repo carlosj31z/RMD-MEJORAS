@@ -64,4 +64,12 @@ prueba('completadas: cabeza = última versión del master', go.cabezas.length ==
 prueba('completadas: sin filas de la búsqueda no se muestra', !go.cabezaDe.has(x2.mdId));
 const ge = f.agruparVersiones([n1, n2, n3], { originales: new Set([n2.mdId]), cabezaEntreOriginales: true });
 prueba('filtro de estado: cabeza entre lo que trajo la búsqueda', ge.cabezas[0] === n2 && ge.anteriores.get(n2.mdId).length === 2);
+// 1.253.0: sin Canceladas (salvo que la búsqueda pida Estado = Cancelado); siguen uniendo el grupo
+const gc = f.agruparVersiones(todos, { sinCancelados: true });
+prueba('sin Canceladas: la ACO v2 Cancelada no sale', !gc.cabezaDe.has(a2c.mdId) && gc.anteriores.get(a1.mdId).length === 0 && gc.cabezas.length === 6);
+const k1 = md('2202400777', 1, 'Autorizado', 'PRODUCTO C', 'ENVASE'), k2 = md('2202609778', 2, 'Cancelado', 'PRODUCTO C RENOMBRADO', 'ENVASE', { mdIdVersionAnt: k1.mdId }), k3 = md('2202609779', 3, 'Ingresado', 'PRODUCTO C RENOMBRADO', 'ENVASE');
+const gcc = f.agruparVersiones([k1, k2, k3], { sinCancelados: true });
+prueba('sin Canceladas: la Cancelada une la v1 con la v3', gcc.cabezas.length === 1 && gcc.cabezas[0] === k3 && gcc.anteriores.get(k3.mdId).length === 1 && gcc.anteriores.get(k3.mdId)[0] === k1);
+prueba('sin Canceladas: master solo con Canceladas no sale', f.agruparVersiones([md('2202609780', 1, 'Cancelado', 'SOLO CANCELADO', 'ENVASE')], { sinCancelados: true }).cabezas.length === 0);
+prueba('sin Canceladas por id de estado 466', f.agruparVersiones([md('2202609781', 1, '', 'X', 'ENVASE', { estadoIdRmd_iMaestraId: 466 })], { sinCancelados: true }).cabezas.length === 0);
 console.log(`${ok} bien, ${mal} mal`); process.exit(mal ? 1 : 0);
