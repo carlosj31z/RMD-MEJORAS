@@ -331,7 +331,8 @@ def solicitudes_group() -> None:
 @click.option("--max", "limite", default=5, show_default=True, help="Cuántas solicitudes tomar en esta corrida.")
 @click.option("--simular", is_flag=True, help="Lee el RMD y muestra el plan, sin tocar SAP ni la solicitud.")
 @click.option("--silencioso", is_flag=True, help="Solo imprime número y estado (para registros públicos, p. ej. GitHub Actions).")
-def solicitudes_atender(limite: int, simular: bool, silencioso: bool) -> None:
+@click.option("--esperar", default=0, show_default=True, help="Segundos que sigue atento, con la sesión abierta, a solicitudes nuevas.")
+def solicitudes_atender(limite: int, simular: bool, silencioso: bool, esperar: int) -> None:
     """Aplica en SAP las solicitudes «lista» (habilitar paso y decimales) con la cuenta configurada.
 
     Usa RMD_LAUNCHPAD_URL + RMD_USERNAME/RMD_PASSWORD (o RMD_CDP_URL) y SUPABASE_SERVICE_ROLE_KEY. Después de guardar pulsa
@@ -340,8 +341,20 @@ def solicitudes_atender(limite: int, simular: bool, silencioso: bool) -> None:
     from .solicitudes import atender
 
     log = (lambda t: click.echo(t) if t.startswith("#") or t.startswith("No hay") else None) if silencioso else click.echo
-    n = atender(limite, simular, log=log)
+    n = atender(limite, simular, log=log, esperar=esperar)
     click.echo(f"{n} solicitud(es) atendida(s){' (simulación)' if simular else ''}.")
+
+
+@solicitudes_group.command("autoprueba")
+@click.option("--rmd", default="", help="Código del RMD de prueba (por defecto el RMD de pruebas de Fabricación).")
+def solicitudes_autoprueba(rmd: str) -> None:
+    """Prueba de punta a punta sin escribir nada: sesión, ubicar el RMD, pasos, plantilla y PDF en memoria.
+
+    Solo imprime el nombre de cada prueba y su tiempo (sirve para el registro público de GitHub Actions)."""
+    from .solicitudes import RMD_PRUEBA, autoprueba
+
+    if not autoprueba(rmd or RMD_PRUEBA, log=click.echo):
+        sys.exit(1)
 
 
 @solicitudes_group.command("probar-login")

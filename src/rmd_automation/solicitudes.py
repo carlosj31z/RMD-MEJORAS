@@ -180,6 +180,61 @@ def elegir_rmd(masters: List[dict], ops: List[dict], etapa: str, lote: str = "")
     return max(aut, key=lambda m: m["version"]), ""
 
 
+def depurar_familia(familia: List[dict], etapa: str = "") -> List[dict]:
+    """Versiones de un código de RMD sin lo que confunde: SAP repite a veces el código en masters distintos (caso
+    2202609647), así que con la etapa se queda la de esa etapa, y las Canceladas salen si hay otras."""
+    fam = list(familia or [])
+    if etapa:
+        misma = [m for m in fam if _sin_tildes(m.get("etapa")) == _sin_tildes(etapa)]
+        fam = misma or fam
+    vivas = [m for m in fam if m.get("estado") != "Cancelado"]
+    if vivas and len({m.get("principal") or m.get("codigo") for m in vivas}) < len({m.get("principal") or m.get("codigo") for m in fam}):
+        fam = [m for m in fam if (m.get("principal") or m.get("codigo")) in {x.get("principal") or x.get("codigo") for x in vivas}]
+    return vivas or fam
+
+
+def elegir_de_codigo(familia: List[dict], ops: List[dict], etapa: str, lote: str = "",
+                     lectura: bool = False) -> tuple[Optional[dict], str]:
+    """El asistente ya ubicó el código del RMD (con los datos de SAP de Status RMD): falta la versión.
+
+    Con lote: la versión cuya «Ver OP» tiene ese lote. Sin lote: la vigente (última Autorizada); para los pedidos de
+    lectura (plantilla, PDF), si aún no tiene una Autorizada, la última Ingresada.
+    """
+    cand = depurar_familia(familia, etapa)
+    if not cand:
+        return None, "no encontré ese código de RMD en el portal"
+    if lote:
+        ids = {o["md_id"] for o in ops}
+        con_lote = [m for m in cand if m["md_id"] in ids]
+        if len(con_lote) == 1:
+            return con_lote[0], ""
+        if not con_lote:
+            return None, f"el lote {lote} no aparece en «Ver OP» de ninguna versión de ese RMD"
+        return None, f"el lote {lote} aparece en varias versiones: " + ", ".join(f"v{m['version']}" for m in con_lote)
+    aut = [m for m in cand if m.get("estado") == "Autorizado"]
+    if aut:
+        return max(aut, key=lambda m: m["version"]), ""
+    ing = [m for m in cand if m.get("estado") == "Ingresado"]
+    if lectura and ing:
+        return max(ing, key=lambda m: m["version"]), ""
+    return None, "no tiene una versión Autorizada" + ("" if lectura else "; indique el lote para ubicar la versión de la OP")
+
+
+def _script_ubicar(page) -> None:
+    from importlib import resources
+
+    from .pages import base
+
+    base.esperar_app(page)
+    if not page.evaluate("() => typeof window.__familiaRmd === 'function'"):
+        page.evaluate(resources.files("rmd_automation").joinpath("js/ubicar.js").read_text(encoding="utf-8"))
+
+
+def _familia(page, codigo: str) -> List[dict]:
+    _script_ubicar(page)
+    return page.evaluate("(c) => window.__familiaRmd(c)", str(codigo))
+
+
 def _datos_ubicar(page, material: str, lote: str) -> dict:
     from importlib import resources
 
@@ -191,8 +246,19 @@ def _datos_ubicar(page, material: str, lote: str) -> dict:
     return page.evaluate("([m, l]) => window.__ubicarRmd(m, l)", [material, lote])
 
 
-def _ubicar(page, sol: dict) -> tuple[Optional[dict], str]:
-    """Master de la solicitud: con lote, el de su «Ver OP»; sin lote, la última versión Autorizada. Solo lectura."""
+def _ubicar(page, sol: dict, lectura: bool = False) -> tuple[Optional[dict], str]:
+    """Master de la solicitud: con lote, el de su «Ver OP»; sin lote, la última versión Autorizada. Solo lectura.
+
+    Si el asistente ya ubicó el código del RMD (`rmd`), se usa ese código: así no se confunde con otro master del mismo
+    material (dos líneas, reacondicionados)."""
+    if sol.get("rmd"):
+        codigo, lote = str(sol["rmd"]).strip(), sol.get("op_lote") or ""
+        ops = _datos_ubicar(page, "", lote)["ops"] if lote else []
+        m, err = elegir_de_codigo(_familia(page, codigo), ops, sol.get("etapa") or "", lote, lectura)
+        if m is None:
+            return None, f"RMD {codigo}: {err}."
+        cual = f", lote {lote} confirmado en Ver OP" if lote else (" (última versión Autorizada)" if m.get("estado") == "Autorizado" else " (última versión Ingresada)")
+        return m, f"RMD {m['codigo']} v{m['version']} {m['estado']} ({m['descripcion']}){cual}."
     if not (sol.get("material") and sol.get("etapa")) and not sol.get("op_lote"):
         return None, "la solicitud no trae RMD, lote ni material y etapa"
     datos = _datos_ubicar(page, str(sol.get("material") or ""), sol.get("op_lote") or "")
@@ -319,6 +385,9 @@ def atender_lectura(page, sol: dict, simular: bool = False, log: Callable[[str],
     lote = sol.get("op_lote") or ""
 
     if accion == "estado_rmd":
+        if sol.get("rmd") and not lote:
+            fam = depurar_familia(_familia(page, str(sol["rmd"])), sol.get("etapa") or "")
+            return "ejecutada", texto_estado(fam)
         if sol.get("rmd"):
             codigos, en_op = [str(sol["rmd"])], None
         else:
@@ -332,12 +401,12 @@ def atender_lectura(page, sol: dict, simular: bool = False, log: Callable[[str],
                 en_op, codigos = None, codigos_de(datos["masters"], sol.get("etapa") or "")
                 if not codigos:
                     return "revisar", f"Material {sol.get('material')}: no hay RMD en la etapa {sol.get('etapa')}."
-        lineas = [texto_estado(page.evaluate("(c) => window.__familiaRmd(c)", c), en_op, lote) for c in codigos[:5]]
+        lineas = [texto_estado(depurar_familia(_familia(page, c), sol.get("etapa") or ""), en_op, lote) for c in codigos[:5]]
         if len(codigos) > 5:
             lineas.append(f"Hay {len(codigos) - 5} RMD más de ese material y etapa; indique el lote para ubicar el suyo.")
         return "ejecutada", "\n".join(lineas)
 
-    m, ubicado = _ubicar(page, sol)
+    m, ubicado = _ubicar(page, sol, lectura=True)
     if m is None:
         return "revisar", ubicado
     log(ubicado)
@@ -376,7 +445,7 @@ def atender_una(page, sol: dict, simular: bool = False, log: Callable[[str], Non
         return "revisar", "La solicitud no está marcada como cambio automático: la revisa el analista."
     # Siempre se ubica el master (con su versión) si hay lote o material: las versiones comparten el código del RMD.
     m, ubicado = None, ""
-    if sol.get("op_lote") or (sol.get("material") and sol.get("etapa")):
+    if sol.get("op_lote") or (sol.get("material") and sol.get("etapa")) or sol.get("rmd"):
         m, ubicado = _ubicar(page, sol)
         if m is None:
             return "revisar", ubicado
@@ -392,7 +461,7 @@ def atender_una(page, sol: dict, simular: bool = False, log: Callable[[str], Non
     sol = {**sol, "rmd": rmd}
     if any(c.get("numero") for c in sol.get("cambios") or []):
         if m is None:
-            return "revisar", "Para ubicar el paso por su número hace falta el lote o el material y la etapa."
+            return "revisar", "Para ubicar el paso por su número hace falta el RMD, el lote o el material y la etapa."
         return atender_por_numero(page, sol, m, ubicado, simular, log)
     sp = a_spec(sol)
     sp.version = version
@@ -594,8 +663,14 @@ def atender_por_numero(page, sol: dict, m: dict, ubicado: str, simular: bool,
     return "ejecutada", pre + f"Aplicado y verificado en el RMD {m['codigo']} v{m['version']} ({m['estado']}):\n" + "\n".join(lineas) + linea
 
 
-def atender(limite: int = 5, simular: bool = False, log: Callable[[str], None] = print) -> int:
-    """Toma las solicitudes `lista`, inicia sesión una sola vez y las aplica. Devuelve cuántas atendió."""
+def atender(limite: int = 5, simular: bool = False, log: Callable[[str], None] = print, esperar: int = 0) -> int:
+    """Toma las solicitudes `lista`, inicia sesión una sola vez y las aplica. Devuelve cuántas atendió.
+
+    Con `esperar` (segundos), después de atender sigue atento con la sesión abierta: lo que se pida en ese rato se
+    atiende en segundos, sin volver a preparar el servidor ni a iniciar sesión (cada espera vuelve a empezar al atender
+    algo; tope de 20 minutos en total, antes de que venza la sesión del portal)."""
+    import time
+
     from .browser import rmd_session
     from .config import load_config
 
@@ -604,28 +679,105 @@ def atender(limite: int = 5, simular: bool = False, log: Callable[[str], None] =
         log("No hay solicitudes listas para ejecutar.")
         return 0
     atendidas = 0
+    inicio = time.monotonic()
     with rmd_session(load_config()) as page:
-        for fila in filas:
-            sol = fila if simular else tomar(fila["id"])
-            if sol is None:
-                continue  # la tomó otro ejecutor
-            log(f"Solicitud #{sol['id']} — RMD {sol.get('rmd')}: {sol.get('resumen', '')}")
-            try:
-                estado, resultado = atender_una(page, sol, simular, log)
-            except Exception as e:
-                estado, resultado = "revisar", f"Error al aplicar: {str(e)[:500]}"
-                try:  # deja el portal en la pantalla principal para la siguiente
-                    from .pages.rmd_editor import RmdEditor
-
-                    RmdEditor(page).cerrar_editor()
+        while True:
+            atendidas += _atender_filas(page, filas, simular, log)
+            if not esperar or simular:
+                break
+            filas = []
+            hasta = time.monotonic() + esperar
+            while not filas and time.monotonic() < hasta and time.monotonic() - inicio < 20 * 60:
+                time.sleep(4)
+                try:
+                    filas = pendientes(limite)
                 except Exception:
-                    pass
-            log(f"#{sol['id']} → {estado}")
-            if not simular:
-                terminar(sol["id"], estado, resultado)
-                notificar(sol["id"])
-            atendidas += 1
+                    filas = []
+            if not filas:
+                break
+            log(f"#atento: {len(filas)} solicitud(es) nueva(s)")
     return atendidas
+
+
+def _atender_filas(page, filas: List[dict], simular: bool, log: Callable[[str], None]) -> int:
+    atendidas = 0
+    for fila in filas:
+        sol = fila if simular else tomar(fila["id"])
+        if sol is None:
+            continue  # la tomó otro ejecutor
+        log(f"Solicitud #{sol['id']} — RMD {sol.get('rmd')}: {sol.get('resumen', '')}")
+        try:
+            estado, resultado = atender_una(page, sol, simular, log)
+        except Exception as e:
+            estado, resultado = "revisar", f"Error al aplicar: {str(e)[:500]}"
+            try:  # deja el portal en la pantalla principal para la siguiente
+                from .pages.rmd_editor import RmdEditor
+
+                RmdEditor(page).cerrar_editor()
+            except Exception:
+                pass
+        log(f"#{sol['id']} → {estado}")
+        if not simular:
+            terminar(sol["id"], estado, resultado)
+            notificar(sol["id"])
+        atendidas += 1
+    return atendidas
+
+
+RMD_PRUEBA = "2202609013"  # RMD de pruebas (Fabricación)
+
+
+def autoprueba(codigo: str = RMD_PRUEBA, log: Callable[[str], None] = print) -> bool:
+    """Prueba de punta a punta sin escribir nada en SAP ni en Supabase: inicia sesión, ubica el RMD por su código, lee
+    la numeración de sus pasos y arma en memoria la plantilla para Producción y el PDF del master (no se suben).
+    Solo imprime el nombre de cada prueba, si pasó y cuánto tardó (el registro de GitHub Actions es público)."""
+    import time
+
+    from .browser import rmd_session
+    from .config import load_config
+    from .pages import base
+
+    resultado = {"ok": True}
+
+    def exigir(cond: Any, motivo: str) -> Any:
+        if not cond:
+            raise RuntimeError(motivo)
+        return cond
+
+    def medir(nombre: str, fn: Callable[[], Any]) -> Any:
+        t = time.monotonic()
+        try:
+            r = fn()
+            log(f"#autoprueba {nombre}: ok ({time.monotonic() - t:.1f} s)")
+            return r
+        except Exception as e:
+            resultado["ok"] = False
+            log(f"#autoprueba {nombre}: falló, {type(e).__name__} ({time.monotonic() - t:.1f} s)")
+            return None
+
+    t0 = time.monotonic()
+    try:
+        with rmd_session(load_config()) as page:
+            log(f"#autoprueba inicio de sesión: ok ({time.monotonic() - t0:.1f} s)")
+            medir("app Configuración", lambda: base.esperar_app(page))
+            fam = medir("ubicar el RMD por su código", lambda: exigir(_familia(page, codigo), "sin versiones"))
+            m = medir("elegir la versión", lambda: exigir(elegir_de_codigo(fam or [], [], "", "", lectura=True)[0], "sin versión"))
+            if m:
+                medir("numeración de los pasos", lambda: exigir(_datos_pasos(page, m["md_id"]), "sin pasos"))
+                frame = medir("marco de la app", lambda: _frame_app(page))
+                if frame:
+                    medir("mejoras de interfaz", lambda: _inyectar_mejoras(frame))
+                    medir("plantilla para Producción, en memoria",
+                          lambda: exigir(len((frame.evaluate(_JS_PLANTILLA, m["codigo"]) or {}).get("html") or "") > 1000, "plantilla vacía"))
+                    from .contingencia_diaria import _JS_PDF_MASTER
+
+                    medir("PDF del master, en memoria",
+                          lambda: exigir(all(len(d.get("b64") or "") > 1000 for d in exigir(frame.evaluate(_JS_PDF_MASTER, m["md_id"]), "sin PDF")), "PDF vacío"))
+    except Exception as e:
+        log(f"#autoprueba inicio de sesión: falló, {type(e).__name__} ({time.monotonic() - t0:.1f} s)")
+        return False
+    log(f"#autoprueba total: {'todo ok' if resultado['ok'] else 'con fallas'} ({time.monotonic() - t0:.1f} s)")
+    return resultado["ok"]
 
 
 def probar_login(log: Callable[[str], None] = print) -> bool:

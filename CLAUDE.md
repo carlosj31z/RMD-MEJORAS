@@ -1000,6 +1000,14 @@ cuenta). Escribir y responder siempre en **español**.
   se traduce a lista + orden con el snapshot y va por el editor. El lote también se busca como número de orden (`ordenSAP`).
 - Inicio de sesión desde GitHub verificado (run #5, 2026-11-17). Pendiente: la primera escritura real en el RMD de pruebas
   2202609013.
+- **2026-12-31 (pedido de Carlos: más práctico y «como si tuviera una IA», sin IA de pago)**: el asistente (status-rmd
+  `api/_chatbot/`: `texto.js`, `entender.js`, `saber.js`, `datos.js`, `guiado.js`) entiende frases completas con errores de
+  tipeo, corrige en el resumen, responde al instante estado/vigente/flujo con los datos de SAP de Status RMD y manda el
+  código del RMD que ubicó. El ejecutor usa ese código (`elegir_de_codigo`, `depurar_familia`; sin lote: vigente, y para
+  plantilla/PDF la última Ingresada si no hay Autorizada), abre el Google Chrome del servidor (`RMD_NAVEGADOR_CANAL=chrome`,
+  sin instalar navegador), sigue atento 5 min tras cada aviso (`atender --esperar 300`), no instala nada si no hay
+  solicitudes y tiene `solicitudes autoprueba` (solo lectura: sesión, RMD 2202609013, pasos, plantilla y PDF en memoria;
+  input «autoprueba» del workflow). El aviso a GitHub usa `repoEjecutor()` (el nombre viejo del repo perdía el POST).
 
 ## Datos que no van en el repo
 

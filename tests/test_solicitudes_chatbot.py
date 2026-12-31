@@ -320,3 +320,172 @@ def test_quitar_estado_cc_por_numero(monkeypatch, tmp_path):
     # un número que no existe pasa al analista con el motivo en el formato de las líneas «✗»
     e, r = so.atender_una(pg, {**sol, "cambios": [{"accion": "quitar_cc", "numero": "4.4.99"}]})
     assert e == "revisar" and "✗ 1. paso: no hay un paso 4.4.99 en este RMD [error]" in r
+
+
+# ---- el asistente ya ubicó el código del RMD (datos de SAP de Status RMD) ----
+
+FAMILIA = [
+    {"md_id": "f3", "codigo": "2202609013", "version": 9, "etapa": "FABRICACION", "principal": "2202609013", "estado": "Ingresado", "descripcion": "X"},
+    {"md_id": "f2", "codigo": "2202609013", "version": 8, "etapa": "FABRICACION", "principal": "2202609013", "estado": "Autorizado", "descripcion": "X"},
+    {"md_id": "f1", "codigo": "2202609013", "version": 7, "etapa": "FABRICACION", "principal": "2202609013", "estado": "Suspendido", "descripcion": "X"},
+]
+REPETIDO = [  # SAP repite el código en dos masters distintos
+    {"md_id": "r1", "codigo": "2202609647", "version": 2, "etapa": "ACONDICIONADO", "principal": "2202609647", "estado": "Ingresado", "descripcion": "MUCO"},
+    {"md_id": "r2", "codigo": "2202609647", "version": 4, "etapa": "ENVASE", "principal": "19099", "estado": "Cancelado", "descripcion": "BUCO"},
+]
+
+
+def test_elegir_por_codigo():
+    m, err = so.elegir_de_codigo(FAMILIA, [], "")
+    assert m["md_id"] == "f2" and not err  # la vigente
+    m, _ = so.elegir_de_codigo(FAMILIA, [{"md_id": "f3", "orden": "1", "lote": "L1"}], "", "L1")
+    assert m["md_id"] == "f3"  # con lote manda «Ver OP»
+    m, err = so.elegir_de_codigo(FAMILIA, [{"md_id": "zz", "orden": "1", "lote": "L1"}], "", "L1")
+    assert m is None and "Ver OP" in err
+    # sin Autorizada: un cambio pide el lote; una plantilla o PDF usa la última Ingresada
+    m, err = so.elegir_de_codigo(REPETIDO, [], "ACONDICIONADO")
+    assert m is None and "lote" in err
+    m, _ = so.elegir_de_codigo(REPETIDO, [], "ACONDICIONADO", lectura=True)
+    assert m["descripcion"] == "MUCO"
+    m, _ = so.elegir_de_codigo(REPETIDO, [], "", lectura=True)
+    assert m["descripcion"] == "MUCO"  # el Cancelado del otro master no cuenta
+    assert so.elegir_de_codigo([], [], "")[0] is None
+
+
+def test_depurar_familia_codigo_repetido():
+    assert [m["descripcion"] for m in so.depurar_familia(REPETIDO)] == ["MUCO"]
+    assert [m["md_id"] for m in so.depurar_familia(REPETIDO, "ENVASE")] == ["r2"]  # si solo queda el Cancelado, se ve ese
+    assert len(so.depurar_familia(FAMILIA, "fabricación")) == 3
+
+
+class _PaginaCodigo(_Pagina):
+    def evaluate(self, script, arg=None):
+        if "typeof window.__familiaRmd" in script:
+            return True
+        if "__familiaRmd(c)" in script:
+            return [m for m in FAMILIA + REPETIDO if m["codigo"] == arg]
+        if "__ubicarRmd(m, l)" in script:
+            return {"masters": [], "ops": [{"md_id": "f3", "orden": "2100032380", "lote": arg[1]}]}
+        return super().evaluate(script, arg)
+
+
+def test_ubicar_con_el_codigo_del_asistente(monkeypatch):
+    from rmd_automation.pages import base
+
+    monkeypatch.setattr(base, "esperar_app", lambda page: None)
+    pg = _PaginaCodigo()
+    # con el código manda el código, aunque el material tenga otros masters
+    m, t = so._ubicar(pg, {"rmd": "2202609013", "material": "3000123", "etapa": "FABRICACION"})
+    assert m["md_id"] == "f2" and "(última versión Autorizada)" in t
+    m, t = so._ubicar(pg, {"rmd": "2202609013", "op_lote": "2100886", "etapa": "FABRICACION"})
+    assert m["md_id"] == "f3" and "lote 2100886 confirmado en Ver OP" in t
+    m, t = so._ubicar(pg, {"rmd": "2202609647", "etapa": "ACONDICIONADO"}, lectura=True)
+    assert m["md_id"] == "r1" and "Ingresada" in t
+    m, t = so._ubicar(pg, {"rmd": "2202609647", "etapa": "ACONDICIONADO"})
+    assert m is None and t.startswith("RMD 2202609647: no tiene una versión Autorizada")
+
+
+def test_estado_por_codigo_sin_el_master_cancelado(monkeypatch):
+    from rmd_automation.pages import base
+
+    monkeypatch.setattr(base, "esperar_app", lambda page: None)
+    e, r = so.atender_una(_PaginaCodigo(), {"id": 1, "automatica": True, "tipo": "estado", "rmd": "2202609647", "etapa": None,
+                                           "op_lote": None, "material": None, "cambios": [{"accion": "estado_rmd"}]})
+    assert e == "ejecutada" and "MUCO" in r and "BUCO" not in r and "v2" in r
+
+
+def test_atento_tras_atender(monkeypatch):
+    """Tras un aviso sigue atento con la sesión abierta: lo que llega en ese rato se atiende sin otra corrida."""
+    import contextlib
+    import time
+
+    from rmd_automation import browser, config
+
+    reloj = {"t": 0.0}
+    monkeypatch.setattr(time, "monotonic", lambda: reloj["t"])
+    monkeypatch.setattr(time, "sleep", lambda s: reloj.__setitem__("t", reloj["t"] + s))
+    tandas = [[{"id": 1}], [], [], [{"id": 2}], []]
+    monkeypatch.setattr(so, "pendientes", lambda limite=5: tandas.pop(0) if tandas else [])
+    monkeypatch.setattr(so, "tomar", lambda i: {"id": i, "resumen": "x"})
+    monkeypatch.setattr(so, "atender_una", lambda page, sol, simular, log: ("ejecutada", "ok"))
+    hechas = []
+    monkeypatch.setattr(so, "terminar", lambda i, e, r: hechas.append(i))
+    monkeypatch.setattr(so, "notificar", lambda i, avance=False: None)
+    monkeypatch.setattr(config, "load_config", lambda: None)
+    monkeypatch.setattr(browser, "rmd_session", lambda cfg: contextlib.nullcontext("pagina"))
+    lineas = []
+    assert so.atender(5, log=lineas.append, esperar=60) == 2
+    assert hechas == [1, 2] and any(l.startswith("#atento") for l in lineas)
+    # sin espera, una sola tanda
+    tandas[:] = [[{"id": 3}], [{"id": 4}]]
+    hechas.clear()
+    assert so.atender(5, log=lineas.append) == 1 and hechas == [3]
+
+
+def test_navegador_del_servidor(monkeypatch):
+    from rmd_automation import browser
+
+    llamadas = []
+
+    class _Chromium:
+        def launch(self, **k):
+            llamadas.append(k)
+            if k.get("channel") == "chrome" and len(llamadas) == 1 and monkeypatch_falla["si"]:
+                raise RuntimeError("sin chrome")
+            return "navegador"
+
+    class _Pw:
+        chromium = _Chromium()
+
+    monkeypatch_falla = {"si": False}
+    monkeypatch.setenv("RMD_NAVEGADOR_CANAL", "chrome")
+    assert browser._lanzar(_Pw(), True) == "navegador" and llamadas[-1] == {"headless": True, "channel": "chrome"}
+    llamadas.clear(); monkeypatch_falla["si"] = True
+    assert browser._lanzar(_Pw(), True) == "navegador" and llamadas[-1] == {"headless": True}  # sin Chrome, el de Playwright
+    monkeypatch.delenv("RMD_NAVEGADOR_CANAL")
+    llamadas.clear()
+    browser._lanzar(_Pw(), False)
+    assert llamadas == [{"headless": False}]
+
+
+def test_autoprueba_solo_lectura(monkeypatch):
+    """Solo imprime el nombre de cada prueba y su tiempo; no sube ni escribe nada."""
+    import contextlib
+
+    from rmd_automation import browser, config
+    from rmd_automation.pages import base
+
+    monkeypatch.setattr(base, "esperar_app", lambda page: None)
+    monkeypatch.setattr(config, "load_config", lambda: None)
+
+    class _PaginaPrueba(_PaginaCodigo):
+        def evaluate(self, script, arg=None):
+            if "__pasosRmd(id)" in script:
+                return [{"num": "4.4.1"}]
+            if "window.__rmdStats.plantilla.generar" in script:
+                return {"nombre": "p.html", "html": "<html>" + "x" * 2000 + "</html>"}
+            if "onCompletarAsociarDatos" in script:
+                return [{"receta": "", "verid": "", "b64": "J" * 2000}]
+            return super().evaluate(script, arg)
+
+    pg = _PaginaPrueba()
+    pg.inyectado = True
+    monkeypatch.setattr(browser, "rmd_session", lambda cfg: contextlib.nullcontext(pg))
+    monkeypatch.setattr(so, "_sb", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no debe escribir en Supabase")))
+    monkeypatch.setattr(so, "subir_archivo", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no debe subir nada")))
+    lineas = []
+    assert so.autoprueba("2202609013", log=lineas.append) is True
+    assert all(l.startswith("#autoprueba ") for l in lineas)
+    assert not any("2202609013" in l or "MUCO" in l for l in lineas)  # sin datos en el registro público
+    assert lineas[-1].startswith("#autoprueba total: todo ok")
+    # una falla se informa y la prueba sale mal, sin cortar las demás
+    class _SinPasos(_PaginaPrueba):
+        def evaluate(self, script, arg=None):
+            return [] if "__pasosRmd(id)" in script else super().evaluate(script, arg)
+
+    pg2 = _SinPasos(); pg2.inyectado = True
+    monkeypatch.setattr(browser, "rmd_session", lambda cfg: contextlib.nullcontext(pg2))
+    lineas.clear()
+    assert so.autoprueba("2202609013", log=lineas.append) is False
+    assert any(l.startswith("#autoprueba numeración de los pasos: falló, RuntimeError") for l in lineas)
+    assert any(l.startswith("#autoprueba PDF del master, en memoria: ok") for l in lineas)

@@ -21,6 +21,10 @@ on:
         description: "Solo probar el inicio de sesión (no toca ningún RMD)"
         type: boolean
         default: false
+      autoprueba:
+        description: "Autoprueba de solo lectura: sesión, ubicar el RMD de pruebas, pasos, plantilla y PDF en memoria"
+        type: boolean
+        default: false
 
 concurrency:
   group: atender-solicitudes
@@ -52,21 +56,44 @@ jobs:
           else
             echo "listo=si" >> "$GITHUB_OUTPUT"
           fi
+      # Si no hay solicitudes «lista» (el respaldo de cada 15 min, o un aviso cuya solicitud ya atendió la corrida anterior
+      # mientras seguía atenta), termina sin instalar nada.
+      - name: Ver si hay solicitudes
+        id: hay
+        if: steps.cfg.outputs.listo == 'si' && github.event_name != 'workflow_dispatch'
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT" || echo "n=?" >> "$GITHUB_OUTPUT"
+          import json, os, urllib.request
+          k = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+          url = "https://govkmqahpvnlmllboqsh.supabase.co/rest/v1/chatbot_solicitudes?estado=eq.lista&select=id&limit=1"
+          req = urllib.request.Request(url, headers={"apikey": k, "Authorization": "Bearer " + k})
+          print("n=" + str(len(json.load(urllib.request.urlopen(req, timeout=20)))))
+          PY
       - uses: actions/checkout@v4
-        if: steps.cfg.outputs.listo == 'si'
+        if: steps.cfg.outputs.listo == 'si' && steps.hay.outputs.n != '0'
       - uses: actions/setup-python@v5
-        if: steps.cfg.outputs.listo == 'si'
+        if: steps.cfg.outputs.listo == 'si' && steps.hay.outputs.n != '0'
         with:
           python-version: "3.11"
           cache: pip
+      # El servidor de GitHub ya trae Google Chrome: se usa ese y no se descarga ni instala otro navegador (ahorra 1 a 2 min).
       - name: Instalar
-        if: steps.cfg.outputs.listo == 'si'
+        if: steps.cfg.outputs.listo == 'si' && steps.hay.outputs.n != '0'
         run: |
           pip install -e .
-          python -m playwright install --with-deps chromium
+          if [ -x /opt/google/chrome/chrome ]; then
+            echo "RMD_NAVEGADOR_CANAL=chrome" >> "$GITHUB_ENV"
+            echo "Navegador: Google Chrome del servidor"
+          else
+            python -m playwright install --with-deps chromium
+          fi
       - name: Probar inicio de sesión
         if: steps.cfg.outputs.listo == 'si' && github.event.inputs.solo_probar_login == 'true'
         run: python -m rmd_automation.cli solicitudes probar-login
+      - name: Autoprueba (solo lectura)
+        if: steps.cfg.outputs.listo == 'si' && github.event.inputs.autoprueba == 'true'
+        run: python -m rmd_automation.cli solicitudes autoprueba
+      # Tras un aviso del chatbot sigue atento 5 min con la sesión abierta: lo que se pida en ese rato sale en segundos.
       - name: Atender solicitudes
-        if: steps.cfg.outputs.listo == 'si' && github.event.inputs.solo_probar_login != 'true'
-        run: python -m rmd_automation.cli solicitudes atender --max 10 --silencioso
+        if: steps.cfg.outputs.listo == 'si' && steps.hay.outputs.n != '0' && github.event.inputs.solo_probar_login != 'true' && github.event.inputs.autoprueba != 'true'
+        run: python -m rmd_automation.cli solicitudes atender --max 10 --silencioso --esperar ${{ github.event_name == 'repository_dispatch' && 300 || 0 }}
