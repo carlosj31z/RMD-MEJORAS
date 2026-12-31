@@ -4,9 +4,11 @@ El asistente (status-rmd, `/chatbot`) registra en Supabase (tabla `chatbot_solic
 y Calidad en Operaciones. Los que entiende con seguridad («habilitar el paso» = cambiar el predecesor, y decimales)
 quedan en estado `lista`; este módulo los toma, entra a SAP con la cuenta del analista, los aplica con el mismo
 motor de `cambios` (lee el RMD, planifica, aplica, pulsa «Actualizar RMD en Línea» y vuelve a leer para verificar)
-y deja el resultado en la solicitud. Lo que no pueda aplicar solo pasa a `revisar` para el analista.
+y deja el resultado en la solicitud. Si el dato pedido no cuadra con el RMD (paso que no existe, nombre repetido, lote
+de otra etapa) pasa a `corregir`: quien pidió recibe el motivo y las opciones, y corrige sin pasar por el analista. Solo
+los fallos técnicos y las verificaciones con diferencias pasan a `revisar`, para el analista.
 
-Estados: nueva (para el analista) → lista (para ejecutar) → ejecutando → ejecutada | revisar.
+Estados: nueva (para el analista) → lista (para ejecutar) → ejecutando → ejecutada | corregir | revisar.
 Solo se tocan RMD Ingresados o Autorizados y solo con las acciones cambiar_predecesor y configurar_decimal.
 
 Pedidos de solo lectura (2026-11-17, pedido de Carlos): estado del RMD (última versión y vigente), plantilla para
@@ -28,7 +30,7 @@ from . import cambios as cb
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://govkmqahpvnlmllboqsh.supabase.co")
 ESTADOS_RMD = ("Ingresado", "Autorizado")
-ACCIONES_LECTURA = {"estado_rmd": "estado", "plantilla": "documento", "pdf_master": "documento"}
+ACCIONES_LECTURA = {"estado_rmd": "estado", "revisar_paso": "estado", "plantilla": "documento", "pdf_master": "documento"}
 BUCKET = "chatbot-archivos"
 DIAS_ENLACE = 7
 TIPOS_CON_DECIMAL = ("Números", "Rango", "Fórmula", "Entrega", "MuestraCC", "Cantidad")
@@ -395,21 +397,23 @@ def atender_lectura(page, sol: dict, simular: bool = False, log: Callable[[str],
             if lote:
                 en_op, err = elegir_rmd(datos["masters"], datos["ops"], sol.get("etapa") or "", lote)
                 if en_op is None:
-                    return "revisar", f"Lote {lote}: {err}."
+                    return "corregir", f"Lote {lote}: {err}."
                 codigos = [en_op["codigo"]]
             else:
                 en_op, codigos = None, codigos_de(datos["masters"], sol.get("etapa") or "")
                 if not codigos:
-                    return "revisar", f"Material {sol.get('material')}: no hay RMD en la etapa {sol.get('etapa')}."
+                    return "corregir", f"Material {sol.get('material')}: no hay RMD en la etapa {sol.get('etapa')}."
         lineas = [texto_estado(depurar_familia(_familia(page, c), sol.get("etapa") or ""), en_op, lote) for c in codigos[:5]]
         if len(codigos) > 5:
             lineas.append(f"Hay {len(codigos) - 5} RMD más de ese material y etapa; indique el lote para ubicar el suyo.")
         return "ejecutada", "\n".join(lineas)
 
-    m, ubicado = _ubicar(page, sol, lectura=True)
+    m, ubicado = _ubicar(page, sol, lectura=accion != "revisar_paso")
     if m is None:
-        return "revisar", ubicado
+        return "corregir", ubicado
     log(ubicado)
+    if accion == "revisar_paso":
+        return revisar_paso(page, sol, m, simular)
     if not simular:
         doc = "la plantilla para Producción" if accion == "plantilla" else "el PDF del master"
         avisar_avance(sol["id"], texto_avance(m, sol, f"Estoy preparando {doc}; en uno o dos minutos le envío el enlace."), log)
@@ -448,7 +452,7 @@ def atender_una(page, sol: dict, simular: bool = False, log: Callable[[str], Non
     if sol.get("op_lote") or (sol.get("material") and sol.get("etapa")) or sol.get("rmd"):
         m, ubicado = _ubicar(page, sol)
         if m is None:
-            return "revisar", ubicado
+            return "corregir", ubicado
         log(ubicado)
         if not simular:
             if not sol.get("rmd"):
@@ -459,7 +463,7 @@ def atender_una(page, sol: dict, simular: bool = False, log: Callable[[str], Non
         return "revisar", "La solicitud no trae lote, material ni RMD."
     rmd, version = (m["codigo"], m["version"]) if m else (str(sol["rmd"]), None)
     sol = {**sol, "rmd": rmd}
-    if any(c.get("numero") for c in sol.get("cambios") or []):
+    if any(c.get("numero") or c.get("nombre") for c in sol.get("cambios") or []):
         if m is None:
             return "revisar", "Para ubicar el paso por su número hace falta el RMD, el lote o el material y la etapa."
         return atender_por_numero(page, sol, m, ubicado, simular, log)
@@ -468,7 +472,7 @@ def atender_una(page, sol: dict, simular: bool = False, log: Callable[[str], Non
     snap = extraer(page, sp.rmd, procesos_menores=False, version=version)
     estado_rmd = snap.get("estado")
     if estado_rmd not in ESTADOS_RMD:
-        return "revisar", f"El RMD {sp.rmd} está {estado_rmd!r}: solo se cambian Ingresados o Autorizados."
+        return "corregir", f"El RMD {sp.rmd} está {estado_rmd!r}: solo se cambian Ingresados o Autorizados."
     return _planificar_y_aplicar(page, sol, sp, snap, ubicado, simular, log)
 
 
@@ -484,7 +488,7 @@ def _planificar_y_aplicar(page, sol: dict, sp: cb.Spec, snap: dict, ubicado: str
     texto_plan = cb.plan_a_texto(sp, plan)
     log(texto_plan)
     if any(a.estado == cb.ERROR for a in plan):
-        return "revisar", "No se pudo aplicar solo:\n" + texto_plan
+        return "corregir", "No se pudo aplicar solo:\n" + texto_plan
     if simular:
         return "lista", "Simulación (no se tocó SAP):\n" + texto_plan
 
@@ -588,6 +592,128 @@ def plan_por_numero(cambios: List[dict], filas: List[dict]) -> tuple[list, list,
     return escribir, ya, errores, preds
 
 
+def _palabras(t: Any) -> List[str]:
+    return re.findall(r"[a-z0-9]+", _sin_tildes(str(t or "")).lower())
+
+
+def _opciones(filas: List[dict], limite: int = 8) -> List[dict]:
+    return [{"num": f["num"], "texto": " ".join(str(f.get("descr") or "").split())[:80]} for f in filas[:limite]]
+
+
+def buscar_por_nombre(nombre: str, filas: List[dict], con_decimales: bool = True) -> List[dict]:
+    """Pasos cuyo texto tiene todas las palabras del nombre («peso promedio»). Con decimales, solo datos numéricos: si el
+    nombre es el del paso y el dato está en sus procesos menores, esos. Si uno se llama exactamente así, solo ese."""
+    pals = _palabras(nombre)
+    if not pals:
+        return []
+    sirve = lambda f: bool(f.get("num")) and (not con_decimales or f.get("tipo") in TIPOS_DECIMAL_ID)
+    con = [f for f in filas if f.get("num") and set(pals) <= set(_palabras(f.get("descr")))]
+    hallados = [f for f in con if sirve(f)]
+    if not hallados and con_decimales:
+        padres = {f["num"] for f in con if not f["pm"]}
+        hallados = [f for f in filas if f["pm"] and sirve(f) and f["num"].rsplit(".", 1)[0] in padres]
+    exactos = [f for f in hallados if _palabras(f.get("descr")) == pals]
+    return exactos if len(exactos) == 1 else hallados
+
+
+def _cercanos(num: str, filas: List[dict], con_decimales: bool) -> List[dict]:
+    """Qué ofrecer cuando el número no sirve: sus procesos menores, o los del mismo paso, o los pasos vecinos."""
+    sirve = [f for f in filas if f.get("num") and (not con_decimales or f.get("tipo") in TIPOS_DECIMAL_ID)]
+    hijos = [f for f in sirve if f["num"].startswith(num + ".")]
+    if hijos:
+        return hijos
+    padre, _, ult = num.rpartition(".")
+    vecinos = [f for f in sirve if f["num"].rpartition(".")[0] == padre and f["num"] != num]
+    if not vecinos and num.count(".") == 3:
+        vecinos = [f for f in sirve if f["num"] == padre]
+    return sorted(sorted(vecinos, key=lambda f: abs(int(f["num"].rpartition(".")[2]) - int(ult)))[:5],
+                  key=lambda f: int(f["num"].rpartition(".")[2]))
+
+
+def comprobar_cambios(cambios: List[dict], filas: List[dict]) -> tuple[List[dict], List[str]]:
+    """Ubica los pasos pedidos por nombre y revisa cada cambio antes de tocar SAP. Devuelve (cambios, fallas): el cambio
+    que no cuadra lleva `error`, `campo` (el dato por corregir) y `opciones`, para que quien pidió elija."""
+    out, fallas = [], []
+    for c0 in cambios:
+        c = {k: v for k, v in c0.items() if k not in ("error", "campo", "opciones")}
+        dec = c.get("accion") == "configurar_decimal"
+        error, campo, opciones = "", "numero", []
+        if not c.get("numero") and c.get("nombre"):
+            hay = buscar_por_nombre(c["nombre"], filas, dec)
+            if len(hay) == 1:
+                c["numero"] = hay[0]["num"]
+            elif hay:
+                error, opciones = f"hay {len(hay)} pasos con «{c['nombre']}»", hay
+            else:
+                error = f"no hay un {'dato numérico' if dec else 'paso'} con el nombre «{c['nombre']}» en este RMD"
+        if not error:
+            errores = plan_por_numero([c], filas)[2]
+            if errores:
+                error, num = errores[0], normalizar_numero(c.get("numero"))
+                if "como predecesor" in error:
+                    campo, num, dec = "predecesor_numero", normalizar_numero(c.get("predecesor_numero")), False
+                opciones = _cercanos(num, filas, dec) if num else []
+        if error:
+            c = {**c, "error": error, "campo": campo, "opciones": _opciones(opciones)}
+            fallas.append(error)
+        out.append(c)
+    return out, fallas
+
+
+SIN_TIPO = 446
+
+
+def texto_revision(f: dict, filas: List[dict]) -> str:
+    """Por qué un paso no se deja registrar, según su configuración en el RMD, y qué se puede pedir."""
+    por_num = {x["num"]: x for x in filas if x.get("num")}
+    num, causas, pedir = f["num"], [], []
+    if f.get("tipo") in (None, SIN_TIPO):
+        causas.append("No tiene tipo de dato: es un texto informativo y no lleva registro." +
+                      (" Lo que se registra son sus procesos menores." if any(x["pm"] and x["num"].startswith(num + ".") and x.get("tipo") not in (None, SIN_TIPO) for x in filas) else ""))
+    if f.get("cc"):
+        causas.append("Tiene la casilla Estado CC: lo registra Control de Calidad, por eso a Producción no se le habilita.")
+        pedir.append(f"Si lo debe registrar Producción, escriba «habilitar el {num} para Producción».")
+    base = por_num.get(num.rsplit(".", 1)[0]) if f["pm"] else f
+    if base and (base.get("depNum") or base.get("dep")):
+        p = por_num.get(base.get("depNum") or "")
+        quien = _corto(p) if p else base.get("depNum") or f"paso de código {base['dep']}"
+        causas.append(f"{'Su paso' if f['pm'] else 'Depende'} {'depende ' if f['pm'] else ''}del {quien}: se activa recién cuando ese queda registrado."
+                      + (" Ese paso lo registra Control de Calidad (tiene Estado CC)." if p and p.get("cc") else ""))
+        pedir.append(f"Si debe registrarse antes, escriba «que el {base['num']} se registre desde el» y el número del paso.")
+    if not causas:
+        causas.append("En el RMD está bien configurado: tiene tipo de dato, no depende de otro paso y lo registra Producción. "
+                      "Cierre la orden y vuelva a abrirla para que tome la configuración.")
+        pedir.append("Si sigue igual, escriba «consultar al analista» y cuénteme qué aparece en la pantalla.")
+    return "\n".join([f"Paso {_corto(f)}."] + [f"- {c}" for c in causas] + pedir)
+
+
+def revisar_paso(page, sol: dict, m: dict, simular: bool = False) -> tuple[str, str]:
+    """«No se activa el paso 4.4.18»: lee su configuración y dice la causa. No escribe nada en SAP."""
+    filas = _datos_pasos(page, m["md_id"])
+    cambios, textos, fallas = [], [], []
+    for c0 in sol.get("cambios") or []:
+        c = {k: v for k, v in c0.items() if k not in ("error", "campo", "opciones")}
+        num = normalizar_numero(c.get("numero"))
+        f = next((x for x in filas if num and x.get("num") == num), None)
+        hay = buscar_por_nombre(c.get("nombre"), filas, False) if not c.get("numero") else []
+        if f or len(hay) == 1:
+            textos.append(texto_revision(f or hay[0], filas))
+        elif not c.get("numero"):
+            c.update(error=(f"hay {len(hay)} pasos" if hay else "no hay un paso") + f" con «{c.get('nombre')}»" + ("" if hay else " en este RMD"),
+                     campo="numero", opciones=_opciones(hay))
+            fallas.append(c["error"])
+        else:
+            c.update(error=f"no hay un paso {num or c.get('numero')} en este RMD", campo="numero",
+                     opciones=_opciones(_cercanos(num, filas, False)) if num else [])
+            fallas.append(c["error"])
+        cambios.append(c)
+    if fallas:
+        if not simular:
+            _sb(f"chatbot_solicitudes?id=eq.{sol['id']}", "PATCH", {"cambios": cambios})
+        return "corregir", "No se pudo revisar:\n" + _con_x(fallas)
+    return "ejecutada", f"Revisé el RMD {m['codigo']} v{m['version']} {m['estado']} ({m['descripcion'].strip()}).\n" + "\n".join(textos)
+
+
 def _con_x(errores: List[str], accion: str = "paso") -> str:
     # Mismo formato que plan_a_texto: status-rmd saca de aquí el motivo en palabras simples (líneas «✗»).
     return "\n".join(f" ✗ {i}. {accion}: {e} [error]" for i, e in enumerate(errores, 1))
@@ -611,10 +737,15 @@ def atender_por_numero(page, sol: dict, m: dict, ubicado: str, simular: bool,
     from .extraer import extraer
 
     if m.get("estado") not in ESTADOS_RMD:
-        return "revisar", f"El RMD {m['codigo']} v{m['version']} está {m.get('estado')!r}: solo se cambian Ingresados o Autorizados."
+        return "corregir", f"El RMD {m['codigo']} v{m['version']} está {m.get('estado')!r}: solo se cambian Ingresados o Autorizados."
     pre = ubicado + "\n" if ubicado else ""
     filas = _datos_pasos(page, m["md_id"])
-    escribir, ya, errores, preds = plan_por_numero(sol.get("cambios") or [], filas)
+    cambios, fallas = comprobar_cambios(sol.get("cambios") or [], filas)
+    if not simular and (fallas or cambios != sol.get("cambios")):  # el error de cada uno, o el paso que se halló por su nombre
+        _sb(f"chatbot_solicitudes?id=eq.{sol['id']}", "PATCH", {"cambios": cambios})
+    if fallas:
+        return "corregir", pre + "No se pudo aplicar solo:\n" + _con_x(fallas)
+    escribir, ya, errores, preds = plan_por_numero(cambios, filas)
     if errores:
         return "revisar", pre + "No se pudo aplicar solo:\n" + _con_x(errores)
     if preds:  # predecesor: al editor, con la lista y el orden de cada paso
@@ -706,16 +837,20 @@ def _atender_filas(page, filas: List[dict], simular: bool, log: Callable[[str], 
         if sol is None:
             continue  # la tomó otro ejecutor
         log(f"Solicitud #{sol['id']} — RMD {sol.get('rmd')}: {sol.get('resumen', '')}")
-        try:
-            estado, resultado = atender_una(page, sol, simular, log)
-        except Exception as e:
-            estado, resultado = "revisar", f"Error al aplicar: {str(e)[:500]}"
-            try:  # deja el portal en la pantalla principal para la siguiente
-                from .pages.rmd_editor import RmdEditor
+        for intento in (1, 2):  # un tropiezo del portal se reintenta una vez: cada intento relee el RMD y no repite lo ya hecho
+            try:
+                estado, resultado = atender_una(page, sol, simular, log)
+                break
+            except Exception as e:
+                estado, resultado = "revisar", f"Error al aplicar: {str(e)[:500]}"
+                try:  # deja el portal en la pantalla principal
+                    from .pages.rmd_editor import RmdEditor
 
-                RmdEditor(page).cerrar_editor()
-            except Exception:
-                pass
+                    RmdEditor(page).cerrar_editor()
+                except Exception:
+                    pass
+                if intento == 1:
+                    log(f"#{sol['id']}: reintento")
         log(f"#{sol['id']} → {estado}")
         if not simular:
             terminar(sol["id"], estado, resultado)

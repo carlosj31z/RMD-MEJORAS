@@ -1,7 +1,7 @@
 // Pasos y procesos menores de UN master (por mdId) con la numeración que ve Producción en el registro («4.4.11»,
 // «4.4.11.1»), como leerNumeracionFormulas del userscript: n.º de estructura numerada . orden de etiqueta . orden del paso
 // [. orden del proceso menor]. Se ejecuta en el Launchpad (app en iframe).
-//   window.__pasosRmd(mdId)                         -> [{ num, id, pm, tabla, codigo, descr, orden, tipo, cc, dec }]
+//   window.__pasosRmd(mdId)                         -> [{ num, id, pm, tabla, codigo, descr, orden, tipo, cc, dec, dep, depNum }]
 //   window.__escribirPaso(tabla, id, datos)         -> MERGE de esa fila (estadoCC / decimales) con usuario y fecha
 (() => {
   const app = () => {
@@ -39,7 +39,7 @@
     const [estr, etqs, pasos, pms] = await Promise.all([
       leerTodo('/MD_ESTRUCTURA', porMd, { $expand: 'estructuraId', $select: 'mdEstructuraId,orden,activo,estructuraId/numeracion' }),
       leerTodo('/MD_ES_ETIQUETA', porMd, { $select: 'mdEsEtiquetaId,orden,activo' }),
-      leerTodo('/MD_ES_PASO', porMd, { $expand: 'pasoId', $select: 'mdEstructuraPasoId,orden,activo,mdEstructuraId_mdEstructuraId,mdEsEtiquetaId_mdEsEtiquetaId,tipoDatoId_iMaestraId,estadoCC,decimales,pasoId/codigo,pasoId/descripcion' }),
+      leerTodo('/MD_ES_PASO', porMd, { $expand: 'pasoId', $select: 'mdEstructuraPasoId,orden,activo,mdEstructuraId_mdEstructuraId,mdEsEtiquetaId_mdEsEtiquetaId,tipoDatoId_iMaestraId,estadoCC,decimales,depende,dependeMdEstructuraPasoId,pasoId/codigo,pasoId/descripcion' }),
       leerTodo('/MD_ES_PASO_INSUMO_PASO', porMd, { $expand: 'pasoHijoId', $select: 'mdEstructuraPasoInsumoPasoId,orden,activo,pasoId_mdEstructuraPasoId,tipoDatoId_iMaestraId,estadoCC,decimales,pasoHijoId/codigo,pasoHijoId/descripcion' }).catch(() => []),
     ]);
     const numE = new Map(); let n = 0;
@@ -54,8 +54,9 @@
       out.push({ num, id: p.mdEstructuraPasoId, pm: false, tabla: 'MD_ES_PASO', orden: +p.orden || 0,
         codigo: p.pasoId ? String(p.pasoId.codigo) : '', descr: (p.pasoId && p.pasoId.descripcion) || '',
         tipo: p.tipoDatoId_iMaestraId == null ? null : +p.tipoDatoId_iMaestraId, cc: !!p.estadoCC,
-        dec: p.decimales == null ? null : +p.decimales });
+        dec: p.decimales == null ? null : +p.decimales, dep: String(p.depende || '').trim(), depId: p.dependeMdEstructuraPasoId || '' });
     });
+    out.forEach((x) => { x.depNum = numPaso.get(x.depId) || ''; delete x.depId; });
     pms.filter(act).forEach((m) => {
       const base = numPaso.get(m.pasoId_mdEstructuraPasoId);
       if (base === undefined) return;
