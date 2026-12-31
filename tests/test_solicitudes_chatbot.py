@@ -461,7 +461,7 @@ def test_autoprueba_solo_lectura(monkeypatch):
     class _PaginaPrueba(_PaginaCodigo):
         def evaluate(self, script, arg=None):
             if "__pasosRmd(id)" in script:
-                return [{"num": "4.4.1"}]
+                return _filas_nombre()
             if "window.__rmdStats.plantilla.generar" in script:
                 return {"nombre": "p.html", "html": "<html>" + "x" * 2000 + "</html>"}
             if "onCompletarAsociarDatos" in script:
