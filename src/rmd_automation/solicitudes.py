@@ -864,7 +864,7 @@ RMD_PRUEBA = "2202609013"  # RMD de pruebas (Fabricación)
 
 def autoprueba(codigo: str = RMD_PRUEBA, log: Callable[[str], None] = print) -> bool:
     """Prueba de punta a punta sin escribir nada en SAP ni en Supabase: inicia sesión, ubica el RMD por su código, lee
-    la numeración de sus pasos y arma en memoria la plantilla para Producción y el PDF del master (no se suben).
+    la numeración de sus pasos y por qué se activan o no, y arma en memoria la plantilla para Producción y el PDF del master (no se suben).
     Solo imprime el nombre de cada prueba, si pasó y cuánto tardó (el registro de GitHub Actions es público)."""
     import time
 
@@ -903,7 +903,11 @@ def autoprueba(codigo: str = RMD_PRUEBA, log: Callable[[str], None] = print) -> 
                 estado = m.get("estado") if m.get("estado") in ("Autorizado", "Ingresado", "Suspendido", "Inactivo") else "otro"
                 log(f"#autoprueba versión usada: {estado}")
             if m:
-                medir("numeración de los pasos", lambda: exigir(_datos_pasos(page, m["md_id"]), "sin pasos"))
+                filas = medir("numeración de los pasos", lambda: exigir(_datos_pasos(page, m["md_id"]), "sin pasos")) or []
+                medir("predecesor de los pasos", lambda: exigir(any(f.get("depNum") for f in filas), "sin predecesores"))
+                medir("revisión de cada paso", lambda: [exigir(texto_revision(f, filas), "vacía") for f in filas if f.get("num")])
+                medir("pasos por su nombre", lambda: exigir(all(f in buscar_por_nombre(f["descr"], [f]) for f in filas
+                                                                if f.get("num") and f.get("tipo") in TIPOS_DECIMAL_ID and _palabras(f.get("descr"))), "sin hallar"))
                 frame = medir("marco de la app", lambda: _frame_app(page))
                 if frame:
                     medir("mejoras de interfaz", lambda: _inyectar_mejoras(frame))
