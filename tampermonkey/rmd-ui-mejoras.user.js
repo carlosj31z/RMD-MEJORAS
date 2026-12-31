@@ -220,7 +220,7 @@
   const dialogos = () => (dlgPasada ? dlgPasada.slice() : dialogosVisibles());
   const anotarError = (nombre, e) => { const s = window.__rmdStats; if (s) s.errores = (s.errores || []).slice(-9).concat(nombre + ': ' + ((e && e.message) || e)); };
   // Medidor: tiempo por mejora en esta sesión (pestaña «Rendimiento» del panel; __rmdStats.perf)
-  const PERF = { inicio: performance.now(), fn: new Map(), pasadas: 0, parciales: 0, propias: 0, lecturas: { pedidas: 0, compartidas: 0 } };
+  const PERF = { inicio: performance.now(), fn: new Map(), pasadas: 0, parciales: 0, propias: 0, ecos: 0, ecosCortados: 0, lecturas: { pedidas: 0, compartidas: 0 } };
   const medir = (nombre, f) => {
     const t = performance.now();
     try { return f(); } finally { const ms = performance.now() - t, x = PERF.fn.get(nombre) || { n: 0, ms: 0, max: 0 }; x.n++; x.ms += ms; if (ms > x.max) x.max = ms; PERF.fn.set(nombre, x); }
@@ -391,7 +391,7 @@
   .rmd-cont-otra { height: 32px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: transparent; color: var(--rmd-texto); font: 13px var(--rmd-fuente); color-scheme: light dark; }
   .rmd-cont-fecha:has(input:disabled) { opacity: .6; } .rmd-cont-fecha:not(:has(input[value=otra]:checked)) .rmd-cont-otra { display: none; }
   .rmd-cont-codigos { width: 320px; max-width: 100%; min-height: 32px; max-height: 96px; padding: 6px 8px; box-sizing: border-box; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: transparent; color: var(--rmd-texto); font: 13px var(--rmd-fuente); resize: none; vertical-align: middle; }
-  .rmd-cont-fecha:not(:has(input[value=codigos]:checked)) :is(.rmd-cont-codigos, .rmd-cont-buscar) { display: none; }
+  .rmd-cont-fecha:not(:has(input[value=codigos]:checked)) .rmd-cont-codigos, .rmd-cont-fecha:not(:has(input[value=codigos]:checked)) .rmd-cont-buscar { display: none; }
   .rmd-cont-grupo { display: inline-flex; align-items: center; gap: 10px; } .rmd-cont-fecha { column-gap: 22px !important; }
   .rmd-cont-base { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 7px 10px; border: 1px solid var(--rmd-borde); border-radius: 4px; background: var(--rmd-barra); font-size: 13px; }
   .rmd-cont-base > span { flex: 1 1 auto; min-width: 0; } .rmd-cont-camino { color: var(--rmd-apagado); } .rmd-cont-base b { white-space: nowrap; } .rmd-cont-base svg, .rmd-cont-ruta svg { flex: 0 0 auto; width: 15px; height: 15px; fill: none; stroke: var(--rmd-ambar); stroke-width: 1.4; stroke-linejoin: round; }
@@ -1186,9 +1186,9 @@
   .rmd-fl-lado .rmd-fl-dos { display: block; overflow: auto; } .rmd-fl-lado .rmd-fl-dos[hidden], .rmd-fl-lado .rmd-fl-der, .rmd-fl-lado .rmd-fl-dibs, .rmd-fl-lado .rmd-fl-extra, .rmd-fl-lado tr.solo, .rmd-fl-lado tbody:not(:has(tr:not(.solo):not(.grupo))), .rmd-fl-lado [data-otra], .rmd-fl-lado tr.grupo, .rmd-fl-lado tbody small, .rmd-fl-lado .rmd-fl-cab .rmd-fl-dato, .rmd-fl-lado .rmd-modal-pie .rmd-btn:nth-child(-n+2) { display: none; }
   .rmd-fl-min { display: none; } .rmd-fl-lado .rmd-fl-ventana { position: relative; } .rmd-fl-lado h3 { padding-right: 92px; } .rmd-fl-lado .rmd-fl-min { display: block; position: absolute; top: 7px; right: 12px; height: 26px; padding: 0 10px; font-size: 13px; line-height: 24px; }
   .rmd-fl-lado.rmd-fl-mini { width: auto; } .rmd-fl-mini .rmd-fl-ventana { padding: 7px 12px; } .rmd-fl-mini h3 { margin: 0; padding: 3px 92px 3px 0; border: 0; white-space: nowrap; line-height: 20px; } .rmd-fl-mini .rmd-modal-cuerpo, .rmd-fl-mini .rmd-modal-pie { display: none; }
-  .rmd-fl-bajo :is(.rmd-fl-cab, .rmd-fl-tabla thead) { display: none; } .rmd-fl-bajo .rmd-fl-cuenta { margin-bottom: 4px; } .rmd-fl-bajo .rmd-fl-tabla :is(tbody th, td) { padding: 2px 6px; } .rmd-fl-lado.rmd-fl-bajo .rmd-modal-pie { margin-top: 4px; padding-top: 6px; }
-  .rmd-fl-angosto .rmd-fl-tabla :is(th, td) { white-space: normal !important; } .rmd-fl-angosto .rmd-fl-tabla .rmd-fl-abrir { margin-left: 0; }
-  .rmd-fl-lado .rmd-fl-cab { gap: 2px 12px; margin-bottom: 6px; } .rmd-fl-lado .rmd-fl-cuenta b { font-size: 14px; } .rmd-fl-lado .rmd-fl-tabla tbody th, .rmd-fl-lado .rmd-fl-tabla td { padding: 4px 6px; font-size: 13px; } .rmd-fl-lado tr.revisar small { display: block; } .rmd-fl-lado .rmd-fl-tabla :is(th, td:not(:nth-child(3))) { white-space: nowrap; } .rmd-fl-lado .rmd-fl-tabla .rmd-fl-abrir { display: inline; margin-left: 8px; } .rmd-fl-lado .rmd-fl-cab select { height: 28px; font-size: 13px; } .rmd-fl-lado .rmd-modal-pie { margin-top: 8px; padding-top: 8px; }
+  .rmd-fl-bajo .rmd-fl-cab, .rmd-fl-bajo .rmd-fl-tabla thead { display: none; } .rmd-fl-bajo .rmd-fl-cuenta { margin-bottom: 4px; } .rmd-fl-bajo .rmd-fl-tabla tbody th, .rmd-fl-bajo .rmd-fl-tabla tr td { padding: 2px 6px; } .rmd-fl-lado.rmd-fl-bajo .rmd-modal-pie { margin-top: 4px; padding-top: 6px; }
+  .rmd-fl-angosto .rmd-fl-tabla th, .rmd-fl-angosto .rmd-fl-tabla td { white-space: normal !important; } .rmd-fl-angosto .rmd-fl-tabla .rmd-fl-abrir { margin-left: 0; }
+  .rmd-fl-lado .rmd-fl-cab { gap: 2px 12px; margin-bottom: 6px; } .rmd-fl-lado .rmd-fl-cuenta b { font-size: 14px; } .rmd-fl-lado .rmd-fl-tabla tbody th, .rmd-fl-lado .rmd-fl-tabla td { padding: 4px 6px; font-size: 13px; } .rmd-fl-lado tr.revisar small { display: block; } .rmd-fl-lado .rmd-fl-tabla th:not(.rmd-x), .rmd-fl-lado .rmd-fl-tabla td:not(:nth-child(3)) { white-space: nowrap; } .rmd-fl-lado .rmd-fl-tabla .rmd-fl-abrir { display: inline; margin-left: 8px; } .rmd-fl-lado .rmd-fl-cab select { height: 28px; font-size: 13px; } .rmd-fl-lado .rmd-modal-pie { margin-top: 8px; padding-top: 8px; }
   .rmd-fl-dos { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; } .rmd-fl-dos[hidden] { display: none; } .rmd-fl-izq { overflow: auto; padding-right: 8px; } .rmd-fl-der { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--rmd-borde); padding-left: 24px; }
   .rmd-fl-panel { flex: 1; min-height: 0; overflow: auto; } .rmd-fl-panel iframe { width: 100%; height: 100%; border: 1px solid var(--rmd-borde); display: block; box-sizing: border-box; } .rmd-fl-ventana .rmd-btn[hidden] { display: none; } .rmd-fl-cuenta { display: flex; flex-wrap: wrap; gap: 4px 20px; } .rmd-fl-cuenta b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .rmd-fl-ventana h4 { margin: 14px 0 6px; font: 600 14px var(--rmd-fuente); } .rmd-fl-ventana ul { margin: 0; padding-left: 18px; } .rmd-fl-dibs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .rmd-fl-dibs h4 { margin-top: 0; } .rmd-fl-dibs section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -1473,10 +1473,9 @@
   .rmd-orbe-txt[data-texto] { position: relative; }
 
   /* Listas de pasos: campos vacíos tenues (sin borde) mientras la fila no tiene el ratón encima ni el foco; Estado de la lista principal en color */
-  html.rmd-vacios .sapMDialog .sapMListTbl tbody tr:not(:hover):not(:focus-within) td .sapMInputBase:not(.sapMInputBaseHasFocus):has(input.sapMInputBaseInner[value=""]) .sapMInputBaseContentWrapper,
-  html.rmd-vacios .sapMDialog .sapMListTbl tbody tr:not(:hover):not(:focus-within) td .sapMInputBase:not(.sapMInputBaseHasFocus):has(input.sapMInputBaseInner:not([value])) .sapMInputBaseContentWrapper,
-  html.rmd-vacios .sapMDialog .sapMListTbl tbody tr:not(:hover):not(:focus-within) td .sapMSlt:has(.sapMSltLabel:empty) { border-color: transparent !important; background: rgba(127,127,127,.07) !important; box-shadow: none !important; }
-  html.rmd-vacios .sapMDialog .sapMListTbl tbody tr:not(:hover):not(:focus-within) td .sapMSlt:has(.sapMSltLabel:empty) .sapMSltArrow { opacity: .25; }
+  html.rmd-vacios .sapMListTbl tbody tr:not(:hover):not(:focus-within) > td.rmd-caja-vacia .sapMInputBaseContentWrapper,
+  html.rmd-vacios .sapMListTbl tbody tr:not(:hover):not(:focus-within) > td.rmd-caja-vacia .sapMSlt { border-color: transparent !important; background: rgba(127,127,127,.07) !important; box-shadow: none !important; }
+  html.rmd-vacios .sapMListTbl tbody tr:not(:hover):not(:focus-within) > td.rmd-caja-vacia .sapMSltArrow { opacity: .25; }
   html.rmd-estcolor span[data-rmd-est] { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 0; font-size: 14px; line-height: 1.4; white-space: nowrap !important; word-break: keep-all !important; overflow: hidden; text-overflow: ellipsis; }
   html.rmd-estcolor span[data-rmd-est="autorizado"] { color: var(--rmd-verde); } html.rmd-estcolor span[data-rmd-est="ingresado"] { color: var(--rmd-acento-texto); }
   html.rmd-estcolor span[data-rmd-est="suspendido"] { color: var(--rmd-ambar); } html.rmd-estcolor span[data-rmd-est="cancelado"], html.rmd-estcolor span[data-rmd-est="solicitud-rechazada"], html.rmd-estcolor span[data-rmd-est="inactivo"] { color: var(--rmd-apagado); }
@@ -1707,14 +1706,15 @@
   @media (max-width: 899px) { .rmd-bs-cuerpo { grid-template-columns: 1fr; } .rmd-bs .rmd-bs-det { display: none; } .rmd-bs.con-det .rmd-bs-lista { display: none; } .rmd-bs.con-det .rmd-bs-det { display: block; } .rmd-bs-volver { display: inline-block; } .rmd-bs-cab, .rmd-bs-filtros { padding-left: 12px; padding-right: 12px; } .rmd-lt-tabla th:nth-child(1), .rmd-lt-tabla td:nth-child(1), .rmd-lt-tabla th:nth-child(7), .rmd-lt-tabla td:nth-child(7) { display: none; } }
 
   /* ── Base común de todas las ventanas propias: controles nativos con el tema, un solo foco y cifras alineadas ── */
-  html.sapUiTheme-sap_fiori_3_dark :is(.rmd-modal, .rmd-menu, .rmd-obs-globo, .rmd-paleta, .rmd-tz, .rmd-acu-tab, .rmd-seg-tab, #rmd-ui-panel) { color-scheme: dark; }
+  html.sapUiTheme-sap_fiori_3_dark .rmd-modal, html.sapUiTheme-sap_fiori_3_dark .rmd-menu, html.sapUiTheme-sap_fiori_3_dark .rmd-obs-globo, html.sapUiTheme-sap_fiori_3_dark .rmd-paleta,
+  html.sapUiTheme-sap_fiori_3_dark .rmd-tz, html.sapUiTheme-sap_fiori_3_dark .rmd-acu-tab, html.sapUiTheme-sap_fiori_3_dark .rmd-seg-tab, html.sapUiTheme-sap_fiori_3_dark #rmd-ui-panel { color-scheme: dark; }
   :where(.rmd-modal) :where(select, input[type=text], input[type=search], input[type=date], input[type=month], input:not([type]), textarea) { box-sizing: border-box; min-height: 30px; padding: 3px 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 14px var(--rmd-fuente); }
   .rmd-modal :is(select, input, textarea):focus-visible, .rmd-modal :is(a, summary, [tabindex]):focus-visible { outline: 2px solid var(--rmd-acento); outline-offset: -1px; }
   .rmd-modal ::placeholder { color: var(--rmd-apagado); opacity: .7; }
-  .rmd-modal :is(table, .rmd-cont-kpi) { font-variant-numeric: tabular-nums; }
+  .rmd-modal table, .rmd-modal .rmd-cont-kpi { font-variant-numeric: tabular-nums; }
   .rmd-modal-pie .rmd-pie-izq { margin-right: auto; border-color: transparent; }
   .rmd-lista-angosta { overflow-x: auto; }
-  .rmd-lista-angosta tr > :nth-last-child(3):is(td, th) { position: sticky; right: 0; z-index: 2; background: var(--rmd-superficie); box-shadow: -1px 0 0 var(--rmd-borde); } .rmd-lista-angosta tr > th:nth-last-child(3) { background: var(--rmd-cabecera); }
+  .rmd-lista-angosta tr > td:nth-last-child(3), .rmd-lista-angosta tr > th:nth-last-child(3) { position: sticky; right: 0; z-index: 2; background: var(--rmd-superficie); box-shadow: -1px 0 0 var(--rmd-borde); } .rmd-lista-angosta tr > th:nth-last-child(3) { background: var(--rmd-cabecera); }
   .rmd-cr-rec div { display: grid; grid-template-columns: 124px minmax(120px, 1fr); gap: 0 12px; } .rmd-cr-rec div.rmd-nota { display: block; }
   `;
   const estilo = document.createElement('style'); estilo.textContent = CSS; document.head.appendChild(estilo);
@@ -2078,6 +2078,20 @@
     return w;
   }
   const anchoTexto = (el, texto) => anchoFuente(fuenteDe(el), texto);
+  // Letra y relleno de cabeceras y celdas de una tabla de ventana: dependen de su clase y de las de la tabla, la ventana y la página (tema, compacto, zoom).
+  // Se recuerdan por esa combinación: así medir columnas no obliga al navegador a recalcular los estilos de toda la tabla en cada pasada.
+  const ESTILOS_CELDA = new Map();
+  function estiloCelda(el, tabla) {
+    const d = tabla.closest('.sapMDialog'), k = [el.tagName, el.className, el.parentElement && el.parentElement.className, el.closest('thead') ? 'h' : 'b', tabla.className,
+      d ? d.className : '', html.className, document.body.className, window.devicePixelRatio].join('\u0001');
+    let v = ESTILOS_CELDA.get(k);
+    if (!v) {
+      if (ESTILOS_CELDA.size > 400) ESTILOS_CELDA.clear();
+      const cs = getComputedStyle(el); v = { fuente: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, pad: (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) };
+      ESTILOS_CELDA.set(k, v);
+    }
+    return v;
+  }
   function limpiarMarcas(td) { if (td.matches('.rmd-marcar,.rmd-desmarcar,.rmd-falta')) td.removeAttribute('title'); td.classList.remove('rmd-marcar', 'rmd-desmarcar', 'rmd-falta'); td.removeAttribute('data-rmd-aviso'); }
 
   // Anchos y columnas ocultas también en un <style> por tabla (reglas por id): el portal redibuja la lista completa al cerrar un PM y las celdas nuevas
@@ -2161,32 +2175,32 @@
     if (ocultarEstado) tabla.dataset.rmdOcultaEstado = '1'; else delete tabla.dataset.rmdOcultaEstado;
     let depW = null;
     if (iDep >= 0) {                                                                       // Depende: ancho para ver siempre el valor completo
-      let max = anchoTexto(ths[iDep], 'Depende'), f = null;
-      filas.forEach((tr) => { const i = inputDe(celda(tr, iDep)); if (i && i.value) { f = f || fuenteDe(i); max = Math.max(max, anchoFuente(f, i.value)); } });
+      let max = anchoFuente(estiloCelda(ths[iDep], tabla).fuente, 'Depende'), f = null;
+      filas.forEach((tr) => { const i = inputDe(celda(tr, iDep)); if (i && i.value) { f = f || estiloCelda(i, tabla).fuente; max = Math.max(max, anchoFuente(f, i.value)); } });
       // holgura: con zoom del navegador el texto se dibuja algo más ancho que su medida; __rmdDepExtra lo agrega la comprobación tras pintar
       depW = Math.min(Math.max(Math.ceil(max * 1.08) + 70 + (tabla.__rmdDepExtra || 0), compacto ? 124 : 140), 360);
     }
     let tipoW = null;
     if (iTipo >= 0) {                                                                      // Tipo Dato: sin cortar los valores habituales
-      let max = anchoTexto(ths[iTipo], 'Tipo Dato'), f = null;
-      filas.forEach((tr) => { const i = inputDe(celda(tr, iTipo)); if (i && i.value) { f = f || fuenteDe(i); max = Math.max(max, anchoFuente(f, i.value)); } });
+      let max = anchoFuente(estiloCelda(ths[iTipo], tabla).fuente, 'Tipo Dato'), f = null;
+      filas.forEach((tr) => { const i = inputDe(celda(tr, iTipo)); if (i && i.value) { f = f || estiloCelda(i, tabla).fuente; max = Math.max(max, anchoFuente(f, i.value)); } });
       // tope 180 px: el valor más largo se trunca levemente a favor de la Descripción
       tipoW = Math.min(Math.max(max + 46, compacto ? 110 : 130), 180);
     }
     let codW = 0;
-    if (iCod >= 0) { let f = null, pad = 0; filas.slice(0, 60).forEach((tr) => { const td = celda(tr, iCod); if (td) { if (!f) { const cs = getComputedStyle(td); f = fuenteDe(td); pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0); } codW = Math.max(codW, anchoFuente(f, norm(td.textContent)) + pad + 6); } }); }
+    if (iCod >= 0) { let f = null, pad = 0; filas.slice(0, 60).forEach((tr) => { const td = celda(tr, iCod); if (td) { if (!f) { const e = estiloCelda(td, tabla); f = e.fuente; pad = e.pad; } codW = Math.max(codW, anchoFuente(f, norm(td.textContent)) + pad + 6); } }); }
     let formulaW = 0;                                                                      // fracción dibujada con guiones: la línea más larga debe caber
     if (tipoTabla === 'pasos' && iDesc >= 0) filas.forEach((tr, k) => {
       const t = textosDesc[k] || '';
-      if (t.indexOf('\n') > -1 && /[-_=]{8,}/.test(t)) { const el = celda(tr, iDesc).querySelector('.sapMText'), f = fuenteDe(el); t.split('\n').forEach((l) => { formulaW = Math.max(formulaW, anchoFuente(f, l.replace(/\u00a0/g, ' ').replace(/\s+$/, ''))); }); }
+      if (t.indexOf('\n') > -1 && /[-_=]{8,}/.test(t)) { const el = celda(tr, iDesc).querySelector('.sapMText'), f = estiloCelda(el, tabla).fuente; t.split('\n').forEach((l) => { formulaW = Math.max(formulaW, anchoFuente(f, l.replace(/\u00a0/g, ' ').replace(/\s+$/, ''))); }); }
     });
     if (formulaW) formulaW = Math.min(Math.ceil(formulaW) + 16, 420);                       // relleno + margen, con tope
     if (formulaW) tabla.dataset.rmdFormula = String(formulaW); else delete tabla.dataset.rmdFormula;
     const minimo = (th, i, n) => {
       const palabras = norm(th.textContent).split(' ').filter(Boolean);
-      const ih = th.querySelector('.sapMColumnHeader') || th, cs = getComputedStyle(ih), cs0 = getComputedStyle(th);
-      const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (ih === th ? 0 : (parseFloat(cs0.paddingLeft) || 0) + (parseFloat(cs0.paddingRight) || 0));
-      const cab = palabras.length ? Math.max(...palabras.map((p) => anchoTexto(th, p))) + pad + 4 : 0;
+      const ih = th.querySelector('.sapMColumnHeader') || th, eth = estiloCelda(th, tabla);
+      const pad = estiloCelda(ih, tabla).pad + (ih === th ? 0 : eth.pad);
+      const cab = palabras.length ? Math.max(...palabras.map((p) => anchoFuente(eth.fuente, p))) + pad + 4 : 0;
       return Math.max(38, MIN_FIJOS[n] || 0, cab, i === iCod ? codW : 0);
     };
     const fijos = ths.map((th, i) => {
@@ -2301,6 +2315,7 @@
       filas.forEach((tr) => { const c = celda(tr, i); if (c && c.style.display !== v) c.style.display = v; });
     });
     fijarHojaTabla(tabla, ths);
+    marcarCajasVacias(tabla, filas);
 
     const iDep = nombres.indexOf('DEPENDE'), iTipo = nombres.indexOf('TIPO DATO'), iOrd = nombres.indexOf('ORDEN'), iDes = nombres.findIndex((n) => /^DESCRIPCI/.test(n));
     const iClave = nombres.indexOf('CLAVE MODELO'), iPuesto = nombres.indexOf('PUESTO TRABAJO'), iDec = Math.max(nombres.indexOf('DECIMAL'), nombres.indexOf('DECIM.'));
@@ -2491,6 +2506,18 @@
     // alturas: filtro, título y cabecera siempre visibles
     const usar = esPasos || esPM, bar = usar ? d.querySelector('#rmd-filtro-bar') : null, hdr = usar ? d.querySelector('.sapMListHdr') : null;
     vigilarAlturas(d, bar, hdr);
+  }
+  // «Cajas vacías atenuadas»: la celda con un campo o una lista vacía lleva rmd-caja-vacia (el estilo la atenúa mientras la fila no tiene el ratón ni el foco).
+  // Se lee el valor actual del campo (no el atributo del HTML) y solo se toca la clase si cambia.
+  function marcarCajasVacias(tabla, filas) {
+    if (!on('pasosvacios')) { if (tabla.querySelector('td.rmd-caja-vacia')) tabla.querySelectorAll('td.rmd-caja-vacia').forEach((td) => td.classList.remove('rmd-caja-vacia')); return; }
+    filas.forEach((tr) => {
+      for (const td of tr.children) {
+        const inp = td.getElementsByClassName('sapMInputBaseInner')[0], lbl = inp ? null : td.getElementsByClassName('sapMSltLabel')[0];
+        const vacia = inp ? !inp.value : lbl ? !lbl.textContent : false;
+        if (vacia !== td.classList.contains('rmd-caja-vacia')) td.classList.toggle('rmd-caja-vacia', vacia);
+      }
+    });
   }
   // Las alturas se leen cuando cambian (ResizeObserver: después del diseño, sin forzarlo) y no en cada pasada.
   const RO_ALTURAS = typeof ResizeObserver === 'function' ? new ResizeObserver((es) => { new Set(es.map((e) => e.target.__rmdDlg).filter(Boolean)).forEach(fijarAlturas); }) : null;
@@ -3708,9 +3735,11 @@
   function ajustarTodo(zona) {
     const t0 = performance.now(); ajusteIni = t0; const previo = dlgPasada, previoE = exportarMemo, previoZ = zonaPasada; dlgPasada = dialogosVisibles(); exportarMemo = null;
     zonaPasada = zona && !(zona.dlg && zona.pag) ? zona : null; PERF.pasadas++; if (zonaPasada) PERF.parciales++;
+    const eco = (zona && zona.eco) || 0; if (eco) PERF.ecos++;
     try { ajustarTodoCuerpo(); } finally {
       dlgPasada = previo; exportarMemo = previoE; zonaPasada = previoZ;
       const s = window.__rmdStats, ms = performance.now() - t0; s.ajusteMs = Math.round(ms * 10) / 10; s.ajusteMax = Math.max(s.ajusteMax || 0, s.ajusteMs); s.ajusteTotalMs = Math.round((s.ajusteTotalMs || 0) + ms);
+      cambiosDeLaPasada(eco);
     }
   }
   function ajustarTodoCuerpo() {
@@ -3731,11 +3760,12 @@
   }
   const esPropio = (n) => n.nodeType === 1 && ((n.id && n.id.startsWith('rmd')) || /(^|\s)rmd-/.test(n.getAttribute('class') || ''));
   let zonaPend = null;
-  function programarAjuste(zona) {
+  // eco = n.º de pasadas seguidas que vienen solo de cambios de la pasada anterior (0 = la pidió el portal o la persona); ver cambiosDeLaPasada
+  function programarAjuste(zona, demora) {
     const z = zona || { dlg: true, pag: true };
-    zonaPend = zonaPend ? { dlg: zonaPend.dlg || z.dlg, pag: zonaPend.pag || z.pag } : { dlg: z.dlg, pag: z.pag };
+    zonaPend = zonaPend ? { dlg: zonaPend.dlg || z.dlg, pag: zonaPend.pag || z.pag, eco: Math.min(zonaPend.eco || 0, z.eco || 0) } : { dlg: z.dlg, pag: z.pag, eco: z.eco || 0 };
     if (pendiente) return; pendiente = true; ultimaActividad = Date.now();
-    setTimeout(() => { pendiente = false; const zz = zonaPend; zonaPend = null; ajustarTodo(zz); }, 30);   // setTimeout (no rAF) para que corra con la pestaña en segundo plano
+    setTimeout(() => { pendiente = false; const zz = zonaPend; zonaPend = null; ajustarTodo(zz); }, demora || 30);   // setTimeout (no rAF) para que corra con la pestaña en segundo plano
   }
   // Cambios de atributos o de texto en elementos del propio script (avance, clases): no piden otra pasada. Un elemento suyo que entra o sale sí
   // (otras mejoras actúan sobre las ventanas del script).
@@ -3754,14 +3784,53 @@
     if (el.closest('#sap-ui-static, .sapMPopover, .sapMSelectList, .sapMMenu, .sapUiMnu')) return { dlg: true, pag: true };
     return { dlg: false, pag: true };
   };
-  new MutationObserver((ms) => {
-    if (pendiente && zonaPend && zonaPend.dlg && zonaPend.pag) return;   // ya viene una pasada completa
+  // Cambios de estructura dentro de una ventana: d.__rmdGen sube (las mejoras que recorren los controles de la ventana reusan lo hallado mientras no cambie)
+  function contarCambios(ajenas) {
+    let z = { dlg: false, pag: false };
+    for (const m of ajenas) {
+      const x = zonaDe(m); z = { dlg: z.dlg || x.dlg, pag: z.pag || x.pag };
+      if (m.type === 'childList') { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement, d = el && el.closest && el.closest('.sapMDialog'); if (d) d.__rmdGen = (d.__rmdGen || 0) + 1; }
+    }
+    return z;
+  }
+  // Freno de bucles: si el observador pide pasadas sin parar y nadie usa la página, se espacian a una por segundo hasta que la persona vuelva a
+  // usarla o cese; qué cambio las pedía queda en __rmdStats.bucle (ventana «Rendimiento»).
+  const BUCLE = { marcas: [], calma: false, ultimo: 0, veces: 0, desde: 0, ecos: new Map(), firmas: new Map() };
+  window.__rmdStats.bucle = BUCLE;
+  const descNodo = (n) => (!n ? '-' : n.nodeType !== 1 ? '#texto' : n.tagName.toLowerCase() + (n.id ? '#' + n.id.replace(/\d{2,}/g, 'N').slice(-48) : '')
+    + ((n.getAttribute('class') || '').trim() ? '.' + n.getAttribute('class').trim().split(/\s+/).slice(0, 3).join('.') : ''));
+  const firmaMutacion = (m) => `${m.type}${m.attributeName ? ' ' + m.attributeName : ''} en ${descNodo(m.target)}${m.addedNodes.length ? ' +' + [...m.addedNodes].slice(0, 2).map(descNodo).join(',') : ''}${m.removedNodes.length ? ' -' + [...m.removedNodes].slice(0, 2).map(descNodo).join(',') : ''}`;
+  function anotarFirmas(mapa, ms) {
+    ms.slice(0, 3).forEach((m) => { const k = firmaMutacion(m); mapa.set(k, (mapa.get(k) || 0) + 1); });
+    if (mapa.size > 40) [...mapa].sort((a, b) => a[1] - b[1]).slice(0, 20).forEach(([k]) => mapa.delete(k));
+  }
+  function demoraPasada(ajenas) {
+    const ahora = Date.now(), quieto = ahora - latido.interaccion > 2000;
+    if (BUCLE.calma && (!quieto || ahora - BUCLE.ultimo > 3000)) BUCLE.calma = false;
+    BUCLE.ultimo = ahora; BUCLE.marcas.push(ahora); while (BUCLE.marcas.length && ahora - BUCLE.marcas[0] > 2500) BUCLE.marcas.shift();
+    if (!BUCLE.calma && quieto && BUCLE.marcas.length >= 25 && performance.now() - PERF.inicio > 20000) { BUCLE.calma = true; BUCLE.veces++; BUCLE.desde = ahora; }
+    if (BUCLE.calma) anotarFirmas(BUCLE.firmas, ajenas);
+    return BUCLE.calma ? 1000 : 30;
+  }
+  const OBS_MOTOR = new MutationObserver((ms) => {
     const ajenas = ms.filter((m) => !mutacionPropia(m));
     if (!ajenas.length) { PERF.propias++; return; }
-    let z = { dlg: false, pag: false };
-    for (const m of ajenas) { const x = zonaDe(m); z = { dlg: z.dlg || x.dlg, pag: z.pag || x.pag }; if (z.dlg && z.pag) break; }
-    programarAjuste(z);
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-checked', 'readonly', 'disabled', 'aria-readonly', 'aria-disabled'] });  // aria-checked: casillas tardías; readonly/disabled: campos habilitados después
+    const z = contarCambios(ajenas);
+    if (pendiente && zonaPend && zonaPend.dlg && zonaPend.pag && !zonaPend.eco) return;   // ya viene una pasada completa
+    programarAjuste(z, demoraPasada(ajenas));
+  });
+  OBS_MOTOR.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-checked', 'readonly', 'disabled', 'aria-readonly', 'aria-disabled'] });  // aria-checked: casillas tardías; readonly/disabled: campos habilitados después
+  // Lo que cambió la propia pasada (registros aún sin entregar al terminarla) pide otra pasada, hasta ECO_MAX seguidas: una mejora que
+  // reacciona a otra se completa, y una que quita y vuelve a poner un elemento del portal no deja el motor girando.
+  const ECO_MAX = 3;
+  function cambiosDeLaPasada(eco) {
+    const recs = OBS_MOTOR.takeRecords(); if (!recs.length) return;
+    const ajenas = recs.filter((m) => !mutacionPropia(m));
+    if (!ajenas.length) { PERF.propias++; return; }
+    const z = contarCambios(ajenas);
+    if (eco >= ECO_MAX) { PERF.ecosCortados++; anotarFirmas(BUCLE.ecos, ajenas); return; }
+    programarAjuste({ ...z, eco: eco + 1 });
+  }
   // UI5 rellena valores sin cambiar el DOM: se compara una firma de las tablas
   let firmaPrev = '';
   const firmaTablas = () => {
@@ -5130,7 +5199,8 @@
   function parchearControlador() {
     const c = controladorPrincipal(); if (c) { parchearVerOP(c); parchearImpresora(c); parchearCantidadRm(c); parchearOrdenEstructuras(c); }
     const L = definicionRmd(); if (L) { parchearCantidadRm(L); parchearComparar(L); }
-    aislar('ordenarCopiarDe', ordenarCopiarDe); aislar('textosDelPortal', textosDelPortal); aislar('inactivoEnLista', inactivoEnLista); aislar('estadoEnColor', estadoEnColor); aislar('codigoCopiable', codigoCopiable);
+    if (!zonaPasada || zonaPasada.dlg) { aislar('ordenarCopiarDe', ordenarCopiarDe); aislar('textosDelPortal', textosDelPortal); }   // ventanas
+    if (!zonaPasada || zonaPasada.pag) { aislar('inactivoEnLista', inactivoEnLista); aislar('estadoEnColor', estadoEnColor); aislar('codigoCopiable', codigoCopiable); }   // lista principal
   }
   // v1.177.0 (pedido de Carlos): INSUMOS siempre en el lugar 4 (PRECAUCIONES, NOTAS IMPORTANTES, EQUIPOS, INSUMOS, CONDICIONES AMBIENTALES,
   // PROCEDIMIENTO…); a veces queda al final por error. Al abrir la estructura (onGetDataEstructuraMD) el portal ya ordena y GRABA el orden con
@@ -5237,7 +5307,7 @@
   function textosDelPortal() {
     if (!on('textosportal')) return;
     document.querySelectorAll('.sapMDialog').forEach((d) => {                 // (dialogos() deja fuera los avisos del portal)
-      if (!d.getClientRects().length) return;
+      if (!abierta(d)) return;                                             // isOpen() de UI5: sin medir la página
       const c = sap.ui.getCore().byId(d.id); if (!c || !c.getTitle) return;
       const ti = c.getTitle() || '', limpio = ti.replace(/\s+dlg\w+\s*$/, ''); if (limpio !== ti) c.setTitle(limpio);
       if (d.classList.contains('sapMMessageDialog')) d.querySelectorAll('.sapMMsgBoxText').forEach((s) => {
@@ -11088,8 +11158,9 @@
     document.querySelectorAll('.sapMDialog .rmd-bs-lanza').forEach((e) => e.remove());
     const btnExportar = botonExportar(); if (!btnExportar) return;
     const barra = btnExportar.closest('.sapMBar, .sapMOTB, .sapMToolbar') || btnExportar.parentElement; if (!barra) return;
-    const ico = btnExportar.querySelector('.sapUiIcon'), caja = (btnExportar.closest('.sapMBtn') || btnExportar).getBoundingClientRect();
-    const estilo = (b) => { if (ico) { const cs = getComputedStyle(ico); b.style.setProperty('--rmd-ico-portal', cs.color); b.style.setProperty('--rmd-ico-tam', cs.fontSize); } if (caja.height) b.style.setProperty('--rmd-btn-alto', Math.round(caja.height) + 'px'); };
+    const ico = btnExportar.querySelector('.sapUiIcon');
+    let caja = null;   // se mide solo al crear un botón (medir en cada pasada forzaba el diseño de la página)
+    const estilo = (b) => { caja = caja || (btnExportar.closest('.sapMBtn') || btnExportar).getBoundingClientRect(); if (ico) { const cs = getComputedStyle(ico); b.style.setProperty('--rmd-ico-portal', cs.color); b.style.setProperty('--rmd-ico-tam', cs.fontSize); } if (caja.height) b.style.setProperty('--rmd-btn-alto', Math.round(caja.height) + 'px'); };
     if (conLote && !barra.querySelector('.rmd-bs-lote')) {
       const b = botonIcono(ICONO_LOTE, '', 'rmd-bs-lanza rmd-bs-lote', () => bandeja().abrirLote());
       b.title = 'Buscar por lote: las órdenes de SAP de un lote y los RMD de cada una'; b.setAttribute('aria-label', 'Buscar por lote'); estilo(b); colocarEnBarra(barra, b);
@@ -14542,7 +14613,9 @@
     if (!on('editautorizado') || typeof sap === 'undefined') return;
     if (!rmdAbiertoAutorizado()) return;
     dialogos().forEach((d) => {
+      if (d.__rmdEditAutGen === (d.__rmdGen || 0)) return;             // sin cambios en la ventana desde la última revisión
       const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
+      d.__rmdEditAutGen = d.__rmdGen || 0;
       casillasEditDe(dlg).forEach((cb) => {
         const ctx = cb.getBindingContext((cb.getBindingInfo('selected').parts[0] || {}).model), f = filaEditAut(ctx && ctx.getObject()); if (!f) return;
         if (cb.getEnabled && !cb.getEnabled()) cb.setEnabled(true);
@@ -14842,7 +14915,9 @@
   const BOTONES_AGREGAR = ['onAddPasosResponsive', 'onGetPasosEtiquetaPM'];
   function habilitarAgregarAutorizado(libre) {
     dialogos().forEach((d) => {
+      const clave = (d.__rmdGen || 0) + '|' + !!libre; if (d.__rmdAgregarAut === clave) return;   // sin cambios en la ventana ni en el estado
       const dlg = sap.ui.getCore().byId(d.id); if (!dlg || !dlg.findAggregatedObjects) return;
+      d.__rmdAgregarAut = clave;
       dlg.findAggregatedObjects(true, (x) => {
         if (!x.getBindingInfo || !x.setEnabled) return false;
         const bi = x.getBindingInfo('enabled'); if (!bi || !(bi.parts || []).some((p) => /mdTieneOpsAsociadas/.test(p.path || ''))) return false;
@@ -18528,9 +18603,11 @@
   window.__rmdStats.dependencias = { leer: (md) => textosDelRmd(controladorPrincipal().getView().getModel('mainModelv2'), md, 0).then((b) => b.dependencias) };   // pruebas
   // Aviso del RMD: advertencias de reglas en todo el RMD y «Debe estar presente» no cumplidas. Se recalcula al abrir, al volver y al cambiar reglas o
   // listas.
+  // el aviso de acuerdos usa la misma clase (mismo aspecto): este selector toma solo el de reglas
+  const SEL_AVISO_REGLAS = '.rmd-reglas-aviso:not(.rmd-acu-aviso)';
   function avisoReglasRaiz(d, tabla) {
-    const quitar = () => { d.querySelectorAll('.rmd-reglas-aviso').forEach((x) => x.remove()); d.__rmdReglasFirma = ''; d.__rmdReglasRes = null; };
-    if (typeof sap === 'undefined' || !reglasVivas()) { if (d.__rmdReglasFirma || d.querySelector('.rmd-reglas-aviso')) quitar(); return; }
+    const quitar = () => { d.querySelectorAll(SEL_AVISO_REGLAS).forEach((x) => x.remove()); d.__rmdReglasFirma = ''; d.__rmdReglasRes = null; };
+    if (typeof sap === 'undefined' || !reglasVivas()) { if (d.__rmdReglasFirma || d.querySelector(SEL_AVISO_REGLAS)) quitar(); return; }
     const vista = vistaDeTabla(tabla), asoc = vista && vista.getModel('asociarDatos'), md = asoc && asoc.getData(), modelo = vista && vista.getModel('mainModelv2');
     if (!md || !md.mdId || !modelo) return;
     const firma = `${md.mdId}|${firmaReglas()}|${generacionRmd}`, prev = d.__rmdReglasFirma || '';
@@ -18547,12 +18624,12 @@
           equipos: (base.equipos || []).length, equiposConAviso: resEq.items.filter((it) => it.avisos.length).map((it) => [base.equipos[it.i].codigo || base.equipos[it.i].sap, it.marcas[0].etiqueta]) };
         pintarAvisoReglas(d, tabla);
       }, () => { /* sin conexión: sin aviso */ });
-    } else if (d.__rmdReglasRes && !d.querySelector('.rmd-reglas-aviso')) pintarAvisoReglas(d, tabla);   // UI5 redibujó la tabla
+    } else if (d.__rmdReglasRes && !d.querySelector(SEL_AVISO_REGLAS)) pintarAvisoReglas(d, tabla);   // UI5 redibujó la tabla
   }
   function pintarAvisoReglas(d, tabla) {
     const x = d.__rmdReglasRes; if (!x) return;
     const { res, docs } = x, resEq = x.resEq || { items: [], avisos: 0 }, nAv = res.avisos + res.faltan.length + resEq.avisos;
-    let a = d.querySelector('.rmd-reglas-aviso');
+    let a = d.querySelector(SEL_AVISO_REGLAS);
     if (!a) {
       a = document.createElement('div'); a.className = 'rmd-reglas-aviso'; tabla.insertAdjacentElement('beforebegin', a);
       a.addEventListener('click', (e) => {
@@ -18767,7 +18844,7 @@
     const x = d.__rmdAcuRes; if (!x) return;
     let a = d.querySelector('.rmd-acu-aviso');
     if (!a) {
-      a = document.createElement('div'); a.className = 'rmd-reglas-aviso rmd-acu-aviso'; (d.querySelector('.rmd-reglas-aviso') || tabla).insertAdjacentElement('beforebegin', a);
+      a = document.createElement('div'); a.className = 'rmd-reglas-aviso rmd-acu-aviso'; (d.querySelector(SEL_AVISO_REGLAS) || tabla).insertAdjacentElement('beforebegin', a);
       a.addEventListener('click', (e) => {
         const b = e.target.closest('button[data-a]'); if (!b) return; e.stopPropagation();
         if (b.dataset.a === 'ver') abrirDetalleAcuerdos(d); else elegirExcelAcuerdos(() => { d.__rmdAcuFirma = ''; avisoAcuerdosRaiz(d, tabla); });
@@ -30552,6 +30629,9 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         ['Inicio del script', PERF.listo != null ? ms(PERF.listo - PERF.inicio) : '—'],
         ['Pasadas de ajuste', `${PERF.pasadas.toLocaleString('es-PE')} (${PERF.parciales.toLocaleString('es-PE')} solo de una zona)`],
         ['Cambios propios omitidos', PERF.propias.toLocaleString('es-PE')],
+        ['Pasadas de eco / ecos cortados', `${PERF.ecos.toLocaleString('es-PE')} / ${PERF.ecosCortados.toLocaleString('es-PE')}`],
+        ['Freno de bucles', BUCLE.veces ? `${BUCLE.veces} ${BUCLE.veces === 1 ? 'vez' : 'veces'}${BUCLE.calma ? ' (activo ahora)' : ''}` : 'Sin usar'],
+        ...(BUCLE.ecos.size ? [['Cambios que se repiten tras cada pasada', [...BUCLE.ecos].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([f, n]) => `${f} (${n})`).join(' · ')]] : []),
         ['Última pasada / la más lenta', `${ms(s.ajusteMs || 0)} / ${ms(s.ajusteMax || 0)}`],
         ['Tiempo total en pasadas', ms(s.ajusteTotalMs || 0)],
         ['Lecturas pedidas / compartidas', `${PERF.lecturas.pedidas} / ${PERF.lecturas.compartidas}`],
@@ -30570,7 +30650,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
         ...d.filas.map((f) => [f.n, f.veces, f.total.toFixed(1), f.prom.toFixed(2), f.max.toFixed(1)].join('\t'))].join('\n');
       navigator.clipboard.writeText(t).then(() => toast('Copiado'), () => toast('No se pudo copiar', true));
     };
-    w.pie.append(botonModal('Copiar', '', copiar), botonModal('Poner en cero', '', () => { PERF.fn.clear(); PERF.pasadas = PERF.parciales = PERF.propias = 0; PERF.lecturas.pedidas = PERF.lecturas.compartidas = 0; const s = window.__rmdStats; if (s) s.ajusteMax = s.ajusteTotalMs = 0; pintar(); }),
+    w.pie.append(botonModal('Copiar', '', copiar), botonModal('Poner en cero', '', () => { PERF.fn.clear(); PERF.pasadas = PERF.parciales = PERF.propias = PERF.ecos = PERF.ecosCortados = 0; BUCLE.veces = 0; BUCLE.ecos.clear(); BUCLE.firmas.clear(); PERF.lecturas.pedidas = PERF.lecturas.compartidas = 0; const s = window.__rmdStats; if (s) s.ajusteMax = s.ajusteTotalMs = 0; pintar(); }),
       botonModal('Actualizar', '', pintar), botonModal('Cerrar', 'primario', () => w.cerrar()));
     pintar();
   }
