@@ -761,7 +761,12 @@ def autoprueba(codigo: str = RMD_PRUEBA, log: Callable[[str], None] = print) -> 
             log(f"#autoprueba inicio de sesión: ok ({time.monotonic() - t0:.1f} s)")
             medir("app Configuración", lambda: base.esperar_app(page))
             fam = medir("ubicar el RMD por su código", lambda: exigir(_familia(page, codigo), "sin versiones"))
-            m = medir("elegir la versión", lambda: exigir(elegir_de_codigo(fam or [], [], "", "", lectura=True)[0], "sin versión"))
+            # Para leer da igual el estado: la vigente, la última Ingresada o, si no hay, la versión más alta.
+            m = medir("elegir la versión", lambda: exigir(elegir_de_codigo(fam or [], [], "", "", lectura=True)[0]
+                                                         or max(fam or [], key=lambda x: x["version"], default=None), "sin versión"))
+            if m:
+                estado = m.get("estado") if m.get("estado") in ("Autorizado", "Ingresado", "Suspendido", "Inactivo") else "otro"
+                log(f"#autoprueba versión usada: {estado}")
             if m:
                 medir("numeración de los pasos", lambda: exigir(_datos_pasos(page, m["md_id"]), "sin pasos"))
                 frame = medir("marco de la app", lambda: _frame_app(page))
