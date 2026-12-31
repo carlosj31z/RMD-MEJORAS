@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.251.0
+// @version      1.253.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.251.0';                                                       // mantener igual a @version
+  const VERSION = '1.253.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -9705,7 +9705,9 @@
   // Las filas sin código (solicitudes) no entran: el portal no las muestra.
   // Cabeza = versión más alta que no está Cancelada ni Rechazada. opc.originales (Set de mdId): filas que trajo la búsqueda; un grupo sin ninguna
   // no se muestra (versiones traídas por código o versión anterior) y con opc.cabezaEntreOriginales la cabeza sale de esas filas.
+  // opc.sinCancelados: las versiones Canceladas unen el grupo pero no se muestran (ni como cabeza ni como anterior).
   // → { cabezas, anteriores: Map(mdId cabeza → [MD]), cabezaDe: Map(mdId → mdId cabeza) }
+  const esCancelado = (m) => !!m && (estadoUV(m) === 'Cancelado' || +m.estadoIdRmd_iMaestraId === 466);
   const ESTADOS_NO_CABEZA = new Set(['Cancelado', 'Solicitud Rechazada']), ORDEN_ETAPAS_GRUPO = ['FAB', 'REC', 'ENV', 'ACO', 'INS', 'REA'];
   // códigos de RMD en MD de masters distintos: la misma versión dos veces con otra descripción, u otra etapa u otra planta
   function codigosCompartidos(mds) {
@@ -9756,8 +9758,9 @@
     const grupos = new Map(); lista.forEach((m) => { const r = raiz(m.mdId); if (!grupos.has(r)) grupos.set(r, []); grupos.get(r).push(m); });
     const fecha = (m) => +new Date(m.fechaRegistro || 0) || 0, cabezas = [], anteriores = new Map(), cabezaDe = new Map(), refDe = new Map(), orig = opc && opc.originales;
     const sirve = (m) => !ESTADOS_NO_CABEZA.has(estadoUV(m)), deBusqueda = (m) => !orig || orig.has(m.mdId);
-    grupos.forEach((vs) => {
-      if (!vs.some(deBusqueda)) return;
+    grupos.forEach((todosG) => {
+      const vs = opc && opc.sinCancelados ? todosG.filter((m) => !esCancelado(m)) : todosG;
+      if (!vs.length || !vs.some(deBusqueda)) return;
       vs.sort((a, b) => (+b.version || 0) - (+a.version || 0) || fecha(b) - fecha(a));
       const c = (opc && opc.cabezaEntreOriginales && (vs.find((m) => deBusqueda(m) && sirve(m)) || vs.find(deBusqueda))) || vs.find(sirve) || vs[0];
       cabezas.push(c); anteriores.set(c.mdId, vs.filter((m) => m !== c)); vs.forEach((m) => cabezaDe.set(m.mdId, c.mdId)); refDe.set(c.mdId, vs.find(deBusqueda) || c);
@@ -15401,10 +15404,12 @@
   }
   // filtros del portal sobre el estado del RMD: la cabeza sale de lo que trajo la búsqueda (con «Ingresado» no se muestra una Autorizada más nueva)
   const filtraEstado = (fs) => (fs || []).some(function f(x) { return !!x && (x.aFilters ? x.aFilters.some(f) : /estado/i.test(String(x.sPath || ''))); });
+  // la búsqueda pide Cancelados (Estado = Cancelado en los filtros): solo entonces la lista agrupada los muestra
+  const pideCancelados = (fs) => (fs || []).some(function f(x) { return !!x && (x.aFilters ? x.aFilters.some(f) : /estado/i.test(String(x.sPath || '')) && x.sOperator !== 'NE' && (String(x.oValue1) === '466' || /^cancel/i.test(String(x.oValue1)))); });
   // res = lo que trajo la búsqueda; todos = res + versiones completadas
   function aplicarGrupos(res, todos, filtros) {
     const originales = new Set(res.map((m) => m.mdId));
-    const g = agruparVersiones(todos || res, { originales, cabezaEntreOriginales: filtraEstado(filtros) }); g.originales = originales; AGRUPA.grupos = g; AGRUPA.activo = true;
+    const g = agruparVersiones(todos || res, { originales, cabezaEntreOriginales: filtraEstado(filtros), sinCancelados: !pideCancelados(filtros) }); g.originales = originales; AGRUPA.grupos = g; AGRUPA.activo = true;
     const vivos = new Set(g.cabezas.map((c) => c.mdId)); [...AGRUPA.abiertos].forEach((id) => { if (!vivos.has(id)) AGRUPA.abiertos.delete(id); });
     const filas = filasAgrupadas(g, AGRUPA.abiertos);
     window.__rmdStats.agrupa = { filas: res.length, completadas: (todos || res).length - res.length, masters: g.cabezas.length, t: Date.now() };   // pruebas
