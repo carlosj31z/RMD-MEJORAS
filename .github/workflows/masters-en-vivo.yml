@@ -1,0 +1,58 @@
+# Masters del portal en vivo para el asistente de RMD (status-rmd, /asistente). Solo lectura en SAP.
+# Lo despierta el asistente cuando alguien lo abre; lee SAP cada pocos segundos mientras se use y termina solo.
+# El repositorio es público: el registro solo muestra cuentas y tiempos. Mismos secretos que «Atender solicitudes del chatbot».
+name: Masters en vivo
+
+on:
+  repository_dispatch:
+    types: [masters-en-vivo]
+  schedule:
+    - cron: "7,37 11-23 * * 1-6"   # una pasada en horario de trabajo, para que al abrir el asistente falte poco por leer
+  workflow_dispatch:
+    inputs:
+      probar:
+        description: "Solo medir: lee SAP y muestra cuentas y tiempos, sin guardar nada"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: masters-en-vivo
+  cancel-in-progress: false
+
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      RMD_LAUNCHPAD_URL: https://medifarma-portal-prd-twuxor0u.cpp.cfapps.us10.hana.ondemand.com/site/portalprd#configuracion-display?sap-ui-app-id-hint=saas_approuter_mif.rmd.configuracion
+      RMD_USERNAME: ${{ secrets.RMD_USERNAME }}
+      RMD_PASSWORD: ${{ secrets.RMD_PASSWORD }}
+      RMD_HEADLESS: "true"
+      RMD_TIMEOUT_MS: "60000"
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Instalar
+        run: |
+          pip install -q -e .
+          if [ -x /opt/google/chrome/chrome ]; then
+            echo "RMD_NAVEGADOR_CANAL=chrome" >> "$GITHUB_ENV"
+          else
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Medir (sin guardar nada)
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.probar == 'true'
+        run: python -m rmd_automation.cli solicitudes masters --probar
+      - name: Una pasada
+        if: github.event_name == 'schedule'
+        run: python -m rmd_automation.cli solicitudes masters --una-vez
+      - name: En vivo mientras se use el asistente
+        if: github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && github.event.inputs.probar != 'true')
+        run: python -m rmd_automation.cli solicitudes masters --si-hace-falta
