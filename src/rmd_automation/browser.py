@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 from contextlib import contextmanager
 from typing import Iterator
@@ -16,7 +17,7 @@ def rmd_session(config: RMDConfig) -> Iterator[Page]:
         yield from _sesion_cdp(config)
         return
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=config.headless)
+        browser = _lanzar(playwright, config.headless)
         # En español, como en las PC de Medifarma: los selectores usan los textos del portal en español («Ir»,
         # «Guardar»...). En GitHub Actions el navegador sale en inglés y la app muestra «Go», así que no cargaba.
         context = browser.new_context(locale="es-PE", timezone_id="America/Lima", extra_http_headers={"Accept-Language": "es-PE,es;q=0.9"})
@@ -30,6 +31,18 @@ def rmd_session(config: RMDConfig) -> Iterator[Page]:
             yield page
         finally:
             browser.close()
+
+
+def _lanzar(playwright, headless: bool):
+    """Chromium de Playwright o, con RMD_NAVEGADOR_CANAL (p. ej. «chrome»), el navegador ya instalado en el equipo:
+    en GitHub Actions evita descargar e instalar el navegador en cada corrida."""
+    canal = os.environ.get("RMD_NAVEGADOR_CANAL", "").strip()
+    if canal:
+        try:
+            return playwright.chromium.launch(headless=headless, channel=canal)
+        except Exception as e:  # sin ese navegador: el de Playwright
+            print(f"(no se pudo abrir el navegador «{canal}»: {type(e).__name__}; se usa el Chromium de Playwright)", flush=True)
+    return playwright.chromium.launch(headless=headless)
 
 
 def _login(page: Page, config: RMDConfig) -> None:
