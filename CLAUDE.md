@@ -1007,7 +1007,9 @@ cuenta). Escribir y responder siempre en **español**.
   plantilla/PDF la última Ingresada si no hay Autorizada), abre el Google Chrome del servidor (`RMD_NAVEGADOR_CANAL=chrome`,
   sin instalar navegador), sigue atento 5 min tras cada aviso (`atender --esperar 300`), no instala nada si no hay
   solicitudes y tiene `solicitudes autoprueba` (solo lectura: sesión, RMD 2202609013, pasos, plantilla y PDF en memoria;
-  input «autoprueba» del workflow). El aviso a GitHub usa `repoEjecutor()` (el nombre viejo del repo perdía el POST).
+  input «autoprueba» del workflow; al 31/12 2202609013 no tiene versión Autorizada ni Ingresada y lee la más alta, así que
+  la primera escritura real del bot necesita otro RMD). El aviso a GitHub usa `repoEjecutor()` (el nombre viejo del repo
+  perdía el POST).
 
 ## Datos que no van en el repo
 
