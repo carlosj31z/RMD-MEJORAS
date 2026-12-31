@@ -998,6 +998,11 @@ cuenta). Escribir y responder siempre en **español**.
   campos, con usuarioActualiza/fechaActualiza), verifica releyendo y pulsa «Actualizar RMD en Línea» en **esa versión**
   (las versiones comparten el código: `configurar_rmd(codigo, version)`, `extraer(..., version=)`). El predecesor por número
   se traduce a lista + orden con el snapshot y va por el editor. El lote también se busca como número de orden (`ordenSAP`).
+- **2026-12-31 (Carlos: «que atienda solo todo»)**: estado nuevo `corregir` = un dato del pedido no cuadra (paso que no existe, nombre en
+  varios pasos, lote de otra etapa): el ejecutor deja en cada cambio `error`, `campo` y `opciones` y quien pidió elige y sigue, sin analista.
+  Los pasos van también por nombre (`nombre`, `buscar_por_nombre`: un solo paso → se aplica; varios → se pregunta, nunca se adivina).
+  `revisar_paso` (solo lectura): por qué no se activa un paso (Estado CC, predecesor, sin tipo de dato). Un tropiezo del portal se reintenta una
+  vez; `revisar` queda para fallos técnicos y verificaciones con diferencias. Los cambios de contenido (rango, texto, equipo) van por plantilla o CC.
 - Inicio de sesión desde GitHub verificado (run #5, 2026-11-17). Pendiente: la primera escritura real en el RMD de pruebas
   2202609013.
 - **2026-12-31 (pedido de Carlos: más práctico y «como si tuviera una IA», sin IA de pago)**: el asistente (status-rmd

@@ -317,9 +317,9 @@ def test_quitar_estado_cc_por_numero(monkeypatch, tmp_path):
     # repetir: ya no hay nada que cambiar
     e, r = so.atender_una(pg, sol)
     assert e == "ejecutada" and "No hizo falta cambiar nada" in r and len(pg.escrito) == 2
-    # un número que no existe pasa al analista con el motivo en el formato de las líneas «✗»
+    # un número que no existe vuelve a quien lo pidió, con el motivo en el formato de las líneas «✗»
     e, r = so.atender_una(pg, {**sol, "cambios": [{"accion": "quitar_cc", "numero": "4.4.99"}]})
-    assert e == "revisar" and "✗ 1. paso: no hay un paso 4.4.99 en este RMD [error]" in r
+    assert e == "corregir" and "✗ 1. paso: no hay un paso 4.4.99 en este RMD [error]" in r
 
 
 # ---- el asistente ya ubicó el código del RMD (datos de SAP de Status RMD) ----
@@ -461,7 +461,7 @@ def test_autoprueba_solo_lectura(monkeypatch):
     class _PaginaPrueba(_PaginaCodigo):
         def evaluate(self, script, arg=None):
             if "__pasosRmd(id)" in script:
-                return [{"num": "4.4.1"}]
+                return _filas_nombre()
             if "window.__rmdStats.plantilla.generar" in script:
                 return {"nombre": "p.html", "html": "<html>" + "x" * 2000 + "</html>"}
             if "onCompletarAsociarDatos" in script:
@@ -489,3 +489,58 @@ def test_autoprueba_solo_lectura(monkeypatch):
     assert so.autoprueba("2202609013", log=lineas.append) is False
     assert any(l.startswith("#autoprueba numeración de los pasos: falló, RuntimeError") for l in lineas)
     assert any(l.startswith("#autoprueba PDF del master, en memoria: ok") for l in lineas)
+
+
+def _filas_nombre():
+    base = {"tabla": "MD_ES_PASO", "codigo": "1", "orden": 1, "cc": False, "dec": 0, "dep": "", "depNum": "", "pm": False}
+    return [
+        {**base, "id": "a", "num": "4.4.9", "descr": "CONTROL EN PROCESO", "tipo": 446},
+        {**base, "id": "b", "num": "4.4.9.1", "descr": "PESO PROMEDIO", "tipo": 438, "pm": True},
+        {**base, "id": "c", "num": "4.4.9.2", "descr": "ESPESOR DE COMPRESIÓN", "tipo": 438, "pm": True},
+        {**base, "id": "d", "num": "4.4.12", "descr": "ESPESOR FINAL", "tipo": 438, "cc": True, "depNum": "4.4.9"},
+        {**base, "id": "e", "num": "4.4.13", "descr": "FECHA / HORA FINAL", "tipo": 435},
+    ]
+
+
+def test_pasos_por_nombre_y_correcciones():
+    f = _filas_nombre()
+    ok, fallas = so.comprobar_cambios([{"accion": "configurar_decimal", "nombre": "Peso promedio", "decimal": 1}], f)
+    assert not fallas and ok[0]["numero"] == "4.4.9.1"
+    # varios con ese nombre: no se adivina, se ofrecen
+    varios, fallas = so.comprobar_cambios([{"accion": "configurar_decimal", "nombre": "espesor", "decimal": 1}], f)
+    assert "hay 2 pasos" in fallas[0] and [o["num"] for o in varios[0]["opciones"]] == ["4.4.9.2", "4.4.12"]
+    # el nombre del paso cuyo dato está en sus procesos menores
+    assert [x["num"] for x in so.buscar_por_nombre("control en proceso", f)] == ["4.4.9.1", "4.4.9.2"]
+    # número que no existe: los vecinos; el error anterior no se arrastra
+    mal, fallas = so.comprobar_cambios([{**varios[0], "numero": "4.4.9.7"}], f)
+    assert "no hay un paso 4.4.9.7" in fallas[0] and mal[0]["campo"] == "numero" and [o["num"] for o in mal[0]["opciones"]] == ["4.4.9.1", "4.4.9.2"]
+    pred, _ = so.comprobar_cambios([{"accion": "cambiar_predecesor", "numero": "4.4.12", "predecesor_numero": "4.4.99"}], f)
+    assert pred[0]["campo"] == "predecesor_numero" and pred[0]["opciones"][-1]["num"] == "4.4.13"
+
+
+def test_revisar_paso(monkeypatch):
+    f = _filas_nombre()
+    monkeypatch.setattr(so, "_datos_pasos", lambda page, md: f)
+    guardado = []
+    monkeypatch.setattr(so, "_sb", lambda *a, **k: guardado.append(a))
+    m = {"codigo": "2200000001", "version": 3, "estado": "Autorizado", "descripcion": "X", "md_id": "m"}
+    estado, t = so.revisar_paso(None, {"id": 1, "cambios": [{"accion": "revisar_paso", "numero": "4.4.12"}]}, m)
+    assert estado == "ejecutada" and "Estado CC" in t and "Depende del 4.4.9" in t and "habilitar el 4.4.12" in t and not guardado
+    assert "bien configurado" in so.texto_revision(f[4], f) and "procesos menores" in so.texto_revision(f[0], f)
+    estado, t = so.revisar_paso(None, {"id": 1, "cambios": [{"accion": "revisar_paso", "numero": "4.4.14"}]}, m)
+    assert estado == "corregir" and guardado[0][2]["cambios"][0]["opciones"][-1]["num"] == "4.4.13"
+
+
+def test_reintenta_una_vez(monkeypatch):
+    veces, fin = [], []
+    def falla_primero(page, sol, simular, log):
+        veces.append(1)
+        if len(veces) == 1:
+            raise RuntimeError("portal")
+        return "ejecutada", "ok"
+    monkeypatch.setattr(so, "atender_una", falla_primero)
+    monkeypatch.setattr(so, "tomar", lambda i: {"id": i})
+    monkeypatch.setattr(so, "terminar", lambda i, e, r: fin.append(e))
+    monkeypatch.setattr(so, "notificar", lambda i: None)
+    so._atender_filas(None, [{"id": 5}], False, lambda t: None)
+    assert fin == ["ejecutada"] and len(veces) == 2
