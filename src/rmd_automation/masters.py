@@ -22,8 +22,9 @@ from typing import Any, Callable, Optional
 from .solicitudes import _frame_app, _sb
 
 FILA, PULSO, USO = "sistema-masters", "sistema-masters-pulso", "sistema-masters-uso"
-CADA_S = 10             # entre lecturas de lo que cambió
-COMPLETO_S = 5 * 60     # entre comparaciones de todo el maestro
+CADA_S = 5              # entre lecturas de lo que cambió
+COMPLETO_S = 2 * 60     # entre comparaciones de todo el maestro
+PULSO_S = 15            # entre anotaciones de la hora de lectura, si no hay cambios
 SIN_USO_S = 4 * 60      # sin nadie en el asistente: termina
 SESION_S = 25 * 60      # el portal cierra la sesión a los 35-40 min: se entra de nuevo antes
 MAX_FALLAS = 3
@@ -115,31 +116,40 @@ def _script() -> str:
 
 
 def _publicar(r: dict, base: str) -> bool:
-    """Guarda los cambios si hay algo nuevo. Siempre anota la hora de la lectura."""
+    """Guarda los cambios si hay algo nuevo. Anota la hora de la lectura (sin cambios, cada tanto)."""
     nuevo = r.get("filas") is not None
     if nuevo:
         _guardar(FILA, {"v": 1, "base": base, "generado": _ahora(), **comprimir({"filas": r["filas"], "quitadas": r["quitadas"]})})
-    _guardar(PULSO, {"total": r["total"]})
+    if nuevo or r.get("pulso", True):
+        _guardar(PULSO, {"total": r["total"]})
     return nuevo
 
 
 def _sesion(frame, log: Callable[[str], None], una_vez: bool) -> bool:
     """Lee SAP hasta que nadie use el asistente (True) o toque renovar la sesión (False)."""
     frame.evaluate(_script())
-    inicio, completo, base = time.monotonic(), float("-inf"), ""
+    inicio, completo, version, base, enviado, pulso = time.monotonic(), float("-inf"), "", {}, None, float("-inf")
     while True:
-        version = _version_base()
-        if version != base or time.monotonic() - completo > COMPLETO_S:
-            t = time.monotonic()
-            r = frame.evaluate("(b) => window.__masters.comparar(b)", _leer_base())
-            _publicar(r, version)
-            base, completo = version, time.monotonic()
-            log(f"#masters comparación completa: {r['total']} leídos, {len(r['filas'])} distintos ({completo - t:.1f} s)")
+        ahora, actual = time.monotonic(), _version_base()
+        if actual != version or ahora - completo > COMPLETO_S:
+            if actual != version:  # la base pesa: solo se baja cuando alguien sincronizó Status RMD
+                base, version, enviado = _leer_base(), actual, None
+            r = frame.evaluate("(b) => window.__masters.comparar(b)", base)
+            completo = ahora
+            contenido = [r["filas"], r["quitadas"]]
+            if contenido == enviado:
+                r["filas"] = None
+            else:
+                enviado = contenido
+                log(f"#masters comparación completa: {r['total']} leídos, {len(r['filas'])} distintos ({time.monotonic() - ahora:.1f} s)")
         else:
-            t = time.monotonic()
             r = frame.evaluate("() => window.__masters.cambios()")
-            if _publicar(r, base):
-                log(f"#masters {r['leidas']} con cambios ({time.monotonic() - t:.1f} s)")
+            if r["filas"] is not None:
+                enviado = [r["filas"], r["quitadas"]]
+                log(f"#masters {r['leidas']} con cambios ({time.monotonic() - ahora:.1f} s)")
+        r["pulso"] = ahora - pulso > PULSO_S
+        if _publicar(r, version) or r["pulso"]:
+            pulso = ahora
         if una_vez or _visto(USO) > SIN_USO_S:
             return True
         if time.monotonic() - inicio > SESION_S:

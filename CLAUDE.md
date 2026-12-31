@@ -1015,6 +1015,13 @@ cuenta). Escribir y responder siempre en **español**.
   input «autoprueba» del workflow; al 31/12 2202609013 no tiene versión Autorizada ni Ingresada y lee la más alta, así que
   la primera escritura real del bot necesita otro RMD). El aviso a GitHub usa `repoEjecutor()` (el nombre viejo del repo
   perdía el POST).
+- **2026-12-31 (pedido de Carlos: los masters del portal en el asistente, en tiempo real)**: workflow «Masters en vivo»
+  (`masters-en-vivo.yml`, `src/rmd_automation/masters.py`, `js/masters.js`), **solo lectura en SAP**. Lo despierta el asistente al
+  abrirse (`repository_dispatch` `masters-en-vivo`) y termina a los 4 min sin uso. Compara todo el maestro con lo que guardó «Enviar a
+  Status RMD» (cada 2 min) y entre medio lee solo lo que cambió (cada 5 s, por `fechaActualiza`/`fechaRegistro` y `MD_TRAZABILIDAD`).
+  Publica las diferencias en `chatbot_conversaciones` (`sistema-masters*`), no en `rmd_dashboard_kv`: escribir ahí haría recalcular
+  todas las páginas abiertas de Status RMD. El flujo de Producción sale de las funciones del userscript (`==FLUJO-PROD==`,
+  `nombreDe`, `usuarioVisible`): si se renombran, `test_masters_en_vivo.py` avisa. Medir sin guardar: «Run workflow» con «probar».
 
 ## Datos que no van en el repo
 

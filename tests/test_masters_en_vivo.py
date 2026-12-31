@@ -103,3 +103,32 @@ def test_publicar_guarda_cambios_y_siempre_la_hora(monkeypatch):
 def test_hace_falta(monkeypatch, uso, pulso, si):
     monkeypatch.setattr(masters, "_visto", lambda c: uso if c == masters.USO else pulso)
     assert masters.hace_falta() is si
+
+
+class _Marco:
+    """Marco de la app: devuelve lecturas ya preparadas y anota qué se pidió."""
+
+    def __init__(self, lecturas):
+        self.lecturas, self.pedidos = list(lecturas), []
+
+    def evaluate(self, js, *a):
+        if "__masters.comparar(b)" in js or js.startswith("() => window.__masters.cambios"):
+            self.pedidos.append("todo" if "comparar" in js else "cambios")
+            return self.lecturas.pop(0)
+
+
+def test_sesion_publica_solo_novedades_y_termina_sin_uso(monkeypatch):
+    reloj, hechos, usos, bajadas = [0.0], [], iter([1, 1, 1, 9999]), []
+    monkeypatch.setattr(masters.time, "monotonic", lambda: reloj[0])
+    monkeypatch.setattr(masters.time, "sleep", lambda s: reloj.__setitem__(0, reloj[0] + s))
+    monkeypatch.setattr(masters, "_script", lambda: "")
+    monkeypatch.setattr(masters, "_version_base", lambda: "v1")
+    monkeypatch.setattr(masters, "_leer_base", lambda: bajadas.append(1) or {})
+    monkeypatch.setattr(masters, "_visto", lambda c: next(usos))
+    monkeypatch.setattr(masters, "_guardar", lambda c, m: hechos.append(c))
+    x = {"codigo": "1"}
+    nada = {"filas": None, "quitadas": [], "total": 5, "leidas": 0}
+    marco = _Marco([{"filas": [x], "quitadas": [], "total": 5, "leidas": 1}, dict(nada), {"filas": [x, x], "quitadas": [], "total": 5, "leidas": 1}, dict(nada)])
+    assert masters._sesion(marco, lambda t: None, False) is True
+    assert marco.pedidos == ["todo", "cambios", "cambios", "cambios"] and len(bajadas) == 1
+    assert hechos == [masters.FILA, masters.PULSO, masters.FILA, masters.PULSO]
