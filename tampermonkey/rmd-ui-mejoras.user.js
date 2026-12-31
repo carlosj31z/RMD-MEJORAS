@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.254.0
+// @version      1.255.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.254.0';                                                       // mantener igual a @version
+  const VERSION = '1.255.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -125,7 +125,8 @@
     ['compararrmd', 'Comparar dos RMD', 'En el menú Exportar: busca dos RMD cualesquiera y muestra sus master lado a lado, como Draftable: lo quitado en rojo, lo agregado en verde, lo modificado con sus palabras resaltadas, y la lista de cambios para ir de uno a otro.'],
     ['plantillaprod', 'Plantilla para Producción', 'Archivo para que Producción proponga cambios sin entrar a SAP.'],
     ['vistasimple', 'Edición rápida', 'En el menú de cada RMD, debajo de «Configurar el RMD»: abre el RMD en una vista como la del borrador de Producción, aquí en el portal; haces todos los cambios (también las Observaciones) y «Guardar en SAP» los escribe de una vez con revisión y «Deshacer». La vista completa (DOC) edita tipo de dato, decimales, Depende, casillas, Clave Modelo, Puesto y color.'],
-    ['controlescambio', 'Controles de Cambios', 'Pestaña en Configuración Maestra con las acciones de DOC abiertas (en plazo o vencidas) del registro de controles de cambio que tocan un RMD (Excel cargado a mano), sus RMD asociados según las Observaciones y el envío de evidencia a 4.- EVIDENCIA CC Y NC MASIVOS.'],
+    ['matriculacc', 'Controles de cambio y matrícula de RMD', 'Los CC salen solos del REGISTRO DE CONTROLES DE CAMBIO P1-P2 de SharePoint, cada uno con su nomenclatura para Observaciones. Desde cada CC se matriculan los RMD impactados (se guarda en Status RMD y lo ve todo el equipo) y se ve cuáles están por aplicar, en proceso o cumplidos; en «Asociar fórmulas» el RMD muestra sus CC por aplicar con su línea lista para agregar.'],
+    ['controlescambio', 'Controles de Cambios', 'Pestaña en Configuración Maestra con las acciones de DOC abiertas (en plazo o vencidas) del registro de controles de cambio que tocan un RMD (leído de SharePoint), sus RMD asociados según las Observaciones y el envío de evidencia a 4.- EVIDENCIA CC Y NC MASIVOS.'],
     ['seguimientocc', 'Seguimiento de CC', 'Bandera ⚑ en cada CC de «Controles de Cambios» y pestaña «Seguimiento CC» en Configuración Maestra: los RMD impactados de cada CC con bandera (sugeridos por Observaciones, de «Mis movimientos» o buscándolos), si ya ejecutaron el CC, y Excel o copia para el cuadro. Compartido con el equipo a través de status-rmd; no escribe en SAP.'],
     ['bandejasol', 'Bandeja de solicitudes', 'Campanita en la barra de la lista: las Solicitudes de Manufactura Digital como una ticketera, ya cargadas y por partes (las por atender primero), con su detalle, adjuntos y destinatarios, y Aprobar o Rechazar con las mismas escrituras que la app «Solicitud».'],
     ['solicitudrapida', 'Solicitud más rápida', 'En la app «Solicitud de Manufactura Digital»: entra con SOLICITUD elegido en «Aplicación» y pulsa «Ir» solo; la lista se lee por partes a la vez (no una tras otra) y los códigos de material se cargan sin hacer esperar.'],
@@ -989,6 +990,24 @@
   .rmd-sev-adj { list-style: none; margin: 4px 0 6px; padding: 0; } .rmd-sev-adj li { padding: 4px 0; border-bottom: 1px solid var(--rmd-borde); display: flex; gap: 8px; align-items: baseline; }
   .rmd-sev-adj .rmd-sev-borrar { margin-left: auto; color: var(--rmd-rojo); }
   .rmd-sev-pie { margin-right: auto; }
+  .rmd-modal.rmd-mcc { width: min(1220px, 96vw); height: min(800px, 92vh); }
+  .rmd-mcc .rmd-modal-cuerpo { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .rmd-mcc .rmd-sev-cols { grid-template-columns: minmax(280px, 360px) 1fr; }
+  .rmd-mcc-planta { font: inherit; font-size: 0.85rem; color: var(--rmd-texto); background: var(--rmd-superficie); border: 1px solid var(--rmd-borde-campo); border-radius: 4px; padding: 3px 4px; }
+  .rmd-mcc-p { color: var(--rmd-ambar); font-weight: 600; } .rmd-mcc-e { color: var(--rmd-acento-texto); font-weight: 600; } .rmd-mcc-c { color: var(--rmd-verde); font-weight: 600; }
+  .rmd-mcc-nuevo { color: var(--rmd-acento-texto); font-weight: 600; }
+  .rmd-mcc-est { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 0.8rem; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+  .rmd-mcc-pend { color: var(--rmd-ambar); } .rmd-mcc-proc { color: var(--rmd-acento-texto); } .rmd-mcc-ok { color: var(--rmd-verde); } .rmd-mcc-nd { color: var(--rmd-apagado); }
+  .rmd-mcc-nom { display: flex; gap: 6px; align-items: center; }
+  .rmd-mcc-nom-txt { flex: 1; min-width: 0; font: 0.88rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--rmd-texto); background: var(--rmd-superficie); border: 1px solid var(--rmd-borde-campo); border-radius: 4px; padding: 5px 7px; }
+  .rmd-mcc-tabla { width: 100%; border-collapse: collapse; font-size: 0.88rem; } .rmd-mcc-tabla th { text-align: left; font-weight: 600; color: var(--rmd-apagado); padding: 4px 6px; border-bottom: 1px solid var(--rmd-borde); }
+  .rmd-mcc-tabla td { padding: 5px 6px; border-bottom: 1px solid var(--rmd-borde); vertical-align: top; } .rmd-mcc-acc { white-space: nowrap; text-align: right; }
+  .rmd-mcc-busca { font: inherit; color: var(--rmd-texto); background: var(--rmd-superficie); border: 1px solid var(--rmd-borde-campo); border-radius: 4px; padding: 4px 6px; width: 320px; }
+  .rmd-mcc-ops { list-style: none; margin: 4px 0; padding: 0; max-height: 240px; overflow: auto; border: 1px solid var(--rmd-borde); border-radius: 4px; }
+  .rmd-mcc-ops li { padding: 4px 8px; border-bottom: 1px solid var(--rmd-borde); font-size: 0.88rem; } .rmd-mcc-ops li:last-child { border-bottom: 0; }
+  .rmd-mcc-ops label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; flex-wrap: wrap; } .rmd-mcc-ops .rmd-mcc-ya { cursor: default; opacity: 0.7; }
+  .rmd-mcc-accs { list-style: none; margin: 4px 0; padding: 0; font-size: 0.86rem; } .rmd-mcc-accs li { padding: 4px 0; border-bottom: 1px solid var(--rmd-borde); }
+  .rmd-mcc-asoc { list-style: none; margin: 2px 0 4px; padding: 0; } .rmd-mcc-asoc li { padding: 3px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
   .rmd-seguimiento { --sgm-cab: var(--rmd-cabecera); --sgm-dom: var(--rmd-cabecera); --sgm-hoy: color-mix(in srgb, var(--rmd-acento) 12%, transparent); --sgm-tot: color-mix(in srgb, var(--rmd-texto) 5%, transparent); --sgm-gran: color-mix(in srgb, var(--rmd-texto) 8%, transparent); --sgm-meta: var(--rmd-apagado); --sgm-raya: color-mix(in srgb, var(--rmd-borde) 70%, transparent); }
   .rmd-sgm-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; } .rmd-sgm-barra label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
   .rmd-sgm-barra input { height: 30px; padding: 0 8px; border: 1px solid var(--rmd-borde-campo); border-radius: 4px; background: var(--rmd-superficie); color: var(--rmd-texto); font: 14px var(--rmd-fuente); }
@@ -2767,7 +2786,7 @@
 
   // Panel de revisión de «Asociar fórmulas»: una tira de una línea con un segmento por revisión (Códigos, 1.ª línea, Observaciones) y, debajo,
   // el detalle de cada uno, plegado; un clic en el segmento lo abre o lo cierra. Los detalles conservan sus id (#rmd-aviso-…).
-  const SEG_ASOC = [['asociar', 'Códigos'], ['nomenclatura', '1.ª línea'], ['pendientes', 'Observaciones']], GRAVEDAD = { nd: 0, ok: 0, aviso: 1, bloquea: 2 };
+  const SEG_ASOC = [['asociar', 'Códigos'], ['nomenclatura', '1.ª línea'], ['pendientes', 'Observaciones'], ['matricula', 'CC matriculados']], GRAVEDAD = { nd: 0, ok: 0, aviso: 1, bloquea: 2 };
   function panelAsociar(d) {
     let p = d.querySelector('#rmd-asoc-panel'); if (p) return p;
     const cont = d.querySelector('.sapMDialogScrollCont') || d.querySelector('section'); if (!cont) return null;
@@ -3010,9 +3029,9 @@
     // Estado elegido en el combo (/estadoIdRmd_iMaestraIdBK) frente al guardado (/estadoIdRmd_iMaestraId): 465 Autorizado, 468 Suspendido
     const elegido = +asoc.estadoIdRmd_iMaestraIdBK, guardado = +asoc.estadoIdRmd_iMaestraId;
     const autorizar = elegido === 465 && guardado !== 465, suspender = elegido === 468 && guardado !== 468;
-    const planta = ((vs.find((m) => m.mdId === asoc.mdId) || {}).planta) || '', cambios = RR.cambios && RR.cambios.cambios;
+    const planta = ((vs.find((m) => m.mdId === asoc.mdId) || {}).planta) || '', cambios = cambiosParaCC();
     asocPlanta = planta;
-    const clave = `${vs.length}|${version}|${elegido}|${RR.cambiosVer || 0}|${elObs.value}`;
+    const clave = `${vs.length}|${version}|${elegido}|${RR.cambiosVer || 0}|${CCREG.ver}|${elObs.value}`;
     if (d.__rmdPendClave !== clave) {
       d.__rmdPendClave = clave;
       const r = Pendientes.heredados(vs.filter((m) => m.mdId !== asoc.mdId).map((m) => ({ version: m.version, codigo: m.codigo, estado: m.estado, observacion: m.observacion })), { version, observacion: elObs.value });
@@ -3029,6 +3048,7 @@
       const av = d.querySelector('#rmd-aviso-pendientes'); if (av && av.__rmdHtml !== h.detalle) { av.__rmdHtml = h.detalle; av.innerHTML = h.detalle; }
     }
     barraObservaciones(elObs);
+    aislar('matriculaAsociar', () => matriculaAsociar(d, asoc, elObs));
     window.__rmdStats.pendientesAsociar = { rmd: asoc.codigo, version, elegido, suspender, autorizar, aplicados: r.aplicados.map((x) => x.codigo), ccs: r.ccs.map((x) => x.cc), textos: r.textos.length, propios: r.propios.length,
       nuevas: r.nuevas.length, resueltos: r.resueltos.map((x) => x.cc), revision: r.revision.map((x) => x.texto) };
   }
@@ -3075,7 +3095,7 @@
     if (ya) return;
     const b = document.createElement('div'); b.className = 'rmd-obs-barra';
     b.innerHTML = BOTONES_OBS.map(([k, t, ay]) => `<button type="button" data-t="${k}" title="${esc(ay)}">${esc(t)}</button>`).join('');
-    b.addEventListener('click', (e) => { const bt = e.target.closest('button'); if (!bt) return; if (bt.dataset.t === 'cc' && RR.cambios) elegirCCListado(c, bt); else agregarLineaObs(c, bt.dataset.t); });
+    b.addEventListener('click', (e) => { const bt = e.target.closest('button'); if (!bt) return; if (bt.dataset.t === 'cc' && cambiosParaCC()) elegirCCListado(c, bt); else agregarLineaObs(c, bt.dataset.t); });
     if (celda) { celda.classList.add('rmd-obs-celda'); celda.appendChild(b); } else dom.insertAdjacentElement('afterend', b);
   }
   // «L.Fernandez»: inicial del nombre y primer apellido según SAP (como en las líneas de CC)
@@ -3100,7 +3120,7 @@
     const verAntes = RR.cambiosVer;
     const lugar = /\bATE\b/i.test(asocPlanta) ? 'Ate' : /\bLIMA\b/i.test(asocPlanta) ? 'Lima' : '';
     const m = document.createElement('div'); m.className = 'rmd-cc-elegir'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Elegir control de cambio del listado');
-    m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios.archivo)}">${RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
+    m.innerHTML = `<div class="rmd-cc-cab"><b>Controles de cambio${lugar ? ` de ${lugar}` : ''}</b><small title="${esc(RR.cambios ? RR.cambios.archivo : '')}">${!RR.cambios ? 'registro de controles de cambio' : RR.cambios.fuente === 'sharepoint' ? `SharePoint, modificado el ${esc(fechaHoraCorta(RR.cambios.modificado))}` : `listado cargado el ${esc(fechaHoraCorta(RR.cambios.cargado))}`}</small></div>
       <p class="rmd-cc-aviso" hidden></p>
       <input type="search" class="rmd-cc-q" placeholder="Buscar por código, producto o descripción" aria-label="Buscar en el listado de controles de cambio">
       <ul class="rmd-cc-lista" role="listbox" aria-label="Controles de cambio"></ul>
@@ -3109,10 +3129,10 @@
     let ops = [], act = 0;
     const marcar = () => ul.querySelectorAll('li').forEach((li, i) => { li.classList.toggle('activa', i === act); li.setAttribute('aria-selected', String(i === act)); if (i === act) li.scrollIntoView({ block: 'nearest' }); });
     const pintar = () => {
-      const todas = Pendientes.opcionesListado(RR.cambios.cambios, { planta: asocPlanta, texto: c.getValue(), q: inp.value });
+      const todas = Pendientes.opcionesListado(cambiosParaCC() || [], { planta: asocPlanta, texto: c.getValue(), q: inp.value });
       ops = todas.slice(0, 80); act = 0;
       ul.innerHTML = ops.length ? ops.map((o, i) => `<li role="option" data-i="${i}" class="${o.anotado ? 'anotado' : ''}" title="${esc([o.nomenclatura, o.area.length && 'Área: ' + o.area.join(', '), o.etapa.length && 'Etapa: ' + o.etapa.join(', ')].filter(Boolean).join('\n'))}">`
-        + `<b>${esc(o.codigo)}</b><span>${esc(o.descripcion || o.nomenclatura)}</span><small>${[o.fecha, o.estatus, o.anotado && 'ya anotado'].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('')
+        + `<b>${esc(o.codigo)}</b><span>${esc(o.descripcion || o.nomenclatura)}</span><small>${[o.fecha, o.estatus, o.registro && 'del registro de Garantía, nomenclatura armada', o.anotado && 'ya anotado'].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('')
         : `<li class="rmd-cc-vacio">${inp.value ? 'Ningún CC del listado coincide.' : `El listado no tiene CC${lugar ? ` de ${lugar}` : ''}.`} Usa «Escribir otro».</li>`;
       pie.textContent = todas.length > ops.length ? `${ops.length} de ${todas.length}: escribe para filtrar` : `${todas.length} CC`;
       marcar();
@@ -11664,6 +11684,7 @@
     const opciones = [
       ...seccion('Del día', [
         on('mismov') && ['Seguimiento', 'Lo que reportas del día: Excel Doc. Técnica y backlog de Status RMD', () => abrirSeguimiento()],
+        on('matriculacc') && ['Controles de cambio', 'Los CC del registro con su nomenclatura y los RMD matriculados: por aplicar, en proceso o cumplidos', () => abrirMatriculaCC()],
         on('evidenciasse') && ['Evidencias SoftExpert', 'Tus acciones pendientes de «Ejecución de la acción» y su evidencia (PDF del RMD o FASC-205-03)', () => abrirEvidenciasSe()],
         on('contingencia') && ['Contingencia a SharePoint', 'Master de lo autorizado ayer (u hoy) a 3.-CONTINGENCIA', () => abrirContingencia()],
       ]),
@@ -15221,6 +15242,7 @@
       lista && on('suspension') && ['Observación masiva', 'Agregar una línea a las Observaciones de varios master', () => abrirModificacionesMasivas('observacion')],
       lista && on('exportar') && ['Exportar…', 'Exportado original, Equipos por master, Indicadores, Documentos citados', () => { const b = botonExportar(); const c = b && sap.ui.getCore().byId(b.id.replace(/-inner$/, '')); if (c) c.firePress(); }],
       lista && on('mismov') && ['Seguimiento', 'Lo que reportas del día: Excel Doc. Técnica (ingresados, autorizados y revisados) y backlog de Status RMD', () => abrirSeguimiento()],
+      lista && on('matriculacc') && ['Controles de cambio', 'Los CC del registro con su nomenclatura; matricular los RMD impactados y ver si ya se cumplieron', () => abrirMatriculaCC()],
       on('evidenciasse') && ['Evidencias SoftExpert', 'Acciones pendientes de «Ejecución de la acción» y su evidencia: PDF del RMD o FASC-205-03', () => abrirEvidenciasSe()],
       lista && on('equipos') && ['Equipos por master', 'Excel de todos los master con sus equipos', () => abrirEquiposPorMaster()],
       lista && on('indicadores') && ['Indicadores del mes', 'BD RMD del mes con sus tablas dinámicas', () => abrirIndicadores()],
@@ -18101,6 +18123,7 @@
     await leerCalificadosGuardados();
     await leerCambiosGuardados();
     setTimeout(() => { ccSpSincronizar(false); setInterval(() => { if (!document.hidden) ccSpSincronizar(false); }, CC_SP_CADA); }, 8000);
+    setTimeout(() => { if (!on('matriculacc')) return; ccRegCopia().then(() => ccRegSincronizar(false)); setInterval(() => { if (!document.hidden && on('matriculacc')) ccRegSincronizar(false); }, CCREG_CADA); }, 20000);   // v1.255.0
     setTimeout(() => { seVigSincronizar(false); setInterval(() => { if (!document.hidden) seVigSincronizar(false); }, 30 * 60 * 1000); }, 15000);   // v1.197.0
   })();
   // cambios desde otra pestaña
@@ -21391,6 +21414,7 @@
     try { v = await Almacen.leer('accionesCC'); } catch (e) { v = null; }
     if (!v) { try { v = JSON.parse(localStorage.getItem(CLAVE_ACC_LS) || 'null'); } catch (e) { v = null; } }
     ACC.datos = v && Array.isArray(v.acciones) ? v : null; ACC.ver++; refrescarPestanaCC();
+    if (!ACC.datos || ACC.datos.fuente === 'sharepoint') ccRegSincronizar(false);   // v1.255.0: las acciones salen solas del registro de SharePoint
   }
   async function guardarAcciones(v) {
     try { await Almacen.guardar('accionesCC', v); try { localStorage.removeItem(CLAVE_ACC_LS); } catch (e) { } }
@@ -21489,7 +21513,7 @@
     });
     const estado = () => new ObjectStatus({ text: '{cc>estado}', state: `{= \${cc>estado} === 'Vencido' ? 'Error' : 'Success' }` });
     const tabla = new Table({ growing: true, growingThreshold: 60, growingScrollToLoad: true, sticky: ['ColumnHeaders', 'HeaderToolbar'], busy: '{cc>/ocupado}', busyIndicatorDelay: 0,
-      noDataText: 'Carga el Excel del REGISTRO DE CONTROLES DE CAMBIO (hoja «ACCIONES CC») con «Cargar Excel».',
+      noDataText: 'Leyendo el REGISTRO DE CONTROLES DE CAMBIO P1-P2 de SharePoint (hoja «ACCIONES CC»)… Si no se puede leer, usa «Cargar Excel».',
       headerToolbar: new Toolbar({ content: [new Title({ text: 'Controles de Cambios ({cc>/total})' }), new Spacer(), new Text({ text: '{cc>/info}' }).addStyleClass('rmd-cc-info'),
         new Button({ icon: 'sap-icon://excel-attachment', text: 'Cargar Excel', type: 'Transparent', tooltip: 'Excel del REGISTRO DE CONTROLES DE CAMBIO P1-P2 (hoja «ACCIONES CC»): se toman las acciones de DOC abiertas, en plazo o vencidas, que tocan un RMD', press: () => archivo.click() }),
         new Button({ icon: 'sap-icon://refresh', type: 'Transparent', tooltip: 'Volver a leer las Observaciones de los RMD', press: () => leerRmdParaCC(true).catch((e) => toast('No se pudieron leer los RMD: ' + e.message, true)) })] }),
@@ -21602,12 +21626,13 @@
   }
   function refrescarPestanaCC() {
     refrescarPestanaSeg();                                                    // «Seguimiento CC» usa los mismos RMD leídos
+    if (MCC.v) MCC.v.repintar();                                              // «Controles de cambio» (matrícula) también
     const v = ACC.vista; if (!v) return;
     if (v.itb.bIsDestroyed || !v.pestana.getParent()) { v.archivo.remove(); ACC.vista = null; return; }
     const seg = !!on('seguimientocc'); if (v.modelo.getProperty('/seg') !== seg) v.modelo.setProperty('/seg', seg);
     if (seg && !SEG.leidoEn && !SEG.leyendo) leerSeguimiento(false);
     const d = ACC.datos;
-    v.modelo.setProperty('/info', !d ? 'Sin Excel cargado' : `${d.archivo} · cargado el ${fechaHoraCorta(d.cargado)}${ACC.leyendo ? ` · leyendo RMD ${ACC.avance || ''}` : ''}`);
+    v.modelo.setProperty('/info', !d ? (CCREG.error ? `No se pudo leer el registro de SharePoint: ${CCREG.error}` : 'Leyendo el registro de SharePoint…') : `${d.fuente === 'sharepoint' ? `SharePoint, modificado el ${fechaHoraCorta(d.modificado)}` : `${d.archivo} · cargado el ${fechaHoraCorta(d.cargado)}`}${ACC.leyendo ? ` · leyendo RMD ${ACC.avance || ''}` : ''}`);
     v.modelo.setProperty('/ocupado', !!ACC.leyendo && !ACC.ind);
     pintarFilasCC();
     if (ACC.dlg) aislar('pintarAsociados', pintarAsociados);
@@ -21690,6 +21715,158 @@
   }
   window.__rmdStats.controlesCambio = { AccionesCC, ACC, cargar: cargarExcelAcciones, leer: leerRmdParaCC, abrir: abrirRmdAsociados, ponerMds: (mds) => { ACC.mds = mds; ACC.ind = AccionesCC.indiceRmd(mds, Pendientes.analizar, Pendientes.ccsDe); ACC.leidoEn = Date.now(); refrescarPestanaCC(); } };   // pruebas
 
+  // ---- Registro oficial de controles de cambio (v1.255.0): matrícula de RMD por CC ----
+  // El Excel «REGISTRO DE CONTROLES DE CAMBIO P1-P2» de Garantía (hoja «REGISTRO CC», un CC por fila) se lee solo de SharePoint. De cada CC se arma
+  // la nomenclatura de Observaciones como la escribe el equipo: «<CC>/<responsable de la evaluación>/<fecha de aprobación>;<descripción>;<tipo>;<nivel>».
+  // ==CCREG-INICIO==
+  const CcRegistro = (() => {
+    const plano = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    const limpio = (t) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    const COLUMNAS = { planta: /^PLANTA$/, gestion: /^PLANTA EN GESTION$/, seccion: /^SECCION DONDE APLICA/, codigo: /^CODIGO CC$/, recepcion: /^FECHA DE RECEPCION DE LA SOLICITUD/,
+      aprobacion: /^FECHA APROBACION$/, descripcion: /^DESCRIPCION DEL CAMBIO$/, solicitante: /^AREA SOLICITANTE$/, prioridad: /^DETERMINACION DE LA PRIORIDAD$/,
+      clasif1: /^CLASIFICACION \(I\)$/, tipo1: /^TIPO \(I\)$/, clasif2: /^CLASIFICACION \(II\)$/, estado: /^ESTADO$/, responsable: /^RESPONSABLE EVALUACION/, anulacion: /^FECHA DE ANULACION$/ };
+    const fechaIso = (v) => {
+      if (v instanceof Date) return isNaN(v) ? '' : v.toISOString().slice(0, 10);
+      if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
+      const s = limpio(v), m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s) || /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(s);
+      if (!m) return ''; return m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    };
+    // «25-357-CC ADENDA I» -> { codigo: '25-357-CC', adenda: 'ADENDA I', carpeta: '25-357-CC ADENDA I' } (igual que AccionesCC.codigoDe)
+    function codigoDe(texto) {
+      const t = limpio(texto), m = /^((?:20)?\d{2})\s*-\s*(\d{2,4})\s*-?\s*CC\b\s*(.*)$/i.exec(t);
+      if (!m) return null;
+      const codigo = `${m[1].slice(-2)}-${m[2].padStart(3, '0')}-CC`, adenda = limpio(m[3]).toUpperCase().replace(/^[-–(]+|[)]+$/g, '').trim();
+      return { codigo, adenda, carpeta: (codigo + (adenda ? ' ' + adenda : '')).replace(/[\\/:*?"<>|#%]+/g, '_') };
+    }
+    function encabezados(filas) {
+      for (let i = 0; i < Math.min(filas.length, 30); i++) {
+        const f = filas[i] || [], col = {};
+        f.forEach((v, c) => { const p = plano(v); Object.keys(COLUMNAS).forEach((k) => { if (col[k] == null && COLUMNAS[k].test(p)) col[k] = c; }); });
+        if (col.codigo != null && col.descripcion != null) return { fila: i, col };
+      }
+      return null;
+    }
+    // «L. FERNANDEZ» -> «L.Fernandez»; «B. SÁNCHEZ» -> «B.Sanchez»; «F. VIVANCO / E. SEGOVIA» -> el primero
+    function responsableCorto(t) {
+      const s = plano(String(t || '').split(/[/\n,;]| Y /)[0]).replace(/^-+$/, '');
+      const m = /^([A-Z])\.?\s*([A-Z]+)/.exec(s); if (!m) return '';
+      return `${m[1]}.${m[2].charAt(0)}${m[2].slice(1).toLowerCase()}`;
+    }
+    // tipo de la nomenclatura según la clasificación del registro (lo que usa el equipo: Proceso, Material, Equipo, Documental)
+    function tipoDe(...clasif) {
+      const t = plano(clasif.filter((x) => x && !/^T\d+$/i.test(limpio(x))).join(' '));
+      if (/PROCES/.test(t)) return 'Proceso';
+      if (/TECNOLOG|TENOLOG|EQUIPO|INSTRUMENT|INFRAESTRUCT|INSTALAC|SISTEMA/.test(t)) return 'Equipo';
+      if (/PROVEED|MATERIAL|INSUMO|FABRICANTE|ENVASE|EMPAQUE/.test(t)) return 'Material';
+      if (/REGULAT|DOCUMENT|ROTULAD/.test(t)) return 'Documental';
+      return 'Proceso';
+    }
+    // descripción corta: la 1.ª línea, sin el código del CC ni «;» (separa las partes), hasta 120 letras sin cortar palabras
+    function descCorta(desc, codigo) {
+      let t = String(desc || '').split(/\r?\n/).map(limpio).filter(Boolean)[0] || '';
+      if (codigo) t = t.replace(new RegExp('^\\s*(?:ADENDA\\s*(?:AL\\s*)?(?:CC\\s*)?)?\\(?' + codigo.replace(/-/g, '\\s*-?\\s*') + '\\)?\\s*[:.-]?\\s*', 'i'), '');
+      t = t.replace(/;/g, ',').replace(/\s*[.,]+$/, '').trim();
+      if (t.length > 110) {
+        const c = t.slice(0, 111), i = c.lastIndexOf(' '); t = i > 60 ? c.slice(0, i) : c.slice(0, 110);
+        for (let k = 0; k < 4; k++) t = t.replace(/[\s,.;:(\-–]+$/, '').replace(/\s+(?:DE|DEL|LA|LAS|LOS|EL|EN|CON|PARA|POR|Y|A|AL|E|O|U|QUE|SE|SU|SUS)$/i, '');
+      }
+      return t;
+    }
+    // un CC del registro -> su nomenclatura de Observaciones
+    function nomenclatura(cc) {
+      const desc = (cc.adenda ? `${cc.adenda} - ` : '') + (cc.descCorta || descCorta(cc.descripcion, cc.codigo) || 'descripción');
+      return `${cc.codigo}/${cc.responsableCorto || 'Responsable'}/${cc.aprobacion || cc.recepcion || 'AAAA-MM-DD'};${desc};${cc.tipo || 'Proceso'};${cc.nivel || 'Moderado'}`;
+    }
+    const RE_RMD = /\bREGISTROS? DE MANUFACTURA\b|\bRMDS?\b|\bLISTAS? DE MATERIAL(?:ES)?\b|\bLMAT\b|\bHOJAS? DE RUTA\b|\bPUESTOS? DE TRABAJO\b/;
+    const plantaDe = (p) => { const s = plano(p); return /P1/.test(s) && /P2/.test(s) ? 'P1-P2' : /P2|LIMA/.test(s) ? 'P2' : /P1|ATE/.test(s) ? 'P1' : s; };
+    // filas de la hoja «REGISTRO CC» -> [{ id, codigo, adenda, planta, seccion, aprobacion, recepcion, descripcion, descCorta, responsable, responsableCorto, tipo, nivel, prioridad, estado, solicitante, fila, nomenclatura }]
+    // Un CC con adendas tiene una fila por adenda (id = carpeta). Si se repite el mismo id se queda la última fila (la más reciente del registro).
+    function deFilas(filas) {
+      const enc = encabezados(filas || []); if (!enc) return null;
+      const { col } = enc, val = (f, k) => (col[k] == null ? null : f[col[k]]), porId = new Map();
+      (filas || []).slice(enc.fila + 1).forEach((f, i) => {
+        if (!f) return; const cod = codigoDe(val(f, 'codigo')); if (!cod) return;
+        const descripcion = String(val(f, 'descripcion') == null ? '' : val(f, 'descripcion')).replace(/\r/g, '').trim();
+        const cc = { id: cod.carpeta, codigo: cod.codigo, adenda: cod.adenda, planta: plantaDe(val(f, 'gestion') || val(f, 'planta')), seccion: limpio(val(f, 'seccion')).toUpperCase(),
+          aprobacion: fechaIso(val(f, 'aprobacion')), recepcion: fechaIso(val(f, 'recepcion')), descripcion, descCorta: descCorta(descripcion, cod.codigo),
+          responsable: limpio(val(f, 'responsable')), prioridad: limpio(val(f, 'prioridad')), estado: limpio(val(f, 'estado')).toUpperCase(), solicitante: limpio(val(f, 'solicitante')).toUpperCase(),
+          anulado: !!fechaIso(val(f, 'anulacion')) || /ANULAD/.test(plano(val(f, 'estado'))), fila: enc.fila + 2 + i };
+        cc.responsableCorto = responsableCorto(cc.responsable);
+        cc.tipo = tipoDe(val(f, 'clasif1'), val(f, 'tipo1'), val(f, 'clasif2'));
+        cc.nivel = 'Moderado';
+        cc.tocaRmd = RE_RMD.test(plano(descripcion));
+        cc.nomenclatura = nomenclatura(cc);
+        porId.set(cc.id, cc);
+      });
+      return [...porId.values()];
+    }
+    // acciones de la hoja «ACCIONES CC» de cada CC (todas, abiertas o cerradas): Map id -> [{ accion, descripcion, area, status, plazo, analista, responsable, abierta, rmd }]
+    function accionesPorCC(hojas) {
+      const out = new Map();
+      for (const h of hojas || []) {
+        const filas = h.filas || []; let enc = null;
+        for (let i = 0; i < Math.min(filas.length, 30) && !enc; i++) {
+          const col = {}; (filas[i] || []).forEach((v, c) => { const p = plano(v);
+            if (col.codigo == null && /^CODIGO CC$/.test(p)) col.codigo = c; if (col.accion == null && /^N\W{0,2}\s*(?:DE )?ACCION$/.test(p)) col.accion = c;
+            if (col.descripcion == null && /^DESCRIPCION DE LA ACCION$/.test(p)) col.descripcion = c; if (col.status == null && /^STATUS DE ACCIONES$/.test(p)) col.status = c;
+            if (col.areas == null && /^AREAS INVOLUCRADAS$/.test(p)) col.areas = c; if (col.analista == null && /^ANALISTA$/.test(p)) col.analista = c;
+            if (col.fecha == null && /^FECHA$/.test(p)) col.fecha = c; if (col.nueva == null && /^NUEVA FECHA$/.test(p)) col.nueva = c; if (col.responsable == null && /^RESPONSABLE$/.test(p)) col.responsable = c; });
+          if (col.codigo != null && col.descripcion != null && col.status != null) enc = { fila: i, col };
+        }
+        if (!enc) continue;
+        const { col } = enc, val = (f, k) => (col[k] == null ? null : f[col[k]]);
+        filas.slice(enc.fila + 1).forEach((f) => {
+          if (!f) return; const cod = codigoDe(val(f, 'codigo')); if (!cod) return;
+          const status = limpio(val(f, 'status')).toUpperCase(), descripcion = limpio(val(f, 'descripcion'));
+          const a = { accion: limpio(val(f, 'accion')).replace(/\.0$/, ''), descripcion, area: limpio(val(f, 'areas')).toUpperCase(), status, plazo: fechaIso(val(f, 'nueva')) || fechaIso(val(f, 'fecha')),
+            analista: limpio(val(f, 'analista')), responsable: limpio(val(f, 'responsable')), abierta: /^ABIERTO/.test(plano(status)), rmd: RE_RMD.test(plano(descripcion)) };
+          (out.get(cod.carpeta) || out.set(cod.carpeta, []).get(cod.carpeta)).push(a);
+        });
+        return out;
+      }
+      return out;
+    }
+    // ---- RMD que nombra la descripción del CC (para sugerir a quién matricular) ----
+    const COMUNES = new Set(('MODIFICACION MODIFICIACION ACTUALIZACION ACTUALIZAR REGISTRO REGISTROS MANUFACTURA DIGITAL DIGITALES RMD RMDS PRODUCTO PRODUCTOS ETAPA ETAPAS DEL DE LA LAS LOS EL EN Y CON PARA POR UNA UN AL SE QUE '
+      + 'FAB FABRICACION ENV ENVASE ENVASADO ACO ACONDICIONADO ACONDICIONAMIENTO INSP INSPECCION EMPAQUE REC RECUBRIMIENTO NUEVO NUEVA INICIO CREACION INCLUSION CAMBIO CAMBIOS SECCION AREA LINEA PLANTA ADENDA CONTROL '
+      + 'TAB TABLETA TABLETAS CAP CAPSULA CAPSULAS SOL SOLUCION ORAL JBE JARABE SUS SUSPENSION INY INYECTABLE PVO POLVO CRM CREMA UNG UNGUENTO GEL OVU OVULO GOTAS GTS AMP FCO CJA CAJA B10 BLISTER TUB TUBO MG ML G KG '
+      + 'LIBERACION PROLONGADA RETARDADA RECUBIERTA BLANDA BLANDAS VENTA MUESTRA MEDICA MM TODAS TODOS SIGUIENTES PROCESO MATERIAL MATERIALES EQUIPO EQUIPOS LISTA LISTAS HOJA HOJAS RUTA PUESTO PUESTOS TRABAJO').split(' '));
+    const palabras = (t) => plano(t).replace(/[^A-Z0-9Ñ ]+/g, ' ').split(' ').filter((w) => w.length >= 3 && !COMUNES.has(w) && !/^\d+$/.test(w));
+    const ETAPAS = [[/\bFAB(RICACION)?\b/, 'FABRICACION'], [/\bENV(ASE|ASADO)?\b/, 'ENVASE'], [/\bACO(NDICIONADO|NDICIONAMIENTO)?\b/, 'ACONDICIONADO'], [/\bINSP(ECCION)?\b/, 'INSPECCION'], [/\bREC(UBRIMIENTO)?\b/, 'RECUBRIMIENTO']];
+    const etapasDe = (t) => { const p = plano(t).replace(/[^A-Z0-9 ]+/g, ' '); return ETAPAS.filter(([re]) => re.test(p)).map(([, e]) => e); };
+    // mds: [{ fam, codigo, descripcion, etapa, planta, ... }] (la última versión de cada master); -> los que nombra el CC, del más parecido al menos
+    function sugerir(cc, mds, { max = 40 } = {}) {
+      const texto = `${cc.descripcion || ''} ${cc.adenda || ''}`, ps = [...new Set(palabras(texto))]; if (!ps.length) return [];
+      const docs = (mds || []).map((m) => ({ m, w: new Set(palabras(m.descripcion)) })), n = docs.length || 1;
+      const df = new Map(ps.map((w) => [w, docs.reduce((s, d) => s + (d.w.has(w) ? 1 : 0), 0)]));
+      // distintivas: aparecen en pocos master (nombres de producto); las que están en más del 3 % no sirven para elegir
+      const dist = ps.filter((w) => df.get(w) > 0 && df.get(w) <= Math.max(3, n * 0.03)); if (!dist.length) return [];
+      const peso = (w) => Math.log(1 + n / df.get(w)), mejor = Math.max(...dist.map(peso)), etapas = etapasDe(texto);
+      const pl = cc.planta, enPlanta = (p) => { const s = plano(p); return !pl || pl === 'P1-P2' || (pl === 'P1' ? /ATE/.test(s) : pl === 'P2' ? /LIMA/.test(s) : true) || !s; };
+      return docs.filter((d) => enPlanta(d.m.planta)).map((d) => {
+        const hits = dist.filter((w) => d.w.has(w)), score = hits.reduce((s, w) => s + peso(w), 0);
+        return { m: d.m, hits, score, etapa: !etapas.length || etapas.includes(plano(d.m.etapa).replace(/^ENVASADO$/, 'ENVASE')) };
+      }).filter((x) => x.hits.length && x.score >= mejor * 0.99)
+        .sort((a, b) => b.score - a.score || b.etapa - a.etapa || String(a.m.descripcion).localeCompare(String(b.m.descripcion))).slice(0, max)
+        .map((x) => ({ ...x.m, porque: x.hits.join(', '), etapaCoincide: x.etapa }));
+    }
+    // estado de un RMD matriculado (sobre SeguimientoCC.estadoRmd): Por aplicar / En proceso / Cumplido, con una nota cuando hay algo que mirar
+    const ETIQUETA = { Pendiente: 'Por aplicar', 'En proceso': 'En proceso', Ejecutado: 'Cumplido' };
+    function estadoMatricula(e, r) {
+      const est = ETIQUETA[e.estado] || e.estado, aut = /AUTORIZAD/.test(plano(e.estadoSap));
+      let nota = '';
+      if (e.manual && e.ejecutado) nota = 'Marcado como cumplido a mano';
+      else if (e.manual && !e.ejecutado) nota = 'Marcado como no cumplido a mano';
+      else if (e.tipo === 'aplicado' && !aut) nota = `La v${e.version} ya trae el CC en Observaciones: falta autorizarla`;
+      else if (e.tipo === 'pendiente') nota = `La v${e.version} lo anota como pendiente`;
+      else if (!e.ejecutado && aut && r && r.agregadoEn && e.fechaAut && e.fechaAut >= String(r.agregadoEn).slice(0, 10)) nota = `La v${e.version} se autorizó el ${e.fechaAut.slice(8, 10)}/${e.fechaAut.slice(5, 7)} sin la línea del CC en Observaciones`;
+      else if (/SUSPEND|INACTIV|CANCEL/.test(plano(e.estadoSap))) nota = `Su versión de hoy está ${String(e.estadoSap).toLowerCase()}`;
+      return { estado: est, clase: est === 'Cumplido' ? 'ok' : est === 'En proceso' ? 'proc' : 'pend', nota };
+    }
+    return { deFilas, accionesPorCC, codigoDe, responsableCorto, tipoDe, descCorta, nomenclatura, sugerir, palabras, etapasDe, estadoMatricula, fechaIso, plano, RE_RMD };
+  })();
+  // ==CCREG-FIN==
+
   // ---- 9 quinquies bis. Seguimiento de CC con bandera (v1.122.0, pedido de CINTIA) ----
   // En «Controles de Cambios» cada CC se marca con una bandera; los marcados pasan a la pestaña «Seguimiento CC», donde el equipo de RMD asocia
   // a mano los RMD impactados y ve si cada uno ya ejecutó el CC. Se guarda en Supabase como los Acuerdos (una fila «ccseguimiento:<CC>» por CC),
@@ -21718,8 +21895,11 @@
       return n;
     }
     // versión de hoy del RMD: la más alta no cancelada de su linaje
+    // v1.255.0: la matrícula guarda «linaje|ETAPA» (la cadena codigoversionprincipal la comparten masters de etapas distintas)
     function versionHoy(r, mds) {
-      const vs = (mds || []).filter((m) => fam(m) === r.fam || String(m.codigo) === String(r.codigo));
+      const etq = String(r.fam || '').includes('|') ? String(r.fam).split('|').slice(1).join('|') : '', lin = String(r.fam || '').split('|')[0];
+      const deEtapa = (m) => !etq || plano(m.etapa) === etq;
+      const vs = (mds || []).filter((m) => (fam(m) === lin || String(m.codigo) === String(r.codigo)) && deEtapa(m));
       vs.sort((a, b) => (+b.version || 0) - (+a.version || 0) || (+b.mdId || 0) - (+a.mdId || 0));
       return vs.find((m) => !/CANCELAD/.test(plano(m.estado))) || vs[0] || null;
     }
@@ -21774,7 +21954,7 @@
   function segGuardarCopia(lista, fuente) {
     SEG.lista = lista; SEG.fuente = fuente; SEG.leidoEn = Date.now(); SEG.ver++;
     Almacen.guardar('ccSeguimiento', { lista, fuente, guardado: new Date().toISOString() }).catch(() => { /* la copia es opcional */ });
-    refrescarPestanaSeg(); refrescarPestanaCC();
+    refrescarPestanaSeg(); refrescarPestanaCC(); ccRegAlCambiar();
   }
   function leerSeguimiento(forzar) {
     if (SEG.leyendo) return SEG.leyendo;
@@ -22084,6 +22264,337 @@
   }
   window.__rmdStats.seguimientoCC = { SeguimientoCC, SEG, SEGV, leer: leerSeguimiento, cambiar: segCambiar, bandera: segAlternarBandera, cuadro: segCuadro, items: segItems,
     excel: async () => { const x = segLibro(), b = await x.libro.generar(); return { nombre: x.nombre, filas: x.filas, bytes: b.length, pk: b[0] === 0x50 && b[1] === 0x4b }; } };   // pruebas
+
+  // ---- 9 quinquies ter. Matrícula de RMD en controles de cambio (v1.255.0) ----
+  // Los CC salen solos del REGISTRO DE CONTROLES DE CAMBIO P1-P2 de Garantía (SharePoint, por su id; solo baja el Excel cuando cambia). Cada CC trae su
+  // nomenclatura de Observaciones armada como la escribe el equipo. Desde cada CC se matriculan los RMD impactados; la matrícula va a status-rmd (fila
+  // «ccseguimiento:<CC>», la misma de «Seguimiento CC») y la ve todo el equipo. Cada RMD matriculado sale «Por aplicar», «En proceso» (versión con el CC en
+  // Observaciones sin autorizar) o «Cumplido» (versión de hoy Autorizada con el CC aplicado, o marcado a mano). No escribe en SAP.
+  const CCREG_SP = { sitio: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA', id: 'C8CC415B-1BC6-4158-BB48-D454EC558B2B',
+    url: 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/_layouts/15/Doc.aspx?sourcedoc=%7BC8CC415B-1BC6-4158-BB48-D454EC558B2B%7D&action=default' };
+  const CCREG_SELLO = 'rmdCcRegRevisado', CCREG_CADA = 5 * 60 * 1000;
+  const CCREG = { datos: null, promesa: null, error: '', revisado: 0, ver: 0, copiaLeida: false };
+  const ccRegMapa = () => { const d = CCREG.datos; if (!d) return new Map(); if (!d.__mapa) d.__mapa = new Map(d.ccs.map((c) => [c.id, c])); return d.__mapa; };
+  const ccRegAcciones = (id) => { const d = CCREG.datos; if (!d) return []; if (!d.__acc) d.__acc = new Map(d.acciones || []); return d.__acc.get(id) || []; };
+  async function ccRegCopia() {
+    if (CCREG.copiaLeida) return CCREG.datos; CCREG.copiaLeida = true;
+    try { const v = await Almacen.leer('ccRegistro'); if (v && Array.isArray(v.ccs) && !CCREG.datos) { CCREG.datos = v; CCREG.ver++; } } catch (e) { }
+    return CCREG.datos;
+  }
+  async function ccRegGuardar(v) { CCREG.datos = v; CCREG.ver++; try { await Almacen.guardar('ccRegistro', v); } catch (e) { } }
+  function ccRegSincronizar(forzar) {
+    if (CCREG.promesa) return CCREG.promesa;
+    CCREG.promesa = (async () => {
+      try {
+        await ccRegCopia();
+        let ultimo = 0; try { ultimo = +localStorage.getItem(CCREG_SELLO) || 0; } catch (e) { }
+        if (!forzar && CCREG.datos && Date.now() - ultimo < CCREG_CADA) return CCREG.datos;   // otra pestaña lo revisó hace poco
+        try { localStorage.setItem(CCREG_SELLO, String(Date.now())); } catch (e) { }
+        const base = `${CCREG_SP.sitio}/_api/web/GetFileById('${CCREG_SP.id}')`;
+        const r0 = await spPedir('GET', `${base}?$select=Name,TimeLastModified,Length`, { cabeceras: { Accept: 'application/json;odata=nometadata' }, espera: 60000 });
+        if (r0.estado === 400 && /no permitido/.test(r0.texto || '')) throw new Error('el cargador de Tampermonkey de esta PC es antiguo: actualízalo (Mejoras de interfaz › Versión)');
+        if (r0.estado === 401 || r0.estado === 403) throw new Error('sin permiso o sin sesión de SharePoint en este navegador');
+        if (r0.estado === 404) throw new Error('no se encontró el registro de controles de cambio en SharePoint');
+        if (r0.estado < 200 || r0.estado >= 300) throw new Error(`SharePoint respondió ${r0.estado}`);
+        let f = null; try { f = JSON.parse(r0.texto); } catch (e) { throw new Error('SharePoint no devolvió los datos del Excel (¿sesión iniciada en SharePoint?)'); }
+        const clave = [f.Name, f.TimeLastModified, f.Length].join('|');
+        if (!forzar && CCREG.datos && CCREG.datos.spClave === clave) { CCREG.error = ''; return CCREG.datos; }
+        // otra pestaña ya lo bajó: se toma su copia
+        if (!forzar) { try { const v = await Almacen.leer('ccRegistro'); if (v && v.spClave === clave && Array.isArray(v.ccs)) { CCREG.datos = v; CCREG.ver++; CCREG.error = ''; ccRegAlCambiar(); return v; } } catch (e) { } }
+        const r = await spPedir('GET', `${base}/$value`, { binario: true, espera: 180000 });
+        if (r.estado < 200 || r.estado >= 300) throw new Error(`SharePoint respondió ${r.estado} al bajar el registro`);
+        if (!r.bytes || !r.bytes.byteLength) throw new Error('el cargador no devolvió el archivo: actualízalo');
+        const libro = await Xlsx.leerLibro(new Uint8Array(r.bytes)), P = (t) => CcRegistro.plano(t);
+        const hReg = libro.hojas.find((h) => P(h) === 'REGISTRO CC'), hAcc = libro.hojas.find((h) => P(h) === 'ACCIONES CC');
+        if (!hReg) throw new Error('el Excel no tiene la hoja «REGISTRO CC»');
+        const ccs = CcRegistro.deFilas(await libro.filas(hReg)) || [], filasAcc = hAcc ? await libro.filas(hAcc) : [];
+        const acciones = CcRegistro.accionesPorCC([{ hoja: hAcc, filas: filasAcc }]);
+        ccs.forEach((c) => { const a = acciones.get(c.id) || []; c.tocaRmd = c.tocaRmd || a.some((x) => x.rmd); c.abiertas = a.filter((x) => x.abierta).length; });
+        await ccRegGuardar({ archivo: f.Name, modificado: f.TimeLastModified, spClave: clave, leido: new Date().toISOString(), ccs, acciones: [...acciones].filter(([id]) => ccs.some((c) => c.id === id && c.tocaRmd)) });
+        // la pestaña «Controles de Cambios» de Configuración Maestra se llena con la misma hoja: ya no hace falta cargar el Excel a mano
+        if (hAcc) { const rr = AccionesCC.deHojas([{ hoja: hAcc, filas: filasAcc }], Contingencia.fechaIsoLocal(new Date())); if (rr) await guardarAcciones({ archivo: f.Name, cargado: new Date().toISOString(), fuente: 'sharepoint', modificado: f.TimeLastModified, ...rr }); }
+        CCREG.error = ''; ccRegAlCambiar(); return CCREG.datos;
+      } catch (e) { CCREG.error = (e && e.message) || String(e); return CCREG.datos; }
+      finally { CCREG.revisado = Date.now(); CCREG.promesa = null; ccRegAlCambiar(); }
+    })();
+    return CCREG.promesa;
+  }
+  function ccRegAlCambiar() { if (MCC.v) MCC.v.repintar(); repasarPendientes(80); }
+  // «+ CC» de Observaciones: el listado del equipo y, además, los CC del registro que tocan un RMD y aún no están en él (con su nomenclatura armada)
+  function cambiosParaCC() {
+    const base = (RR.cambios && RR.cambios.cambios) || [], d = on('matriculacc') && CCREG.datos;
+    if (!d) return base.length ? base : null;
+    const ya = new Set(base.flatMap((c) => c.codigos || [])), desde = `${new Date().getFullYear() - 1}-01-01`;
+    const extra = d.ccs.filter((c) => c.tocaRmd && !c.anulado && !ya.has(c.codigo) && (c.aprobacion || c.recepcion || '') >= desde).map((c) => ({ codigos: [c.codigo], descripcion: (c.adenda ? c.adenda + ' - ' : '') + c.descCorta,
+      fecha: c.aprobacion || c.recepcion, estatus: c.estado ? c.estado.charAt(0) + c.estado.slice(1).toLowerCase() : '', aplica: true, area: c.seccion ? [c.seccion] : [], etapa: [], nomenclatura: c.nomenclatura,
+      planta: c.planta === 'P1' ? 'Ate' : c.planta === 'P2' ? 'Lima' : '', hoja: 'REGISTRO CC', registro: true }));
+    return base.concat(extra);
+  }
+  // linaje del RMD con su etapa: la cadena codigoversionprincipal la comparten masters de etapas distintas
+  const mccFam = (m) => `${(m && (m.linaje || m.codigo)) || ''}|${CcRegistro.plano(m && m.etapa)}`;
+  const MCC = { v: null };
+  // última versión de cada master (no cancelada) con lo leído para la pestaña de CC
+  function mccUltimas() {
+    if (MCC.ultimasDe === ACC.mds) return MCC.ultimas;
+    const m = new Map(); (ACC.mds || []).forEach((x) => { const f = mccFam(x), y = m.get(f), canc = /CANCELAD/i.test(SIN_ACENTOS(x.estado));
+      if (!y || (y.canc && !canc) || (!!y.canc === canc && (+x.version || 0) > (+y.m.version || 0))) m.set(f, { m: x, canc }); });
+    MCC.ultimas = [...m.values()].map((x) => x.m); MCC.ultimasDe = ACC.mds; return MCC.ultimas;
+  }
+  // matriculados de un CC con su estado de hoy
+  function mccFilas(rec) {
+    return (rec && rec.rmd || []).map((r) => {
+      const e = ACC.mds ? SeguimientoCC.estadoRmd(r, ACC.mds, ACC.ind, rec.codigo) : null;
+      return { r, e, m: e ? CcRegistro.estadoMatricula(e, r) : { estado: '…', clase: 'nd', nota: '' } };
+    });
+  }
+  function mccResumen(rec) {
+    const fs = mccFilas(rec), n = { pend: 0, proc: 0, ok: 0 }; fs.forEach((x) => { if (n[x.m.clase] != null) n[x.m.clase]++; });
+    return { total: fs.length, ...n, leido: !!ACC.mds };
+  }
+  async function mccMatricular(cc, mds, origen) {
+    const quien = acuQuien(), ahora = new Date().toISOString(); let n = 0;
+    const acciones = ccRegAcciones(cc.id).filter((a) => a.rmd || /DOC/.test(a.area)).slice(0, 30).map((a) => ({ accion: a.accion, descripcion: a.descripcion, plazo: a.plazo, analista: a.analista, estado: a.status }));
+    await segCambiar(cc.id, (x) => {
+      if (!x) { x = SeguimientoCC.nuevo({ carpeta: cc.id, codigo: cc.codigo, adenda: cc.adenda, planta: cc.planta }, acciones, quien, ahora); x.historial = [{ fecha: ahora, por: quien, accion: 'Abrió la matrícula del CC' }]; x.origen = 'matricula'; }
+      x.descripcion = x.descripcion || cc.descCorta; x.nomenclatura = x.nomenclatura || cc.nomenclatura;
+      n = SeguimientoCC.agregar(x, mds.map((m) => ({ ...m, linaje: mccFam(m) })), quien, ahora, origen || 'Matrícula');
+      if (!n) return undefined;
+      x.historial.push({ fecha: ahora, por: quien, accion: `Matriculó ${n} RMD: ${mds.map((m) => m.codigo).join(', ')}` });
+      return x;
+    });
+    return n;
+  }
+  async function mccQuitar(cc, fam) {
+    const quien = acuQuien(), ahora = new Date().toISOString();
+    await segCambiar(cc.id, (x) => {
+      if (!x) return undefined; const r = (x.rmd || []).find((y) => y.fam === fam); if (!r) return undefined;
+      x.rmd = x.rmd.filter((y) => y !== r); x.historial.push({ fecha: ahora, por: quien, accion: `Quitó de la matrícula el RMD ${r.codigo}` });
+      return x.rmd.length || x.origen !== 'matricula' ? x : null;
+    });
+  }
+  async function mccMarcar(cc, fam, cumplido) {
+    const quien = acuQuien(), ahora = new Date().toISOString();
+    await segCambiar(cc.id, (x) => {
+      const r = x && (x.rmd || []).find((y) => y.fam === fam); if (!r) return undefined;
+      const e = ACC.mds ? SeguimientoCC.estadoRmd(r, ACC.mds, ACC.ind, x.codigo) : { auto: false };
+      SeguimientoCC.marcar(r, cumplido, e.auto, quien, ahora); x.historial.push({ fecha: ahora, por: quien, accion: `${cumplido ? 'Dio por cumplido' : 'Volvió a «por aplicar»'} el RMD ${r.codigo}` });
+      return x;
+    });
+  }
+  async function mccGuardarNomenclatura(cc, texto) {
+    const quien = acuQuien(), ahora = new Date().toISOString();
+    await segCambiar(cc.id, (x) => {
+      if (!x) { x = SeguimientoCC.nuevo({ carpeta: cc.id, codigo: cc.codigo, adenda: cc.adenda, planta: cc.planta }, [], quien, ahora); x.historial = []; x.origen = 'matricula'; }
+      x.nomenclatura = texto; x.historial.push({ fecha: ahora, por: quien, accion: 'Corrigió la nomenclatura' }); return x;
+    });
+  }
+  // CC de la ventana: los del registro y, si alguno matriculado no está (otro año, borrado del registro), con lo que guarda su matrícula
+  function mccCcs() {
+    const out = [...((CCREG.datos && CCREG.datos.ccs) || [])], ids = new Set(out.map((c) => c.id));
+    (SEG.lista || []).forEach((rec) => { if (!ids.has(rec.id)) out.push({ id: rec.id, codigo: rec.codigo, adenda: rec.adenda || '', planta: rec.planta || '', descripcion: rec.descripcion || SeguimientoCC.accionesTxt(rec), descCorta: rec.descripcion || '', estado: '', aprobacion: '', tocaRmd: true, nomenclatura: rec.nomenclatura || '', soloMatricula: true }); });
+    return out;
+  }
+  const mccRec = (id) => (SEG.lista || []).find((x) => x.id === id) || null;
+  const mccNom = (cc) => { const r = mccRec(cc.id); return (r && r.nomenclatura) || cc.nomenclatura || ''; };
+
+  async function abrirMatriculaCC(opciones = {}) {
+    if (document.querySelector('.rmd-mcc')) return;
+    const v = ventana('Controles de cambio', { reporte: true, cancelar: () => cerrar() });
+    const modal = v.fondo.querySelector('.rmd-modal'); modal.classList.add('rmd-mcc', 'rmd-sev-like');
+    const dmy = (t) => (/^\d{4}-\d{2}-\d{2}/.test(t || '') ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}` : '');
+    const hace = (t, dias) => !!t && (Date.now() - new Date(t + 'T00:00:00')) / 864e5 <= dias;
+    const filtro = { q: opciones.q || '', modo: 'rmd', planta: '' };
+    try { const g = JSON.parse(localStorage.getItem('rmdMccFiltro') || 'null'); if (g && !opciones.q) { if (['rmd', 'matr', 'pend', 'todos'].includes(g.modo)) filtro.modo = g.modo; if (['', 'P1', 'P2'].includes(g.planta)) filtro.planta = g.planta; } } catch (e) { }
+    let sel = opciones.cc || null, buscaRmd = opciones.rmd || '', elegidos = new Map(), ocupado = '', pintadoSel = null;
+    try { if (!sel) sel = localStorage.getItem('rmdMccSel'); } catch (e) { }
+    const cerrar = () => { MCC.v = null; v.cerrar(); };
+    const ccDe = (id) => mccCcs().find((c) => c.id === id);
+    const grupoDe = (cc) => { const rec = mccRec(cc.id), r = rec ? mccResumen(rec) : null;
+      return { rmd: cc.tocaRmd && !cc.anulado, matr: !!(r && r.total), pend: !!(r && (r.pend || r.proc || (!r.leido && r.total))), todos: true }; };
+    function items() {
+      const P = (t) => SIN_ACENTOS(t), qs = P(filtro.q).split(/\s+/).filter(Boolean);
+      return mccCcs().filter((cc) => {
+        if (filtro.planta && cc.planta && cc.planta !== 'P1-P2' && cc.planta !== filtro.planta) return false;
+        if (!qs.length) return true;
+        const rec = mccRec(cc.id), t = P([cc.codigo, cc.adenda, cc.descripcion, cc.seccion, cc.responsable, cc.estado, ...((rec && rec.rmd) || []).flatMap((r) => [r.codigo, r.descripcion])].join(' '));
+        return qs.every((w) => t.includes(w));
+      }).sort((a, b) => String(b.aprobacion || b.recepcion || '').localeCompare(String(a.aprobacion || a.recepcion || '')) || String(b.codigo).localeCompare(String(a.codigo)));
+    }
+    function pintar() {
+      if (!document.body.contains(v.fondo)) return;
+      if (!CCREG.datos && !(SEG.lista || []).length) {
+        v.cuerpo.innerHTML = `<div class="rmd-sev-vacio">${CCREG.error ? `<p class="rmd-rg-falta">No se pudo leer el registro de controles de cambio: ${esc(CCREG.error)}</p><button type="button" class="rmd-btn primario" data-a="releer">Reintentar</button>`
+          : '<p class="rmd-progreso">Leyendo el registro de controles de cambio de SharePoint…</p>'}</div>`;
+        return;
+      }
+      const todos = items(), cuenta = { rmd: 0, matr: 0, pend: 0, todos: 0 }, gs = new Map();
+      todos.forEach((cc) => { const g = grupoDe(cc); gs.set(cc.id, g); Object.keys(cuenta).forEach((k) => { if (g[k]) cuenta[k]++; }); });
+      const lista = todos.filter((cc) => gs.get(cc.id)[filtro.modo]);
+      if (!sel || !lista.some((c) => c.id === sel)) sel = (lista[0] || {}).id || null;
+      const item = (cc) => {
+        const rec = mccRec(cc.id), r = rec ? mccResumen(rec) : null;
+        const marca = r && r.total ? (r.leido ? [r.pend && `<span class="rmd-mcc-p">${r.pend} por aplicar</span>`, r.proc && `<span class="rmd-mcc-e">${r.proc} en proceso</span>`, r.ok && `<span class="rmd-mcc-c">${r.ok} cumplido${r.ok === 1 ? '' : 's'}</span>`].filter(Boolean).join(' · ') : `${r.total} RMD`)
+          : cc.tocaRmd && !cc.anulado && hace(cc.aprobacion || cc.recepcion, 15) ? '<span class="rmd-mcc-nuevo">Nuevo</span>' : '';
+        return `<li role="option" tabindex="0" data-id="${esc(cc.id)}" aria-selected="${sel === cc.id}" class="${sel === cc.id ? 'rmd-sev-sel' : ''}">
+          <div class="rmd-sev-li-1"><b>${esc(cc.codigo)}${cc.adenda ? ' ' + esc(cc.adenda) : ''}</b><span>${esc([cc.planta, dmy(cc.aprobacion || cc.recepcion)].filter(Boolean).join(' · '))}</span></div>
+          <div class="rmd-sev-li-2">${esc(cc.descCorta || cc.descripcion)}</div>${marca ? `<div class="rmd-sev-li-3">${marca}</div>` : ''}</li>`;
+      };
+      const ulAnt = v.cuerpo.querySelector('.rmd-sev-lista'), derAnt = v.cuerpo.querySelector('.rmd-sev-der'), act = document.activeElement;
+      const yLista = ulAnt ? ulAnt.scrollTop : null, yDer = derAnt && pintadoSel === sel ? derAnt.scrollTop : 0;
+      const foco = act && act.dataset && act.dataset.foco, posFoco = foco && act.selectionStart != null ? act.selectionStart : null;
+      const FILTROS = [['rmd', 'Tocan RMD'], ['matr', 'Con matrícula'], ['pend', 'Por aplicar'], ['todos', 'Todos']];
+      const d = CCREG.datos;
+      v.cuerpo.innerHTML = `<div class="rmd-sev-cols">
+        <div class="rmd-sev-izq"><div class="rmd-sev-izq-cab"><input type="search" class="rmd-sev-q" data-foco="q" placeholder="Buscar: CC, producto, RMD…" aria-label="Buscar control de cambio" value="${esc(filtro.q)}">
+          <select class="rmd-mcc-planta" aria-label="Planta">${[['', 'P1 y P2'], ['P1', 'Planta 1'], ['P2', 'Planta 2']].map(([k, t]) => `<option value="${k}" ${filtro.planta === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div class="rmd-sev-filtros" role="group" aria-label="Filtrar controles de cambio">${FILTROS.map(([k, t]) => `<button type="button" class="rmd-sev-f" data-f="${k}" aria-pressed="${filtro.modo === k}">${t} <span>${cuenta[k]}</span></button>`).join('')}</div>
+          <p class="rmd-sev-cuenta rmd-nota" role="status">${d ? `Registro de Garantía, modificado el ${esc(fechaHoraCorta(d.modificado))}` : 'Sin el registro de SharePoint: solo lo matriculado'}${CCREG.promesa ? ' · revisando…' : ''}${CCREG.error ? ` · <b class="rmd-vig-no" title="${esc(CCREG.error)}">no se pudo poner al día</b>` : ''}</p>
+          <ul class="rmd-sev-lista" role="listbox" aria-label="Controles de cambio">${lista.slice(0, 400).map(item).join('') || '<li class="rmd-sev-sinres">Ningún CC con ese filtro.</li>'}</ul></div>
+        <div class="rmd-sev-der">${detalle(ccDe(sel))}</div></div>`;
+      const ul = v.cuerpo.querySelector('.rmd-sev-lista'), der = v.cuerpo.querySelector('.rmd-sev-der');
+      if (yLista != null) ul.scrollTop = yLista; else { const li = ul.querySelector('li.rmd-sev-sel'); if (li) li.scrollIntoView({ block: 'nearest' }); }
+      if (yDer) der.scrollTop = yDer;
+      if (foco) { const el = v.cuerpo.querySelector(`[data-foco="${foco}"]`); if (el) { el.focus(); if (posFoco != null) try { el.setSelectionRange(posFoco, posFoco); } catch (e) { } } }
+      pintadoSel = sel; try { localStorage.setItem('rmdMccSel', sel || ''); localStorage.setItem('rmdMccFiltro', JSON.stringify({ modo: filtro.modo, planta: filtro.planta })); } catch (e) { }
+    }
+    function detalle(cc) {
+      if (!cc) return '<p class="rmd-nota">Elige un control de cambio de la lista.</p>';
+      const rec = mccRec(cc.id), fs = mccFilas(rec), nom = mccNom(cc), acc = ccRegAcciones(cc.id);
+      const chip = (m) => `<span class="rmd-mcc-est rmd-mcc-${m.clase}">${esc(m.estado)}</span>`;
+      const filasHtml = fs.map(({ r, e, m }) => `<tr><td><b>${esc(e ? e.codigo : r.codigo)}</b>${e && e.version ? ` <span class="rmd-nota">v${esc(e.version)}</span>` : ''}</td><td>${esc(r.descripcion)}<div class="rmd-nota">${esc([r.etapa, r.planta].filter(Boolean).join(' · '))}</div></td>
+        <td>${esc(e ? e.estadoSap : '')}</td><td>${chip(m)}${m.nota ? `<div class="rmd-nota">${esc(m.nota)}</div>` : ''}</td>
+        <td class="rmd-mcc-acc"><button type="button" class="rmd-rg-link" data-a="marcar" data-fam="${esc(r.fam)}" data-si="${m.clase === 'ok' ? '0' : '1'}" ${ACC.mds ? '' : 'disabled'} title="${m.clase === 'ok' ? 'Volver a «por aplicar»' : 'Darlo por cumplido a mano (por ejemplo, si el CC no lleva línea en Observaciones)'}">${m.clase === 'ok' ? 'Reabrir' : 'Cumplido'}</button>
+          <button type="button" class="rmd-rg-link rmd-sev-borrar" data-a="quitar" data-fam="${esc(r.fam)}" title="Quitar de la matrícula">Quitar</button></td></tr>`).join('');
+      const res = rec ? mccResumen(rec) : null;
+      return `<div class="rmd-sev-tit"><div><h4 style="margin:0">${esc(cc.codigo)}${cc.adenda ? ' ' + esc(cc.adenda) : ''}</h4>
+          <div class="rmd-nota">${esc([cc.estado && cc.estado.charAt(0) + cc.estado.slice(1).toLowerCase(), cc.planta, cc.seccion, cc.aprobacion && 'aprobado el ' + dmy(cc.aprobacion), cc.responsable && 'evalúa ' + cc.responsable].filter(Boolean).join(' · '))}</div></div>
+        ${res && res.total ? `<span class="rmd-sev-plazo">${res.leido ? `${res.ok} de ${res.total} cumplido${res.total === 1 ? '' : 's'}` : `${res.total} RMD matriculados`}</span>` : ''}</div>
+        <p class="rmd-sev-que">${esc(cc.descripcion || cc.descCorta || '')}</p>
+        <section><h4>Nomenclatura para Observaciones</h4>
+          <div class="rmd-mcc-nom"><input type="text" class="rmd-mcc-nom-txt" data-foco="nom" value="${esc(nom)}" aria-label="Nomenclatura del CC" spellcheck="false"><button type="button" class="rmd-btn primario" data-a="copiar">Copiar</button>
+          <button type="button" class="rmd-btn" data-a="guardarnom" hidden>Guardar</button></div>
+          <p class="rmd-nota">Se arma del registro: responsable de la evaluación, fecha de aprobación, descripción, tipo y nivel. Si la corriges, se guarda para todos.${rec && rec.nomenclatura && cc.nomenclatura && rec.nomenclatura !== cc.nomenclatura ? ' <button type="button" class="rmd-rg-link" data-a="nomreg">Volver a la del registro</button>' : ''}</p></section>
+        <section><h4>RMD matriculados${fs.length ? ` <span class="rmd-nota">${fs.length}</span>` : ''}</h4>
+          ${fs.length ? `${ACC.mds ? '' : `<p class="rmd-nota rmd-progreso">Leyendo el estado de los RMD en SAP${ACC.avance ? ' ' + esc(ACC.avance) : ''}…</p>`}<table class="rmd-tabla rmd-mcc-tabla"><thead><tr><th>RMD</th><th>Producto</th><th>Hoy en SAP</th><th>CC</th><th></th></tr></thead><tbody>${filasHtml}</tbody></table>`
+            : '<p class="rmd-nota">Aún no hay RMD matriculados en este CC.</p>'}</section>
+        <section><h4>Matricular RMD</h4>${htmlMatricular(cc, rec)}</section>
+        ${acc.length ? `<details class="rmd-sev-mas"><summary>Acciones del CC (${acc.length}${cc.abiertas ? `, ${cc.abiertas} abiertas` : ''})</summary><ul class="rmd-mcc-accs">${acc.map((a) => `<li><b>Acción ${esc(a.accion)}</b> · ${esc(a.area)} · <span class="${a.abierta ? 'rmd-sev-pronto' : 'rmd-nota'}">${esc(a.status.toLowerCase())}</span>${a.plazo ? ` · plazo ${esc(dmy(a.plazo))}` : ''}<div>${esc(a.descripcion)}</div></li>`).join('')}</ul></details>` : ''}
+        ${rec && rec.historial && rec.historial.length ? `<details class="rmd-sev-mas"><summary>Historial</summary><ul class="rmd-mcc-accs">${rec.historial.slice(-12).reverse().map((h) => `<li>${esc(segDia(h.fecha))} · ${esc(usuarioVisible(h.por))}: ${esc(h.accion)}</li>`).join('')}</ul></details>` : ''}
+        ${ocupado ? `<p class="rmd-nota rmd-progreso">${esc(ocupado)}</p>` : ''}`;
+    }
+    function htmlMatricular(cc, rec) {
+      if (!ACC.mds) return `<p class="rmd-nota rmd-progreso">Leyendo los RMD de SAP para buscarlos${ACC.avance ? ' ' + esc(ACC.avance) : ''}…</p>`;
+      const ya = new Set(((rec && rec.rmd) || []).map((r) => r.fam)), ultimas = mccUltimas();
+      const enPlanta = (m) => !cc.planta || cc.planta === 'P1-P2' || AccionesCC.mismaPlanta(cc.planta, m.planta);
+      const deObs = (ACC.ind ? AccionesCC.asociados(ACC.ind, { codigo: cc.codigo, planta: cc.planta }, false) : []).map((m) => ({ ...m, porque: 'nombra el CC en Observaciones' }));
+      const porNombre = CcRegistro.sugerir(cc, ultimas.filter(enPlanta), { max: 30 }).map((m) => ({ ...m, porque: `la descripción del CC nombra ${m.porque}` }));
+      const P = (t) => SIN_ACENTOS(t), qs = P(buscaRmd).split(/\s+/).filter(Boolean);
+      const busc = qs.length ? ultimas.filter((m) => { const t = P(`${m.codigo} ${m.descripcion} ${m.etapa} ${m.material}`); return qs.every((w) => t.includes(w)); })
+        .sort((a, b) => (enPlanta(b) - enPlanta(a)) || String(a.descripcion).localeCompare(String(b.descripcion))).slice(0, 40) : [];
+      const vistos = new Set(), fila = (m, grupo) => {
+        const f = mccFam(m); if (vistos.has(f)) return ''; vistos.add(f); const dentro = ya.has(f) || ya.has(SeguimientoCC.fam(m)), on2 = elegidos.has(f);
+        return `<li><label class="${dentro ? 'rmd-mcc-ya' : ''}"><input type="checkbox" data-fam="${esc(f)}" data-g="${grupo}" ${dentro ? 'checked disabled' : on2 ? 'checked' : ''}>
+          <b>${esc(m.codigo)}</b> v${esc(m.version)} · ${esc(m.descripcion)} <span class="rmd-nota">${esc([m.etapa, AccionesCC.plantaRmd(m.planta), m.estado].filter(Boolean).join(' · '))}${dentro ? ' · ya matriculado' : m.porque ? ' · ' + esc(m.porque) : ''}${!enPlanta(m) ? ' · otra planta' : ''}</span></label></li>`;
+      };
+      MCC.opciones = new Map([...deObs, ...porNombre, ...busc].map((m) => [mccFam(m), m]));
+      const sug = [...deObs.map((m) => fila(m, 'obs')), ...porNombre.map((m) => fila(m, 'nombre'))].join('');
+      const encontrados = busc.map((m) => fila(m, 'busca')).join('');
+      return `<div class="rmd-sev-buscar"><input type="search" class="rmd-mcc-busca" data-foco="busca" placeholder="Código del RMD o producto" aria-label="Buscar RMD para matricular" value="${esc(buscaRmd)}">
+          <button type="button" class="rmd-btn primario" data-a="matricular" ${elegidos.size ? '' : 'disabled'}>Matricular${elegidos.size ? ` ${elegidos.size}` : ''}</button></div>
+        ${qs.length ? `<ul class="rmd-mcc-ops">${encontrados || '<li class="rmd-nota">Ningún RMD coincide.</li>'}</ul>` : ''}
+        ${sug ? `<p class="rmd-nota" style="margin:8px 0 2px">Sugeridos:</p><ul class="rmd-mcc-ops">${sug}</ul>` : !qs.length ? '<p class="rmd-nota">Escribe el código o el producto para encontrar los RMD impactados.</p>' : ''}`;
+    }
+    const trabajar = async (txt, fn) => {
+      ocupado = txt; pintar();
+      try { await fn(); } catch (e) { toast(`No se pudo guardar en status-rmd: ${e.message || e}`, true); }
+      finally { ocupado = ''; pintar(); }
+    };
+    v.cuerpo.addEventListener('click', (e) => {
+      const li = e.target.closest('.rmd-sev-lista li[data-id]'); if (li) { sel = li.dataset.id; elegidos = new Map(); buscaRmd = opciones.rmd && sel === opciones.cc ? buscaRmd : buscaRmd; pintar(); return; }
+      const f = e.target.closest('.rmd-sev-f'); if (f) { filtro.modo = f.dataset.f; pintar(); return; }
+      const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
+      const cc = ccDe(sel), a = b.dataset.a;
+      if (a === 'releer') { ccRegSincronizar(true); pintar(); return; }
+      if (!cc) return;
+      if (a === 'copiar') { const t = v.cuerpo.querySelector('.rmd-mcc-nom-txt').value; copiarAlPortapapeles(t).then((ok) => toast(ok ? 'Nomenclatura copiada.' : 'No se pudo copiar.', !ok)); }
+      else if (a === 'guardarnom') { const t = v.cuerpo.querySelector('.rmd-mcc-nom-txt').value.trim(); if (t) trabajar('Guardando la nomenclatura…', () => mccGuardarNomenclatura(cc, t)); }
+      else if (a === 'nomreg') trabajar('Guardando la nomenclatura…', () => mccGuardarNomenclatura(cc, cc.nomenclatura));
+      else if (a === 'matricular') {
+        const mds = [...elegidos.values()]; if (!mds.length) return;
+        trabajar(`Matriculando ${mds.length} RMD…`, async () => { const n = await mccMatricular(cc, mds, 'Matrícula'); elegidos = new Map(); toast(n ? `${n} RMD matriculado${n === 1 ? '' : 's'} en el ${cc.codigo}: lo ve todo el equipo.` : 'Esos RMD ya estaban matriculados.'); });
+      } else if (a === 'quitar') {
+        const r = ((mccRec(cc.id) || {}).rmd || []).find((x) => x.fam === b.dataset.fam); if (!r) return;
+        confirmar(`¿Quitar el RMD ${r.codigo} del ${cc.codigo}?`, 'Deja de figurar como impactado por este CC para todo el equipo.', 'No cambia nada en SAP.', { si: 'Quitar', peligro: true })
+          .then((si) => { if (si) trabajar('Quitando…', () => mccQuitar(cc, r.fam)); });
+      } else if (a === 'marcar') trabajar('Guardando…', () => mccMarcar(cc, b.dataset.fam, b.dataset.si === '1'));
+    });
+    v.cuerpo.addEventListener('change', (e) => {
+      const cb = e.target.closest('.rmd-mcc-ops input[type=checkbox]');
+      if (cb) { const m = MCC.opciones && MCC.opciones.get(cb.dataset.fam); if (cb.checked && m) elegidos.set(cb.dataset.fam, m); else elegidos.delete(cb.dataset.fam);
+        const bt = v.cuerpo.querySelector('[data-a=matricular]'); if (bt) { bt.disabled = !elegidos.size; bt.textContent = `Matricular${elegidos.size ? ' ' + elegidos.size : ''}`; } return; }
+      if (e.target.classList.contains('rmd-mcc-planta')) { filtro.planta = e.target.value; pintar(); }
+    });
+    let tq = 0;
+    v.cuerpo.addEventListener('input', (e) => {
+      if (e.target.classList.contains('rmd-sev-q')) { filtro.q = e.target.value; clearTimeout(tq); tq = setTimeout(pintar, 180); }
+      else if (e.target.classList.contains('rmd-mcc-busca')) { buscaRmd = e.target.value; clearTimeout(tq); tq = setTimeout(pintar, 220); }
+      else if (e.target.classList.contains('rmd-mcc-nom-txt')) { const cc = ccDe(sel), g = v.cuerpo.querySelector('[data-a=guardarnom]'); if (g && cc) g.hidden = e.target.value.trim() === mccNom(cc); }
+    });
+    v.cuerpo.addEventListener('keydown', (e) => {
+      const li = e.target.closest && e.target.closest('.rmd-sev-lista li[data-id]');
+      if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.click(); }
+      else if (li && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const o = e.key === 'ArrowDown' ? li.nextElementSibling : li.previousElementSibling; if (o && o.dataset.id) o.focus(); }
+      else if (e.target.classList && e.target.classList.contains('rmd-sev-q') && e.key === 'ArrowDown') { e.preventDefault(); const p = v.cuerpo.querySelector('.rmd-sev-lista li[data-id]'); if (p) p.focus(); }
+    });
+    const pie = menuMas([botonModal('Excel de matrículas', '', () => segExcelDescargar().catch((e) => toast('No se pudo armar el Excel: ' + e.message, true))),
+      botonModal('Abrir el registro en SharePoint', '', () => window.open(CCREG_SP.url, '_blank', 'noopener')), botonModal('Volver a leer el registro', '', () => { ccRegSincronizar(true); pintar(); })]);
+    v.pie.append(pie, botonModal('Cerrar', '', cerrar));
+    MCC.v = { repintar: () => aislar('mccPintar', pintar) };
+    pintar();
+    ccRegSincronizar(false); leerSeguimiento(true);
+    leerRmdParaCC(false).then(() => pintar(), (e) => toast('No se pudieron leer los RMD: ' + e.message, true));
+  }
+  // Excel de las matrículas (el mismo cuadro de «Seguimiento CC», sin filtros)
+  async function segExcelDescargar() {
+    const f0 = SEGV.f; SEGV.f = { planta: '', estado: '', q: '' };
+    try { const x = segLibro(), b = await x.libro.generar(); descargarArchivo(x.nombre, b, TIPO_XLSX); } finally { SEGV.f = f0; }
+  }
+  // «Asociar fórmulas»: los CC en los que está matriculado este RMD; los que faltan aplicar traen su línea para agregarla con un clic
+  function matriculaAsociar(d, asoc, elObs) {
+    if (!on('matriculacc')) { fijarSegmento(d, 'matricula', null); return; }
+    if (!SEG.leidoEn && !SEG.leyendo) leerSeguimiento(false);
+    const fams = new Set([`${asoc.codigoversionprincipal || asoc.codigo}|${CcRegistro.plano(asoc.nivelTxt)}`, `${asoc.codigo}|${CcRegistro.plano(asoc.nivelTxt)}`]);
+    const esEste = (r) => fams.has(r.fam) || ((String(r.codigo) === String(asoc.codigo) || r.fam === String(asoc.codigoversionprincipal || asoc.codigo)) && (!r.etapa || CcRegistro.plano(r.etapa) === CcRegistro.plano(asoc.nivelTxt)));
+    const mios = (SEG.lista || []).map((rec) => ({ rec, r: (rec.rmd || []).find(esEste) })).filter((x) => x.r);
+    if (!mios.length) { fijarSegmento(d, 'matricula', null); return; }
+    const texto = elObs.value || '', an = Pendientes.analizar(texto), aplicadosAqui = Pendientes.ccsAplicados(an);
+    const filas = mios.map(({ rec, r }) => {
+      const cc = ccRegMapa().get(rec.id) || { id: rec.id, codigo: rec.codigo, adenda: rec.adenda, nomenclatura: rec.nomenclatura || '' };
+      const estado = aplicadosAqui.has(rec.codigo) ? 'aqui' : r.manual === true ? 'ok' : 'pend';
+      return { rec, cc, estado, nom: mccNom(cc) };
+    });
+    const pend = filas.filter((x) => x.estado === 'pend');
+    const valor = pend.length ? `${pend.length} por aplicar` : `${filas.length} al día`;
+    const html = `<ul class="rmd-mcc-asoc">${filas.map((x) => `<li><b>${esc(x.rec.codigo)}${x.rec.adenda ? ' ' + esc(x.rec.adenda) : ''}</b> ${x.estado === 'aqui' ? '<span class="rmd-mcc-est rmd-mcc-ok">Aplicado en esta versión</span>' : x.estado === 'ok' ? '<span class="rmd-mcc-est rmd-mcc-ok">Cumplido</span>' : '<span class="rmd-mcc-est rmd-mcc-pend">Por aplicar</span>'}
+      <span class="rmd-nota">${esc((x.cc.descCorta || x.rec.descripcion || '').slice(0, 110))}</span>
+      ${x.estado === 'pend' && x.nom ? `<button type="button" class="rmd-rg-link" data-mcc-linea="${esc(x.rec.id)}" title="${esc(x.nom)}">Agregar su línea</button>` : ''}</li>`).join('')}</ul>
+      <p class="rmd-nota">Matriculado desde «Controles de cambio». <button type="button" class="rmd-rg-link" data-mcc-abrir="${esc(filas[0].rec.id)}">Ver la matrícula</button></p>`;
+    fijarSegmento(d, 'matricula', { estado: pend.length ? 'aviso' : 'ok', valor, detalle: html, titulo: 'CC en los que está matriculado este RMD' });
+    const av = d.querySelector('#rmd-aviso-matricula');
+    if (av && av.__rmdHtml !== html) { av.__rmdHtml = html; av.innerHTML = html; }
+    if (av && !av.__rmdMcc) {
+      av.__rmdMcc = true;
+      av.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mcc-linea]'), ab = e.target.closest('[data-mcc-abrir]');
+        if (ab) { abrirMatriculaCC({ cc: ab.dataset.mccAbrir }); return; }
+        if (!b) return; const x = filas.find((y) => y.rec.id === b.dataset.mccLinea) || null, el = campoDe(d, 'Observaciones'), c = el && sap.ui.getCore().byId(el.id.replace(/-inner$/, ''));
+        const rec = (SEG.lista || []).find((y) => y.id === b.dataset.mccLinea), cc = rec && (ccRegMapa().get(rec.id) || { id: rec.id, nomenclatura: rec.nomenclatura });
+        const t = cc && mccNom(cc); if (!c || !t) return; void x;
+        agregarLineaObs(c, 'cc', { texto: t, sel: [t.length, t.length] });
+      });
+    }
+  }
+  window.__rmdStats.matriculaCC = { CcRegistro, CCREG, sincronizar: ccRegSincronizar, abrir: abrirMatriculaCC, cambiosParaCC, matricular: mccMatricular, quitar: mccQuitar, marcar: mccMarcar, filas: mccFilas, ultimas: mccUltimas };   // pruebas
 
   // ==== PLANTILLA-PRODUCCION:INICIO ====
   // ---- 9 sexies. Plantilla para Producción ----
@@ -28528,7 +29039,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   function ppObsEmb(rmd, previa, vbAnt = null) {
     const planta = rmd.planta || '', responsable = responsableSap(), ini = rsUsuarioIniciales(), vAnt = previa ? `v${previa.version}` : '';
     const l0Ant = previa ? String(previa.observacion || '').split(/\r?\n/)[0].trim() : '', ant = l0Ant ? partesNomenclatura(l0Ant) : null;
-    const listado = () => (RR.cambios && RR.cambios.cambios) || null;
+    const listado = () => cambiosParaCC();
     return {
       texto: String(rmd.observacion || ''), editable: /ingresad/i.test(rmd.estado || ''), planta, hayListado: () => !!listado(),
       previa: previa ? { version: previa.version, codigo: String(previa.codigo), estado: previa.estado || '' } : null,
@@ -30576,7 +31087,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
     ['Revisión y alertas', 'alerta', ['reglas', 'sintipo', 'puesto', 'bajas', 'detectartildes', 'reglasrev', 'vigentesse', 'motivocaract', 'acuerdos', 'ordenest', 'insumoscuarto', 'notifcompletas', 'editautorizado']],
-    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'fechamaestra', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'controlescambio', 'seguimientocc']],
+    ['Reportes y herramientas', 'reporte', ['exportar', 'mismov', 'evidenciasse', 'equipos', 'ultimaversion', 'vbversiones', 'indicadores', 'citastodos', 'fechamaestra', 'documentos', 'verop', 'statusrmd', 'contingencia', 'compararrmd', 'plantillaprod', 'vistasimple', 'suspension', 'matriculacc', 'controlescambio', 'seguimientocc']],
   ];
   const ICONOS_PANEL = {
     flecha: '<path d="M6 3.5 10.5 8 6 12.5"/>', buscar: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>', cerrar: '<path d="M4 4l8 8M12 4l-8 8"/>',
