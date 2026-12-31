@@ -76,8 +76,10 @@
   res.sha256 = sha;
   if (op.sha256 && String(op.sha256).toLowerCase() !== sha) return { ...res, error: 'El SHA-256 no coincide con el esperado: no se inyecta.' };
   if (w.__rmdUiMejoras) return { ...res, error: 'El script ya está en la app: recarga la página antes de inyectar otra versión.' };
-  w.eval(fuente);
-  if (!window.__rmdSesionShell) window.eval(fuente);
+  // sourceURL: el código evaluado lleva nombre en las herramientas del navegador y en el medidor de rendimiento (medir_rendimiento_portal.js)
+  const conNombre = fuente + '\n//# sourceURL=rmd-ui-mejoras.user.js';
+  w.eval(conNombre);
+  if (!window.__rmdSesionShell) window.eval(conNombre);
   await new Promise((r) => setTimeout(r, 1500));
   res.arrancoEnApp = !!w.__rmdUiMejoras;
   res.arrancoEnPagina = !!window.__rmdSesionShell;
