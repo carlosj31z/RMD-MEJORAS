@@ -348,12 +348,15 @@ def solicitudes_atender(limite: int, simular: bool, silencioso: bool, esperar: i
 @solicitudes_group.command("autoprueba")
 @click.option("--rmd", default="", help="Código del RMD de prueba (por defecto el RMD de pruebas de Fabricación).")
 def solicitudes_autoprueba(rmd: str) -> None:
-    """Prueba de punta a punta sin escribir nada: sesión, ubicar el RMD, pasos, plantilla y PDF en memoria.
+    """Prueba de punta a punta sin escribir nada: sesión, ubicar el RMD, pasos, plantilla y PDF en memoria, y masters en vivo.
 
     Solo imprime el nombre de cada prueba y su tiempo (sirve para el registro público de GitHub Actions)."""
     from .solicitudes import RMD_PRUEBA, autoprueba
 
-    if not autoprueba(rmd or RMD_PRUEBA, log=click.echo):
+    from .masters import probar
+
+    bien = autoprueba(rmd or RMD_PRUEBA, log=click.echo)
+    if not (probar(log=click.echo) and bien):
         sys.exit(1)
 
 
@@ -363,6 +366,21 @@ def solicitudes_probar_login() -> None:
     from .solicitudes import probar_login
 
     if not probar_login(log=click.echo):
+        sys.exit(1)
+
+
+@solicitudes_group.command("masters")
+@click.option("--una-vez", is_flag=True, help="Compara una sola vez y termina (sin esto sigue mientras alguien use el asistente).")
+@click.option("--probar", "solo_probar", is_flag=True, help="Lee y muestra cuentas y tiempos, sin guardar nada.")
+@click.option("--si-hace-falta", is_flag=True, help="Termina enseguida si nadie usa el asistente o ya hay otro leyendo.")
+def solicitudes_masters(una_vez: bool, solo_probar: bool, si_hace_falta: bool) -> None:
+    """Lee de SAP los masters que cambiaron y los deja para el asistente (solo lectura en SAP)."""
+    from . import masters
+
+    if si_hace_falta and not masters.hace_falta():
+        click.echo("#masters no hace falta: nadie usa el asistente o ya se está leyendo")
+        return
+    if not (masters.probar(log=click.echo) if solo_probar else masters.en_vivo(una_vez, log=click.echo)):
         sys.exit(1)
 
 
