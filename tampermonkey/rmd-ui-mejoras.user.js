@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         RMD · mejoras de interfaz (Configuración RMD)
 // @namespace    medifarma.rmd
-// @version      1.250.0
+// @version      1.251.0
 // @description  Mejoras de interfaz y herramientas para la app Configuración RMD (SAP UI5): revisión de la configuración, exportaciones, trazabilidad entre versiones y plantilla para Producción.
 // @match        https://*.hana.ondemand.com/*
 // @run-at       document-idle
@@ -19,7 +19,7 @@
     }, 250);
     return;
   }
-  const VERSION = '1.250.0';                                                       // mantener igual a @version
+  const VERSION = '1.251.0';                                                       // mantener igual a @version
   const CLAVE = 'rmdUiMejoras';
   const CARPETA_SP = '/sites/DOCUMENTACIONMEDIFARMA/Documentos compartidos/PLANTA LIMA/DIRECCION TECNICA/DOCUMENTACION TECNICA/10.-REPORTES 2024-2026/PROYECTOS/MEJORAS DE INTERFAZ';   // igual a CARPETA del cargador
   const URL_CARPETA = 'https://medifarmape.sharepoint.com/sites/DOCUMENTACIONMEDIFARMA/Documentos%20compartidos/Forms/AllItems.aspx?id=' + encodeURIComponent(CARPETA_SP);
@@ -43,6 +43,7 @@
     ['matrazreceta', 'Matraz de la receta', 'Junto a la carpeta amarilla, un matraz por RMD Ingresado o Autorizado: verde si su receta coincide con SAP, rojo si la receta cambió en SAP. Clic en el matraz: se ve qué es diferente a lo que tiene SAP y desde ahí se saca y mete la receta.'],
     ['fase', 'Columna «Fase»', 'Tomada de la 1.ª línea de Observaciones (F1 = Fase 1, F1R = Fase 1 R…). En la barra de filtros, «Fase» o «Buscar en Observaciones» (CC, NC o cualquier palabra).'],
     ['agruparversiones', 'Lista agrupada por versiones', 'Al buscar, la lista muestra la última versión de cada master; «N anteriores» despliega sus otras versiones debajo. La búsqueda por código muestra todas las filas.'],
+    ['listaestable', 'Lista estable al desplazar', 'La lista principal no parpadea ni vuelve arriba: el refresco de cada 30 s cambia solo las filas que cambiaron y conserva las filas cargadas con «Más» y la posición; «Más» trae la página siguiente con los mismos filtros de la búsqueda.'],
     ['buscarequipo', 'Filtro «Equipo»', 'Muestra los master que tienen un equipo, instrumento, utensilio o agrupador.'],
     ['enviocompleto', 'Envío a revisión completo', 'Al enviar un RMD a revisión, un adjunto de más de 2 MB no se acepta (como en el Reenvío). Si un envío quedó a medias (el jefe ya tiene la tarea pero el RMD sigue PENDIENTE), en «Producción Estatus» aparece «Completar envío».'],
     ['adjuntoenvio', 'Adjuntar al envío en revisión', 'En «Producción Estatus», mientras el jefe no aprueba un RMD enviado a revisión, el ícono «Flujo de Aprobación» lleva un clip verde: al hacer clic en el clip se puede subir el documento (hasta 2 MB) a la carpeta del envío, la misma que el jefe ve en su bandeja. Por defecto el nuevo reemplaza a los anteriores, para que no se dupliquen. No cambia el estado ni el workflow.'],
@@ -3703,7 +3704,7 @@
   let zonaPasada = null;
   const SOLO_DIALOGO = new Set([gestionarDocumentosCitados, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasMultiples, gestionarPuestoRecetas,
     gestionarEdicionPasos, gestionarNotifPasos, gestionarTrazabilidad, gestionarFormulasLista]);
-  const SOLO_PAGINA = new Set([gestionarColumnasLista, gestionarRevisores, gestionarAlertaRecetas, gestionarBotonesLista, gestionarSaludo]);
+  const SOLO_PAGINA = new Set([gestionarListaEstable, gestionarColumnasLista, gestionarRevisores, gestionarAlertaRecetas, gestionarBotonesLista, gestionarSaludo]);
   function ajustarTodo(zona) {
     const t0 = performance.now(); ajusteIni = t0; const previo = dlgPasada, previoE = exportarMemo, previoZ = zonaPasada; dlgPasada = dialogosVisibles(); exportarMemo = null;
     zonaPasada = zona && !(zona.dlg && zona.pag) ? zona : null; PERF.pasadas++; if (zonaPasada) PERF.parciales++;
@@ -3722,7 +3723,7 @@
     if (on('sesion') || on('listapausa')) instalarFiltroLatido();
     if (!zonaPasada || zonaPasada.dlg) document.querySelectorAll('.sapMDialog:not(.sapMMessageDialog) table.sapMListTbl').forEach((t) => aislar('ajustarTabla', () => ajustarTabla(t)));
     // aisladas: un fallo no detiene las demás
-    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarFechaMaestra, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
+    [decorarCabeceras, parchearControlador, gestionarVerOP, gestionarDocumentosCitados, gestionarFichaLogistica, gestionarBotonStatusRmd, gestionarBandeja, gestionarMenuExportar, gestionarBotonesLista, gestionarDependenciasAsociar, gestionarPendientesAsociar, gestionarRecetasAsociar, registrarExternosUI5, gestionarFiltroEquipo, gestionarListaEstable, gestionarColumnasLista, gestionarSelectorPasos, gestionarListaPredecesores, gestionarVivo, gestionarFormulas, gestionarFormulasLista, gestionarRevisores, gestionarEnvioRevision, gestionarBajasFilas, gestionarMarcasIngreso, gestionarAlertaRecetas, gestionarTrazabilidad, gestionarRecetasMultiples, gestionarPuestoRecetas, gestionarRutaRecetas, gestionarFechaMaestra, gestionarEdicionPasos, gestionarNotifPasos, gestionarTipoPasos, parchearPasoCaja, gestionarEditAutorizado, gestionarAutorizadoLibre, gestionarSaludo, gestionarRmdAbierto, gestionarReglasSelector, gestionarOrbes, gestionarControlesCambio, gestionarPestanaAcuerdos, gestionarPestanaSeguimiento].forEach((f) => {
       if (zonaPasada && ((!zonaPasada.dlg && SOLO_DIALOGO.has(f)) || (!zonaPasada.pag && SOLO_PAGINA.has(f)))) return;
       try { medir(f.name, f); } catch (e) { anotarError(f.name, e); }
     });
@@ -3803,7 +3804,7 @@
     montarPanel();
     if (!dialogos().length) { if (++sinVentanas >= 3 && portapapeles && !ocupadoCopia) limpiarPortapapeles(); } else sinVentanas = 0;
     if (opc.activo && opc.singuardar) refrescarBases();
-    if (opc.activo) { vigilarListaPrincipal(); revisarAsociar(); const fa = firmaAsociar(); if (fa !== firmaAsocPrev) { firmaAsocPrev = fa; if (fa) aislar('gestionarPendientesAsociar', gestionarPendientesAsociar); } }
+    if (opc.activo) { vigilarListaPrincipal(); aislar('gestionarListaEstable', gestionarListaEstable); revisarAsociar(); const fa = firmaAsociar(); if (fa !== firmaAsocPrev) { firmaAsocPrev = fa; if (fa) aislar('gestionarPendientesAsociar', gestionarPendientesAsociar); } }
     if (espAbierta) {                                                    // Especificaciones cerrada sin guardar: se descartan cambios
       if (dialogos().includes(espAbierta.d)) espSinVer = 0;
       else if (++espSinVer >= 2 && !espEnviando) { descartarEspec(espAbierta.datos); espAbierta = null; espSinVer = 0; }   // (no mientras haya un guardado en curso)
@@ -15507,6 +15508,152 @@
     const mdDe = (b) => { const v = b.dataset.md; return /^\d+$/.test(v) && String(+v) === v ? +v : v; };
     document.addEventListener('click', (e) => { const b = boton(e); if (!b) return; e.preventDefault(); e.stopPropagation(); if (!alternarVersiones(mdDe(b))) toast('No se pudieron mostrar las versiones anteriores: vuelve a pulsar «Ir».', true); }, true);
   }
+  // ---- Lista principal estable (opción «listaestable») ----
+  // Portal: tabla growing de 50 con updateStarted = onGetDataInitial; onSearch (también el refresco de 30 s) hace setData(/listMDTemp) y vuelve a leer
+  // 100 filas; «Más» (reason Growing) pide la página siguiente solo con los 3 estados por defecto y deja /listMDTemp en undefined, así que el refresco
+  // siguiente vacía la lista y la rehace desde la fila 1. Aquí: sin vaciados, la copia nunca queda vacía, «Más» con los filtros de la búsqueda,
+  // el refresco relee las páginas ya cargadas y las filas se actualizan en su sitio (detección de cambios de UI5), conservando posición y filas visibles.
+  const PAGINA_PORTAL = 100;
+  const LISTA = { paginas: 0, agotada: true, ultima: null, busquedas: 0, enLatido: 0, creciendo: 0, saltarPrevio: null, regrow: false };
+  const LISTA_STATS = window.__rmdStats.listaEstable = { vaciosEvitados: 0, previosEvitados: 0, copiasRepuestas: 0, crecimientos: 0, crecimientosVacios: 0, latidos: 0, paginasRelectura: 0, unoEnSitio: 0, filasRecuperadas: 0, posicionRepuesta: 0 };
+  const leerPaginaMd = (modelo, filtros, skip) => conLectura(modelo, (m) => new Promise((ok, mal) => m.read('/MD', { filters: filtros,
+    urlParameters: { $expand: EXPAND_LISTA_MD, $top: String(PAGINA_PORTAL), ...(skip ? { $skiptoken: String(skip) } : {}), $orderby: 'fechaRegistro desc' },
+    success: (d) => ok(((d && d.results) || []).sort((a, b) => b.codigo - a.codigo || b.version - a.version)), error: mal })));
+  // lo mismo que onGetDataInitial del portal con cada fila (solicitudes: registro = primera trazabilidad)
+  const prepararFilaPortal = (e) => {
+    const tz = e && e.codigoSolicitud && e.aTrazabilidad && e.aTrazabilidad.results;
+    if (tz && tz.length) { tz.sort((a, b) => a.fechaRegistro - b.fechaRegistro); e.fechaRegistro = tz[0].fechaRegistro; e.usuarioRegistro = tz[0].usuarioRegistro; }
+    return e;
+  };
+  const sinRepetir = (filas, ya) => { const vistos = new Set(ya || []); return filas.filter((o) => o && !vistos.has(o.mdId) && vistos.add(o.mdId)); };
+  // búsqueda sin agrupar: primera página con el onGetMd del portal (su contador de páginas) y, en el refresco, las demás páginas ya cargadas
+  async function paginasPortal(ctrl, orig, filtros, formula, valor, ocupado_) {
+    const latidoAuto = LISTA.enLatido > 0, n = latidoAuto && !formula ? Math.min(Math.max(LISTA.paginas, 1), 30) : 1;
+    const modelo = ctrl.getView().getModel('mainModelv2');
+    const ps = [orig.call(ctrl, filtros.slice(), formula, valor, ocupado_)];
+    for (let i = 1; i < n; i++) ps.push(leerPaginaMd(modelo, filtros.slice(), i * PAGINA_PORTAL).then((results) => ({ results })));
+    const rs = await Promise.all(ps);
+    if (n > 1) LISTA_STATS.paginasRelectura += n - 1;
+    const ult = (rs[rs.length - 1].results || []).length;
+    LISTA.ultima = { filtros: filtros.slice(), formula, valor }; LISTA.paginas = n; LISTA.agotada = !!formula || ult < PAGINA_PORTAL;   // con fórmula el portal ya lee todo (V4)
+    return { ...rs[0], results: sinRepetir([].concat(...rs.map((r) => r.results || []))) };
+  }
+  // «Más»: página siguiente de la misma búsqueda (el portal la pedía sin los filtros); con todo ya leído (agrupada, fase, Observaciones, equipo), nada
+  async function crecerLista(ctrl, original) {
+    if (LISTA.regrow) return { results: [] };
+    if (!LISTA.busquedas) return original();
+    const u = LISTA.ultima;
+    if (AGRUPA.activo || !u || LISTA.agotada) { LISTA_STATS.crecimientosVacios++; return { results: [] }; }
+    const lm = ctrl.getView().getModel('listMD'), ya = ((lm && lm.getData()) || []).map((o) => o && o.mdId);
+    const res = await leerPaginaMd(ctrl.getView().getModel('mainModelv2'), u.filtros.slice(), LISTA.paginas * PAGINA_PORTAL);
+    LISTA.paginas++; LISTA.agotada = res.length < PAGINA_PORTAL; LISTA_STATS.crecimientos++;
+    return { results: sinRepetir(res, ya) };
+  }
+  const unSoloMd = (f) => Array.isArray(f) && f.length === 1 && f[0] && f[0].sPath === 'mdId' && /^EQ$/i.test(String(f[0].sOperator)) && f[0].oValue1 != null;
+  const reemplazarPorId = (arr, nuevo) => { if (!Array.isArray(arr)) return false; const i = arr.findIndex((o) => o && String(o.mdId) === String(nuevo.mdId)); if (i < 0) return false; arr[i] = nuevo; return true; };
+  // Tras «Agregar» recetas, Guardar de «Asociar fórmulas» o Autorizar el portal relee un RMD (mdId EQ) y deja la lista con esa sola fila: se cambia solo esa fila
+  async function recargarUno(ctrl, filtros) {
+    const lm = ctrl.getView().getModel('listMD'), datos = lm && lm.getData(), id = filtros[0].oValue1;
+    if (!Array.isArray(datos) || datos.length < 2 || !datos.some((o) => o && String(o.mdId) === String(id))) return false;
+    const res = (await leerPaginaMd(ctrl.getView().getModel('mainModelv2'), filtros.slice(), 0)).map(prepararFilaPortal), nuevo = res.find((o) => String(o.mdId) === String(id));
+    if (!nuevo) return false;
+    const loc = ctrl.localModel;
+    reemplazarPorId(datos, nuevo);
+    ['/listMDTemp', '/listMDCompare'].forEach((r) => { const a = loc && loc.getProperty(r); if (a !== datos) reemplazarPorId(a, nuevo); });
+    const g = AGRUPA.grupos; if (g) { reemplazarPorId(g.cabezas, nuevo); g.anteriores.forEach((vs) => reemplazarPorId(vs, nuevo)); }
+    const c = AGRUPA.cache; if (c) { reemplazarPorId(c.res, nuevo); reemplazarPorId(c.todos, nuevo); }
+    lm.refresh();
+    LISTA_STATS.unoEnSitio++;
+    return true;
+  }
+  function contenedorScroll(el) {
+    for (let p = el && el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1) return p; }
+    return document.scrollingElement || document.documentElement;
+  }
+  const mdDeItem = (it) => { const c = it && it.getBindingContext && it.getBindingContext('listMD'), o = c && c.getObject(); return o ? o.mdId : null; };
+  function fotoLista(t) {
+    const dom = t && t.getDomRef(); if (!dom) return null;
+    const sc = contenedorScroll(dom), raiz = sc === document.scrollingElement || sc === document.documentElement, y0 = raiz ? 0 : sc.getBoundingClientRect().top;
+    let ancla = null;
+    for (const it of t.getItems()) { const d = it.getDomRef(); if (!d) continue; const r = d.getBoundingClientRect(); if (r.bottom > y0 + 4) { ancla = { id: mdDeItem(it), dy: r.top - y0 }; break; } }
+    return { sc, raiz, top: sc.scrollTop, ancla, n: t.getItems().length };
+  }
+  const cuadro = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  async function restaurarLista(t, foto) {
+    if (!foto || !t || t.bIsDestroyed) return;
+    await cuadro();
+    const total = ((t.getBinding('items') || {}).getLength || (() => 0)).call(t.getBinding('items'));
+    if (t.getItems().length < Math.min(foto.n, total) && t.getGrowing && t.getGrowing()) {
+      const gd = t._oGrowingDelegate; LISTA.regrow = true;
+      try {
+        for (let k = 0; k < 60 && gd && typeof gd.requestNewPage === 'function' && t.getItems().length < Math.min(foto.n, total); k++) { const antes = t.getItems().length; gd.requestNewPage(); await cuadro(); if (t.getItems().length === antes) break; }
+      } finally { LISTA.regrow = false; }
+      LISTA_STATS.filasRecuperadas++;
+    }
+    const sc = foto.sc; if (!sc || !sc.isConnected) return;
+    const y0 = foto.raiz ? 0 : sc.getBoundingClientRect().top, it = foto.ancla && foto.ancla.id != null && t.getItems().find((x) => mdDeItem(x) === foto.ancla.id), d = it && it.getDomRef();
+    if (d) { const delta = (d.getBoundingClientRect().top - y0) - foto.ancla.dy; if (Math.abs(delta) > 2) { sc.scrollTop += delta; LISTA_STATS.posicionRepuesta++; } }
+    else if (sc.scrollTop < foto.top - 2) { sc.scrollTop = foto.top; LISTA_STATS.posicionRepuesta++; }
+  }
+  function gestionarListaEstable() {
+    if (!on('listaestable') || typeof sap === 'undefined') return;
+    const ctrl = controladorPrincipal(); if (!ctrl) return;
+    const v = ctrl.getView(), lm = v.getModel('listMD'), loc = ctrl.localModel;
+    // 1. listMD: nunca se vacía mientras tiene filas; el setData(/listMDTemp) del inicio de onSearch se omite (la lectura que sigue la reemplaza)
+    if (lm && !lm.__rmdEstable) {
+      lm.__rmdEstable = true; const set0 = lm.setData;
+      lm.setData = function (d, mezclar) {
+        if (on('listaestable') && !mezclar) {
+          const act = this.getData(), llena = Array.isArray(act) && act.length > 0;
+          if (llena && !Array.isArray(d)) { LISTA_STATS.vaciosEvitados++; return undefined; }
+          if (llena && LISTA.saltarPrevio && d === LISTA.saltarPrevio) { LISTA.saltarPrevio = null; LISTA_STATS.previosEvitados++; return undefined; }
+        }
+        return set0.apply(this, arguments);
+      };
+    }
+    // 2. /listMDTemp y /listMDCompare: tras «Más» el portal las deja en undefined; quedan con la lista mostrada
+    if (loc && !loc.__rmdEstable) {
+      loc.__rmdEstable = true; const sp0 = loc.setProperty;
+      loc.setProperty = function (ruta, valor) {
+        if (on('listaestable') && (ruta === '/listMDTemp' || ruta === '/listMDCompare') && !Array.isArray(valor)) {
+          const m = ctrl.getView().getModel('listMD'), d = m && m.getData();
+          if (Array.isArray(d)) { LISTA_STATS.copiasRepuestas++; return sp0.apply(this, [ruta, d.slice()].concat([].slice.call(arguments, 2))); }
+        }
+        return sp0.apply(this, arguments);
+      };
+    }
+    // 3. onSearch: sin el setData previo; el refresco automático (sin evento) espera a que termine «Más» y conserva filas cargadas y posición
+    if (!(Object.prototype.hasOwnProperty.call(ctrl, 'onSearch') && ctrl.onSearch.__rmdEstable)) {
+      const propio = Object.prototype.hasOwnProperty.call(ctrl, 'onSearch') ? ctrl.onSearch : null;
+      const w = async function (ev) {
+        const base = propio || Object.getPrototypeOf(this).onSearch;
+        if (!on('listaestable')) return base.apply(this, arguments);
+        const latidoAuto = !ev;
+        if (latidoAuto && LISTA.creciendo > 0) await hasta(() => LISTA.creciendo === 0, 8000, 100);
+        const t = tablaPrincipal(), foto = latidoAuto ? fotoLista(t) : null;
+        if (latidoAuto) { LISTA.enLatido++; LISTA_STATS.latidos++; }
+        LISTA.saltarPrevio = (this.localModel && this.localModel.getProperty('/listMDTemp')) || null;
+        let p; try { p = base.apply(this, arguments); } finally { LISTA.saltarPrevio = null; }
+        try { return await p; } finally { if (latidoAuto) { LISTA.enLatido = Math.max(0, LISTA.enLatido - 1); try { await restaurarLista(t, foto); } catch (e) { /* lista rehecha */ } } }
+      };
+      w.__rmdEstable = true; w.__rmd = true; ctrl.onSearch = w;
+    }
+    // 4. onGetDataInitial (llamadas del controlador y updateStarted de la tabla): «Más» contado y relectura de un RMD en su sitio
+    const proto = Object.getPrototypeOf(ctrl), baseIni = proto && proto.onGetDataInitial;
+    if (typeof baseIni !== 'function') return;
+    if (!ctrl.__rmdIniEstable) {
+      const w = async function (e, filtros) {
+        if (!on('listaestable')) return baseIni.apply(this, arguments);
+        const razon = e && e.getParameter ? e.getParameter('reason') : null;
+        if (razon === 'Growing') { LISTA.creciendo++; try { return await baseIni.apply(this, arguments); } finally { LISTA.creciendo--; } }
+        if (e === false && unSoloMd(filtros)) { try { if (await recargarUno(this, filtros)) return undefined; } catch (x) { /* como el portal */ } }
+        return baseIni.apply(this, arguments);
+      };
+      w.__rmdEstable = true; ctrl.__rmdIniEstable = w; ctrl.onGetDataInitial = w;
+    }
+    const t = tablaPrincipal(), regs = t && ((t.mEventRegistry || {}).updateStarted || []);
+    (regs || []).forEach((r) => { if (r.fFunction === baseIni) r.fFunction = ctrl.__rmdIniEstable; });
+  }
   let temaGuardado = false;
   function gestionarFiltroEquipo() {
     if (typeof sap === 'undefined') return;
@@ -15515,10 +15662,6 @@
     const items = fb.getFilterGroupItems();
     compactarBarraFiltros(fb, items);
     try { gestionarFiltroFase(fb, items); } catch (e) { window.__rmdStats.errores = (window.__rmdStats.errores || []).slice(-9).concat('filtro fase: ' + e.message); }
-    if (!on('buscarequipo') && !on('fase')) {
-      if (filtroEquipo.item) { fb.removeFilterGroupItem(filtroEquipo.item); filtroEquipo.item.destroy(); filtroEquipo.item = filtroEquipo.input = null; filtroEquipo.ids = null; }
-      return;
-    }
     if (!on('buscarequipo') && filtroEquipo.item) { fb.removeFilterGroupItem(filtroEquipo.item); filtroEquipo.item.destroy(); filtroEquipo.item = filtroEquipo.input = null; filtroEquipo.ids = null; }
     if (on('buscarequipo') && (!filtroEquipo.item || filtroEquipo.item.bIsDestroyed || !items.includes(filtroEquipo.item))) {
       const FGI = sap.ui.require('sap/ui/comp/filterbar/FilterGroupItem'), Input = sap.ui.require('sap/m/Input'), ListItem = sap.ui.require('sap/ui/core/ListItem');
@@ -15568,7 +15711,11 @@
       const orig = ctrl.onGetMd; ctrl.__rmdOnGetMd = orig;
       ctrl.onGetMd = function (filtros, formula, valor, ocupado_) {
         window.__rmdStats.onGetMdArgs = { filtros: filtros ? filtros.length : null, formula, valor, ocupado: ocupado_ };   // pruebas
-        const vf = valorFase(), vo = valorObs(), yo = this, args = arguments, original = () => orig.apply(yo, args);
+        const vf = valorFase(), vo = valorObs(), yo = this, args = arguments;
+        // con «listaestable» la búsqueda sin agrupar lleva la cuenta de páginas (el refresco relee las cargadas y «Más» sigue con los mismos filtros)
+        const original = () => (on('listaestable') && filtros && filtros.length ? paginasPortal(yo, orig, filtros, formula, valor, ocupado_) : orig.apply(yo, args));
+        if ((!filtros || !filtros.length) && on('listaestable')) return crecerLista(yo, () => orig.apply(yo, args));
+        if (filtros && filtros.length && on('listaestable')) { LISTA.busquedas++; if (!LISTA.enLatido) { LISTA.paginas = 0; LISTA.agotada = true; LISTA.ultima = null; } }
         // Búsquedas que se cruzan (el refresco de 30 s de una lectura grande termina después de un «Ir» nuevo): la respuesta atrasada entrega la de la última.
         if (!filtros || !filtros.length) return lectura();
         const seq = ++AGRUPA.seq, vigente = () => seq === AGRUPA.seq;
@@ -30342,7 +30489,7 @@ button.pp-dt-c { font: inherit; line-height: 16px; } .pp-dt-c.pp-dt-btn { cursor
   // [nombre, ícono, claves de OPC]
   const GRUPOS_PANEL = [
     ['Uso diario', 'inicio', ['saludo', 'fiestas', 'titulo', 'enter', 'singuardar', 'sesion', 'orbes']],
-    ['Lista principal', 'lista', ['barrafiltros', 'fase', 'agruparversiones', 'buscarequipo', 'revisor', 'enviocompleto', 'historialcambios', 'listapausa', 'estadocolor', 'copiarcodigo', 'inactivovista']],
+    ['Lista principal', 'lista', ['barrafiltros', 'fase', 'agruparversiones', 'listaestable', 'buscarequipo', 'revisor', 'enviocompleto', 'historialcambios', 'listapausa', 'estadocolor', 'copiarcodigo', 'inactivovista']],
     ['Ventanas del RMD', 'tabla', ['ancho', 'columnas', 'ocultar', 'plegarvacias', 'celdasvacias', 'estado', 'pmtitulo', 'pdfventana', 'grupos', 'depende', 'predanterior', 'filtro', 'vivo', 'pasosvacios', 'listasutiles', 'textosportal', 'clavesmodelo', 'notasprep']],
     ['Edición de pasos', 'lapiz', ['copiar', 'repetirpaso', 'nuevopaso', 'editarpaso', 'cambiarpaso', 'pasominusculas', 'formulas', 'espec']],
     ['Recetas y fórmulas', 'matraz', ['matrazreceta', 'asociar', 'pendientes', 'obsalto', 'recetas', 'recetasvarias', 'puestoreceta', 'contadorreceta', 'rutareceta', 'cambiosrecetas', 'recetasauto', 'insumosnoguarda']],
